@@ -50,14 +50,14 @@ Sitting at the camp chair fishes for you with the currently selected fly and lan
 - **Hatches:** which insect is active when; which fly matches; a matching fly lengthens the bite window.
 - **Hot spots:** lanes, pools, boulders with a quality score per species per season/time.
 - **Ecology:** each water has a population per species. Release adds to it; keep subtracts. Each season, spawning adds growth capped by what the water can hold. Bite rate scales with population. There is a floor above zero so over-keeping can never soft-lock. **[Topher's idea; the formula is my call]**
-- **Economy:** kept fish sell at the hub; price scales with size (and idle fish are small, so cheap). Money buys rods, line, tippet and flies. A better rod or line is the gate to level 2. **[my call]**
+- **Economy:** kept fish sell at the hub; price scales with size (and idle fish are small, so cheap). Money buys rods, line, tippet and flies. Better gear (not a key item) is what makes level 2 worth fishing. **[Topher 2026-12-08: soft gating only]**
 ### NPCs
 - **Truth rule:** the game computes the truth (hatch, hot spot, recent catches from the journal, prices) and builds a small fact sheet for each question. The model only phrases facts it is handed and says it does not know otherwise. Quest-critical lines (what to do next, where the level 2 gate is) are pre-written and pre-voiced; the model never carries them.
 - **Questions:** typed, with 4 suggested chips ("What's working?", "Where's the hot water?", "What's your biggest catch?", "Where's the tackle shop?"). **[my call]**
 - **Voice:** every reply is spoken with the local Kokoro model, generated per sentence so audio starts early; subtitles are letterboxed and never cover the water.
 - **Verification:** a script asks N canned questions per level/season and fails any answer that states a fact not in its fact sheet.
 ### Scenes (first build)
-Title screen; hub trading post (one shop counter, two NPCs who give directions); level 1 mountain stream; level 2 pond or river; end screen. Level 2 unlocks by buying the gate item. The run ends when the player lands level 2's trophy fish; free play continues afterwards. **[my call]**
+Title screen; hub trading post (one shop counter, one shopkeeper NPC); level 1 mountain stream (one angler NPC); level 2 pond or river; end screen. **No locked areas [Topher 2026-12-08]:** level 2 is walkable from the start, but low-tier gear cannot land most of its fish; better gear from the hub is what opens it up. The run ends when the player lands level 2's trophy fish; free play continues afterwards. **[my call]**
 ### Look
 HD-2D: 3D terrain and props from Blender; pixel-art sprites (angler, NPCs, fish) as billboards; tilt-shift depth of field, glow, warm dynamic light, season palettes. Camera: fixed three-quarter angle that follows the angler, never clipping terrain.
 

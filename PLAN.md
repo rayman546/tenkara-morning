@@ -131,8 +131,8 @@ Every milestone: write failing tests in `tests/`, implement, run `godot --headle
 
 ### Task B6: The hub and area 2 (CHECKPOINT 6)
 **Files:** `data/areas/hub.json`, `data/areas/pond.json`, shop UI scenes, the gate item.
-- [ ] Hub trading post: fish market (sell), one shop counter for rod/line/fly purchases, two NPCs for directions; area 2 a pond with different species and hatches; the gate item (a better rod) is purchasable; soft gating: the pond is walkable from the start but a tier-1 rod snaps on its big fish.
-- [ ] Verify: tests for buy/sell/gate; autoplay completes hub -> stream -> hub -> pond -> trophy -> end screen.
+- [ ] Hub trading post: fish market (sell), one shop counter for rod/line/fly purchases, ONE shopkeeper NPC (the stream already has its angler NPC) [Topher 2026-12-08]. Area 2: a pond with different species and hatches. **Soft gating only, no gate item and no locked area [Topher 2026-12-08]:** area 2 is walkable from the start; with tier-1 gear most of its species are out of reach (the tippet snaps or the fish refuses) and anything above the gear's size cap snaps off; a better rod/line/tippet bought in the hub opens them up. The player must be able to see WHY (e.g. a "your tippet is too light for this fish" note), not just fail silently.
+- [ ] Verify: tests for buy/sell and for soft gating (tier-1 gear cannot land the pond's big species; after buying the upgrade it can); autoplay completes hub -> stream -> hub (buy upgrade) -> pond -> trophy -> end screen.
 
 ### Task B7: Audit and the no-soft-lock autoplay (CHECKPOINT 7, final)
 **Files:** `game/scripts/autoplay.gd` (the bot: fishes, keeps or releases by a policy, sells, buys), `tests/test_autoplay_*.gd`.

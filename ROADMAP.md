@@ -9,16 +9,16 @@ Started 2026-12-08 from DESIGN.md, PLAN.md, GEMINI-IDEAS.md, PROGRESS.md and the
 ---
 
 ## 0. Open decisions (need Topher)
-- [ ] **Area gating conflict.** DESIGN.md "Scenes" says area 2 unlocks by buying a gate item; DESIGN.md long-term + GEMINI-IDEAS say no hard locks, only gear soft-gating (weak rod snaps on big fish). PLAN B6 mixes both. Pick one before B6.
-- [ ] Hub NPC count for P1: two direction-giving NPCs (DESIGN) or one shopkeeper + one stream angler `[Gemini]`.
+- [x] **Area gating: SOFT only** (Topher, 2026-12-08). Every area is walkable; no gate item. Gear tier decides what you can land: most species and anything above a size cap are out of reach with low-tier gear. Exploring is never punished, but a high area with low gear is a clear reality check.
+- [x] **Hub NPCs P1: one shopkeeper in the hub + one angler at the stream** (Topher, 2026-12-08). More NPCs later.
 - [ ] End condition: "land area 2's trophy, then free play" `[Claude]` — keep?
 - [ ] Save migration: keep the v0->v1 migration test now, or defer until a v2 schema exists `[Gemini]`.
 - [ ] Which GEMINI-IDEAS items are approved (section 3 ideas below are marked `[Gemini]`).
-- [ ] Notebook: pause the clock while reading by default, with an option to keep it running `[Gemini]`.
+- [x] **Notebook pauses the game clock while open** (Topher, 2026-12-08). Later: a player setting to choose pause or keep running (see UI).
 
 ## 1. Phase 1 still to finish
 - [ ] B5.1 fix pass (live NPC + gauntlet with persona, hatch truth bug, no internal ids on screen, fly lands on water / one line / rod bends, camera framing, hung test runner, honest shot notes)
-- [ ] B6 hub trading post (fish market, rod/line/fly counter, NPCs) + area 2 (pond/river, different species and hatches)
+- [ ] B6 hub trading post (fish market, rod/line/fly counter, one shopkeeper) + area 2 (soft-gated by gear, no gate item) (pond/river, different species and hatches)
 - [ ] B7 audit: autoplay finishes the whole game from 3 seeds and from keep-all / release-all policies; brutal punch list in PROGRESS.md
 - [ ] Title screen and end screen
 - [ ] NPC truth test over real fact sheets: 12 questions x 2 seasons, any invented fly/place/fish fails (PLAN B4)
@@ -97,7 +97,7 @@ Started 2026-12-08 from DESIGN.md, PLAN.md, GEMINI-IDEAS.md, PROGRESS.md and the
 - [ ] Ultra-minimal live HUD: time, creel, active fly in a corner; display names only `[Gemini]`
 - [ ] Field notebook (Tab/N), 2-page spread, 4 tabs: Gear & Loadout, Stream & Notes, Creel & Camp, Catch Catalog `[Gemini, marked approved in GEMINI-IDEAS]`
 - [ ] Ask panel with 4 suggestion chips + typed questions (done B4)
-- [ ] Settings: clock-while-reading option, volume, text size
+- [ ] Settings: player chooses whether the clock pauses while the notebook is open (default pause) `[Topher]`; volume, text size
 
 ## 11. Museum and cooking (P4)
 - [ ] Museum: every species caught + record catches (catalog tab seeds it) `[Topher]`
