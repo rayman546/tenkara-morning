@@ -16,7 +16,7 @@ Done and committed: toolchain (gshot screenshots, kokoro-say TTS, npc-serve + Ra
 4. Do not edit `tools/`, DESIGN.md, PLAN.md, AGENTS.md. Do not hand-edit character PNGs: change `data/characters/<name>.json` and run `tools/npc-sprite build`.
 5. After adding a script with `class_name`, run `godot --headless --path . --import` before gshot (see tools/GODOT-NOTES.md).
 6. The GPU (RX 6700 XT, 12 GB) is shared with local models. Cloud builders do not need it, but the NPC model does at runtime; never run image generation or model swaps during a milestone test. Image generation only via `~/imagegen/make_image.py`, only when Topher or the plan says.
-7. Commit after each task (`git add -A; git commit`). Never rewrite history, never touch files outside the project folder.
+7. Commit AND push after each task (`git add <your files>; git commit; git push`; remote `origin` = private GitHub repo rayman546/tenkara-morning, branch `main`, auth already set up via gh). Stage only files you changed, never rewrite history or force-push, never touch files outside the project folder. If a push is rejected, `git pull --rebase` and retry; on a conflict, stop and tell Topher.
 8. STOP at each checkpoint, report, and wait for Topher's "continue". Do not start the next milestone on your own.
 9. Ask rather than invent when design is unclear; DESIGN.md wins over PLAN.md wins over your own ideas.
 
