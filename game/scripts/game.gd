@@ -1,4 +1,91 @@
 extends Node
 # Global game singleton (autoload "Game"). Phase-1 foundations grow here.
+
+var tuning: Dictionary = {}
+var loadouts: Array[Loadout] = []
+var active_loadout_index: int = 0
+var active_loadout: Loadout:
+	get:
+		if loadouts.is_empty():
+			loadouts.append(Loadout.new())
+			active_loadout_index = 0
+		return loadouts[clampi(active_loadout_index, 0, loadouts.size() - 1)]
+
+var money: int = 0
+var journal: Dictionary = {}
+var populations: Dictionary = {}
+var current_area_id: String = ""
+var current_area_data: Dictionary = {}
+
+
+func _ready() -> void:
+	tuning = DataLoader.load_tuning()
+	if loadouts.is_empty():
+		loadouts.append(Loadout.new())
+
+
+func load_area(area_id: String) -> Dictionary:
+	current_area_id = area_id
+	current_area_data = DataLoader.load_area(area_id)
+	return current_area_data
+
+
+func serialize_state() -> Dictionary:
+	var lo_dicts: Array = []
+	for lo in loadouts:
+		lo_dicts.append(lo.to_dict())
+	var clk_dict := {}
+	if get_tree().root.has_node("Clock"):
+		clk_dict = get_tree().root.get_node("Clock").to_dict()
+	return {
+		"version": 1,
+		"money": money,
+		"loadouts": lo_dicts,
+		"active_loadout_index": active_loadout_index,
+		"journal": journal.duplicate(true),
+		"populations": populations.duplicate(true),
+		"clock": clk_dict,
+	}
+
+
+func apply_state(d: Dictionary) -> void:
+	var m := d
+	if get_tree().root.has_node("Save"):
+		m = get_tree().root.get_node("Save").migrate(d)
+	money = int(m.get("money", 0))
+	loadouts.clear()
+	for raw in m.get("loadouts", []):
+		if typeof(raw) == TYPE_DICTIONARY:
+			loadouts.append(Loadout.from_dict(raw as Dictionary))
+	if loadouts.is_empty():
+		loadouts.append(Loadout.new())
+	active_loadout_index = clampi(int(m.get("active_loadout_index", 0)), 0, loadouts.size() - 1)
+	journal = (m.get("journal", {}) as Dictionary).duplicate(true)
+	populations = (m.get("populations", {}) as Dictionary).duplicate(true)
+	if get_tree().root.has_node("Clock") and m.has("clock"):
+		get_tree().root.get_node("Clock").from_dict(m["clock"] as Dictionary)
+
+
 func state_summary() -> Dictionary:
-	return {"scene": get_tree().current_scene.name if get_tree().current_scene else "", "frame": Engine.get_frames_drawn()}
+	var scene := get_tree().current_scene
+	var scene_name: String = str(scene.name) if scene != null else ""
+	var angler_pos := []
+	if scene != null and scene.has_node("Angler"):
+		var angler_node := scene.get_node("Angler") as Node3D
+		if angler_node != null:
+			var p: Vector3 = angler_node.global_position
+			angler_pos = [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)]
+	var season := ""
+	var hour := 0.0
+	if get_tree().root.has_node("Clock"):
+		var clk := get_tree().root.get_node("Clock")
+		season = clk.season_id
+		hour = snappedf(clk.hour, 0.01)
+	return {
+		"scene": scene_name,
+		"area_id": current_area_id,
+		"season_id": season,
+		"hour": hour,
+		"angler_pos": angler_pos,
+		"frame": Engine.get_frames_drawn(),
+	}

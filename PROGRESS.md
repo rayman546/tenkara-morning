@@ -32,3 +32,31 @@ KNOWN WEAKNESS: no face features, 1px rod, thin low-contrast figure, only 3 tone
 DONE: 8 animations (idle walk run wade cast hookset fight net); spec-driven `tools/npc-sprite` (+ tools/sprite3d/{spec,character_rig,paint,gate}.py, tests test_npc_spec.py 10/10, test_npc_gate.py 7/7); data/characters/{angler,old_ranger}.json built; `CharacterSprite` + look-dev scene `game/scenes/angler_preview.tscn`, shots in shots/angler/ (gshot, opened and checked). Character standard in data/sprite_standard.json ("character": 64x64, 40 colours, foot rules).
 OPEN: face features, thin props, grey hair covering face; NPC persona->spec for Qwen4 (B4); water/fog look; Sprite3D has no normal maps (HD-2D light on sprites needs a spatial shader later).
 NEXT: launch Pi on B1 (starter prompt), review at Checkpoint 1.
+
+## Task B1: Skeleton and foundations (CHECKPOINT 1, 2026-12-08)
+### What changed
+- Added headless test runner (`tests/run_tests.gd`) and B1 unit tests (`tests/test_b1_foundations.gd`).
+- Added Phase 1 data files (`data/tuning.json`, `data/items.json`, `data/seasons.json`, `data/species.json`, `data/insects.json`, `data/hatches.json`, `data/areas/stream.json`).
+- Implemented core foundations: `DataLoader` (`game/scripts/data_loader.gd`), `Loadout` (`game/scripts/loadout.gd`), `Registry` (`game/scripts/registry.gd`), `Modifiers` (`game/scripts/modifiers.gd`), `Clock` (`game/scripts/clock.gd`), `Save` (`game/scripts/save.gd`), and updated `Game` (`game/scripts/game.gd`).
+- Implemented `Angler` (`game/scripts/angler.gd`, `game/scenes/angler.tscn`) with `SpriteLayers` (`Body`, `Hat`, `Vest`, `Rod`) wrapping `CharacterSprite`, plus `AreaBase` (`game/scripts/area_base.gd`, `game/scenes/area_base.tscn`) building the HD-2D gray-box scene (tilt-shift DoF, Filmic tonemap, glow, sun shadows, follow camera) from JSON.
+- Updated `project.godot` with autoloads (`Registry`, `Modifiers`, `Clock`, `Save`) and input actions (`move_left/right/up/down`, `cast`, `strike`, `interact`, `ask`, `notebook`).
+- Added `tests/scenarios/b1_skeleton.json` and `LESSONS-LEARNED.md`.
+
+### What I ran
+- `godot --headless --path . --import`
+- `godot --headless --path . --quit` (exit 0, no parse errors)
+- `godot --headless --path . -s tests/run_tests.gd` -> **8 passed, 0 failed**
+- `tools/gshot tests/scenarios/b1_skeleton.json shots/b1` -> exit 0, 3 shots + 3 evals (`angler_pos`: `[-1.2,0.0,1.4]` -> `[1.79,0.0,1.4]` -> `[1.79,0.0,3.96]`), printed `WARN: 1 godot process(es) still running - run: pkill -x godot`.
+
+### Screenshots opened & seen
+- `shots/b1/01_stand.png`: Crisp pixel-art angler in straw hat and green vest standing front-facing on the green bank casting a sharp directional shadow, with grey boulders, blue stream, and tilt-shift-blurred trees behind him.
+- `shots/b1/02_walk_right.png`: Angler walked right into side-profile facing right in mid-stride holding his rod forward, with boulders shifted left as the follow camera tracked him.
+- `shots/b1/03_walk_down.png`: Angler walked forward/south, facing front again, with the stream and boulders pushed higher into the background blur as the camera followed.
+
+### Label per item
+- **TESTED**: `Registry`, `Modifiers`, `Save` (roundtrip + v0->v1 migration), `Clock` (N-season data loading), `Loadout`, `DataLoader` / `Game.load_area`, `Angler` layers/animation/movement, `AreaBase` HD-2D gray-box rendering + follow camera (`tests/run_tests.gd` 8/8 + `shots/b1/*.png` opened).
+- **CHANGED**: `project.godot` (autoloads + input map), `LESSONS-LEARNED.md`.
+
+### Could not verify
+- `Hat` and `Vest` overlay textures on `Angler` (nodes exist and mirror `flip_h`, no separate overlay textures authored yet in B1).
+- `gshot` left `WARN: 1 godot process(es) still running - run: pkill -x godot` after exit; stopped per rule 9 to report to Topher.

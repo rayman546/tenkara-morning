@@ -1,0 +1,28 @@
+{
+	"species": [
+		{
+			"id": "fish_iwana_t1",
+			"name": "Iwana Char",
+			"tier": 1,
+			"min_cm": 14.0,
+			"max_cm": 30.0,
+			"trophy": false
+		},
+		{
+			"id": "fish_yamame_t2",
+			"name": "Yamame Trout",
+			"tier": 2,
+			"min_cm": 16.0,
+			"max_cm": 36.0,
+			"trophy": false
+		},
+		{
+			"id": "fish_char_trophy_t3",
+			"name": "Old Cedar Char",
+			"tier": 3,
+			"min_cm": 34.0,
+			"max_cm": 48.0,
+			"trophy": true
+		}
+	]
+}

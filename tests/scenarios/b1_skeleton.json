@@ -1,0 +1,14 @@
+{
+	"scene": "res://game/scenes/area_base.tscn",
+	"steps": [
+		{"wait": 0.4},
+		{"shot": "01_stand"},
+		{"eval": "Game.state_summary()"},
+		{"action": "move_right", "hold": 0.9},
+		{"shot": "02_walk_right"},
+		{"eval": "Game.state_summary()"},
+		{"action": "move_down", "hold": 0.7},
+		{"shot": "03_walk_down"},
+		{"eval": "Game.state_summary()"}
+	]
+}

@@ -1,0 +1,82 @@
+{
+	"items": [
+		{
+			"id": "rod_bamboo_t1",
+			"type": "rod",
+			"tier": 1,
+			"name": "3.3m Bamboo Tenkara",
+			"length_m": 3.3,
+			"max_fish_tier": 2,
+			"price": 0
+		},
+		{
+			"id": "rod_carbon_t2",
+			"type": "rod",
+			"tier": 2,
+			"name": "3.6m Carbon Tenkara",
+			"length_m": 3.6,
+			"max_fish_tier": 3,
+			"price": 120
+		},
+		{
+			"id": "line_level_t1",
+			"type": "line",
+			"tier": 1,
+			"name": "Fluorocarbon Level Line 3.5",
+			"drag_resistance": 1.0,
+			"price": 0
+		},
+		{
+			"id": "tippet_4x_t1",
+			"type": "tippet",
+			"tier": 1,
+			"name": "4X Nylon Tippet",
+			"strength_tier": 2,
+			"price": 0
+		},
+		{
+			"id": "fly_kebari_t1",
+			"type": "fly",
+			"tier": 1,
+			"name": "Sakasa Kebari",
+			"matches": ["caddis", "midge"],
+			"price": 0
+		},
+		{
+			"id": "fly_bwo_t1",
+			"type": "fly",
+			"tier": 1,
+			"name": "Blue-Winged Olive Dry",
+			"matches": ["bwo"],
+			"price": 15
+		},
+		{
+			"id": "insect_bwo_t1",
+			"type": "insect",
+			"tier": 1,
+			"name": "Blue-Winged Olive",
+			"price": 0
+		},
+		{
+			"id": "fish_iwana_t1",
+			"type": "fish",
+			"tier": 1,
+			"name": "Iwana Char",
+			"base_price": 10
+		},
+		{
+			"id": "fish_yamame_t2",
+			"type": "fish",
+			"tier": 2,
+			"name": "Yamame Trout",
+			"base_price": 25
+		},
+		{
+			"id": "fish_char_trophy_t3",
+			"type": "fish",
+			"tier": 3,
+			"name": "Old Cedar Char",
+			"base_price": 60
+		}
+	]
+}

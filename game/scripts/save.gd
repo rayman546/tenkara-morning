@@ -1,0 +1,50 @@
+extends Node
+
+const CURRENT_VERSION := 1
+
+
+func slot_path(slot: int) -> String:
+	return "user://save_%d.json" % slot
+
+
+func write(slot: int, state: Dictionary = {}) -> bool:
+	var data := state.duplicate(true)
+	if data.is_empty() and get_tree().root.has_node("Game"):
+		data = get_tree().root.get_node("Game").serialize_state()
+	data["version"] = CURRENT_VERSION
+	var f := FileAccess.open(slot_path(slot), FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(data, "\t"))
+	f.close()
+	return true
+
+
+func read(slot: int) -> Dictionary:
+	var p := slot_path(slot)
+	if not FileAccess.file_exists(p):
+		return {}
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string(p))
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {}
+	return migrate(parsed as Dictionary)
+
+
+func migrate(d: Dictionary) -> Dictionary:
+	var out := d.duplicate(true)
+	var v := int(out.get("version", 0))
+	if v < 1:
+		if not out.has("money"):
+			out["money"] = 0
+		if not out.has("loadouts"):
+			out["loadouts"] = [Loadout.new().to_dict()]
+		if not out.has("active_loadout_index"):
+			out["active_loadout_index"] = 0
+		if not out.has("journal"):
+			out["journal"] = {}
+		if not out.has("populations"):
+			out["populations"] = {}
+		if not out.has("clock"):
+			out["clock"] = {"hour": 6.5, "day": 1, "season_index": 0, "season_id": "spring"}
+		out["version"] = 1
+	return out

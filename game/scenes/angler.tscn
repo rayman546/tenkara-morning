@@ -1,0 +1,37 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://game/scripts/angler.gd" id="1"]
+[ext_resource type="Script" path="res://game/scripts/character_sprite.gd" id="2"]
+
+[sub_resource type="CapsuleShape3D" id="1"]
+radius = 0.25
+height = 1.4
+
+[node name="Angler" type="CharacterBody3D"]
+script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("1")
+
+[node name="SpriteLayers" type="Node3D" parent="."]
+
+[node name="Body" type="Sprite3D" parent="SpriteLayers"]
+script = ExtResource("2")
+
+[node name="Hat" type="Sprite3D" parent="SpriteLayers"]
+pixel_size = 0.03125
+billboard = 2
+shaded = true
+alpha_cut = 1
+texture_filter = 0
+
+[node name="Vest" type="Sprite3D" parent="SpriteLayers"]
+pixel_size = 0.03125
+billboard = 2
+shaded = true
+alpha_cut = 1
+texture_filter = 0
+
+[node name="Rod" type="Node3D" parent="SpriteLayers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.95, 0)

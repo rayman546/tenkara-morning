@@ -1,0 +1,24 @@
+{
+	"insects": [
+		{
+			"id": "bwo",
+			"name": "Blue-Winged Olive",
+			"method": "net_drift"
+		},
+		{
+			"id": "caddis",
+			"name": "Tan Caddis",
+			"method": "net_drift"
+		},
+		{
+			"id": "stonefly",
+			"name": "Golden Stonefly Nymph",
+			"method": "flip_rock"
+		},
+		{
+			"id": "midge",
+			"name": "Stream Midge",
+			"method": "net_drift"
+		}
+	]
+}

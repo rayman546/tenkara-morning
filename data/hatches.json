@@ -1,0 +1,32 @@
+{
+	"hatches": [
+		{
+			"area_id": "stream",
+			"season_id": "spring",
+			"start_hour": 6.0,
+			"end_hour": 11.0,
+			"insects": ["bwo", "midge"]
+		},
+		{
+			"area_id": "stream",
+			"season_id": "spring",
+			"start_hour": 15.0,
+			"end_hour": 20.0,
+			"insects": ["caddis", "stonefly"]
+		},
+		{
+			"area_id": "stream",
+			"season_id": "autumn",
+			"start_hour": 5.5,
+			"end_hour": 10.5,
+			"insects": ["bwo", "stonefly"]
+		},
+		{
+			"area_id": "stream",
+			"season_id": "autumn",
+			"start_hour": 14.0,
+			"end_hour": 19.0,
+			"insects": ["caddis", "midge"]
+		}
+	]
+}

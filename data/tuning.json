@@ -1,0 +1,11 @@
+{
+	"day_length_seconds": 720.0,
+	"days_per_season": 6,
+	"start_hour": 6.5,
+	"angler_move_speed": 3.2,
+	"strike_window_seconds": 0.6,
+	"matched_fly_window_mul": 1.5,
+	"creel_base_capacity": 8,
+	"idle_rate_mul": 0.333,
+	"idle_size_cap_ratio": 0.4
+}

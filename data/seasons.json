@@ -1,0 +1,22 @@
+{
+	"seasons": [
+		{
+			"id": "spring",
+			"name": "Spring",
+			"sky_color": [0.62, 0.78, 0.86],
+			"ambient_color": [0.72, 0.78, 0.90],
+			"sun_color": [1.0, 0.92, 0.78],
+			"fog_color": [0.75, 0.85, 0.90],
+			"fog_density": 0.004
+		},
+		{
+			"id": "autumn",
+			"name": "Autumn",
+			"sky_color": [0.76, 0.70, 0.62],
+			"ambient_color": [0.80, 0.73, 0.68],
+			"sun_color": [1.0, 0.84, 0.62],
+			"fog_color": [0.82, 0.76, 0.68],
+			"fog_density": 0.006
+		}
+	]
+}
