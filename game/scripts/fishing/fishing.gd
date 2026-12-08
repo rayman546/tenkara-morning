@@ -155,7 +155,27 @@ func complete_net() -> void:
 	landed.emit(current_catch)
 
 
-func resolve_catch(_keep: bool) -> void:
+func resolve_catch(keep: bool) -> void:
+	if not current_catch.is_empty():
+		var area := "stream"
+		if get_tree() != null and get_tree().root.has_node("Game"):
+			var aid: String = get_tree().root.get_node("Game").current_area_id
+			if aid != "":
+				area = aid
+		var sp_id := str(current_catch.get("species_id", "fish_iwana_t1"))
+		if get_tree() != null and get_tree().root.has_node("Journal"):
+			get_tree().root.get_node("Journal").record(current_catch, area)
+		if keep and get_tree() != null and get_tree().root.has_node("Creel"):
+			var cr := get_tree().root.get_node("Creel")
+			if cr.add(current_catch):
+				if get_tree().root.has_node("Ecology"):
+					get_tree().root.get_node("Ecology").keep(area, sp_id)
+			else:
+				cr.last_message = "Creel full — released automatically."
+				if get_tree().root.has_node("Ecology"):
+					get_tree().root.get_node("Ecology").release(area, sp_id)
+		elif get_tree() != null and get_tree().root.has_node("Ecology"):
+			get_tree().root.get_node("Ecology").release(area, sp_id)
 	current_catch = {}
 	_set_state("IDLE")
 

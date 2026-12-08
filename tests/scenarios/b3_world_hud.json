@@ -1,0 +1,15 @@
+{
+	"scene": "res://game/scenes/area_base.tscn",
+	"steps": [
+		{"eval": "Hatch.inspect(\"stream\", \"flip_rock\")"},
+		{"eval": "Creel.add({\"species_id\":\"fish_iwana_t1\",\"name\":\"Iwana Char\",\"tier\":1,\"length_cm\":22.0})"},
+		{"wait": 0.2},
+		{"shot": "01_hud_spring"},
+		{"eval": "Game.state_summary()"},
+		{"eval": "Clock.from_dict({\"hour\":7.25,\"day\":7,\"season_index\":1,\"season_id\":\"autumn\"})"},
+		{"eval": "Hatch.inspect(\"stream\", \"net_drift\")"},
+		{"wait": 0.2},
+		{"shot": "02_hud_autumn"},
+		{"eval": "Game.state_summary()"}
+	]
+}

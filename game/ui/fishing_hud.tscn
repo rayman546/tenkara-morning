@@ -22,6 +22,28 @@ theme_override_constants/margin_bottom = 6
 layout_mode = 2
 text = "IDLE | Lane: - | Fly: fly_kebari_t1"
 
+[node name="TopRightPanel" type="PanelContainer" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -460.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 52.0
+grow_horizontal = 0
+
+[node name="Margin" type="MarginContainer" parent="TopRightPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="WorldLabel" type="Label" parent="TopRightPanel/Margin"]
+layout_mode = 2
+text = "Spring 06:30 | Creel: 0/8 | Hatch: -"
+horizontal_alignment = 2
+
 [node name="RiseBanner" type="PanelContainer" parent="."]
 visible = false
 anchors_preset = 7

@@ -87,3 +87,28 @@ NEXT: launch Pi on B1 (starter prompt), review at Checkpoint 1.
 
 ### Could not verify
 - `gshot` printed `WARN: 2 godot process(es) still running - run: pkill -x godot` after exit; stopped at Checkpoint 2 to report to Topher.
+
+## Task B3: Hidden systems, ecology, economy (CHECKPOINT 3, 2026-12-08)
+### What changed
+- Added B3 unit tests (`tests/test_world_systems.gd`) covering all 13 world/ecology/economy/idle/journal specs.
+- Updated `data/tuning.json` (ecology, economy, active rate, hatch inspect cost) and `data/areas/stream.json` (`species_caps`).
+- Implemented world autoloads: `Hatch` (`game/scripts/world/hatch.gd`), `Ecology` (`game/scripts/world/ecology.gd`), `Creel` (`game/scripts/world/creel.gd`), `Economy` (`game/scripts/world/economy.gd`), `Journal` (`game/scripts/world/journal.gd`), and `Idle` (`game/scripts/world/idle.gd`).
+- Wired `Fishing.resolve_catch(keep)` to `Journal`, `Creel` (with full-creel auto-release), and `Ecology`.
+- Added top-right world HUD pill (`Season HH:MM | Creel: X/Y | Hatch: ...`) to `game/ui/fishing_hud.tscn` and `game/ui/fishing_hud.gd`.
+- Registered the 6 world autoloads in `project.godot` and added `tests/scenarios/b3_world_hud.json`.
+
+### What I ran
+- `godot --headless --path . --import` & `godot --headless --path . --quit` (exit 0, no parse errors).
+- `godot --headless --path . -s tests/run_tests.gd` -> **28 passed, 0 failed** (8 B1 + 7 B2 + 13 B3).
+- `tools/gshot tests/scenarios/b3_world_hud.json shots/b3` -> exit 0, 2 shots + 2 evals (`spring` -> `autumn` hatch update), printed `WARN: 2 godot process(es) still running - run: pkill -x godot`.
+
+### Screenshots opened & seen
+- `shots/b3/01_hud_spring.png`: Angler by the stream with top-left fishing HUD (`IDLE | Lane: - | Fly: fly_kebari_t1`) and top-right world HUD showing `Spring 06:35 | Creel: 1/8 | Hatch: bwo, midge`.
+- `shots/b3/02_hud_autumn.png`: Top-right world HUD updated to `Autumn 07:20 | Creel: 1/8 | Hatch: bwo, stonefly`.
+
+### Label per item
+- **TESTED**: `Hatch`, `Ecology`, `Creel`, `Economy`, `Journal`, `Idle`, `Fishing.resolve_catch`, `FishingHUD` world pill (`tests/run_tests.gd` 28/28 + `shots/b3/*.png` opened).
+- **CHANGED**: `data/tuning.json`, `data/areas/stream.json`, `project.godot`.
+
+### Could not verify
+- `gshot` printed `WARN: 2 godot process(es) still running - run: pkill -x godot` after exit; stopped at Checkpoint 3 to report to Topher.

@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 @onready var _status_label: Label = $TopLeftPanel/Margin/StatusLabel
+@onready var _world_label: Label = $TopRightPanel/Margin/WorldLabel
 @onready var _rise_banner: PanelContainer = $RiseBanner
 @onready var _fight_panel: PanelContainer = $FightPanel
 @onready var _tension_bar: ProgressBar = $FightPanel/VBox/TensionBar
@@ -27,6 +28,26 @@ func _refresh() -> void:
 	if get_tree().root.has_node("Game"):
 		fly_id = get_tree().root.get_node("Game").active_loadout.fly_or_bait_id
 	_status_label.text = "%s | Lane: %s | Fly: %s" % [st, lane, fly_id]
+
+	if _world_label != null:
+		var season_str := "Spring"
+		var time_str := "06:30"
+		if get_tree().root.has_node("Clock"):
+			var clk := get_tree().root.get_node("Clock")
+			season_str = clk.season_id.capitalize()
+			var hr := int(floorf(clk.hour))
+			var mn := int(floorf((clk.hour - float(hr)) * 60.0))
+			time_str = "%02d:%02d" % [hr, mn]
+		var creel_str := "0/8"
+		if get_tree().root.has_node("Creel"):
+			var cr := get_tree().root.get_node("Creel")
+			creel_str = "%d/%d" % [cr.count(), cr.capacity()]
+		var hatch_str := "-"
+		if get_tree().root.has_node("Hatch"):
+			var hint: Array = get_tree().root.get_node("Hatch").last_hatch_hint
+			if not hint.is_empty():
+				hatch_str = ", ".join(hint)
+		_world_label.text = "%s %s | Creel: %s | Hatch: %s" % [season_str, time_str, creel_str, hatch_str]
 
 	_rise_banner.visible = (st == "RISING")
 	_fight_panel.visible = (st == "FIGHTING")

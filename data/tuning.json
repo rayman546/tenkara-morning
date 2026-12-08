@@ -15,5 +15,12 @@
 	"drag_speed_ratio_max": 1.4,
 	"creel_base_capacity": 8,
 	"idle_rate_mul": 0.333,
-	"idle_size_cap_ratio": 0.4
+	"idle_size_cap_ratio": 0.4,
+	"active_bite_rate_per_min": 1.5,
+	"hatch_inspect_cost_seconds": 3.0,
+	"ecology_spawn_rate": 0.35,
+	"ecology_floor_ratio": 0.05,
+	"ecology_floor_min": 2.0,
+	"ecology_bite_mul_min": 0.15,
+	"economy_tier_base_prices": [10, 25, 60, 140, 320]
 }

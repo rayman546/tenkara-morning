@@ -42,5 +42,10 @@
 		{"id": "far_eddy", "pos": [1.1, 0.0, -3.4], "current_speed": 0.6},
 		{"id": "tailout_east", "pos": [3.2, 0.0, -2.2], "current_speed": 0.9},
 		{"id": "deep_pool", "pos": [5.2, 0.0, -2.8], "current_speed": 0.5}
-	]
+	],
+	"species_caps": {
+		"fish_iwana_t1": 30.0,
+		"fish_yamame_t2": 20.0,
+		"fish_char_trophy_t3": 5.0
+	}
 }
