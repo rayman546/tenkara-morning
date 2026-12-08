@@ -1,0 +1,1 @@
+{"name": "angler", "anims": ["idle", "walk", "run", "wade", "cast", "hookset", "fight", "net"], "props": {"rod": true, "net": true}}

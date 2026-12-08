@@ -1,0 +1,30 @@
+{
+ "name": "old_ranger",
+ "cell": [
+  64,
+  64
+ ],
+ "anchor": [
+  32,
+  62
+ ],
+ "ppu": 32,
+ "views": [
+  "front",
+  "back",
+  "side"
+ ],
+ "mirror_side_for": "the opposite horizontal direction",
+ "anims": {
+  "idle": {
+   "frames": 4,
+   "fps": 4,
+   "loop": true
+  },
+  "walk": {
+   "frames": 6,
+   "fps": 8,
+   "loop": true
+  }
+ }
+}

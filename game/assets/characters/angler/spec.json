@@ -1,0 +1,38 @@
+{
+ "name": "angler",
+ "assets": {
+  "hair": "short02",
+  "shirt": "toigo_fisherman_sweater",
+  "pants": "cortu_cargo_pants",
+  "boots": "culturalibre_male_boots"
+ },
+ "hat": "straw",
+ "vest": true,
+ "scale": 1.0,
+ "props": {
+  "rod": true,
+  "net": true
+ },
+ "anims": [
+  "idle",
+  "walk",
+  "run",
+  "wade",
+  "cast",
+  "hookset",
+  "fight",
+  "net"
+ ],
+ "colors": {
+  "skin": "#e8b48c",
+  "hair": "#5a382c",
+  "hat": "#d2a65a",
+  "band": "#963c38",
+  "shirt": "#ece0c4",
+  "vest": "#566e40",
+  "pants": "#6a7846",
+  "boots": "#5c3828",
+  "rod": "#7a5030",
+  "net": "#b8905a"
+ }
+}

@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""npc-sprite: build an animated 64x64 pixel-art character (angler, NPC, ...) from a small JSON spec. Blender renders it, the painter pixelates it, the gate checks it.
+
+  npc-sprite list                          what you may put in a spec (assets, hats, colours, animations)
+  npc-sprite validate spec.json            check a spec; prints errors with the allowed choices
+  npc-sprite build spec.json [--out DIR]   build it (about 30-60 s, CPU only, no GPU). Default DIR = game/assets/characters/<name>/
+Prints ONE JSON object. Exit 0 only when the character was built AND passed the gate. Never edit the output PNGs by hand: change the spec and rebuild.
+
+Spec example (every key except name is optional):
+  {"name": "old_ranger", "hat": "cap", "vest": false, "scale": 0.97, "anims": ["idle", "walk", "cast"],
+   "assets": {"hair": "short03", "shirt": "namuhekam_male_polo_shirt", "pants": "toigo_wool_pants", "boots": "toigo_ankle_boots_male"},
+   "colors": {"hat": "#8a6a4a", "shirt": "#3f6f8f", "skin": "#c98e6a"}, "props": {"rod": false, "net": false}}
+Output per animation: <anim>_<front|back|side>_<n>.png frames, <anim>.png sheet (3 rows), preview/<anim>_<view>.gif, manifest.json (frame counts, fps, loop, anchor)."""
+import json, os, shutil, subprocess, sys, tempfile
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, ".."))
+sys.path.insert(0, os.path.join(HERE, "sprite3d"))
+import spec as SP, paint as PT, gate as GT
+
+def out(obj, code=0): print(json.dumps(obj)); sys.exit(code)
+def load(path):
+    try: return json.load(open(path))
+    except Exception as e: out({"success": False, "stage": "read", "error": f"cannot read {path}: {e}"}, 2)
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help"): print(__doc__); sys.exit(2)
+    cmd = argv[0]
+    if cmd == "list": out({"choices": SP.choices(), "anims": {k: {"frames": v[0], "fps": v[1], "loop": v[2]} for k, v in SP.ANIMS.items()}})
+    if len(argv) < 2: print(__doc__); sys.exit(2)
+    spec, errs = SP.validate(load(argv[1]))
+    if cmd == "validate": out({"success": not errs, "errors": errs, "spec": spec if not errs else None}, 0 if not errs else 1)
+    if cmd != "build": print(__doc__); sys.exit(2)
+    if errs: out({"success": False, "stage": "validate", "errors": errs}, 1)
+    dest = os.path.abspath(argv[argv.index("--out") + 1]) if "--out" in argv else os.path.join(ROOT, "game", "assets", "characters", spec["name"])
+    raw = tempfile.mkdtemp(prefix="npc-sprite-"); specfile = os.path.join(raw, "spec.json"); json.dump(spec, open(specfile, "w"))
+    try:
+        p = subprocess.run(["blender", "-b", "-P", os.path.join(HERE, "sprite3d", "character_rig.py"), "--", specfile, raw + "/r"], capture_output=True, text=True, timeout=900)
+        if "RIG_DONE" not in p.stdout: out({"success": False, "stage": "blender", "error": "Blender did not finish", "tail": (p.stdout + p.stderr)[-1500:]}, 1)
+        if os.path.isdir(dest): shutil.rmtree(dest)
+        manifest = PT.paint_character(spec, raw + "/r", dest); json.dump(spec, open(os.path.join(dest, "spec.json"), "w"), indent=1)
+        g = GT.gate(dest, spec, manifest)
+        out({"success": g["pass"], "name": spec["name"], "out": dest, "anims": manifest["anims"], "gate": g, "preview": os.path.join(dest, "preview")}, 0 if g["pass"] else 1)
+    except subprocess.TimeoutExpired: out({"success": False, "stage": "blender", "error": "timeout after 900 s"}, 1)
+    finally: shutil.rmtree(raw, ignore_errors=True)
+
+main(sys.argv[1:])

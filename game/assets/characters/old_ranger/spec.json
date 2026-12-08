@@ -1,0 +1,32 @@
+{
+ "name": "old_ranger",
+ "assets": {
+  "hair": "short03",
+  "shirt": "namuhekam_male_polo_shirt",
+  "pants": "toigo_wool_pants",
+  "boots": "toigo_ankle_boots_male"
+ },
+ "hat": "cap",
+ "vest": false,
+ "scale": 0.97,
+ "props": {
+  "rod": false,
+  "net": false
+ },
+ "anims": [
+  "idle",
+  "walk"
+ ],
+ "colors": {
+  "skin": "#c98e6a",
+  "hair": "#b8b8b0",
+  "hat": "#8a6a4a",
+  "band": "#963c38",
+  "shirt": "#3f6f8f",
+  "vest": "#566e40",
+  "pants": "#4a4a52",
+  "boots": "#3a2a22",
+  "rod": "#7a5030",
+  "net": "#b8905a"
+ }
+}

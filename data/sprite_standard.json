@@ -12,5 +12,27 @@
   64,
   64
  ],
- "note": "characters with rods use 64x64 (cast flick exceeds 48 wide); props/fish keep 'cell'"
+ "note": "characters with rods use 64x64 (cast flick exceeds 48 wide); props/fish keep 'cell'",
+ "character": {
+  "cell": [
+   64,
+   64
+  ],
+  "palette_max": 40,
+  "silhouette_iou_min": 0.6,
+  "height_px": [
+   36,
+   63
+  ],
+  "foot_row": [
+   54,
+   63
+  ],
+  "foot_jitter_max": 6,
+  "foot_jitter_by_anim": {
+   "run": 9,
+   "net": 9,
+   "fight": 8
+  }
+ }
 }

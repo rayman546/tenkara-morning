@@ -1,0 +1,3 @@
+{"name": "old_ranger", "hat": "cap", "vest": false, "scale": 0.97, "anims": ["idle", "walk"],
+ "assets": {"hair": "short03", "shirt": "namuhekam_male_polo_shirt", "pants": "toigo_wool_pants", "boots": "toigo_ankle_boots_male"},
+ "colors": {"hat": "#8a6a4a", "shirt": "#3f6f8f", "skin": "#c98e6a", "hair": "#b8b8b0", "pants": "#4a4a52", "boots": "#3a2a22"}, "props": {"rod": false, "net": false}}
