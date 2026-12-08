@@ -1,0 +1,75 @@
+# Tenkara Morning — Brainstorming & Plan Refinements (Gemini)
+
+> **Note:** This document captures design refinements, technical recommendations, scope trims, and new cozy HD-2D Tenkara ideas from our brainstorming session. `DESIGN.md`, `PLAN.md`, `AGENTS.md`, and `PROGRESS.md` are intentionally left untouched for now so we do not collide with Claude while it finishes the toolchain/angler work. Once Claude wraps up, we can fold the approved items into `DESIGN.md` and `PLAN.md`.
+>
+> **Skeleton Build Note:** When building the Godot skeleton, we will also maintain a `LESSONS-LEARNED.md` gotchas log (Godot 4.7 quirks, scene/import traps, GDScript pitfalls, `gshot` nuances) so Qwen-4 and any follow-on agent do not get hung up on the same issues.
+
+---
+
+## 1. Plan & Design Refinements to Sync
+
+### Soft Gating (No Hard Area Locks)
+* **Target docs:** `DESIGN.md` (Scenes, Soft gating), `PLAN.md` (Global Constraints, Task B6)
+* **Decision:** Every area is walkable from the start—no hard "buy gate item to unlock Area 2" lock. Instead, higher-tier areas contain bigger, more valuable species alongside smaller fish. Low-tier rods/tippets can only land the small fish and will snap on larger/trophy fish, creating a natural gear progression toward better rods, lines, and tippet.
+
+### Modular Individual Clothing Pieces
+* **Target docs:** `DESIGN.md` (Foundations #5, Outfits), `PLAN.md` (Task B1 `Angler`), `AGENTS.md` (Sprite route)
+* **Decision:** Keep individual wearable equipment slots (`hat`, `vest`, `shirt`, `pants`, plus procedural `rod` in Godot) rather than baking whole outfits into single sheets.
+* **Why:** Individual pieces carry gameplay modifiers through the unified `Modifiers` pipeline (e.g., hats that hold extra flies, vests/pants that increase how many collapsible rods you can carry).
+* **Pipeline implication:** In the MPFB2 → pixel pipeline, design the sprite system for modular swaps from day one (separate composable per-slot layers or clean per-slot overlays sharing one animation clock) so new hats/vests/pants/shirts can be added as data + layer sheets without combinatorial art explosion.
+
+### Non-Blocking Kokoro TTS & Distributable Bundling
+* **Target docs:** `DESIGN.md` (Constraints, NPCs), `PLAN.md` (Task A2, Task B4), `AGENTS.md` (Tools table)
+* **Technical fix:** Never call `tools/kokoro-say` synchronously via `OS.execute` on Godot's main thread—a 0.6–1.3 s block per sentence will freeze water, animations, and subtitles. Run TTS generation on a background `Thread` / `WorkerThreadPool` or via a lightweight persistent local sidecar process.
+* **Packaging goal:** Keep all paths relative and sidecar launches clean (game + Raon-1 Nano + Kokoro) so the project can later be bundled into a standalone executable or tarball for easy friend playtesting.
+
+### Compact Full Local Fact Sheet for NPCs
+* **Target docs:** `PLAN.md` (Task B4 `FactSheet.build`)
+* **Decision:** Drop fragile `question_kind` intent classification/routing. Since an area's live truth (active hatch, top hot spots, recent player catches/releases, shop/gear info) fits easily into ~8–12 concise lines (well under a 2k–4k token budget), always pass the compact full local fact sheet + NPC persona and let Raon-1 Nano answer naturally from it.
+
+### Fishing Controls & Visual Affordances (B2 Prerequisite)
+* **Target docs:** `DESIGN.md` (Core loop), `PLAN.md` (Task B2)
+* **Decision:** Before writing B2 code, explicitly nail down:
+  * How the player aims a cast and picks a lane (aim reticle/arc).
+  * How lanes and current speed are read visually on the water.
+  * Visual cues for dead-drift vs. drag refusal, the rise ring, and rod-tip tension/flex during a fight.
+
+### Ambient Audio & SFX
+* **Target docs:** `DESIGN.md` (The game / Look), `PLAN.md` (Task B2 / B5)
+* **Decision:** Add a looping mountain-stream ambient bed plus core fishing SFX (cast whoosh, fly plop, rise splash, line tension creak, footsteps) to complement spoken NPCs and carry the cozy morning atmosphere.
+
+---
+
+## 2. Phase 1 Scope Simplifications (Trim / Defer)
+
+* **Save Migration (`version:0 -> version:1`)** (`PLAN.md` Task B1): Keep `"version": 1` in `user://save_<slot>.json` from day one, but defer writing migration code and fake `version:0` fixtures until a v2 schema change actually exists.
+* **Idle Fishing in Phase 1** (`DESIGN.md` Idle fishing, `PLAN.md` Task B3): Keep as a minimal stub or defer to Phase 2 so we don't spend Phase 1 building and balancing a second passive simulation/economy loop before active tenkara fishing is proven fun.
+* **Unused Phase 4–5 Stub JSONs (`food`, `outfit`, `pet`)** (`PLAN.md` Task B1): Keep `Registry` and `Modifiers` generic over any string `type` so future types drop right in, without authoring unused placeholder JSON files in Phase 1.
+* **Strict Silhouette IoU in `sprite-check` for Blender/MPFB2 Renders** (`PLAN.md` Task A4, `data/sprite_standard.json`): Silhouette IoU was designed to catch AI image-generator pose drift. For deterministic Blender/MPFB2 renders, keep cell-size, palette-cap, and hard-alpha checks, and skip strict IoU so it doesn't block expressive poses.
+* **Hub NPC Count** (`DESIGN.md` Scenes, `PLAN.md` Task B6): Ship Phase 1 with **1 memorable shopkeeper in the Hub** + **1 fellow angler on the stream in Area 1** rather than two direction-giving hub NPCs—proving the full NPC/TTS/economy loop with half the persona and sprite overhead.
+
+---
+
+## 3. New Cozy HD-2D Tenkara Vibe Features (Mapped to Phases)
+
+### Visible Current Seams & Pockets *(B2 / B5)*
+Subtle animated foam streaks and current lines on the water surface so players can visually read fast seams vs. slow pockets behind boulders—turning "drag = refusal" into an intuitive, readable water skill.
+
+### Kebari "Sasoi" (Fly Pulse) *(B2)*
+Tenkara's reverse-hackle *kebari* flies pulse and breathe when you gently twitch the rod tip. Adding a single optional tap during the drift lets you entice hesitant fish in slow pools (while spamming it spooks them), capturing authentic tenkara feel with zero UI clutter.
+
+### "Sit & Watch" + Morning Mist *(B5)*
+Pausing or sitting on a bankside boulder gently widens the camera, brings up the stream ambience, and reveals subtle fish shadows or distant rise rings—rewarding patience and making the *"Morning"* in *Tenkara Morning* palpable.
+
+### Weather & Light Shifts *(B3 / B5)*
+Data-driven weather tied into the season/time tables: morning mist burning off into dappled sunbeams, or a light drizzle that triggers an insect hatch and breaks up the water surface (shrinking the fish spook radius).
+
+### Diegetic Field Notebook (All-in-One Menu) *(B1 / B3 / B5, expanding in later phases)*
+Opening the menu triggers a cozy transition: the third-person camera zooms in as the angler brings out and opens their physical field notebook in hand, with tabs/pages serving as the game's UI:
+1. **Loadout & Inventory:** Equipped rod, line, tippet, flies, and individual clothing pieces (`hat`, `vest`, `shirt`, `pants`) with their modifiers.
+2. **Environment:** Current location, time of day, weather, season, and active hatch clues recorded from rock-flips / drift-net checks.
+3. **Angler Stats:** Active modifier totals, rod/fly carry capacity, money, and current creel.
+4. **Catch Catalog / Journal:** Species caught, record sizes (cm), winning flies/conditions, and memorable NPC tips—naturally seeding the Phase 4 Museum.
+
+### NPCs Reacting to Recent Player Actions *(B4)*
+Include recent player catches, releases, and trophies in the local fact sheet so streamside NPCs comment naturally on what you just did (*"Saw you put that big char back—good on you, this pool's been thin lately"*).

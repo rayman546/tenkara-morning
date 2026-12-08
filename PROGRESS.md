@@ -33,3 +33,8 @@ v2.0.18 from extensions.blender.org (sha256 c075b3e9...a2dad verified), installe
 GOTCHAS: (1) the game_engine rig is built around the pelvis, ~0.855 m too low: shift the BONES in edit mode (moving the rig OBJECT also moves the child meshes and hides the bug). (2) pose bones via `aim(rig, bone, direction)` (rotate about head so y axis points along target), no axis maths; (3) foot aim removed: it stretched the boots; (4) hat/vest are modelled, not from packs; (5) rod is a separate mesh placed at hand_r each frame (Godot will replace it with a bending procedural rod + socket).
 Cast = Topher's drill: rod 12 o'clock (vertical) <-> 2 o'clock (~60 deg forward), twice, then hold at 2, release.
 KNOWN WEAKNESS: no face features, 1px rod, thin low-contrast figure, only 3 tone bands. NEXT: face/eyes + richer palette, idle, wade, hookset/play/net anims, then the spec-driven NPC tool for Qwen4.
+
+## 2026-12-08 late: characters in Godot (Topher approved the angler as the starting skeleton, refine later)
+DONE: 8 animations (idle walk run wade cast hookset fight net); spec-driven `tools/npc-sprite` (+ tools/sprite3d/{spec,character_rig,paint,gate}.py, tests test_npc_spec.py 10/10, test_npc_gate.py 7/7); data/characters/{angler,old_ranger}.json built; `CharacterSprite` + look-dev scene `game/scenes/angler_preview.tscn`, shots in shots/angler/ (gshot, opened and checked). Character standard in data/sprite_standard.json ("character": 64x64, 40 colours, foot rules).
+OPEN: face features, thin props, grey hair covering face; NPC persona->spec for Qwen4 (B4); water/fog look; Sprite3D has no normal maps (HD-2D light on sprites needs a spatial shader later).
+NEXT: launch Pi on B1 (starter prompt), review at Checkpoint 1.

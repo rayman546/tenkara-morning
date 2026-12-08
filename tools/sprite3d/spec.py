@@ -77,4 +77,4 @@ def ramp(hexcol):
     sh = (int(r * 0.60), int(g * 0.62), min(255, int(b * 0.66) + 18))
     li = tuple(min(255, int(v + (t - v) * 0.30)) for v, t in zip((r, g, b), (255, 238, 190)))
     return sh, (r, g, b), li
-def outline(hexcol): return tuple(int(v * 0.42) for v in ramp(hexcol)[0])
+def outline(hexcol): return tuple(int(v * 0.72) for v in ramp(hexcol)[0])      # darker own-colour line; not near-black, so 2-3 px limbs keep their colour

@@ -1,0 +1,1 @@
+{"scene":"res://game/scenes/angler_preview.tscn","steps":[{"wait":0.5},{"shot":"01_idle"},{"wait":1.4},{"shot":"02_walk_left"},{"wait":1.4},{"shot":"03_walk_right"},{"wait":1.4},{"shot":"04_walk_away"},{"wait":1.4},{"shot":"05_run"},{"wait":2.8},{"shot":"07_cast"},{"wait":1.4},{"shot":"08_hookset"},{"wait":1.4},{"shot":"09_fight"},{"wait":1.4},{"shot":"10_net"}]}

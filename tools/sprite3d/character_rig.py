@@ -98,10 +98,15 @@ def pose_anim(rig, objs, anim, f):
         run = anim == "run"; amp, kn, ar = {"walk": (24, 30, 26), "run": (38, 70, 44), "wade": (16, 52, 10)}[anim]
         if run or anim == "wade": lean(rig, 8 if run else 5)
         for sd, off in (("l", 0.0), ("r", math.pi)): tl = t + off; leg(rig, sd, amp * math.sin(tl), 6 + kn * max(0.0, math.cos(tl)))
-        arm(rig, "l", -s * ar, 20 + (30 if run else 0)); arm(rig, "r", 40 if run else 28, 100 if run else 95); rod = 70 if run else 55
+        arm(rig, "l", -s * ar, 20 + (30 if run else 0))
+        if objs["_spec"]["props"]["rod"]: arm(rig, "r", 40 if run else 28, 100 if run else 95)
+        else: arm(rig, "r", s * ar, 20 + (30 if run else 0))                       # no rod: both arms swing
+        rod = 70 if run else 55
     elif anim == "idle":
         for sd, a in (("l", 3), ("r", -3)): leg(rig, sd, a, 3)
-        b = math.sin(t) * 2; arm(rig, "r", 28 + b, 96); arm(rig, "l", 10 + b, 26); rod = 52
+        b = math.sin(t) * 2; arm(rig, "l", 10 + b, 26); rod = 52
+        if objs["_spec"]["props"]["rod"]: arm(rig, "r", 28 + b, 96)
+        else: arm(rig, "r", 10 + b, 26)
         pb = rig.pose.bones["pelvis"]; m = pb.matrix.copy(); m.translation.z += math.sin(t) * 0.006; pb.matrix = m; update()
     elif anim == "cast":
         ua, fa, rod = CAST[f]; leg(rig, "l", 4, 3); leg(rig, "r", -4, 3); arm(rig, "r", ua, fa, -0.05); arm(rig, "l", 12, 32)

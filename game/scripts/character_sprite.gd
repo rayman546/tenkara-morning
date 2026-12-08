@@ -1,0 +1,69 @@
+class_name CharacterSprite
+extends Sprite3D
+## Plays a character built by tools/npc-sprite. Node origin = the character's feet. Usage:
+##   var c := CharacterSprite.new(); add_child(c); c.setup("angler"); c.play("walk"); c.set_facing(Vector2(1, 0))
+## Facing is a SCREEN-space direction (x right, y down). Side views face LEFT in the art, so facing right mirrors them.
+const ROOT := "res://game/assets/characters/"
+var manifest: Dictionary = {}
+var anim: String = "idle"
+var view: String = "front"
+var frame_index: int = 0
+var finished: bool = false
+var _t: float = 0.0
+var _cache: Dictionary = {}
+var _char: String = ""
+signal anim_finished(anim_name: String)
+
+func setup(char_name: String) -> void:
+	_char = char_name
+	var txt := FileAccess.get_file_as_string(ROOT + char_name + "/manifest.json")
+	var m = JSON.parse_string(txt)
+	assert(typeof(m) == TYPE_DICTIONARY, "bad or missing manifest for " + char_name)
+	manifest = m
+	pixel_size = 1.0 / float(manifest.get("ppu", 32))
+	billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	shaded = true
+	double_sided = true
+	var anchor: Array = manifest["anchor"]
+	offset = Vector2(0, float(anchor[1]) - float(manifest["cell"][1]) / 2.0)   # lift so the feet sit on the node origin
+	play(anim)
+
+func has_anim(a: String) -> bool:
+	return manifest.get("anims", {}).has(a)
+
+func play(a: String) -> void:
+	if not has_anim(a):
+		push_warning("%s has no animation '%s'" % [_char, a]); return
+	if a != anim or finished:
+		anim = a; frame_index = 0; _t = 0.0; finished = false
+	_apply()
+
+func set_facing(dir: Vector2) -> void:
+	if dir.length() < 0.01: return
+	if absf(dir.x) >= absf(dir.y):
+		view = "side"; flip_h = dir.x > 0.0
+	else:
+		view = "front" if dir.y > 0.0 else "back"; flip_h = false
+	_apply()
+
+func _process(delta: float) -> void:
+	if manifest.is_empty() or finished: return
+	var info: Dictionary = manifest["anims"][anim]
+	_t += delta
+	var n := int(info["frames"])
+	var f := int(_t * float(info["fps"]))
+	if bool(info["loop"]): f = f % n
+	elif f >= n:
+		f = n - 1; finished = true; anim_finished.emit(anim)
+	if f != frame_index:
+		frame_index = f; _apply()
+
+func _apply() -> void:
+	if manifest.is_empty(): return
+	var key := "%s_%s_%d" % [anim, view, frame_index]
+	if not _cache.has(key):
+		var img := Image.load_from_file(ROOT + _char + "/" + key + ".png")
+		_cache[key] = ImageTexture.create_from_image(img) if img != null else null
+	texture = _cache[key]
