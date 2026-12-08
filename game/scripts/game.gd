@@ -81,11 +81,19 @@ func state_summary() -> Dictionary:
 		var clk := get_tree().root.get_node("Clock")
 		season = clk.season_id
 		hour = snappedf(clk.hour, 0.01)
+	var fishing_state := ""
+	var tension := 0.0
+	if get_tree().root.has_node("Fishing"):
+		var f := get_tree().root.get_node("Fishing")
+		fishing_state = f.get_state()
+		tension = snappedf(f.get_tension(), 0.01)
 	return {
 		"scene": scene_name,
 		"area_id": current_area_id,
 		"season_id": season,
 		"hour": hour,
 		"angler_pos": angler_pos,
+		"fishing_state": fishing_state,
+		"tension": tension,
 		"frame": Engine.get_frames_drawn(),
 	}

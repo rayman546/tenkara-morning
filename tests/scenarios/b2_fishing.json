@@ -1,0 +1,24 @@
+{
+	"scene": "res://game/scenes/area_base.tscn",
+	"steps": [
+		{"eval": "Fishing.cast(\"boulder_pocket\", 0.75)"},
+		{"wait": 0.25},
+		{"shot": "01_cast"},
+		{"eval": "Game.state_summary()"},
+		{"wait": 0.5},
+		{"shot": "02_drift"},
+		{"eval": "Game.state_summary()"},
+		{"eval": "Fishing.trigger_rise(\"fish_yamame_t2\", true)"},
+		{"wait": 0.15},
+		{"shot": "03_rise"},
+		{"eval": "Game.state_summary()"},
+		{"eval": "Fishing.strike()"},
+		{"action": "cast", "hold": 0.25},
+		{"shot": "04_fight"},
+		{"eval": "Game.state_summary()"},
+		{"eval": "Fishing.complete_net()"},
+		{"wait": 0.2},
+		{"shot": "05_net"},
+		{"eval": "Game.state_summary()"}
+	]
+}

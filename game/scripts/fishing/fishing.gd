@@ -1,0 +1,200 @@
+extends Node
+
+signal rise(fish_id: String, lane_id: String)
+signal hooked(fish_id: String)
+signal landed(fish: Dictionary)
+signal escaped(reason: String)
+signal state_changed(new_state: String)
+
+var state: String = "IDLE"
+var active_lane_id: String = ""
+var current_fish_id: String = ""
+var current_catch: Dictionary = {}
+
+var cast_tracker: FishingCast = FishingCast.new()
+var drift: FishingDrift = FishingDrift.new()
+var bite: FishingBite = FishingBite.new()
+var fight: FishingFight = FishingFight.new()
+
+var _clock_s: float = 0.0
+var _cast_timer: float = 0.0
+var _net_timer: float = 0.0
+var _species_by_id: Dictionary = {}
+
+
+func _ready() -> void:
+	_load_species()
+
+
+func _load_species() -> void:
+	_species_by_id.clear()
+	var d := DataLoader.load_dict("res://data/species.json", ["species"])
+	for raw in d.get("species", []):
+		if typeof(raw) == TYPE_DICTIONARY:
+			var sp := raw as Dictionary
+			_species_by_id[str(sp.get("id", ""))] = sp
+
+
+func _set_state(new_state: String) -> void:
+	if state != new_state:
+		state = new_state
+		state_changed.emit(state)
+
+
+func _tuning() -> Dictionary:
+	if get_tree() != null and get_tree().root.has_node("Game"):
+		return get_tree().root.get_node("Game").tuning
+	return DataLoader.load_tuning()
+
+
+func reset() -> void:
+	state = "IDLE"
+	active_lane_id = ""
+	current_fish_id = ""
+	current_catch = {}
+	cast_tracker.clear()
+	bite.active = false
+	fight.outcome = ""
+	_cast_timer = 0.0
+	_net_timer = 0.0
+	state_changed.emit(state)
+
+
+func _find_lane(lane_id: String) -> Dictionary:
+	if get_tree() != null and get_tree().root.has_node("Game"):
+		var area: Dictionary = get_tree().root.get_node("Game").current_area_data
+		for raw in area.get("lanes", []):
+			if typeof(raw) == TYPE_DICTIONARY:
+				var l := raw as Dictionary
+				if str(l.get("id", "")) == lane_id:
+					return l
+	return {"id": lane_id, "pos": [0.0, 0.0, -2.5], "current_speed": 1.0}
+
+
+func cast(lane_id: String, power: float = 0.7) -> void:
+	var t := _tuning()
+	active_lane_id = lane_id
+	cast_tracker.record_cast(
+		lane_id,
+		_clock_s,
+		int(t.get("spook_cast_threshold", 3)),
+		float(t.get("spook_window_seconds", 60.0)),
+		float(t.get("spook_duration_seconds", 120.0))
+	)
+	var lane := _find_lane(lane_id)
+	drift.start(lane)
+	drift.fly_pos.x += (power - 0.5) * 0.4
+	_cast_timer = 0.35
+	_set_state("CASTING")
+
+
+func trigger_rise(fish_id: String, matched_fly: bool = false) -> void:
+	if drift.drag_refused:
+		return
+	var t := _tuning()
+	var base_win: float = float(t.get("strike_window_seconds", 0.6))
+	var mul: float = float(t.get("matched_fly_window_mul", 1.5)) if matched_fly else 1.0
+	var win: float = base_win * mul
+	if get_tree() != null and get_tree().root.has_node("Modifiers"):
+		win = get_tree().root.get_node("Modifiers").get_stat("bite_window", win)
+	current_fish_id = fish_id
+	bite.start_rise(fish_id, active_lane_id, win)
+	_set_state("RISING")
+	rise.emit(fish_id, active_lane_id)
+
+
+func _gear_max_tier() -> int:
+	var max_tier := 2
+	if get_tree() != null and get_tree().root.has_node("Game") and get_tree().root.has_node("Registry"):
+		var g := get_tree().root.get_node("Game")
+		var r := get_tree().root.get_node("Registry")
+		var rod: Dictionary = r.get_item(g.active_loadout.rod_id)
+		var tippet: Dictionary = r.get_item(g.active_loadout.tippet_id)
+		var rod_cap := int(rod.get("max_fish_tier", rod.get("tier", 1)))
+		var tip_cap := int(tippet.get("strength_tier", tippet.get("tier", 1)))
+		max_tier = mini(rod_cap, tip_cap)
+	return max_tier
+
+
+func strike() -> bool:
+	if state != "RISING":
+		return false
+	if bite.try_strike():
+		var sp: Dictionary = _species_by_id.get(current_fish_id, {"id": current_fish_id, "tier": 1})
+		var fish_tier := int(sp.get("tier", 1))
+		var t := _tuning()
+		var snap_s := float(t.get("snap_sustain_seconds", 0.4))
+		fight.start(current_fish_id, fish_tier, _gear_max_tier(), 14.0, snap_s)
+		_set_state("FIGHTING")
+		hooked.emit(current_fish_id)
+		return true
+	_set_state("IDLE")
+	escaped.emit("late")
+	return false
+
+
+func step_fight(dt: float, rod_tip_up: float) -> void:
+	if state != "FIGHTING":
+		return
+	fight.step(dt, rod_tip_up)
+	if fight.outcome == "snapped":
+		_set_state("IDLE")
+		escaped.emit("snapped")
+	elif fight.outcome == "landed":
+		_net_timer = 0.6
+		_set_state("NETTING")
+
+
+func complete_net() -> void:
+	var sp: Dictionary = _species_by_id.get(current_fish_id, {"id": current_fish_id, "name": current_fish_id, "tier": 1, "min_cm": 15.0, "max_cm": 30.0})
+	var fly_id := "fly_kebari_t1"
+	if get_tree() != null and get_tree().root.has_node("Game"):
+		fly_id = get_tree().root.get_node("Game").active_loadout.fly_or_bait_id
+	current_catch = FishingNet.build_catch(sp, fly_id, active_lane_id, 0.55)
+	_set_state("CAUGHT")
+	landed.emit(current_catch)
+
+
+func resolve_catch(_keep: bool) -> void:
+	current_catch = {}
+	_set_state("IDLE")
+
+
+func advance_time(dt: float, rod_tip_up: float = 0.5) -> void:
+	if dt <= 0.0:
+		return
+	_clock_s += dt
+	if state == "CASTING":
+		_cast_timer -= dt
+		if _cast_timer <= 0.0:
+			_set_state("DRIFTING")
+	elif state == "DRIFTING":
+		var drag_max := float(_tuning().get("drag_speed_ratio_max", 1.4))
+		drift.step(dt, drag_max)
+	elif state == "RISING":
+		if bite.step(dt):
+			_set_state("IDLE")
+			escaped.emit("late")
+	elif state == "FIGHTING":
+		step_fight(dt, rod_tip_up)
+	elif state == "NETTING":
+		_net_timer -= dt
+		if _net_timer <= 0.0:
+			complete_net()
+
+
+func _process(delta: float) -> void:
+	var tip := 1.0 if Input.is_action_pressed("cast") else 0.35
+	advance_time(delta, tip)
+
+
+func get_tension() -> float:
+	return fight.tension
+
+
+func get_stamina() -> float:
+	return fight.stamina
+
+
+func get_state() -> String:
+	return state

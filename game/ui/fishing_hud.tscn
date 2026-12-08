@@ -1,0 +1,102 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/ui/fishing_hud.gd" id="1"]
+
+[node name="FishingHUD" type="CanvasLayer"]
+script = ExtResource("1")
+
+[node name="TopLeftPanel" type="PanelContainer" parent="."]
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 420.0
+offset_bottom = 52.0
+
+[node name="Margin" type="MarginContainer" parent="TopLeftPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 6
+
+[node name="StatusLabel" type="Label" parent="TopLeftPanel/Margin"]
+layout_mode = 2
+text = "IDLE | Lane: - | Fly: fly_kebari_t1"
+
+[node name="RiseBanner" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -160.0
+offset_top = -96.0
+offset_right = 160.0
+offset_bottom = -56.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Label" type="Label" parent="RiseBanner"]
+layout_mode = 2
+text = "RISE! Press SPACE to Strike!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FightPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -160.0
+offset_top = -112.0
+offset_right = 160.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="VBox" type="VBoxContainer" parent="FightPanel"]
+layout_mode = 2
+
+[node name="TensionLabel" type="Label" parent="FightPanel/VBox"]
+layout_mode = 2
+text = "Line Tension"
+
+[node name="TensionBar" type="ProgressBar" parent="FightPanel/VBox"]
+layout_mode = 2
+max_value = 120.0
+value = 45.0
+show_percentage = false
+
+[node name="StaminaLabel" type="Label" parent="FightPanel/VBox"]
+layout_mode = 2
+text = "Fish Stamina"
+
+[node name="StaminaBar" type="ProgressBar" parent="FightPanel/VBox"]
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="CatchPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -150.0
+offset_top = -50.0
+offset_right = 150.0
+offset_bottom = 50.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="CatchPanel"]
+layout_mode = 2
+
+[node name="CatchLabel" type="Label" parent="CatchPanel/VBox"]
+layout_mode = 2
+text = "Landed!"
+horizontal_alignment = 1
+vertical_alignment = 1

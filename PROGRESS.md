@@ -60,3 +60,30 @@ NEXT: launch Pi on B1 (starter prompt), review at Checkpoint 1.
 ### Could not verify
 - `Hat` and `Vest` overlay textures on `Angler` (nodes exist and mirror `flip_h`, no separate overlay textures authored yet in B1).
 - `gshot` left `WARN: 1 godot process(es) still running - run: pkill -x godot` after exit; stopped per rule 9 to report to Topher.
+
+## Task B2: The fishing loop (CHECKPOINT 2, 2026-12-08)
+### What changed
+- Added B2 unit tests (`tests/test_fishing_loop.gd`) covering late strike, in-window & matched-fly strike, tension snap, <=25s fight, 3-cast spook penalty + 120s recovery, drag refusal, and gear-tier soft-gating snap.
+- Updated `data/tuning.json` (fight durations, snap sustain, spook thresholds, drag ratio) and `data/species.json` (added tier-4 `fish_sakuramasu_t4`).
+- Implemented `FishingCast` (`game/scripts/fishing/cast.gd`), `FishingDrift` (`game/scripts/fishing/drift.gd`), `FishingBite` (`game/scripts/fishing/bite.gd`), `FishingFight` (`game/scripts/fishing/fight.gd`), `FishingNet` (`game/scripts/fishing/net.gd`), and `Fishing` autoload (`game/scripts/fishing/fishing.gd`).
+- Added `FishingHUD` (`game/ui/fishing_hud.tscn`, `game/ui/fishing_hud.gd`) and wired 3D procedural rod/line (`ImmediateMesh`), orange fly marker, expanding white rise ring (`TorusMesh`), and angler fishing animations into `AreaBase` (`game/scripts/area_base.gd`) and `Game.state_summary()` (`game/scripts/game.gd`).
+- Added `Fishing` autoload to `project.godot` and `tests/scenarios/b2_fishing.json`.
+
+### What I ran
+- `godot --headless --path . --import` & `godot --headless --path . --quit` (exit 0, no parse errors).
+- `godot --headless --path . -s tests/run_tests.gd` -> **15 passed, 0 failed** (8 B1 + 7 B2).
+- `tools/gshot tests/scenarios/b2_fishing.json shots/b2` -> exit 0, 5 shots + 5 evals (`CASTING` -> `DRIFTING` -> `RISING` -> `FIGHTING` at `tension: 0.9` -> `CAUGHT`), printed `WARN: 2 godot process(es) still running - run: pkill -x godot`.
+
+### Screenshots opened & seen
+- `shots/b2/01_cast.png`: Angler facing the stream with `CASTING | Lane: boulder_pocket | Fly: fly_kebari_t1` in the top-left HUD, white procedural rod/line arcing out to the orange fly marker on the bank/stream edge.
+- `shots/b2/02_drift.png`: Top-left HUD shows `DRIFTING` with the white line and orange fly resting on the boulder pocket.
+- `shots/b2/03_rise.png`: Expanding white rise ring encircles the orange fly marker while the bottom HUD displays `RISE! Press SPACE to Strike!`.
+- `shots/b2/04_fight.png`: Top-left HUD shows `FIGHTING`, line is pulled taut from the flexed rod tip, and bottom HUD shows red-tinted `Line Tension` and `Fish Stamina` bars.
+- `shots/b2/05_net.png`: Top-left HUD shows `CAUGHT` and center panel displays `Landed: Yamame Trout (T2, 27.0 cm) [Keep / Release]`.
+
+### Label per item
+- **TESTED**: `FishingCast`, `FishingDrift`, `FishingBite`, `FishingFight`, `FishingNet`, `Fishing` autoload, `FishingHUD`, `AreaBase` 3D line/fly/rise-ring visuals (`tests/run_tests.gd` 15/15 + `shots/b2/*.png` opened).
+- **CHANGED**: `data/tuning.json`, `data/species.json`, `project.godot`, `game/scripts/game.gd`.
+
+### Could not verify
+- `gshot` printed `WARN: 2 godot process(es) still running - run: pkill -x godot` after exit; stopped at Checkpoint 2 to report to Topher.

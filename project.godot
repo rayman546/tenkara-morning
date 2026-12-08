@@ -11,6 +11,7 @@ Registry="*res://game/scripts/registry.gd"
 Modifiers="*res://game/scripts/modifiers.gd"
 Clock="*res://game/scripts/clock.gd"
 Save="*res://game/scripts/save.gd"
+Fishing="*res://game/scripts/fishing/fishing.gd"
 Game="*res://game/scripts/game.gd"
 GshotDriver="*res://tools/gshot_driver.gd"
 

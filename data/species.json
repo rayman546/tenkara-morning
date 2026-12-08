@@ -23,6 +23,14 @@
 			"min_cm": 34.0,
 			"max_cm": 48.0,
 			"trophy": true
+		},
+		{
+			"id": "fish_sakuramasu_t4",
+			"name": "Sakuramasu",
+			"tier": 4,
+			"min_cm": 38.0,
+			"max_cm": 56.0,
+			"trophy": false
 		}
 	]
 }
