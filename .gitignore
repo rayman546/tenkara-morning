@@ -1,0 +1,5 @@
+shots/
+.godot/
+*.import
+assets-src/sprites/daytest/raw/
+assets-src/sprites/daytest/blender_raw/

@@ -1,0 +1,6 @@
+{"out_dir":"/home/tomato/Games/vibes/tenkara-morning/assets-src/sprites/daytest/raw","guard_idle_s":120,
+ "batch":[
+ {"seed":101,"title":"idle","prompt":"pixel art character sprite, 16-bit HD-2D style, a friendly fly fisherman with a wide-brim straw hat, olive fishing vest, holding a long thin tenkara rod, standing idle, full body, side three-quarter view facing right, clean dark outline, limited 16-colour palette, centered, plain flat solid magenta background #FF00FF, no shadow, no text"},
+ {"seed":202,"title":"walk_a","prompt":"pixel art sprite sheet, a single row of exactly four evenly spaced frames of the same fly fisherman character walking to the right, wide-brim straw hat, olive vest, holding a long thin tenkara rod, walk cycle, identical size and outfit in every frame, 16-bit HD-2D style, clean dark outline, limited 16-colour palette, plain flat solid magenta background #FF00FF, no text"},
+ {"seed":303,"title":"walk_b","prompt":"pixel art sprite sheet, a single row of exactly four evenly spaced frames of the same fly fisherman character walking to the right, wide-brim straw hat, olive vest, holding a long thin tenkara rod, walk cycle, identical size and outfit in every frame, 16-bit HD-2D style, clean dark outline, limited 16-colour palette, plain flat solid magenta background #FF00FF, no text"}
+ ]}

@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# npc-serve start|stop|status   - local NPC language model, OpenAI-compatible on 127.0.0.1:$NPC_PORT. Config: tools/npc-model.env
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"; . "$HERE/npc-model.env"
+[ -n "${NGL:-}" ] && NPC_NGL="$NGL"   # one-off override: NGL=0 tools/npc-serve start
+PIDF="$HOME/npc/server.pid"; LOGF="$HOME/npc/server.log"
+alive(){ [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF")" 2>/dev/null; }
+healthy(){ curl -sf "http://127.0.0.1:$NPC_PORT/health" >/dev/null 2>&1; }
+case "${1:-}" in
+  start)
+    if alive && healthy; then echo "already running (pid $(cat "$PIDF"))"; exit 0; fi
+    [ -x "$NPC_BIN" ] || { echo "missing binary $NPC_BIN" >&2; exit 1; }
+    [ -f "$NPC_MODEL" ] || { echo "missing model $NPC_MODEL" >&2; exit 1; }
+    # shellcheck disable=SC2086
+    setsid "$NPC_BIN" -m "$NPC_MODEL" --host 127.0.0.1 --port "$NPC_PORT" --alias npc --parallel 1 -c "$NPC_CTX" -ngl "$NPC_NGL" $NPC_EXTRA >"$LOGF" 2>&1 &
+    echo $! > "$PIDF"
+    for i in $(seq 1 120); do healthy && { echo "ready on :$NPC_PORT (pid $(cat "$PIDF"), ngl=$NPC_NGL)"; exit 0; }; alive || { echo "server died; see $LOGF" >&2; tail -5 "$LOGF" >&2; exit 1; }; sleep 0.5; done
+    echo "timeout waiting for health; see $LOGF" >&2; exit 1 ;;
+  stop) if alive; then kill "$(cat "$PIDF")"; sleep 0.5; kill -9 "$(cat "$PIDF")" 2>/dev/null; rm -f "$PIDF"; echo stopped; else echo "not running"; fi ;;
+  status) if alive && healthy; then echo "running (pid $(cat "$PIDF")) healthy"; elif alive; then echo "running but not healthy"; exit 1; else echo "stopped"; exit 3; fi ;;
+  *) echo "usage: npc-serve start|stop|status" >&2; exit 2 ;;
+esac

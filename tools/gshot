@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# gshot <scenario.json> [outdir]   run ONE scripted Godot scenario with a real renderer, save screenshots, ALWAYS kill Godot.
+#   Scenario: {"scene":"res://x.tscn","steps":[{"wait":0.5},{"key":"Space","hold":0.1},{"action":"cast","hold":0.4},{"shot":"name"},{"eval":"Game.state_summary()"}]}
+# Output lines: "SHOT <path>", "EVAL <json>". Exit 0 ok, 2 timeout, 3 script/scene error. Timeout: GSHOT_TIMEOUT (default 120 s).
+# gshot --autoplay <area_id> [--seed N]   run the autoplay bot (needs game/scripts/autoplay.gd), prints a JSON verdict.
+set -u
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+if [ "${1:-}" = "--autoplay" ]; then
+  AREA="${2:?usage: gshot --autoplay <area_id> [--seed N]}"; SEED=1; [ "${3:-}" = "--seed" ] && SEED="${4:-1}"
+  SC="$(mktemp --suffix=.json)"; echo "{\"scene\":\"res://game/scenes/main.tscn\",\"steps\":[{\"eval\":\"Game.autoplay('$AREA',$SEED)\"}]}" > "$SC"; OUT="$(mktemp -d)"
+else
+  SC="$(realpath "${1:?usage: gshot <scenario.json> [outdir]}")"; OUT="$(realpath -m "${2:-$ROOT/shots}")"
+fi
+mkdir -p "$OUT"
+LOG="$(mktemp)"; GPID=""
+# Keep the test window off the user's desktop: floating 1280x720 on a hidden special workspace (Hyprland), removed again on exit.
+if command -v hyprctl >/dev/null; then hyprctl eval 'hl.window_rule({ name = "gshot", enabled = true, match = { class = "^Tenkara Morning$" }, float = true, size = {1280, 720}, workspace = "special:gshot silent", no_focus = true })' >/dev/null 2>&1; fi
+cleanup(){ [ -n "$GPID" ] && kill -9 "$GPID" 2>/dev/null; sleep 0.3
+  command -v hyprctl >/dev/null && hyprctl eval 'hl.window_rule({ name = "gshot", enabled = false })' >/dev/null 2>&1
+  left=$(pgrep -x godot -u "$USER" | wc -l); [ "$left" -gt 0 ] && echo "WARN: $left godot process(es) still running - run: pkill -x godot" >&2
+  rm -f "$LOG"; }
+trap cleanup EXIT
+godot --path "$ROOT" --resolution 1280x720 -- "$SC" "$OUT" >"$LOG" 2>&1 &
+GPID=$!
+T="${GSHOT_TIMEOUT:-120}"; i=0
+while kill -0 "$GPID" 2>/dev/null; do sleep 0.25; i=$((i+1)); [ "$i" -ge $((T*4)) ] && { echo "TIMEOUT after ${T}s (Godot killed)" >&2; grep -E 'SHOT|EVAL|ERROR' "$LOG"; exit 2; }; done
+wait "$GPID"; RC=$?
+grep -E '^(SHOT|EVAL)|ERROR' "$LOG"
+echo "screenshots in: $OUT"; exit $RC

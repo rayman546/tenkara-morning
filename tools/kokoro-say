@@ -1,0 +1,23 @@
+#!/home/tomato/.local/share/hermes-tts/.venv/bin/python
+"""kokoro-say "text" --voice <name> -o out.wav [--speed 1.0] [--lang en-us]   |   kokoro-say --list-voices
+Local Kokoro TTS (int8 ONNX, CPU). Prints: <out path> <duration seconds>. Non-zero exit with the voice list on a bad voice."""
+import argparse, sys, os
+D = os.path.expanduser("~/.local/share/hermes-tts")
+ap = argparse.ArgumentParser()
+ap.add_argument("text", nargs="?"); ap.add_argument("--voice", default="af_heart"); ap.add_argument("-o", "--out")
+ap.add_argument("--speed", type=float, default=1.0); ap.add_argument("--lang", default="en-us"); ap.add_argument("--list-voices", action="store_true")
+a = ap.parse_args()
+from kokoro_onnx import Kokoro
+import soundfile as sf
+k = Kokoro(os.path.join(D, "kokoro-v1.0.int8.onnx"), os.path.join(D, "voices-v1.0.bin"))
+voices = sorted(k.get_voices())
+if a.list_voices:
+    print("\n".join(voices)); sys.exit(0)
+if not a.text or not a.out:
+    ap.error("need text and -o out.wav")
+if a.voice not in voices:
+    print(f"unknown voice '{a.voice}'. voices:\n" + "\n".join(voices), file=sys.stderr); sys.exit(2)
+samples, sr = k.create(a.text, voice=a.voice, speed=a.speed, lang=a.lang)
+os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+sf.write(a.out, samples, sr)
+print(a.out, round(len(samples) / sr, 2))
