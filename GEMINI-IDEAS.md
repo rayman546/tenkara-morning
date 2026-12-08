@@ -1,5 +1,7 @@
 # Tenkara Morning — Brainstorming & Plan Refinements (Gemini)
 
+> **APPROVED (Topher, 2026-12-08): all items in this file.** Tracked with phases in `ROADMAP.md`; the soft-gating and hub-NPC decisions are also written into DESIGN.md and PLAN.md B6.
+
 > **Note:** This document captures design refinements, technical recommendations, scope trims, and new cozy HD-2D Tenkara ideas from our brainstorming session. `DESIGN.md`, `PLAN.md`, `AGENTS.md`, and `PROGRESS.md` are intentionally left untouched for now so we do not collide with Claude while it finishes the toolchain/angler work. Once Claude wraps up, we can fold the approved items into `DESIGN.md` and `PLAN.md`.
 >
 > **Skeleton Build Note:** When building the Godot skeleton, we will also maintain a `LESSONS-LEARNED.md` gotchas log (Godot 4.7 quirks, scene/import traps, GDScript pitfalls, `gshot` nuances) so Qwen-4 and any follow-on agent do not get hung up on the same issues.

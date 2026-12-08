@@ -3,7 +3,7 @@
 Started 2026-12-08 from DESIGN.md, PLAN.md, GEMINI-IDEAS.md, PROGRESS.md and the art sessions with Topher.
 **Owners:** Topher and Claude add, remove or re-scope items. The builder agent may tick a box `[x]` for work it finished, adding the date and commit hash; it does not add or delete items (write suggestions in PROGRESS.md instead).
 
-**Tags:** `[Topher]` his decision/idea · `[Claude]` Claude's call · `[Gemini]` from Gemini's brainstorm (not yet approved unless marked) · **P1-P6** = phase (DESIGN.md "Phase order").
+**Tags:** `[Topher]` his decision/idea · `[Claude]` Claude's call · `[Gemini]` from Gemini's brainstorm (all 16 GEMINI-IDEAS items approved by Topher 2026-12-08) · **P1-P6** = phase (DESIGN.md "Phase order").
 **Phases:** P1 skeleton (now) · P2 insects, tiers, loadouts · P3 areas 3-10 + seasons 3-4 · P4 museum + cooking · P5 pets, outfits, home · P6 voice input.
 
 ---
@@ -11,9 +11,9 @@ Started 2026-12-08 from DESIGN.md, PLAN.md, GEMINI-IDEAS.md, PROGRESS.md and the
 ## 0. Open decisions (need Topher)
 - [x] **Area gating: SOFT only** (Topher, 2026-12-08). Every area is walkable; no gate item. Gear tier decides what you can land: most species and anything above a size cap are out of reach with low-tier gear. Exploring is never punished, but a high area with low gear is a clear reality check.
 - [x] **Hub NPCs P1: one shopkeeper in the hub + one angler at the stream** (Topher, 2026-12-08). More NPCs later.
-- [ ] End condition: "land area 2's trophy, then free play" `[Claude]` — keep?
-- [ ] Save migration: keep the v0->v1 migration test now, or defer until a v2 schema exists `[Gemini]`.
-- [ ] Which GEMINI-IDEAS items are approved (section 3 ideas below are marked `[Gemini]`).
+- [ ] End condition: "land area 2's trophy, then free play" `[Claude]` — Claude recommends keep (autoplay needs a finish line; can become a soft "chapter complete" later). Awaiting Topher.
+- [x] **Save migration: keep** the v0->v1 migration code and test Gemini already built in B1 (Topher approved, 2026-12-08).
+- [x] **All 16 GEMINI-IDEAS items approved** (Topher, 2026-12-08). Phasing: modular clothing P5 (Claude's pipeline work); cast-aim affordances, ambience/SFX, sasoi, Sit & Watch, field notebook in P1 polish where possible; idle gear bonuses P2; weather P3; standalone bundle at the end.
 - [x] **Notebook pauses the game clock while open** (Topher, 2026-12-08). Later: a player setting to choose pause or keep running (see UI).
 
 ## 1. Phase 1 still to finish
