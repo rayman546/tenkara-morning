@@ -47,5 +47,13 @@
 		"fish_iwana_t1": 30.0,
 		"fish_yamame_t2": 20.0,
 		"fish_char_trophy_t3": 5.0
-	}
+	},
+	"trophy": {
+		"species_id": "fish_char_trophy_t3",
+		"season_id": "autumn",
+		"start_hour": 5.0,
+		"end_hour": 8.0
+	},
+	"npcs": ["old_ranger"],
+	"camp_chair": [-4.2, 0.0, 2.2]
 }

@@ -14,6 +14,13 @@ var _fly_marker: MeshInstance3D = null
 var _rise_ring: MeshInstance3D = null
 var _rise_pulse: float = 0.0
 
+var _env: Environment = null
+var _sun: DirectionalLight3D = null
+var _bank_mat: StandardMaterial3D = null
+var _far_bank_mat: StandardMaterial3D = null
+var _leaf_mat: StandardMaterial3D = null
+var _seams: Array[MeshInstance3D] = []
+
 
 func _ready() -> void:
 	var data := Game.load_area(area_id)
@@ -22,11 +29,16 @@ func _ready() -> void:
 		return
 	_build_environment()
 	_build_terrain(data)
+	_build_current_seams(data)
+	_build_camp_chair(data)
 	_spawn_angler(data)
 	_spawn_npcs()
 	_build_camera()
 	_build_fishing_visuals()
 	_mount_hud()
+	apply_season_palette()
+	if get_tree().root.has_node("Clock"):
+		get_tree().root.get_node("Clock").season_changed.connect(func(_s: String) -> void: apply_season_palette())
 	if get_tree().root.has_node("Fishing"):
 		var f := get_tree().root.get_node("Fishing")
 		f.state_changed.connect(_on_fishing_state_changed)
@@ -40,6 +52,7 @@ func _process(delta: float) -> void:
 	_camera.global_position = _camera.global_position.lerp(target_pos, minf(1.0, delta * 8.0))
 	_camera.look_at(_angler.global_position + Vector3(0.0, _cam_look_y, 0.0))
 	_update_fishing_visuals(delta)
+	_update_seams(delta)
 
 
 func _on_fishing_state_changed(st: String) -> void:
@@ -157,6 +170,68 @@ func _update_fishing_visuals(delta: float) -> void:
 		_rod_line_mesh.surface_end()
 
 
+func apply_season_palette() -> void:
+	if not get_tree().root.has_node("Clock"):
+		return
+	var clk := get_tree().root.get_node("Clock")
+	var d := DataLoader.load_dict("res://data/seasons.json", ["seasons"])
+	var season: Dictionary = {}
+	for raw in d.get("seasons", []):
+		if typeof(raw) == TYPE_DICTIONARY and str((raw as Dictionary).get("id", "")) == clk.season_id:
+			season = raw as Dictionary
+			break
+	if season.is_empty():
+		season = clk.get_season_data()
+	if _env != null:
+		_env.background_color = _arr_color(season.get("sky_color", [0.62, 0.78, 0.86]))
+		_env.ambient_light_color = _arr_color(season.get("ambient_color", [0.72, 0.78, 0.90]))
+		_env.fog_light_color = _arr_color(season.get("fog_color", [0.75, 0.85, 0.90]))
+		_env.fog_density = float(season.get("fog_density", 0.004))
+	if _sun != null:
+		_sun.light_color = _arr_color(season.get("sun_color", [1.0, 0.92, 0.78]))
+	if _bank_mat != null and season.has("bank_color"):
+		_bank_mat.albedo_color = _arr_color(season["bank_color"])
+	if _far_bank_mat != null and season.has("bank_color"):
+		_far_bank_mat.albedo_color = _arr_color(season["bank_color"]).darkened(0.15)
+	if _leaf_mat != null and season.has("foliage_color"):
+		_leaf_mat.albedo_color = _arr_color(season["foliage_color"])
+
+
+func _build_current_seams(data: Dictionary) -> void:
+	var seam_mat := StandardMaterial3D.new()
+	seam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	seam_mat.albedo_color = Color(0.85, 0.95, 1.0, 0.55)
+	seam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for i in range(6):
+		var mi := MeshInstance3D.new()
+		mi.name = "Seam_%d" % i
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.1, 0.01, 0.06)
+		mi.mesh = bm
+		mi.material_override = seam_mat
+		var z_off := -1.8 - float(i % 3) * 0.65
+		mi.position = Vector3(-6.0 + float(i) * 2.4, 0.0, z_off)
+		add_child(mi)
+		_seams.append(mi)
+
+
+func _update_seams(delta: float) -> void:
+	for s in _seams:
+		s.position.x += delta * 0.45
+		if s.position.x > 7.5:
+			s.position.x = -7.5
+
+
+func _build_camp_chair(data: Dictionary) -> void:
+	if not data.has("camp_chair"):
+		return
+	var p := _arr_vec3(data["camp_chair"])
+	var wood_mat := _mat(Color(0.45, 0.30, 0.18), 0.9)
+	var seat_mat := _mat(Color(0.72, 0.36, 0.22), 0.85)
+	_add_box("CampChairSeat", p + Vector3(0.0, 0.32, 0.0), Vector3(0.55, 0.08, 0.50), seat_mat)
+	_add_box("CampChairBack", p + Vector3(0.0, 0.62, 0.22), Vector3(0.55, 0.55, 0.08), wood_mat)
+
+
 func _build_environment() -> void:
 	var season := Clock.get_season_data()
 	var sky_arr: Array = season.get("sky_color", [0.62, 0.78, 0.86])
@@ -164,32 +239,32 @@ func _build_environment() -> void:
 	var sun_arr: Array = season.get("sun_color", [1.0, 0.92, 0.78])
 	var fog_arr: Array = season.get("fog_color", [0.75, 0.85, 0.90])
 
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(float(sky_arr[0]), float(sky_arr[1]), float(sky_arr[2]))
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(float(amb_arr[0]), float(amb_arr[1]), float(amb_arr[2]))
-	env.ambient_light_energy = 0.8
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
-	env.glow_intensity = 0.5
-	env.glow_bloom = 0.1
-	env.fog_enabled = true
-	env.fog_light_color = Color(float(fog_arr[0]), float(fog_arr[1]), float(fog_arr[2]))
-	env.fog_density = float(season.get("fog_density", 0.004))
+	_env = Environment.new()
+	_env.background_mode = Environment.BG_COLOR
+	_env.background_color = Color(float(sky_arr[0]), float(sky_arr[1]), float(sky_arr[2]))
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	_env.ambient_light_color = Color(float(amb_arr[0]), float(amb_arr[1]), float(amb_arr[2]))
+	_env.ambient_light_energy = 0.8
+	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	_env.glow_enabled = true
+	_env.glow_intensity = 0.5
+	_env.glow_bloom = 0.1
+	_env.fog_enabled = true
+	_env.fog_light_color = Color(float(fog_arr[0]), float(fog_arr[1]), float(fog_arr[2]))
+	_env.fog_density = float(season.get("fog_density", 0.004))
 
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
-	we.environment = env
+	we.environment = _env
 	add_child(we)
 
-	var sun := DirectionalLight3D.new()
-	sun.name = "Sun"
-	sun.light_color = Color(float(sun_arr[0]), float(sun_arr[1]), float(sun_arr[2]))
-	sun.light_energy = 1.7
-	sun.shadow_enabled = true
-	sun.rotation_degrees = Vector3(-48.0, 32.0, 0.0)
-	add_child(sun)
+	_sun = DirectionalLight3D.new()
+	_sun.name = "Sun"
+	_sun.light_color = Color(float(sun_arr[0]), float(sun_arr[1]), float(sun_arr[2]))
+	_sun.light_energy = 1.7
+	_sun.shadow_enabled = true
+	_sun.rotation_degrees = Vector3(-48.0, 32.0, 0.0)
+	add_child(_sun)
 
 
 func _mat(col: Color, rough: float = 0.95) -> StandardMaterial3D:
@@ -221,13 +296,15 @@ func _add_box(node_name: String, pos: Vector3, size: Vector3, mat: Material) -> 
 func _build_terrain(data: Dictionary) -> void:
 	if data.has("bank"):
 		var b: Dictionary = data["bank"]
-		_add_box("Bank", _arr_vec3(b["pos"]), _arr_vec3(b["size"]), _mat(_arr_color(b["color"]), 0.95))
+		_bank_mat = _mat(_arr_color(b["color"]), 0.95)
+		_add_box("Bank", _arr_vec3(b["pos"]), _arr_vec3(b["size"]), _bank_mat)
 	if data.has("water"):
 		var w: Dictionary = data["water"]
 		_add_box("Water", _arr_vec3(w["pos"]), _arr_vec3(w["size"]), _mat(_arr_color(w["color"]), 0.18))
 	if data.has("far_bank"):
 		var fb: Dictionary = data["far_bank"]
-		_add_box("FarBank", _arr_vec3(fb["pos"]), _arr_vec3(fb["size"]), _mat(_arr_color(fb["color"]), 0.95))
+		_far_bank_mat = _mat(_arr_color(fb["color"]), 0.95)
+		_add_box("FarBank", _arr_vec3(fb["pos"]), _arr_vec3(fb["size"]), _far_bank_mat)
 
 	var rock_mat := _mat(Color(0.50, 0.50, 0.52), 0.9)
 	for i in range((data.get("boulders", []) as Array).size()):
@@ -244,7 +321,7 @@ func _build_terrain(data: Dictionary) -> void:
 		add_child(mi)
 
 	var trunk_mat := _mat(Color(0.36, 0.25, 0.16), 0.95)
-	var leaf_mat := _mat(Color(0.16, 0.36, 0.22), 0.9)
+	_leaf_mat = _mat(Color(0.16, 0.36, 0.22), 0.9)
 	for i in range((data.get("trees", []) as Array).size()):
 		var td: Dictionary = data["trees"][i]
 		var s := float(td.get("scale", 1.0))
@@ -265,7 +342,7 @@ func _build_terrain(data: Dictionary) -> void:
 		cone.bottom_radius = 0.9 * s
 		cone.height = 2.6 * s
 		crown.mesh = cone
-		crown.material_override = leaf_mat
+		crown.material_override = _leaf_mat
 		crown.position = p + Vector3(0.0, 2.4 * s, 0.0)
 		add_child(crown)
 

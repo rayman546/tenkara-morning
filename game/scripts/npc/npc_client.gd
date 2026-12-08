@@ -12,6 +12,16 @@ var _busy: bool = false
 var _mock_deferred: bool = false
 var _deferred_pending: Array[Dictionary] = []
 var _queue: Array[Dictionary] = []
+var _http: HTTPRequest = null
+var _pending_sheet: Dictionary = {}
+var _pending_question: String = ""
+
+
+func _ready() -> void:
+	_http = HTTPRequest.new()
+	_http.timeout = 8.0
+	add_child(_http)
+	_http.request_completed.connect(_on_http_completed)
 
 
 func sanitize_question(text: String) -> String:
@@ -59,15 +69,52 @@ func flush_deferred() -> void:
 
 
 func _execute_ask(npc_id: String, q: String) -> void:
-	var reply := ""
 	if q == "":
-		reply = "Speak up, friend—what did you want to ask about the stream?"
-	else:
-		var sheet := {}
-		if get_tree() != null and get_tree().root.has_node("FactSheet"):
-			sheet = get_tree().root.get_node("FactSheet").build(npc_id, "free")
-		reply = _offline_reply(q, sheet)
+		_finish_reply("Speak up, friend—what did you want to ask about the stream?")
+		return
 
+	var sheet := {}
+	if get_tree() != null and get_tree().root.has_node("FactSheet"):
+		sheet = get_tree().root.get_node("FactSheet").build(npc_id, "free")
+
+	if not offline_mode and _http != null:
+		_pending_sheet = sheet
+		_pending_question = q
+		var sys_prompt: String = ""
+		if get_tree() != null and get_tree().root.has_node("FactSheet"):
+			sys_prompt = get_tree().root.get_node("FactSheet").format_system_prompt(sheet)
+		var body := JSON.stringify({
+			"messages": [
+				{"role": "system", "content": sys_prompt},
+				{"role": "user", "content": q}
+			],
+			"max_tokens": 120,
+			"temperature": 0.1,
+			"chat_template_kwargs": {"enable_thinking": false}
+		})
+		var headers := PackedStringArray(["Content-Type: application/json"])
+		var err := _http.request(url, headers, HTTPClient.METHOD_POST, body)
+		if err == OK:
+			return
+
+	_finish_reply(_offline_reply(q, sheet))
+
+
+func _on_http_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	var reply := ""
+	if result == HTTPRequest.RESULT_SUCCESS and response_code == 200:
+		var parsed = JSON.parse_string(body.get_string_from_utf8())
+		if typeof(parsed) == TYPE_DICTIONARY:
+			var choices: Array = (parsed as Dictionary).get("choices", [])
+			if not choices.is_empty():
+				var msg: Dictionary = (choices[0] as Dictionary).get("message", {})
+				reply = str(msg.get("content", "")).strip_edges()
+	if reply == "":
+		reply = _offline_reply(_pending_question, _pending_sheet)
+	_finish_reply(reply)
+
+
+func _finish_reply(reply: String) -> void:
 	var parts := _split_sentences(reply)
 	for i in range(parts.size()):
 		sentence.emit(parts[i], i)
@@ -92,7 +139,7 @@ func _offline_reply(q: String, sheet: Dictionary) -> String:
 				picked.append(s)
 		if not picked.is_empty():
 			return ". ".join(picked) + "."
-	if low.find("hot") >= 0 or low.find("where") >= 0 and low.find("shop") == -1:
+	if low.find("hot") >= 0 or (low.find("where") >= 0 and low.find("shop") == -1):
 		for f in facts:
 			var s := str(f)
 			if s.begins_with("Hot spots"):

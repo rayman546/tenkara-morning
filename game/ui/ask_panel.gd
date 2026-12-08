@@ -7,9 +7,16 @@ extends CanvasLayer
 @onready var _subtitles: Subtitles = $Subtitles
 
 var current_npc_id: String = "old_ranger"
+var tts_enabled: bool = false
+var _player: AudioStreamPlayer = null
+var _npc_voice: String = "af_heart"
 
 
 func _ready() -> void:
+	_player = AudioStreamPlayer.new()
+	add_child(_player)
+	if get_tree() != null and get_tree().root.has_node("TtsClient"):
+		get_tree().root.get_node("TtsClient").audio_ready.connect(_on_audio_ready)
 	if get_tree() != null and get_tree().root.has_node("NpcClient"):
 		var client := get_tree().root.get_node("NpcClient")
 		client.sentence.connect(_on_npc_sentence)
@@ -27,6 +34,7 @@ func open_for(npc_id: String) -> void:
 	if _npc_name != null and get_tree() != null and get_tree().root.has_node("FactSheet"):
 		var npc: Dictionary = get_tree().root.get_node("FactSheet").load_npc(npc_id)
 		_npc_name.text = str(npc.get("name", npc_id))
+		_npc_voice = str(npc.get("voice", "af_heart"))
 	if _ask_box != null:
 		_ask_box.visible = true
 
@@ -47,6 +55,14 @@ func _on_npc_sentence(txt: String, _idx: int) -> void:
 	if _reply_label != null:
 		_reply_label.text = (_reply_label.text + " " + txt).strip_edges()
 	show_subtitle(txt, 4.5)
+	if tts_enabled and get_tree() != null and get_tree().root.has_node("TtsClient"):
+		get_tree().root.get_node("TtsClient").say_async(txt, _npc_voice)
+
+
+func _on_audio_ready(stream: AudioStreamWAV, _path: String) -> void:
+	if _player != null and stream != null:
+		_player.stream = stream
+		_player.play()
 
 
 func show_subtitle(text: String, seconds: float = 4.0) -> void:

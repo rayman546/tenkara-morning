@@ -1,0 +1,13 @@
+{
+	"scene": "res://game/scenes/stream.tscn",
+	"steps": [
+		{"eval": "Game.set_season(\"spring\")"},
+		{"wait": 0.25},
+		{"shot": "01_stream_spring"},
+		{"eval": "Game.state_summary()"},
+		{"eval": "Game.set_season(\"autumn\")"},
+		{"wait": 0.25},
+		{"shot": "02_stream_autumn"},
+		{"eval": "Game.state_summary()"}
+	]
+}

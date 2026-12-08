@@ -139,3 +139,30 @@ NEXT: launch Pi on B1 (starter prompt), review at Checkpoint 1.
 ### Could not verify
 - Live Raon-1 Nano HTTP replies via `tools/gauntlet-npc.py --cases tests/npc/game_gauntlet.json` (`tools/npc-serve` was `stopped`, left untouched per GPU rule 6).
 - `gshot` printed `WARN: 2 godot process(es) still running - run: pkill -x godot` after exit; stopped at Checkpoint 4 to report to Topher.
+
+## Task B5: Area 1, the mountain stream (CHECKPOINT 5, 2026-12-08)
+### What changed
+- Added B5 unit tests (`tests/test_area_stream.gd`) covering 3 species / 4 insects / 6 lanes, autumn-dawn trophy window, stream autoplay, and spring/autumn palette differences.
+- Wired live `HTTPRequest` to `http://127.0.0.1:8090/v1/chat/completions` (with graceful offline fallback) into `NpcClient` (`game/scripts/npc/npc_client.gd`) and `AudioStreamPlayer` + `tts_enabled` playback into `AskPanel` (`game/ui/ask_panel.gd`).
+- Updated `data/seasons.json` (`bank_color`, `foliage_color` for spring and autumn) and `data/areas/stream.json` (autumn-dawn `trophy`, `npcs`, `camp_chair`).
+- Added `apply_season_palette()`, drifting water current seams, and camp chair prop to `AreaBase` (`game/scripts/area_base.gd`); created `game/scenes/stream.tscn`.
+- Implemented `Autoplay` (`game/scripts/autoplay.gd`) and wired `Game.is_trophy_active()`, `Game.set_season()`, and `Game.autoplay()` in `game/scripts/game.gd`.
+- Added `tests/scenarios/b5_stream_seasons.json`.
+
+### What I ran
+- `godot --headless --path . --import` & `godot --headless --path . --quit` (exit 0, no parse errors).
+- `godot --headless --path . -s tests/run_tests.gd` -> **39 passed, 0 failed** (8 B1 + 7 B2 + 13 B3 + 7 B4 + 4 B5).
+- `tools/gshot tests/scenarios/b5_stream_seasons.json shots/b5` -> exit 0, 2 shots + 2 evals.
+- `tools/gshot --autoplay stream` -> exit 0, `EVAL {"area_id":"stream","catches":5,"finished":true,"policy":"balanced","seconds":74.0,"seed":1,"stuck":[],"trophy_landed":true}`.
+
+### Screenshots opened & seen
+- `shots/b5/01_stream_spring.png`: Fresh green spring bank, blue stream with white current seam streaks, camp chair on lower-left bank, angler centered, Old Wren on right bank, top-right HUD `Spring 06:30 | Creel: 0/8 | Hatch: -`.
+- `shots/b5/02_stream_autumn.png`: Warm golden-ochre autumn bank, russet foliage/amber sunlight, same stream/seams/characters, top-right HUD `Autumn 06:30 | Creel: 0/8 | Hatch: -`.
+
+### Label per item
+- **TESTED**: `stream.tscn`, `Autoplay.run("stream")`, `Game.is_trophy_active`, `Game.set_season`, `AreaBase.apply_season_palette`, current seams, camp chair (`tests/run_tests.gd` 39/39 + `gshot --autoplay stream` + `shots/b5/*.png` opened).
+- **CHANGED**: `NpcClient` live `HTTPRequest` path, `AskPanel` `AudioStreamPlayer` playback hook (`offline_mode = true` / `tts_enabled = false` in tests).
+
+### Could not verify
+- Live `NpcClient` HTTP call against `npc-serve` and live `AskPanel` `AudioStreamPlayer` playback (`npc-serve` stopped per GPU rule 6).
+- `gshot` printed `WARN: 2 godot process(es) still running - run: pkill -x godot` after exit; stopped at Checkpoint 5 to report to Topher.

@@ -80,6 +80,32 @@ func ask_npc(npc_id: String, text: String) -> void:
 		ap.call("submit_question", text)
 
 
+func is_trophy_active(area_id: String, season_id: String, hour: float) -> bool:
+	var area: Dictionary = DataLoader.load_area(area_id)
+	var trophy: Dictionary = area.get("trophy", {})
+	if trophy.is_empty():
+		return false
+	if str(trophy.get("season_id", "")) != season_id:
+		return false
+	var s_hr := float(trophy.get("start_hour", 0.0))
+	var e_hr := float(trophy.get("end_hour", 24.0))
+	return hour >= s_hr and hour <= e_hr
+
+
+func set_season(season_id: String) -> void:
+	if get_tree().root.has_node("Clock"):
+		var clk := get_tree().root.get_node("Clock")
+		clk.season_id = season_id
+		clk.season_index = 1 if season_id == "autumn" else 0
+	var scene := get_tree().current_scene
+	if scene != null and scene.has_method("apply_season_palette"):
+		scene.call("apply_season_palette")
+
+
+func autoplay(area_id: String, seed_val: int = 1, policy: String = "balanced") -> Dictionary:
+	return Autoplay.run(area_id, seed_val, policy)
+
+
 func state_summary() -> Dictionary:
 	var scene := get_tree().current_scene
 	var scene_name: String = str(scene.name) if scene != null else ""
