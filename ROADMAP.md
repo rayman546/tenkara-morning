@@ -1,0 +1,117 @@
+# Tenkara Morning: master checklist (everything we want, now or later)
+
+Started 2026-12-08 from DESIGN.md, PLAN.md, GEMINI-IDEAS.md, PROGRESS.md and the art sessions with Topher.
+**Owners:** Topher and Claude add, remove or re-scope items. The builder agent may tick a box `[x]` for work it finished, adding the date and commit hash; it does not add or delete items (write suggestions in PROGRESS.md instead).
+
+**Tags:** `[Topher]` his decision/idea · `[Claude]` Claude's call · `[Gemini]` from Gemini's brainstorm (not yet approved unless marked) · **P1-P6** = phase (DESIGN.md "Phase order").
+**Phases:** P1 skeleton (now) · P2 insects, tiers, loadouts · P3 areas 3-10 + seasons 3-4 · P4 museum + cooking · P5 pets, outfits, home · P6 voice input.
+
+---
+
+## 0. Open decisions (need Topher)
+- [ ] **Area gating conflict.** DESIGN.md "Scenes" says area 2 unlocks by buying a gate item; DESIGN.md long-term + GEMINI-IDEAS say no hard locks, only gear soft-gating (weak rod snaps on big fish). PLAN B6 mixes both. Pick one before B6.
+- [ ] Hub NPC count for P1: two direction-giving NPCs (DESIGN) or one shopkeeper + one stream angler `[Gemini]`.
+- [ ] End condition: "land area 2's trophy, then free play" `[Claude]` — keep?
+- [ ] Save migration: keep the v0->v1 migration test now, or defer until a v2 schema exists `[Gemini]`.
+- [ ] Which GEMINI-IDEAS items are approved (section 3 ideas below are marked `[Gemini]`).
+- [ ] Notebook: pause the clock while reading by default, with an option to keep it running `[Gemini]`.
+
+## 1. Phase 1 still to finish
+- [ ] B5.1 fix pass (live NPC + gauntlet with persona, hatch truth bug, no internal ids on screen, fly lands on water / one line / rod bends, camera framing, hung test runner, honest shot notes)
+- [ ] B6 hub trading post (fish market, rod/line/fly counter, NPCs) + area 2 (pond/river, different species and hatches)
+- [ ] B7 audit: autoplay finishes the whole game from 3 seeds and from keep-all / release-all policies; brutal punch list in PROGRESS.md
+- [ ] Title screen and end screen
+- [ ] NPC truth test over real fact sheets: 12 questions x 2 seasons, any invented fly/place/fish fails (PLAN B4)
+- [ ] Idle-must-not-out-earn-active simulation script (DESIGN idle rule)
+- [ ] One launcher starts game + NPC model + Kokoro, stops Qwen units, clear error if a sidecar fails `[Topher]`
+
+## 2. Art and look
+- [ ] Angler polish: face features (eyes), richer palette than 3 tone bands, thicker rod/net, sleeve/hem artefacts `[Topher: refine later]`
+- [ ] Grey hair covering the face on some NPC builds (npc-sprite)
+- [ ] Modular clothing layers: hat, vest, shirt, pants as separate sheets on one animation clock so outfits never need every combination `[DESIGN foundation 5, Gemini]` (today the angler's hat/vest are baked into the body sheet)
+- [ ] Sprite lighting: Sprite3D has no normal maps; a QuadMesh + spatial shader for real HD-2D light on sprites `[Claude]`
+- [ ] Export-safe sprite loading (CharacterSprite uses Image.load_from_file; breaks in an exported build)
+- [ ] More NPC characters via `tools/npc-sprite` (one per area at least), personas matching their look
+- [ ] Fish sprites (caught fish, catalog stamps) and menu/item icons: try local pixel model RD Flow 64; Topher verifies by eye `[Topher]`
+- [ ] Blender world assets per area (terrain, foliage, boulders, logs) instead of gray-box shapes (PLAN B5 bk-* kit)
+- [ ] Season palettes for all seasons; season-specific foliage
+- [ ] Tilt-shift DoF, glow, warm dynamic light tuned toward Octopath / Cast n Chill `[Topher]`
+- [ ] Water: readable current seams, pockets behind boulders, foam (seams started in B5) `[Gemini]`
+- [ ] Rod drawn procedurally: bends with tension, line from tip to fly `[Topher]`
+- [ ] Cast animation follows the real drill: 12 o'clock <-> 2 o'clock false casts, then hold at 2 and release `[Topher]`
+- [ ] Fish shadows and distant rise rings visible in calm water `[Gemini]`
+
+## 3. Audio
+- [ ] Stream ambience bed per area `[Gemini]`
+- [ ] SFX: cast whoosh, fly plop, rise splash, line creak under tension, footsteps (grass/gravel/water), net, paper-turn for notebook `[Gemini]`
+- [ ] Kokoro voice per NPC (different voices), generated per sentence off the main thread (done in B4: verify live)
+- [ ] Music? (not discussed yet)
+
+## 4. Fishing depth
+- [ ] Lane picking + cast aim affordance (reticle/arc) `[Gemini]`
+- [ ] Dead-drift vs drag visual cue; drag refusal readable on the water `[Gemini]`
+- [ ] Kebari "sasoi" pulse: optional twitch entices fish in slow pools, spamming spooks `[Gemini]`
+- [ ] Wading (wade animation exists) into shallow water
+- [ ] Fly size as a gear choice (DESIGN light gear: fly, fly size, tippet)
+- [ ] Hatch check: net the drift / flip a rock to see active insects (P1 basic, P2 full)
+- [ ] Spooking + drag + strike window + short fights tuned after playtests `[Topher: numbers are starting points]`
+- [ ] Trophy fish per area with time/season conditions
+
+## 5. World: areas, seasons, time, weather
+- [ ] P1: stream (area 1) + area 2 + hub
+- [ ] P3: 8-10 areas total, each with own look, fish species, insects, populations `[Topher]`
+- [ ] P3: 4 seasons (add summer, winter as data + art) `[Topher]`
+- [ ] Weather from data: morning mist burning off, sunbeams, drizzle that triggers hatches and shrinks spook radius `[Gemini]`
+- [ ] "Sit & Watch": sit on a boulder, camera widens, HUD fades, ambience swells `[Gemini]`
+- [ ] Ecology per water: populations, release adds, keep subtracts, spawning, floor above zero (done B3; tune)
+- [ ] Player's travel between areas (map? walking? how much it costs "a trip") — undecided
+
+## 6. Insects (P2)
+- [ ] Bug net catches flying insects `[Topher]`
+- [ ] Flip rocks/logs for crawlers `[Topher]`
+- [ ] Insects become flies or bait, and are the hatch clues `[Topher]`
+- [ ] Fly patterns incl. kebari and keiryu-style hooks `[Topher]`
+
+## 7. Gear, tiers, loadouts (P2)
+- [ ] Five tiers everywhere: 5 rods, 5 fly effectiveness levels per pattern, 5 fish size/value tiers `[Topher]`
+- [ ] Soft gating: gear sets the biggest fish you can land; areas have tier ceilings `[Topher]`
+- [ ] 3-4 collapsible rods carried as loadout presets (rod + line + fly/bait), e.g. 3.9 m level line + kebari, 2.7 m braided + keiryu `[Topher]`
+- [ ] Vests change how many items/loadouts you carry; hats can hold extra flies `[Topher, Gemini]`
+- [ ] All gear effects through the one Modifiers pipeline (foundation done B1)
+- [ ] Idle fishing bonuses from gear, still never out-earning active `[Gemini]`
+
+## 8. Hub town
+- [ ] P1: trading post (fish market + one counter)
+- [ ] Later: separate fish market, rod store, line store, fly store `[Topher]`
+- [ ] P4: museum; P5: pet store, outfit shop `[Topher]`
+
+## 9. NPCs
+- [ ] Truth rule always: game computes facts, model only phrases them `[Claude, core]`
+- [ ] Persona blocks per NPC (background, quirks, opinions) and re-run the gauntlet: scores must not drop `[Topher]`
+- [ ] NPCs react to your recent catches/releases/trophies `[Gemini]`
+- [ ] NPCs animate: walk around, occasionally cast, idle at their spot `[Topher]`
+- [ ] Quest-critical lines pre-written and pre-voiced, never from the model
+- [ ] P6: voice input (speech-to-text front end into the same text path) `[Topher]`
+
+## 10. UI
+- [ ] Ultra-minimal live HUD: time, creel, active fly in a corner; display names only `[Gemini]`
+- [ ] Field notebook (Tab/N), 2-page spread, 4 tabs: Gear & Loadout, Stream & Notes, Creel & Camp, Catch Catalog `[Gemini, marked approved in GEMINI-IDEAS]`
+- [ ] Ask panel with 4 suggestion chips + typed questions (done B4)
+- [ ] Settings: clock-while-reading option, volume, text size
+
+## 11. Museum and cooking (P4)
+- [ ] Museum: every species caught + record catches (catalog tab seeds it) `[Topher]`
+- [ ] Bring fish home, cook dishes for buffs (easier fishing, faster movement, higher sell price) `[Topher]`
+
+## 12. Pets, outfits, home (P5)
+- [ ] Pets: several dog breeds (a corgi, obviously), cat colour patterns, birds, odd ones (a python that follows you) `[Topher]`
+- [ ] Pet sprite layer on the angler's animation clock (foundation 5)
+- [ ] Outfits: hats (wide-brim, baseball cap), vests, shirts, pants as modular layers `[Topher, Gemini]`
+- [ ] Player's home: relax, cook `[Topher]`
+
+## 13. Tech and packaging
+- [ ] Bundle game + NPC model + Kokoro into a standalone build/tarball for friends `[Gemini]`; all paths relative
+- [ ] Save/load everything, versioned (done B1)
+- [ ] Areas, seasons, hatches, species, insects stay pure data: adding one never edits .gd `[foundation]`
+- [ ] Test runner never hangs (B5.1)
+- [ ] Performance check with the NPC model on the GPU beside the game

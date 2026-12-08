@@ -6,6 +6,8 @@
 - **Builder** (Gemini in Antigravity, or any model): does one task at a time, following AGENTS.md.
 - **Claude** (when present): owns `tools/`, DESIGN.md, PLAN.md and the main angler art. If a tool is missing or broken the builder writes it under "Tool requests" in PROGRESS.md and stops that task.
 
+Long-term backlog and open decisions: `ROADMAP.md` (tick boxes only, do not add/remove items).
+
 ## State on 2026-12-08
 Done and committed: toolchain (gshot screenshots, kokoro-say TTS, npc-serve + Raon-1 Nano NPC model, sprite-check, npc-sprite character builder), the real angler (8 animations, 3 views) at `game/assets/characters/angler/`, `CharacterSprite` node, look-dev scene `game/scenes/angler_preview.tscn` (shots in `shots/angler/`). NOT started: PLAN.md Part B (game code). Start at **Task B1, Checkpoint 1**.
 
