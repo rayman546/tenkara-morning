@@ -12,7 +12,7 @@
 
 ## Global Constraints
 - Machine: Omarchy Linux, RX 6700 XT 12 GB, 12 threads, 62 GB RAM. Metric units everywhere.
-- Project root: `~/Games/vibes/tenkara-morning/`. Pi may edit `game/`, `data/`, `assets-src/`, `tests/`, `PROGRESS.md`; it may NOT edit `tools/`, `DESIGN.md`, `AGENTS.md`.
+- Project root: `~/Games/vibes/tenkara-morning/`. the builder agent may edit `game/`, `data/`, `assets-src/`, `tests/`, `PROGRESS.md`; it may NOT edit `tools/`, `DESIGN.md`, `AGENTS.md`.
 - No hard locks, no soft-locks: population floor above zero; every state has a way forward.
 - First build: 2 seasons (spring, autumn), 2 areas + 1 hub. Code must be written for N seasons and N areas (data only to add).
 - Soft gating through gear: no area is locked; gear tier caps the fish tier you can land.
@@ -20,7 +20,7 @@
 - Idle fishing: bite rate = 1/3 of active, fish size <= 40% of species max, trophies/biggest fish active-only, creel limit applies, default policy "release". Starting values, tunable.
 - Hatch window, fight length, creel size, prices: starting values listed in each task, all in `data/tuning.json`, never hard-coded.
 - GPU rule: image generation and model swaps only through `~/imagegen/make_image.py` (idle-guard); never while a milestone test is running; batch them.
-- Pi sees the game only through `tools/gshot`, and must open the screenshots it takes and write one line per frame saying what it sees. Anything not seen in a frame is labelled UNVERIFIED.
+- The builder sees the game only through `tools/gshot`, and must open the screenshots it takes and write one line per frame saying what it sees. Anything not seen in a frame is labelled UNVERIFIED.
 - Labels per item: TESTED (a test or gshot run proved it AND the frames were opened), CHANGED (edited, only reasoned about), NOT A BUG. Never write "verified" for something only read.
 - Stop at every checkpoint and wait for Topher to say "continue".
 
@@ -84,7 +84,7 @@ tools/ gshot kokoro-say npc-serve sprite-check launch.sh gauntlet-npc.py GODOT-N
 - [ ] Copy DESIGN.md and this plan into the folder as `DESIGN.md` and `PLAN.md`; `git init` the project and commit.
 
 ---
-# PART B: The game (Pi builds; one milestone at a time)
+# PART B: The game (the builder agent builds; one milestone at a time)
 
 Every milestone: write failing tests in `tests/`, implement, run `godot --headless --path . -s tests/run_tests.gd` (prints `N passed, M failed`), run the milestone's `gshot` scenario(s), **open every frame and write one line per frame**, update `PROGRESS.md` (What changed / What I ran / Label per item / Could not verify), commit, then STOP.
 
