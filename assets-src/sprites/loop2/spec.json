@@ -1,0 +1,8 @@
+{"out_dir":"/home/tomato/Games/vibes/tenkara-morning/assets-src/sprites/loop2/frames","seed":101,"refs":"anchor",
+ "character":"pixel art character sprite, 16-bit HD-2D style, a friendly fly fisherman with a wide-brim straw hat, olive fishing vest, cream shirt, olive trousers, brown boots, holding a long thin tenkara rod with NO reel, full body, side view facing right, clean dark outline, limited 16-colour palette, centered",
+ "frames":[
+  {"id":"walk_0","pose":"walking contact pose: front leg stretched forward with the heel down, back leg stretched behind with the toe down, arms swinging opposite to the legs"},
+  {"id":"walk_1","pose":"walking passing pose: both legs close together under the body, back foot lifted off the ground passing the standing leg, body slightly higher"},
+  {"id":"walk_2","pose":"walking contact pose mirrored: the other leg now stretched forward with the heel down, the first leg stretched behind with the toe down"},
+  {"id":"walk_3","pose":"walking passing pose with the other leg: both legs close together, the other foot lifted passing the standing leg, body slightly higher"}
+ ]}
