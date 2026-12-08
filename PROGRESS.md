@@ -20,3 +20,10 @@ Written for WINDOWS (stale: we are Linux). Agrees 3D->2D wins for animated chara
 
 ## MPFB2 installed (2026-12-08, Topher approved)
 v2.0.18 from extensions.blender.org (sha256 c075b3e9...a2dad verified), installed via `blender -b --command extension install-file -r user_default --enable mpfb.zip` (the `extension sync` command fails: Blender online access off). Module: `bl_ext.user_default.mpfb`; API `services.humanservice.HumanService.create_human(...)`. Run Blender WITHOUT --factory-startup or the extension is ignored. Smoke test creates a 19158-vertex human headless. Asset packs (clothes/hats) are a separate download, not yet fetched.
+
+## MPFB angler build (2026-12-08 evening)
+- Asset packs (all CC0) unpacked into `~/.config/blender/5.3/extensions/.user/user_default/mpfb/data/` (zips kept in ~/Downloads/mpfb-packs): system assets, hats01, shirts01, pants01, shoes01, hair01. No vest/straw hat exists: model them.
+- `assets-src/sprites/angler3d/build_angler.py`: `build(spec)` makes a clothed human (spec {"assets":[(kind,name)...]}); `HumanService.create_human(scale=0.1)` (scale is in DECIMETRES: 1.0 gives a 13 m giant); clear the default Cube/Light/Camera first (the "grey slab" bug); run Blender without --factory-startup.
+- Division of labour (Topher): Claude models the MAIN angler by hand; Qwen4/Pi makes NPCs + other assets, so build a spec-driven NPC tool for it (JSON: outfit/hair/colours/anim schedule -> sprite sheets -> sprite-check gate).
+- Tenkara cast reference (Topher's teaching + Tenkara USA): false-cast 12 o'clock (vertical) <-> ~2 o'clock (forward, ~60 deg), ABRUPT stops, compact stroke, cast hard enough to flex the rod, then hold at 2 and release. Rod is procedural in Godot (bend + line), not baked.
+- NEXT: rig (add_builtin_rig game_engine), real materials/colour override, model straw hat + vest, poses (walk/run/cast), pixel pass (PixelOE or own), then NPC spec tool.
