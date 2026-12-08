@@ -130,7 +130,7 @@ Every milestone: write failing tests in `tests/`, implement, run `godot --headle
 - [ ] Verify: autoplay (`gshot --autoplay stream`) finishes the level goal with `finished:true`; frames of spring and autumn differ in palette; `sprite-check` passes for every shipped sprite.
 
 ### Task B6: The hub and area 2 (CHECKPOINT 6)
-**Files:** `data/areas/hub.json`, `data/areas/pond.json`, shop UI scenes, the gate item.
+**Files:** `data/areas/hub.json`, `data/areas/pond.json`, shop UI scenes, the gear-upgrade items (no gate item).
 - [ ] Hub trading post: fish market (sell), one shop counter for rod/line/fly purchases, ONE shopkeeper NPC (the stream already has its angler NPC) [Topher 2026-12-08]. Area 2: a pond with different species and hatches. **Soft gating only, no gate item and no locked area [Topher 2026-12-08]:** area 2 is walkable from the start; with tier-1 gear most of its species are out of reach (the tippet snaps or the fish refuses) and anything above the gear's size cap snaps off; a better rod/line/tippet bought in the hub opens them up. The player must be able to see WHY (e.g. a "your tippet is too light for this fish" note), not just fail silently.
 - [ ] Verify: tests for buy/sell and for soft gating (tier-1 gear cannot land the pond's big species; after buying the upgrade it can); autoplay completes hub -> stream -> hub (buy upgrade) -> pond -> trophy -> end screen.
 
