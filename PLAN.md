@@ -4,7 +4,7 @@
 
 **Goal:** A playable HD-2D tenkara fishing skeleton (2 areas, 1 hub, 2 seasons) with true, spoken NPC answers, and the foundations later phases need.
 
-**Architecture:** Godot 4 project, GDScript, everything data-driven from JSON in `data/`. Blender (blendkit) builds 3D world assets; pixel sprites come from ComfyUI with a Blender-render fallback, gated by `sprite-check`. Two local sidecars (NPC LLM server, Kokoro) are started by one launcher. The game computes truth; the NPC model only phrases the fact sheet it is handed.
+**Architecture:** Godot 4 project, GDScript, everything data-driven from JSON in `data/`. Blender (blendkit) builds 3D world assets; characters are built by `tools/npc-sprite` (3D rig -> pixel sheets, spec JSON, gated) and shown with `CharacterSprite`; static icons/fish are 48x64 pixel art gated by `sprite-check` (AI route only when Topher says so). Two local sidecars (NPC LLM server, Kokoro) are started by one launcher. The game computes truth; the NPC model only phrases the fact sheet it is handed.
 
 **Tech Stack:** Godot 4.7 (pacman), GDScript, Blender 5.3 + blendkit, Kokoro (`~/.local/share/hermes-tts/.venv`), llama.cpp (Krafton fork `raon-1-nano` branch, Vulkan) serving Raon-1 Nano, ComfyUI via `~/imagegen/make_image.py`, Python 3 tools.
 
@@ -99,7 +99,7 @@ Every milestone: write failing tests in `tests/`, implement, run `godot --headle
 - `Angler`: layered sprite node with child layers `body, hat, vest, rod`, one shared animation clock (`play(anim: String)`); animations `idle, walk, cast, strike, fight, net`.
 - Level/area loading: `Game.load_area(id: String)` reads `data/areas/<id>.json`; adding an area never edits `.gd` files.
 - [ ] Tests (names + assertions): `test_registry_tier_range` (every item tier in 1..5), `test_modifiers_stack` (`add` mul 1.2 and add 0.1 on `bite_window` base 0.6 -> 0.82; `remove` restores 0.6), `test_save_roundtrip` (write then read equals state), `test_save_migrates_old_version` (a `version:0` fixture loads and gains `version:1`), `test_seasons_are_data` (a third fake season in a test JSON loads with no code change), `test_area_loads_from_json`.
-- [ ] Scene: a gray-box area with the angler sprite (placeholder frames passing `sprite-check`), tilt-shift depth of field and glow via `WorldEnvironment`/`CameraAttributesPractical`, follow camera that does not clip terrain.
+- [ ] Scene: a gray-box area with the REAL angler: instance `CharacterSprite` (`game/scripts/character_sprite.gd`, `setup("angler")`, play idle/walk/run) from `game/assets/characters/angler/` (already built; do not regenerate or hand-edit; `tests/scenarios/angler_preview.json` + `game/scripts/angler_preview.gd` show how the look-dev scene lights it), tilt-shift depth of field and glow via `WorldEnvironment`/`CameraAttributesPractical`, follow camera that does not clip terrain.
 - [ ] Verify: tests green; `gshot` scenario shows the angler standing in the HD-2D scene (frames opened); a walk scenario shows motion between two frames.
 
 ### Task B2: The fishing loop (CHECKPOINT 2)

@@ -34,6 +34,11 @@
   * How lanes and current speed are read visually on the water.
   * Visual cues for dead-drift vs. drag refusal, the rise ring, and rod-tip tension/flex during a fight.
 
+### Idle Fishing in Phase 1 (Economy Calibration + Modifiers)
+* **Target docs:** `DESIGN.md` (Idle fishing), `PLAN.md` (Task B3)
+* **Decision:** Keep idle fishing in Phase 1 so we can validate the game's economy and budget early.
+* **Progression:** Hook idle bite rate and idle size-cap bonuses into the unified `Modifiers` pipeline so late-game gear/items can make idle fishing meaningfully more profitable over time—while still never out-earning active play.
+
 ### Ambient Audio & SFX
 * **Target docs:** `DESIGN.md` (The game / Look), `PLAN.md` (Task B2 / B5)
 * **Decision:** Add a looping mountain-stream ambient bed plus core fishing SFX (cast whoosh, fly plop, rise splash, line tension creak, footsteps) to complement spoken NPCs and carry the cozy morning atmosphere.
@@ -43,8 +48,7 @@
 ## 2. Phase 1 Scope Simplifications (Trim / Defer)
 
 * **Save Migration (`version:0 -> version:1`)** (`PLAN.md` Task B1): Keep `"version": 1` in `user://save_<slot>.json` from day one, but defer writing migration code and fake `version:0` fixtures until a v2 schema change actually exists.
-* **Idle Fishing in Phase 1** (`DESIGN.md` Idle fishing, `PLAN.md` Task B3): Keep as a minimal stub or defer to Phase 2 so we don't spend Phase 1 building and balancing a second passive simulation/economy loop before active tenkara fishing is proven fun.
-* **Unused Phase 4–5 Stub JSONs (`food`, `outfit`, `pet`)** (`PLAN.md` Task B1): Keep `Registry` and `Modifiers` generic over any string `type` so future types drop right in, without authoring unused placeholder JSON files in Phase 1.
+* **Unused Phase 4–5 Stub JSONs (`food`, `outfit`, `pet`)** (`PLAN.md` Task B1): Keep `Registry` and `Modifiers` generic over any string `type` so future types drop right in, and author those item JSONs when we reach Phases 4–5 instead of cluttering Phase 1 with unused placeholder files.
 * **Strict Silhouette IoU in `sprite-check` for Blender/MPFB2 Renders** (`PLAN.md` Task A4, `data/sprite_standard.json`): Silhouette IoU was designed to catch AI image-generator pose drift. For deterministic Blender/MPFB2 renders, keep cell-size, palette-cap, and hard-alpha checks, and skip strict IoU so it doesn't block expressive poses.
 * **Hub NPC Count** (`DESIGN.md` Scenes, `PLAN.md` Task B6): Ship Phase 1 with **1 memorable shopkeeper in the Hub** + **1 fellow angler on the stream in Area 1** rather than two direction-giving hub NPCs—proving the full NPC/TTS/economy loop with half the persona and sprite overhead.
 
@@ -59,17 +63,20 @@ Subtle animated foam streaks and current lines on the water surface so players c
 Tenkara's reverse-hackle *kebari* flies pulse and breathe when you gently twitch the rod tip. Adding a single optional tap during the drift lets you entice hesitant fish in slow pools (while spamming it spooks them), capturing authentic tenkara feel with zero UI clutter.
 
 ### "Sit & Watch" + Morning Mist *(B5)*
-Pausing or sitting on a bankside boulder gently widens the camera, brings up the stream ambience, and reveals subtle fish shadows or distant rise rings—rewarding patience and making the *"Morning"* in *Tenkara Morning* palpable.
+Pausing or sitting on a bankside boulder gently widens/zooms out the camera, **fades out the minimal HUD completely**, brings up the stream ambience, and reveals subtle fish shadows or distant rise rings—rewarding patience and making the *"Morning"* in *Tenkara Morning* palpable.
 
 ### Weather & Light Shifts *(B3 / B5)*
 Data-driven weather tied into the season/time tables: morning mist burning off into dappled sunbeams, or a light drizzle that triggers an insect hatch and breaks up the water surface (shrinking the fish spook radius).
 
-### Diegetic Field Notebook (All-in-One Menu) *(B1 / B3 / B5, expanding in later phases)*
-Opening the menu triggers a cozy transition: the third-person camera zooms in as the angler brings out and opens their physical field notebook in hand, with tabs/pages serving as the game's UI:
-1. **Loadout & Inventory:** Equipped rod, line, tippet, flies, and individual clothing pieces (`hat`, `vest`, `shirt`, `pants`) with their modifiers.
-2. **Environment:** Current location, time of day, weather, season, and active hatch clues recorded from rock-flips / drift-net checks.
-3. **Angler Stats:** Active modifier totals, rod/fly carry capacity, money, and current creel.
-4. **Catch Catalog / Journal:** Species caught, record sizes (cm), winning flies/conditions, and memorable NPC tips—naturally seeding the Phase 4 Museum.
+### Diegetic Field Notebook (All-in-One Menu) & Ultra-Minimal Live HUD *(B1 / B3 / B5, expanding in later phases)*
+* **Ultra-minimal live HUD:** Outside the notebook, keep only a tiny corner indicator (time, creel count, active fly)—and fade even that out during "Sit & Watch" mode.
+* **Opening transition:** Pressing `Tab` / `N` plays an "open notebook" pose on the angler, gently eases the 3D camera in (letting tilt-shift DoF soften the stream behind you), and opens a **two-page paper spread** with bookmark tabs and crisp paper-turn SFX while water ambience continues softly.
+* **Clock behavior:** Pauses the in-game clock while reading by default, with a player option (at new game / in settings) to let time keep ticking instead.
+* **Approved 4-tab 2-page spread layout:**
+  1. **Gear & Loadout:** *Left:* Active loadout (rod, line, tippet, fly) + individual clothing slots (`hat`, `vest`, `shirt`, `pants`) with modifier badges. *Right:* Pack & tackle box to inspect and equip owned gear/clothing.
+  2. **Stream & Notes:** *Left:* Area, season, day, time-of-day sun arc, weather, and combined active modifiers. *Right:* Auto-jotted hatch checks and the last 2–3 NPC tips heard in this area.
+  3. **Creel & Camp:** *Left:* Current creel (kept fish, cm, tier, est. sell price, capacity bar, release option). *Right:* Money, camp-chair idle fishing settings (keep/release default, current idle rate/size cap), and Save / Settings.
+  4. **Catch Catalog:** *Left:* Species index (inked silhouettes vs. caught pixel stamps by area). *Right:* Personal best (cm), caught vs. released counts, winning fly/season/time, and field notes—naturally seeding the Phase 4 Museum.
 
 ### NPCs Reacting to Recent Player Actions *(B4)*
 Include recent player catches, releases, and trophies in the local fact sheet so streamside NPCs comment naturally on what you just did (*"Saw you put that big char back—good on you, this pool's been thin lately"*).

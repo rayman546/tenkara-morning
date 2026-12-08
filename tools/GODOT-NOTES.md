@@ -16,7 +16,7 @@ Load JSON with `JSON.parse_string(FileAccess.get_file_as_string(path))` and vali
 
 ## HD-2D look (what the scene needs)
 3D terrain and props; sprites as `Sprite3D` with `billboard = BaseMaterial3D.BILLBOARD_FIXED_Y`, `texture_filter = NEAREST`, `shaded = true` so they receive light, `alpha_cut = ALPHA_CUT_DISCARD`. A `Camera3D` with `CameraAttributesPractical` (`dof_blur_far_enabled`, `dof_blur_near_enabled`) for tilt-shift, `WorldEnvironment` with `glow_enabled`, a warm `DirectionalLight3D`, optional `OmniLight3D`s. Fixed three-quarter camera angle (about 35 degrees down) that follows the angler.
-Sprites follow `data/sprite_standard.json`: 48x64 px cells, <= 24 colours, transparent background, no soft alpha. Check with `tools/sprite-check`.
+Sprites follow `data/sprite_standard.json`: props/fish/icons 48x64 px cells, <= 24 colours; CHARACTERS 64x64 cells, <= 40 colours (built by `tools/npc-sprite`, which gates them itself). Transparent background, no soft alpha. Check with `tools/sprite-check`. World scale: 32 px = 1 m (Sprite3D.pixel_size 0.03125).
 
 ## Importing Blender models
 blendkit writes `.glb` (glTF forward -Z, up +Y, metres). Copy `out/final/<name>.glb` into `game/assets/models/` and let Godot import it (run `godot --headless --path . --import` once). Instance the imported scene; no rigging, so animate by moving separate child nodes.
