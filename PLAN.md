@@ -34,7 +34,7 @@ Inputs the spec implies but no feature task exercises on its own. Each gets a te
 
 ## File Structure (project root `~/Games/vibes/tenkara-morning/`)
 ```
-AGENTS.md  DESIGN.md  PLAN.md  PROGRESS.md  README.md     # AGENTS.md = tools + rules for Pi
+AGENTS.md  DESIGN.md  PLAN.md  PROGRESS.md  README.md     # AGENTS.md = tools + rules for the builder
 project.godot
 game/scenes/ game/scripts/ game/ui/ game/assets/          # Godot content
 data/ tuning.json items.json species.json insects.json seasons.json hatches.json areas/<id>.json npc/<id>.json

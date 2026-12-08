@@ -32,7 +32,7 @@ What makes it special: the locals are small on-device language models you can as
 - GPU share: during development, Qwen4 holds nearly all VRAM. Image generation and model tests swap it out (batch them; use the existing idle-guard). When the game runs, the NPC model runs on the GPU beside it and Qwen4 is stopped. **[Topher's call]**
 - Godot 4 (installed by Topher: `sudo pacman -S godot`, 4.7.2 available). Blender 5.3.0 headless via the existing blendkit (no rigging or animation support). Kokoro TTS via the venv at `~/.local/share/hermes-tts/.venv`.
 - The game and its NPC model + TTS are launched together by one launcher; no fallback code beyond a clear error if a sidecar fails to start. **[Topher's call]**
-- Pi is the builder. It sees the game only through the tools below, and must open the screenshots it takes.
+- The builder (any LLM agent; was planned as Pi/Qwen4, now Gemini in Antigravity) does the build. It sees the game only through the tools below, and must open the screenshots it takes.
 
 ## Approaches considered
 **Art.** A: HD-2D from our pipeline (Blender builds world and renders pixel sprite sheets). B: AI-generated pixel sprites (ComfyUI) plus Blender world. C: flat 2D in Godot. **Chosen: B with A as the fallback.** A sprite must pass a scripted acceptance test (size grid, palette limit, transparent background, silhouette match against a Blender reference). Static art (fish icons, portraits, props, UI) tries B first. Animated characters are expected to fall back to A, because frame-to-frame consistency is where generators fail; this is tested on day one, not assumed. **[my call on the acceptance test and the expected split]**
@@ -79,15 +79,15 @@ Target after many phases: **8-10 areas**, each with its own visuals, fish popula
 6. **Areas, seasons, hatches, species and insects are data**, written for N areas and N seasons.
 7. **NPC question path takes plain text** from any source (typed now, speech later).
 
-## Toolchain (built before Pi starts; I am the bumper rails)
+## Toolchain (built before the builder starts; I am the bumper rails)
 - **`gshot`** (new): leak-proof Godot screenshot harness. Hard timeout, exit trap that always kills Godot, scripted input and camera, screenshots out, plus an `--autoplay` bot mode that plays a level headlessly for the no-soft-lock test.
 - **`kokoro-say`** (new): `kokoro-say "text" --voice <v> -o line.wav`, wrapping the existing venv.
 - **NPC sidecar launcher** and a mini **NPC gauntlet** (uses the model-gauntlet method).
 - **Sprite acceptance test** script; **`GODOT-NOTES.md`** (layout, importing `.glb`, headless rules).
 - Existing: blendkit (`bk-*`), ComfyUI image helper with the idle-guard. The old browser harness `shot.sh` stays as is (it is for web games); it is not Blender's. **[correction to the earlier "bshot" naming idea]**
-- A project-level `AGENTS.md` tells Pi what each tool is, where it lives, and the rules.
+- A project-level `AGENTS.md` tells the builder what each tool is, where it lives, and the rules.
 
-## Milestones (Pi drives; stop at each checkpoint)
+## Milestones (builder drives; stop at each checkpoint)
 M0 toolchain + gauntlets (NPC model, sprite pipeline day-one test). M1 Godot skeleton: HD-2D scene, angler sprite, camera, depth of field, `gshot` frames. M2 fishing loop. M3 hidden systems, ecology, creel, economy, journal. M4 NPCs + Kokoro + subtitles. M5 level 1 complete. M6 hub + level 2 + gate. M7 full audit and no-soft-lock autoplay of both levels, ending in a punch list.
 
 ## Left to the builder
