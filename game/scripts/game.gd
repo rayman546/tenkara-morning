@@ -66,6 +66,20 @@ func apply_state(d: Dictionary) -> void:
 		get_tree().root.get_node("Clock").from_dict(m["clock"] as Dictionary)
 
 
+func open_ask_panel(npc_id: String) -> void:
+	var scene := get_tree().current_scene
+	if scene != null and scene.has_node("AskPanel"):
+		scene.get_node("AskPanel").call("open_for", npc_id)
+
+
+func ask_npc(npc_id: String, text: String) -> void:
+	var scene := get_tree().current_scene
+	if scene != null and scene.has_node("AskPanel"):
+		var ap := scene.get_node("AskPanel")
+		ap.call("open_for", npc_id)
+		ap.call("submit_question", text)
+
+
 func state_summary() -> Dictionary:
 	var scene := get_tree().current_scene
 	var scene_name: String = str(scene.name) if scene != null else ""

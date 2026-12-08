@@ -112,3 +112,30 @@ NEXT: launch Pi on B1 (starter prompt), review at Checkpoint 1.
 
 ### Could not verify
 - `gshot` printed `WARN: 2 godot process(es) still running - run: pkill -x godot` after exit; stopped at Checkpoint 3 to report to Topher.
+
+## Task B4: NPCs, Kokoro and subtitles (CHECKPOINT 4, 2026-12-08)
+### What changed
+- Added B4 unit tests (`tests/test_npc_systems.gd`) covering fact sheet hatch/journal matching, empty question fallback, 300-char truncation, prompt-injection refusal, busy queueing, and subtitle-outside-water layout.
+- Added `data/npc/old_ranger.json` (Old Wren persona, hot spots, shop directions, quest lines) and `tests/npc/game_gauntlet.json`.
+- Implemented `FactSheet` (`game/scripts/npc/factsheet.gd`), `NpcClient` (`game/scripts/npc/npc_client.gd`), `TtsClient` (`game/scripts/npc/tts_client.gd`, background `WorkerThreadPool` wrapper for `tools/kokoro-say` + WAV loader), `Subtitles` (`game/scripts/npc/subtitles.gd`), and `AskPanel` (`game/ui/ask_panel.tscn`, `game/ui/ask_panel.gd`).
+- Wired `old_ranger` NPC spawning and `AskPanel` into `AreaBase` (`game/scripts/area_base.gd`), added `open_ask_panel`/`ask_npc` helpers to `Game`, and registered `FactSheet`, `NpcClient`, `TtsClient` autoloads in `project.godot`.
+- Added `tests/scenarios/b4_npc_ui.json`.
+
+### What I ran
+- `godot --headless --path . --import` & `godot --headless --path . --quit` (exit 0, no parse errors).
+- `godot --headless --path . -s tests/run_tests.gd` -> **35 passed, 0 failed** (8 B1 + 7 B2 + 13 B3 + 7 B4).
+- `tools/kokoro-say "Blue-winged olives are hatching on Cedar Brook this morning." --voice af_heart -o shots/b4/reply.wav` -> generated `shots/b4/reply.wav` (`3.03 s`).
+- `tools/npc-serve status` -> `stopped` (did not start/swap GPU models per rule 6).
+- `tools/gshot tests/scenarios/b4_npc_ui.json shots/b4` -> exit 0, 2 shots + 3 evals, printed `WARN: 2 godot process(es) still running - run: pkill -x godot`.
+
+### Screenshots opened & seen
+- `shots/b4/01_ask_panel.png`: Angler centered on the bank, `old_ranger` NPC in blue shirt standing on the right bank, and lower-left `Old Wren` ask panel showing the 4 suggested question chips and `Ask a question...` input.
+- `shots/b4/02_npc_reply_subtitles.png`: Ask panel displays Old Wren's grounded hatch/fly reply, and the bottom letterboxed subtitle band shows `Best flies right now: Sakasa Kebari (fly_kebari_t1), Blue-Winged Olive Dry (fly_bwo_t1).` cleanly below the stream water.
+
+### Label per item
+- **TESTED**: `FactSheet`, `NpcClient` (offline grounded mode, truncation, injection refusal, queueing), `AskPanel`, `Subtitles` rect layout, `old_ranger` NPC spawn, `tools/kokoro-say` WAV output (`tests/run_tests.gd` 35/35 + `shots/b4/*.png` opened).
+- **CHANGED**: `game/scripts/npc/tts_client.gd`, `data/npc/old_ranger.json`, `tests/npc/game_gauntlet.json`, `project.godot`.
+
+### Could not verify
+- Live Raon-1 Nano HTTP replies via `tools/gauntlet-npc.py --cases tests/npc/game_gauntlet.json` (`tools/npc-serve` was `stopped`, left untouched per GPU rule 6).
+- `gshot` printed `WARN: 2 godot process(es) still running - run: pkill -x godot` after exit; stopped at Checkpoint 4 to report to Topher.

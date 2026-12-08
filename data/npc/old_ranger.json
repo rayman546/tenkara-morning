@@ -1,0 +1,18 @@
+{
+	"id": "old_ranger",
+	"name": "Old Wren",
+	"character_sprite": "old_ranger",
+	"area_id": "stream",
+	"voice": "am_adam",
+	"persona": "a gruff retired mountain-stream guide who speaks plainly and knows every pool on Cedar Brook",
+	"spawn": [1.8, 0.0, 1.2],
+	"hot_spots": [
+		"boulder_pocket (high quality, slow water behind the big rock)",
+		"deep_pool (steady char spot on the east bend)"
+	],
+	"shop_directions": "The trading post is back up the trail in the hub.",
+	"quest_lines": {
+		"welcome": "Keep your line off the fast seam and watch for the rise ring.",
+		"level2_gate": "You'll want a tier-2 carbon rod from the trading post before tackling bigger river fish."
+	}
+}

@@ -23,6 +23,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_terrain(data)
 	_spawn_angler(data)
+	_spawn_npcs()
 	_build_camera()
 	_build_fishing_visuals()
 	_mount_hud()
@@ -63,6 +64,23 @@ func _mount_hud() -> void:
 	var hud_scene: PackedScene = load("res://game/ui/fishing_hud.tscn")
 	if hud_scene != null:
 		add_child(hud_scene.instantiate())
+	var ask_scene: PackedScene = load("res://game/ui/ask_panel.tscn")
+	if ask_scene != null:
+		var ask_inst := ask_scene.instantiate()
+		ask_inst.name = "AskPanel"
+		add_child(ask_inst)
+
+
+func _spawn_npcs() -> void:
+	if area_id == "stream" and FileAccess.file_exists("res://data/npc/old_ranger.json"):
+		var npc_data := DataLoader.load_dict("res://data/npc/old_ranger.json", ["id", "character_sprite"])
+		var cs := CharacterSprite.new()
+		cs.name = "Npc_old_ranger"
+		add_child(cs)
+		cs.setup(str(npc_data.get("character_sprite", "old_ranger")))
+		cs.position = _arr_vec3(npc_data.get("spawn", [1.8, 0.0, 1.2]))
+		cs.set_facing(Vector2(-1.0, 0.0))
+		cs.play("idle")
 
 
 func _build_fishing_visuals() -> void:

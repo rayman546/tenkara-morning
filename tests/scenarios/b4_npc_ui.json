@@ -1,0 +1,12 @@
+{
+	"scene": "res://game/scenes/area_base.tscn",
+	"steps": [
+		{"eval": "Game.open_ask_panel(\"old_ranger\")"},
+		{"wait": 0.2},
+		{"shot": "01_ask_panel"},
+		{"eval": "Game.ask_npc(\"old_ranger\", \"What's working?\")"},
+		{"wait": 0.25},
+		{"shot": "02_npc_reply_subtitles"},
+		{"eval": "Game.state_summary()"}
+	]
+}
