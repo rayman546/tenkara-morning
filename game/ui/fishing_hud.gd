@@ -11,23 +11,51 @@ extends CanvasLayer
 
 
 func _ready() -> void:
-	_refresh()
+	refresh()
 
 
 func _process(_delta: float) -> void:
-	_refresh()
+	refresh()
 
 
-func _refresh() -> void:
+func get_hatch_text() -> String:
+	if not get_tree().root.has_node("Hatch"):
+		return "none"
+	var h := get_tree().root.get_node("Hatch")
+	var area_id := "stream"
+	var season_id := "spring"
+	var hr := 6.5
+	if get_tree().root.has_node("Game"):
+		var aid: String = get_tree().root.get_node("Game").current_area_id
+		if aid != "":
+			area_id = aid
+	if get_tree().root.has_node("Clock"):
+		var clk := get_tree().root.get_node("Clock")
+		season_id = clk.season_id
+		hr = clk.hour
+	var names: Array = h.active_display_names(area_id, season_id, hr)
+	return ", ".join(names) if not names.is_empty() else "none"
+
+
+func refresh() -> void:
 	if not get_tree().root.has_node("Fishing"):
 		return
 	var f := get_tree().root.get_node("Fishing")
 	var st: String = f.get_state()
-	var lane: String = f.active_lane_id if f.active_lane_id != "" else "-"
-	var fly_id := "fly_kebari_t1"
+	var st_display: String = st.capitalize()
+	var lane_id: String = f.active_lane_id
+	var lane_display: String = "-"
+	var fly_display := "Sakasa Kebari"
+
 	if get_tree().root.has_node("Game"):
-		fly_id = get_tree().root.get_node("Game").active_loadout.fly_or_bait_id
-	_status_label.text = "%s | Lane: %s | Fly: %s" % [st, lane, fly_id]
+		var g := get_tree().root.get_node("Game")
+		lane_display = g.lane_display_name(lane_id)
+		var fly_id: String = g.active_loadout.fly_or_bait_id
+		if get_tree().root.has_node("Registry"):
+			var item: Dictionary = get_tree().root.get_node("Registry").get_item(fly_id)
+			fly_display = str(item.get("name", fly_display))
+
+	_status_label.text = "%s | Lane: %s | Fly: %s" % [st_display, lane_display, fly_display]
 
 	if _world_label != null:
 		var season_str := "Spring"
@@ -42,12 +70,7 @@ func _refresh() -> void:
 		if get_tree().root.has_node("Creel"):
 			var cr := get_tree().root.get_node("Creel")
 			creel_str = "%d/%d" % [cr.count(), cr.capacity()]
-		var hatch_str := "-"
-		if get_tree().root.has_node("Hatch"):
-			var hint: Array = get_tree().root.get_node("Hatch").last_hatch_hint
-			if not hint.is_empty():
-				hatch_str = ", ".join(hint)
-		_world_label.text = "%s %s | Creel: %s | Hatch: %s" % [season_str, time_str, creel_str, hatch_str]
+		_world_label.text = "%s %s | Creel: %s | Hatch: %s" % [season_str, time_str, creel_str, get_hatch_text()]
 
 	_rise_banner.visible = (st == "RISING")
 	_fight_panel.visible = (st == "FIGHTING")
@@ -66,8 +89,12 @@ func _refresh() -> void:
 			_tension_bar.modulate = Color(0.45, 0.9, 0.55)
 	elif st == "CAUGHT":
 		var c: Dictionary = f.current_catch
-		_catch_label.text = "Landed: %s (T%d, %.1f cm)\n[Keep / Release]" % [
+		_catch_label.text = "Landed: %s (Tier %d, %.1f cm)\n[Keep / Release]" % [
 			str(c.get("name", "Fish")),
 			int(c.get("tier", 1)),
 			float(c.get("length_cm", 20.0))
 		]
+
+
+func get_visible_strings() -> Array[String]:
+	return [_status_label.text, _world_label.text, _catch_label.text]

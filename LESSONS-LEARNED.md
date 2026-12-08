@@ -24,3 +24,7 @@ Running log of issues and quirks discovered during the build so follow-on agents
 
 6. **Export warning in `CharacterSprite._apply()` (deferred note for bundling)**
    * `game/scripts/character_sprite.gd:67` uses `Image.load_from_file("res://...")`, which logs: `WARNING: Loaded resource as image file, this will not work on export`. Fine for in-editor/dev `gshot` runs, but will need `ResourceLoader.load()` / `load()` before building an exported binary/tarball for playtesters.
+
+7. **`tests/run_tests.gd` hanging if a test script fails to compile**
+   * If a `test_*.gd` script has a parse error, `load(path)` returns a `GDScript` whose `.new()` fails/aborts before `quit()` runs, leaving a headless `godot` process alive indefinitely.
+   * **Rule:** Always check `scr is GDScript and scr.can_instantiate()` before `scr.new()`, and keep a 30 s `_process()` timeout in `tests/run_tests.gd` that calls `quit(2)`.

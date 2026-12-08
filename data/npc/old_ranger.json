@@ -7,8 +7,8 @@
 	"persona": "a gruff retired mountain-stream guide who speaks plainly and knows every pool on Cedar Brook",
 	"spawn": [1.8, 0.0, 1.2],
 	"hot_spots": [
-		"boulder_pocket (high quality, slow water behind the big rock)",
-		"deep_pool (steady char spot on the east bend)"
+		"Boulder Pocket (slow water behind the big rock)",
+		"Deep Pool (steady char spot on the east bend)"
 	],
 	"shop_directions": "The trading post is back up the trail in the hub.",
 	"quest_lines": {

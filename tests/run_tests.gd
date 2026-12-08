@@ -1,5 +1,8 @@
 extends SceneTree
 
+var _elapsed: float = 0.0
+var _done: bool = false
+
 
 class TestAssert:
 	var failures: Array[String] = []
@@ -23,10 +26,20 @@ func _initialize() -> void:
 	call_deferred("_run_all")
 
 
+func _process(delta: float) -> bool:
+	_elapsed += delta
+	if not _done and _elapsed >= 30.0:
+		printerr("TEST RUNNER TIMEOUT after 30s")
+		quit(2)
+		return true
+	return false
+
+
 func _run_all() -> void:
 	var dir := DirAccess.open("res://tests")
 	if dir == null:
 		printerr("Could not open res://tests")
+		_done = true
 		quit(1)
 		return
 
@@ -45,14 +58,14 @@ func _run_all() -> void:
 
 	for f in files:
 		var path := "res://tests/" + f
-		var scr := load(path)
-		if scr == null:
-			printerr("FAIL %s: could not load script" % f)
+		var scr = load(path)
+		if scr == null or not (scr is GDScript) or not scr.can_instantiate():
+			printerr("FAIL %s: could not load or instantiate script" % f)
 			failed += 1
 			continue
 		var inst = scr.new()
 		if inst == null:
-			printerr("FAIL %s: could not instantiate" % f)
+			printerr("FAIL %s: new() returned null" % f)
 			failed += 1
 			continue
 
@@ -76,4 +89,5 @@ func _run_all() -> void:
 					printerr("  - " + err)
 
 	print("%d passed, %d failed" % [passed, failed])
+	_done = true
 	quit(1 if failed > 0 else 0)

@@ -40,6 +40,19 @@ func active(area_id: String, season_id: String, hour: float) -> Array[String]:
 	return out
 
 
+func insect_name(insect_id: String) -> String:
+	var ins: Dictionary = _insects_by_id.get(insect_id, {})
+	return str(ins.get("name", insect_id))
+
+
+func active_display_names(area_id: String, season_id: String, hour: float) -> Array[String]:
+	var ids: Array[String] = active(area_id, season_id, hour)
+	var out: Array[String] = []
+	for iid in ids:
+		out.append(insect_name(iid))
+	return out
+
+
 func fly_matches(fly_id: String, insect_id: String) -> bool:
 	if not get_tree().root.has_node("Registry"):
 		return false

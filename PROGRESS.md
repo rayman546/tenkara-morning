@@ -166,3 +166,41 @@ NEXT: launch Pi on B1 (starter prompt), review at Checkpoint 1.
 ### Could not verify
 - Live `NpcClient` HTTP call against `npc-serve` and live `AskPanel` `AudioStreamPlayer` playback (`npc-serve` stopped per GPU rule 6).
 - `gshot` printed `WARN: 2 godot process(es) still running - run: pkill -x godot` after exit; stopped at Checkpoint 5 to report to Topher.
+
+## B5.1 fixes (2026-12-08)
+### What changed
+1. **Leftover Godot processes**: Killed 2 hung `run_tests.gd` processes (`pkill -x godot`). Hardened `tests/run_tests.gd` with `scr is GDScript and scr.can_instantiate()` before `.new()` plus a 30 s `_process()` timeout (`quit(2)`), and logged the trap in `LESSONS-LEARNED.md`.
+2. **Live NPC + gauntlets**: Set `NpcClient.offline_mode = false` as the game default (kept `true` only inside unit tests) and rewrote `_offline_reply()` to speak like Old Wren using display names when the server is unreachable. Updated `tests/npc/game_gauntlet.json` to use Old Wren's real persona and display names.
+3. **Truth bug**: Updated `game/ui/fishing_hud.gd` to read `Hatch.active_display_names(...)` directly from `Hatch` at the current `Clock.season_id`/`Clock.hour`—the exact same source `FactSheet` uses.
+4. **No internal IDs on screen**: Added display names to `data/areas/stream.json` lanes, `data/npc/old_ranger.json`, `Hatch.active_display_names()`, `Game.lane_display_name()`, `FactSheet`, and `FishingHUD` (`Idle | Lane: Boulder Pocket | Fly: Sakasa Kebari`, `Tier 2`). Added `tests/test_b5_1_fixes.gd` scanning HUD, FactSheet, and NPC strings for snake_case IDs, `_t\d+`, and `bwo`.
+5. **Fishing visuals**: Fixed `data/areas/stream.json` bank/water/lane Z-bounds so lanes sit cleanly inside the blue stream. Split `AreaBase` visuals into a procedural brown curved rod (`_rod_mesh`) that visibly flexes with tension during `FIGHTING` and one single cream fishing line (`_line_mesh`) from rod tip to fly.
+6. **NPC framing**: Added `AreaBase.set_talking_npc(npc_id)` (wired from `Game.open_ask_panel`/`ask_npc`) so the camera frames the midpoint between the angler and NPC and pulls back slightly while talking.
+
+### What I ran
+- `godot --headless --path . --import` & `godot --headless --path . --quit` (exit 0).
+- `godot --headless --path . -s tests/run_tests.gd` twice in a row -> **42 passed, 0 failed** both times; `pgrep -a godot` printed nothing.
+- Started `tools/npc-serve start` (`ready on :8090, ngl=99`), ran gauntlets:
+  - Default (`tools/gauntlet-npc.py`): **20/20 pass** (median 0.21s, ~45.3 tok/s, 0 failures).
+  - Held-out (`--cases tests/npc/heldout.json`): **10/10 pass** (median 0.20s, ~39.7 tok/s, 0 failures).
+  - Game (`--cases tests/npc/game_gauntlet.json`): **7/7 pass** (median 0.21s, ~67.8 tok/s, 0 failures).
+- `tools/gshot tests/scenarios/b4_npc_ui.json shots/b4` (with `npc-serve` LIVE) -> live reply quoted verbatim: `"Hot spots: Boulder Pocket and Deep Pool. Best flies: Sakasa Kebari, Blue-Winged Olive Dry."`
+- Stopped `tools/npc-serve stop`, then ran `tools/gshot tests/scenarios/b2_fishing.json shots/b2` and `tools/gshot tests/scenarios/b5_stream_seasons.json shots/b5`. Zero `WARN` from `gshot`, and `pgrep -a godot` printed nothing afterwards.
+
+### Screenshots opened & seen (literal pixel descriptions)
+- `shots/b2/01_cast.png`: Angler faces the stream; orange fly sits on the blue water left of center; one brown rod curves up past the top edge and one cream line drops to the fly; HUD shows `Casting | Lane: Boulder Pocket | Fly: Sakasa Kebari` and `Spring 06:30 | Creel: 0/8 | Hatch: Blue-Winged Olive, Stream Midge`.
+- `shots/b2/02_drift.png`: Top-left HUD reads `Drifting | Lane: Boulder Pocket | Fly: Sakasa Kebari`; orange fly rests on the blue stream with one cream line from the brown rod tip (tip slightly above top edge).
+- `shots/b2/03_rise.png`: White torus rise ring encircles the orange fly on the blue stream; bottom banner reads `RISE! Press SPACE to Strike!`.
+- `shots/b2/04_fight.png`: Brown procedural rod visibly bends forward/downward inside the viewport, with one straight cream line to the orange fly on the water; bottom bars show amber `Line Tension` and full `Fish Stamina`.
+- `shots/b2/05_net.png`: Top-left HUD reads `Caught | Lane: Boulder Pocket | Fly: Sakasa Kebari` and center card shows `Landed: Yamame Trout (Tier 2, 27.0 cm) [Keep / Release]`.
+- `shots/b4/01_ask_panel.png`: Camera is pulled back and centered between the angler (left) and Old Wren (right), both fully in frame; lower-left `Old Wren` ask panel shows 4 chips and input box; top-right HUD shows `Hatch: Blue-Winged Olive, Stream Midge`.
+- `shots/b4/02_npc_reply_subtitles.png`: Both angler and Old Wren remain fully in frame; ask panel shows live reply `"Hot spots: Boulder Pocket and Deep Pool. Best flies: Sakasa Kebari, Blue-Winged Olive Dry."` and bottom letterbox subtitle band shows `"Best flies: Sakasa Kebari, Blue-Winged Olive Dry."`.
+- `shots/b5/01_stream_spring.png`: Fresh green bank, blue stream with white current seams, orange camp chair corner on lower-left, angler centered, Old Wren on right edge, top-right HUD `Spring 06:30 | Creel: 0/8 | Hatch: Blue-Winged Olive, Stream Midge`.
+- `shots/b5/02_stream_autumn.png`: Warm ochre bank, muted teal stream, warm amber lighting, top-right HUD `Autumn 06:30 | Creel: 0/8 | Hatch: Blue-Winged Olive, Golden Stonefly Nymph`.
+
+### Label per item
+- **TESTED**: `tests/run_tests.gd` exit/timeout (42/42 twice, 0 leftover godot), live `npc-serve` gauntlets (20/20, 10/10, 7/7) + live `NpcClient` HTTP reply in `shots/b4/02`, HUD/FactSheet hatch sync, no internal IDs on screen, water lane placement, curved rod + single line visuals, NPC conversation framing.
+- **CHANGED**: `NpcClient._offline_reply` fallback phrasing (in-character Old Wren fallback, not exercised during live `b4` run).
+
+### Could not verify
+- Live `AskPanel` `AudioStreamPlayer` + Kokoro TTS playback during `b4_npc_ui.json` (`tts_enabled` remains `false` in headless/gshot scenarios).
+- Rod tip in low-tension `CASTING`/`DRIFTING`/`RISING` frames extends slightly above the top viewport edge (visible inside viewport during `FIGHTING`).

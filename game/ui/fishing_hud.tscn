@@ -20,7 +20,7 @@ theme_override_constants/margin_bottom = 6
 
 [node name="StatusLabel" type="Label" parent="TopLeftPanel/Margin"]
 layout_mode = 2
-text = "IDLE | Lane: - | Fly: fly_kebari_t1"
+text = "Idle | Lane: - | Fly: Sakasa Kebari"
 
 [node name="TopRightPanel" type="PanelContainer" parent="."]
 anchors_preset = 1

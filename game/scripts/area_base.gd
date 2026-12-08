@@ -8,11 +8,16 @@ var _camera: Camera3D = null
 var _cam_offset: Vector3 = Vector3(0.0, 4.2, 6.0)
 var _cam_look_y: float = 0.85
 
-var _rod_line_mesh: ImmediateMesh = null
-var _rod_line_node: MeshInstance3D = null
+var _rod_mesh: ImmediateMesh = null
+var _rod_node: MeshInstance3D = null
+var _line_mesh: ImmediateMesh = null
+var _line_node: MeshInstance3D = null
 var _fly_marker: MeshInstance3D = null
 var _rise_ring: MeshInstance3D = null
 var _rise_pulse: float = 0.0
+
+var _npcs: Dictionary = {}
+var _talking_npc: CharacterSprite = null
 
 var _env: Environment = null
 var _sun: DirectionalLight3D = null
@@ -47,12 +52,21 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _angler == null or _camera == null:
 		return
-	var target_pos := _angler.global_position + _cam_offset
+	var look_target: Vector3 = _angler.global_position + Vector3(0.0, _cam_look_y, 0.0)
+	var desired_offset: Vector3 = _cam_offset
+	if _talking_npc != null:
+		look_target = (_angler.global_position + _talking_npc.global_position) * 0.5 + Vector3(0.0, _cam_look_y, 0.0)
+		desired_offset = _cam_offset + Vector3(0.0, 0.4, 2.4)
+	var target_pos: Vector3 = look_target - Vector3(0.0, _cam_look_y, 0.0) + desired_offset
 	target_pos.y = maxf(target_pos.y, 1.8)
 	_camera.global_position = _camera.global_position.lerp(target_pos, minf(1.0, delta * 8.0))
-	_camera.look_at(_angler.global_position + Vector3(0.0, _cam_look_y, 0.0))
+	_camera.look_at(look_target)
 	_update_fishing_visuals(delta)
 	_update_seams(delta)
+
+
+func set_talking_npc(npc_id: String) -> void:
+	_talking_npc = _npcs.get(npc_id, null) as CharacterSprite
 
 
 func _on_fishing_state_changed(st: String) -> void:
@@ -94,28 +108,39 @@ func _spawn_npcs() -> void:
 		cs.position = _arr_vec3(npc_data.get("spawn", [1.8, 0.0, 1.2]))
 		cs.set_facing(Vector2(-1.0, 0.0))
 		cs.play("idle")
+		_npcs[str(npc_data.get("id", "old_ranger"))] = cs
 
 
 func _build_fishing_visuals() -> void:
-	_rod_line_mesh = ImmediateMesh.new()
-	_rod_line_node = MeshInstance3D.new()
-	_rod_line_node.name = "RodAndLine"
-	_rod_line_node.mesh = _rod_line_mesh
+	_rod_mesh = ImmediateMesh.new()
+	_rod_node = MeshInstance3D.new()
+	_rod_node.name = "ProceduralRod"
+	_rod_node.mesh = _rod_mesh
+	var rod_mat := StandardMaterial3D.new()
+	rod_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rod_mat.albedo_color = Color(0.45, 0.27, 0.12)
+	_rod_node.material_override = rod_mat
+	add_child(_rod_node)
+
+	_line_mesh = ImmediateMesh.new()
+	_line_node = MeshInstance3D.new()
+	_line_node.name = "FishingLine"
+	_line_node.mesh = _line_mesh
 	var line_mat := StandardMaterial3D.new()
 	line_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	line_mat.albedo_color = Color(0.95, 0.92, 0.80)
-	_rod_line_node.material_override = line_mat
-	add_child(_rod_line_node)
+	line_mat.albedo_color = Color(0.98, 0.95, 0.82)
+	_line_node.material_override = line_mat
+	add_child(_line_node)
 
 	_fly_marker = MeshInstance3D.new()
 	_fly_marker.name = "FlyMarker"
 	var sm := SphereMesh.new()
-	sm.radius = 0.07
-	sm.height = 0.14
+	sm.radius = 0.08
+	sm.height = 0.16
 	_fly_marker.mesh = sm
 	var fly_mat := StandardMaterial3D.new()
 	fly_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fly_mat.albedo_color = Color(1.0, 0.45, 0.2)
+	fly_mat.albedo_color = Color(1.0, 0.45, 0.15)
 	_fly_marker.material_override = fly_mat
 	_fly_marker.visible = false
 	add_child(_fly_marker)
@@ -123,8 +148,8 @@ func _build_fishing_visuals() -> void:
 	_rise_ring = MeshInstance3D.new()
 	_rise_ring.name = "RiseRing"
 	var tm := TorusMesh.new()
-	tm.inner_radius = 0.22
-	tm.outer_radius = 0.30
+	tm.inner_radius = 0.24
+	tm.outer_radius = 0.34
 	_rise_ring.mesh = tm
 	var ring_mat := StandardMaterial3D.new()
 	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -135,39 +160,57 @@ func _build_fishing_visuals() -> void:
 
 
 func _update_fishing_visuals(delta: float) -> void:
-	if _rod_line_mesh == null or not get_tree().root.has_node("Fishing"):
+	if _rod_mesh == null or _line_mesh == null or not get_tree().root.has_node("Fishing"):
 		return
 	var f := get_tree().root.get_node("Fishing")
 	var st: String = f.get_state()
-	_rod_line_mesh.clear_surfaces()
+	_rod_mesh.clear_surfaces()
+	_line_mesh.clear_surfaces()
 
 	var show_line := (st == "CASTING" or st == "DRIFTING" or st == "RISING" or st == "FIGHTING")
 	if _fly_marker != null:
 		_fly_marker.visible = show_line
 		if show_line:
-			_fly_marker.position = f.drift.fly_pos + Vector3(0.0, 0.04, 0.0)
+			_fly_marker.position = f.drift.fly_pos + Vector3(0.0, 0.03, 0.0)
 
 	if _rise_ring != null:
 		_rise_ring.visible = (st == "RISING")
 		if st == "RISING":
 			_rise_pulse += delta * 2.5
 			var sc := 0.8 + fmod(_rise_pulse, 1.2)
-			_rise_ring.position = f.drift.fly_pos + Vector3(0.0, 0.03, 0.0)
+			_rise_ring.position = f.drift.fly_pos + Vector3(0.0, 0.02, 0.0)
 			_rise_ring.scale = Vector3(sc, 1.0, sc)
 
 	if show_line:
-		var hand: Vector3 = _angler.global_position + Vector3(0.18, 0.95, -0.1)
-		var bend: float = clampf(f.get_tension() if st == "FIGHTING" else 0.15, 0.0, 1.2)
-		var rod_tip: Vector3 = hand + Vector3(0.0, 1.9 - bend * 0.8, -1.6 - bend * 0.4)
+		var hand: Vector3 = _angler.global_position + Vector3(0.20, 0.96, -0.08)
 		var fly_p: Vector3 = f.drift.fly_pos
-		var mid_line: Vector3 = (rod_tip + fly_p) * 0.5 + Vector3(0.0, -0.25 * (1.0 - minf(1.0, bend)), 0.0)
-		_rod_line_mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
-		_rod_line_mesh.surface_add_vertex(hand)
-		_rod_line_mesh.surface_add_vertex((hand + rod_tip) * 0.5 + Vector3(0.0, 0.35, -0.1))
-		_rod_line_mesh.surface_add_vertex(rod_tip)
-		_rod_line_mesh.surface_add_vertex(mid_line)
-		_rod_line_mesh.surface_add_vertex(fly_p)
-		_rod_line_mesh.surface_end()
+		var to_fly: Vector3 = fly_p - hand
+		var horiz := Vector3(to_fly.x, 0.0, to_fly.z)
+		var fwd := horiz.normalized() if horiz.length() > 0.05 else Vector3(0.0, 0.0, -1.0)
+		var tension: float = clampf(f.get_tension() if st == "FIGHTING" else 0.12, 0.0, 1.2)
+
+		# Rod tip stays inside viewport and bends toward the fly as tension rises
+		var rod_tip: Vector3 = hand + fwd * (1.25 + tension * 0.65) + Vector3(0.0, 1.45 - tension * 0.72, 0.0)
+		var rod_ctrl: Vector3 = hand + fwd * 0.45 + Vector3(0.0, 1.25 - tension * 0.15, 0.0)
+
+		_rod_mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+		for i in range(9):
+			var u: float = float(i) / 8.0
+			var one_u: float = 1.0 - u
+			var pt: Vector3 = one_u * one_u * hand + 2.0 * one_u * u * rod_ctrl + u * u * rod_tip
+			_rod_mesh.surface_add_vertex(pt)
+		_rod_mesh.surface_end()
+
+		# Exactly ONE line from rod_tip to fly_p
+		var sag: float = 0.28 * (1.0 - minf(1.0, tension * 1.1))
+		var line_mid: Vector3 = (rod_tip + fly_p) * 0.5 + Vector3(0.0, -sag, 0.0)
+		_line_mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+		for j in range(9):
+			var v: float = float(j) / 8.0
+			var one_v: float = 1.0 - v
+			var lpt: Vector3 = one_v * one_v * rod_tip + 2.0 * one_v * v * line_mid + v * v * fly_p
+			_line_mesh.surface_add_vertex(lpt)
+		_line_mesh.surface_end()
 
 
 func apply_season_palette() -> void:
@@ -210,7 +253,7 @@ func _build_current_seams(data: Dictionary) -> void:
 		mi.mesh = bm
 		mi.material_override = seam_mat
 		var z_off := -1.8 - float(i % 3) * 0.65
-		mi.position = Vector3(-6.0 + float(i) * 2.4, 0.0, z_off)
+		mi.position = Vector3(-6.0 + float(i) * 2.4, -0.04, z_off)
 		add_child(mi)
 		_seams.append(mi)
 

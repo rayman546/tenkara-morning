@@ -68,16 +68,29 @@ func apply_state(d: Dictionary) -> void:
 
 func open_ask_panel(npc_id: String) -> void:
 	var scene := get_tree().current_scene
+	if scene != null and scene.has_method("set_talking_npc"):
+		scene.call("set_talking_npc", npc_id)
 	if scene != null and scene.has_node("AskPanel"):
 		scene.get_node("AskPanel").call("open_for", npc_id)
 
 
 func ask_npc(npc_id: String, text: String) -> void:
 	var scene := get_tree().current_scene
+	if scene != null and scene.has_method("set_talking_npc"):
+		scene.call("set_talking_npc", npc_id)
 	if scene != null and scene.has_node("AskPanel"):
 		var ap := scene.get_node("AskPanel")
 		ap.call("open_for", npc_id)
 		ap.call("submit_question", text)
+
+
+func lane_display_name(lane_id: String) -> String:
+	if lane_id == "":
+		return "-"
+	for raw in current_area_data.get("lanes", []):
+		if typeof(raw) == TYPE_DICTIONARY and str((raw as Dictionary).get("id", "")) == lane_id:
+			return str((raw as Dictionary).get("name", lane_id.replace("_", " ").capitalize()))
+	return lane_id.replace("_", " ").capitalize()
 
 
 func is_trophy_active(area_id: String, season_id: String, hour: float) -> bool:

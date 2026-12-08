@@ -9,6 +9,8 @@ func load_npc(npc_id: String) -> Dictionary:
 func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 	var npc := load_npc(npc_id)
 	var area_id: String = str(npc.get("area_id", "stream"))
+	var area_data := DataLoader.load_area(area_id)
+	var area_name := str(area_data.get("name", area_id))
 	var season_id := "spring"
 	var hour := 6.5
 	if get_tree() != null and get_tree().root.has_node("Clock"):
@@ -17,8 +19,11 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 		hour = clk.hour
 
 	var insects: Array[String] = []
+	var insect_names: Array[String] = []
 	if get_tree() != null and get_tree().root.has_node("Hatch"):
-		insects = get_tree().root.get_node("Hatch").active(area_id, season_id, hour)
+		var h := get_tree().root.get_node("Hatch")
+		insects = h.active(area_id, season_id, hour)
+		insect_names = h.active_display_names(area_id, season_id, hour)
 
 	var matching_flies: Array[String] = []
 	if get_tree() != null and get_tree().root.has_node("Registry") and get_tree().root.has_node("Hatch"):
@@ -29,17 +34,16 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 			var fname := str((fly_item as Dictionary).get("name", fid))
 			for ins in insects:
 				if h.fly_matches(fid, ins):
-					var label := "%s (%s)" % [fname, fid]
-					if not matching_flies.has(label):
-						matching_flies.append(label)
+					if not matching_flies.has(fname):
+						matching_flies.append(fname)
 
 	var biggest: Dictionary = {}
 	if get_tree() != null and get_tree().root.has_node("Journal"):
 		biggest = get_tree().root.get_node("Journal").biggest(area_id)
 
 	var facts: Array[String] = []
-	if not insects.is_empty():
-		facts.append("Active insects right now: " + ", ".join(insects))
+	if not insect_names.is_empty():
+		facts.append("Active insects right now: " + ", ".join(insect_names))
 	else:
 		facts.append("Active insects right now: none")
 	if not matching_flies.is_empty():
@@ -52,7 +56,7 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 		facts.append("Hot spots: " + "; ".join(spot_strs))
 	if not biggest.is_empty():
 		facts.append("Biggest catch recorded in %s: %s, %.1f cm" % [
-			area_id,
+			area_name,
 			str(biggest.get("name", "Fish")),
 			float(biggest.get("length_cm", 0.0))
 		])
@@ -63,10 +67,13 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 	return {
 		"npc": npc,
 		"area_id": area_id,
+		"area_name": area_name,
 		"season_id": season_id,
 		"hour": hour,
 		"question_kind": question_kind,
 		"insects": insects,
+		"insect_names": insect_names,
+		"matching_flies": matching_flies,
 		"biggest": biggest,
 		"facts": facts,
 	}

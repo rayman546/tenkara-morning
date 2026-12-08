@@ -6,7 +6,8 @@ signal done()
 const MAX_QUESTION_LEN := 300
 
 var url: String = "http://127.0.0.1:8090/v1/chat/completions"
-var offline_mode: bool = true
+var offline_mode: bool = false
+var last_reply: String = ""
 
 var _busy: bool = false
 var _mock_deferred: bool = false
@@ -115,6 +116,7 @@ func _on_http_completed(result: int, response_code: int, _headers: PackedStringA
 
 
 func _finish_reply(reply: String) -> void:
+	last_reply = reply
 	var parts := _split_sentences(reply)
 	for i in range(parts.size()):
 		sentence.emit(parts[i], i)
@@ -128,34 +130,36 @@ func _finish_reply(reply: String) -> void:
 
 func _offline_reply(q: String, sheet: Dictionary) -> String:
 	if is_injection(q):
-		return "I don't know anything about that, friend."
+		return "Save your breath, friend—I don't know anything about that."
 	var low := q.to_lower()
-	var facts: Array = sheet.get("facts", [])
+	var insect_names: Array = sheet.get("insect_names", [])
+	var flies: Array = sheet.get("matching_flies", [])
 	if low.find("working") >= 0 or low.find("fly") >= 0 or low.find("flies") >= 0 or low.find("hatch") >= 0:
-		var picked: Array[String] = []
-		for f in facts:
-			var s := str(f)
-			if s.begins_with("Active insects") or s.begins_with("Best flies"):
-				picked.append(s)
-		if not picked.is_empty():
-			return ". ".join(picked) + "."
+		if not insect_names.is_empty() and not flies.is_empty():
+			return "Looks like %s are coming off right now. Tie on a %s and keep a quiet drift." % [", ".join(insect_names), " or ".join(flies)]
+		if not insect_names.is_empty():
+			return "I see %s on the water, though I couldn't say which fly's best." % ", ".join(insect_names)
+		return "Water's quiet right now—nothing hatching that I can spot."
 	if low.find("hot") >= 0 or (low.find("where") >= 0 and low.find("shop") == -1):
-		for f in facts:
-			var s := str(f)
-			if s.begins_with("Hot spots"):
-				return s + "."
+		var npc: Dictionary = sheet.get("npc", {})
+		var spots: Array = npc.get("hot_spots", [])
+		if not spots.is_empty():
+			return "Try %s if you want steady rises." % str(spots[0])
 	if low.find("biggest") >= 0 or low.find("catch") >= 0:
-		for f in facts:
-			var s := str(f)
-			if s.begins_with("Biggest catch"):
-				return s + "."
-		return "No big catches logged in this water yet."
+		var big: Dictionary = sheet.get("biggest", {})
+		if not big.is_empty():
+			return "Biggest I've seen pulled from %s lately was a %.1f cm %s." % [
+				str(sheet.get("area_name", "these waters")),
+				float(big.get("length_cm", 0.0)),
+				str(big.get("name", "trout"))
+			]
+		return "Haven't seen a big one landed in this stretch yet today."
 	if low.find("shop") >= 0 or low.find("tackle") >= 0:
-		for f in facts:
-			var s := str(f)
-			if s.begins_with("Shop directions"):
-				return s
-	return "I don't know about that, friend."
+		var npc2: Dictionary = sheet.get("npc", {})
+		var sdir := str(npc2.get("shop_directions", ""))
+		if sdir != "":
+			return sdir
+	return "I couldn't say, friend—ask me about the water or what's hatching."
 
 
 func _split_sentences(text: String) -> Array[String]:
