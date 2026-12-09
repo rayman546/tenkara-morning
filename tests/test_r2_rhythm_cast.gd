@@ -6,7 +6,30 @@ func _autoload(node_name: String) -> Node:
 	return r.get_node(node_name) if r.has_node(node_name) else null
 
 
-func test_one_back_cast_on_beat_is_perfect_and_tighter_than_sloppy(t) -> void:
+func test_aiming_10s_adds_zero_wariness_and_zero_false_casts(t) -> void:
+	var g := _autoload("Game")
+	var f := _autoload("Fishing")
+	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
+	if g == null or f == null:
+		return
+	g.load_area("stream")
+	g.assists["relaxed_cast"] = false
+	f.reset()
+
+	var angler_pos := Vector3(0.0, 0.0, 0.1)
+	f.start_aim(angler_pos)
+	f.update_aim(angler_pos, Vector3(0.0, -0.04, -2.7))
+	f.advance_time(10.0)
+
+	var ph: Dictionary = f.get_cast_phase()
+	t.assert_eq(f.get_state(), "AIMING", "aiming 10s must stay AIMING")
+	t.assert_eq(int(ph.get("strokes", -1)), 0, "aiming 10s must have 0 strokes")
+	t.assert_eq(int(ph.get("false_casts", -1)), 0, "aiming 10s must have 0 false_casts")
+	t.assert_near(f.cast_tracker.get_wariness("mid_seam", f._clock_s), 0.0, 0.001, "aiming 10s adds 0 wariness")
+	f.reset()
+
+
+func test_two_taps_on_beat_is_valid_and_tighter_than_uneven_taps(t) -> void:
 	var g := _autoload("Game")
 	var f := _autoload("Fishing")
 	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
@@ -19,33 +42,36 @@ func test_one_back_cast_on_beat_is_perfect_and_tighter_than_sloppy(t) -> void:
 
 	var angler_pos := Vector3(0.0, 0.0, 0.1)
 	var aim_target := Vector3(0.0, -0.04, -2.7)
+	var beat_s := float(g.tuning.get("cast_beat_seconds", 0.65))
+
 	f.start_aim(angler_pos)
 	f.update_aim(angler_pos, aim_target)
-	var beat_s := float(g.tuning.get("cast_beat_seconds", 0.65))
-	f.advance_time(beat_s * 2.0) # 1 back cast (0.65) + forward to 2 o'clock (1.30)
-	var res_perf: Dictionary = f.release_aim(angler_pos)
+	var r1: Dictionary = f.tap_cast_stroke(angler_pos, false)
+	t.assert_true(not bool(r1.get("delivered", true)), "1st tap (back stroke) must not deliver")
+	f.advance_time(beat_s)
+	var res_perf: Dictionary = f.tap_cast_stroke(angler_pos, false)
 
-	t.assert_eq(str(res_perf.get("grade", "")), "perfect", "release at 2*beat_s should be perfect")
-	t.assert_eq(int(res_perf.get("false_casts", 0)), 1, "1 back cast should count as 1 false cast")
-	t.assert_near(float(res_perf.get("splash_wariness", 1.0)), 0.0, 0.001, "perfect cast has 0 splash wariness")
+	t.assert_true(bool(res_perf.get("delivered", false)), "2nd tap (forward stroke) must deliver")
+	t.assert_eq(str(res_perf.get("grade", "")), "perfect", "on-beat 2nd tap must be perfect")
 	var perf_scatter := float(res_perf.get("scatter_m", 99.0))
 	t.assert_true(perf_scatter <= 0.26, "perfect scatter <= 0.26 m, got %s" % str(perf_scatter))
-	var land_pos: Vector3 = res_perf.get("land_pos", Vector3.ZERO)
-	t.assert_true(Vector2(land_pos.x - aim_target.x, land_pos.z - aim_target.z).length() <= perf_scatter + 0.02, "land_pos within scatter")
+	t.assert_near(float(res_perf.get("splash_wariness", 1.0)), 0.0, 0.001, "perfect 2-tap cast has 0 splash wariness")
+	t.assert_eq(f.get_state(), "CASTING", "2-tap cast enters CASTING")
 
 	f.reset()
 	f.start_aim(angler_pos)
 	f.update_aim(angler_pos, aim_target)
-	f.advance_time(0.35) # mid back-swing (sloppy)
-	var res_sloppy: Dictionary = f.release_aim(angler_pos)
-	t.assert_eq(str(res_sloppy.get("grade", "")), "sloppy", "off-beat release should be sloppy")
-	var sloppy_scatter := float(res_sloppy.get("scatter_m", 0.0))
-	t.assert_true(sloppy_scatter > perf_scatter, "sloppy scatter must exceed perfect scatter")
-	t.assert_true(float(res_sloppy.get("splash_wariness", 0.0)) > 0.0, "sloppy cast adds splash wariness")
+	f.tap_cast_stroke(angler_pos, false)
+	f.advance_time(0.25) # uneven interval
+	var res_sloppy: Dictionary = f.tap_cast_stroke(angler_pos, false)
+	t.assert_true(bool(res_sloppy.get("delivered", false)), "uneven 2nd tap still delivers")
+	t.assert_eq(str(res_sloppy.get("grade", "")), "sloppy", "uneven 2nd tap must be sloppy")
+	t.assert_true(float(res_sloppy.get("scatter_m", 0.0)) > perf_scatter, "uneven scatter must exceed on-beat scatter")
+	t.assert_true(float(res_sloppy.get("splash_wariness", 0.0)) > 0.0, "uneven cast adds splash wariness")
 	f.reset()
 
 
-func test_second_false_cast_tightens_and_adds_no_wariness_third_adds_wariness(t) -> void:
+func test_extra_false_cast_by_taps_tightens_and_third_adds_wariness(t) -> void:
 	var g := _autoload("Game")
 	var f := _autoload("Fishing")
 	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
@@ -57,31 +83,91 @@ func test_second_false_cast_tightens_and_adds_no_wariness_third_adds_wariness(t)
 
 	var angler_pos := Vector3(0.0, 0.0, 0.1)
 	var aim_target := Vector3(0.0, -0.04, -2.7)
+	var beat_s := float(g.tuning.get("cast_beat_seconds", 0.65))
+	var base_perf_scatter := float(g.tuning.get("cast_perfect_scatter_m", 0.25))
+
 	f.start_aim(angler_pos)
 	f.update_aim(angler_pos, aim_target)
-	var beat_s := float(g.tuning.get("cast_beat_seconds", 0.65))
-
-	f.advance_time(beat_s * 2.0) # 1st 2 o'clock beat
-	var p1: Dictionary = f.get_cast_phase()
-	var s1 := float(p1.get("scatter_m", 1.0))
-
-	f.advance_time(beat_s) # 2nd back-cast (t = 1.95)
-	t.assert_eq(int(f.get_cast_phase().get("false_casts", 0)), 2, "2nd back-cast reached")
+	f.tap_cast_stroke(angler_pos, false) # 1: back (fc=1)
+	f.advance_time(beat_s)
+	f.tap_cast_stroke(angler_pos, true)  # 2: forward, hold to continue
+	f.advance_time(beat_s)
+	f.tap_cast_stroke(angler_pos, false) # 3: back (fc=2)
 	t.assert_near(f.cast_tracker.get_wariness("mid_seam", f._clock_s), 0.0, 0.001, "2nd false cast adds no wariness")
+	f.advance_time(beat_s)
+	var res_2fc: Dictionary = f.tap_cast_stroke(angler_pos, false) # 4: forward deliver
+	t.assert_true(float(res_2fc.get("scatter_m", 1.0)) < base_perf_scatter, "2nd false cast tightens scatter")
 
-	f.advance_time(beat_s) # 2nd 2 o'clock beat (t = 2.60)
-	var p2: Dictionary = f.get_cast_phase()
-	var s2 := float(p2.get("scatter_m", 1.0))
-	t.assert_true(s2 < s1, "2nd false cast tightens accuracy (%s < %s)" % [str(s2), str(s1)])
-
-	f.advance_time(beat_s) # 3rd back-cast (t = 3.25)
-	t.assert_eq(int(f.get_cast_phase().get("false_casts", 0)), 3, "3rd back-cast reached")
-	t.assert_true(f.cast_tracker.get_wariness("mid_seam", f._clock_s) > 0.0, "3rd false cast adds gentle wariness")
+	f.reset()
+	f.start_aim(angler_pos)
+	f.update_aim(angler_pos, aim_target)
+	f.tap_cast_stroke(angler_pos, false) # 1: back (fc=1)
+	f.advance_time(beat_s)
+	f.tap_cast_stroke(angler_pos, true)  # 2: forward continue
+	f.advance_time(beat_s)
+	f.tap_cast_stroke(angler_pos, false) # 3: back (fc=2)
+	f.advance_time(beat_s)
+	f.tap_cast_stroke(angler_pos, true)  # 4: forward continue
+	f.advance_time(beat_s)
+	f.tap_cast_stroke(angler_pos, false) # 5: back (fc=3)
+	t.assert_true(f.cast_tracker.get_wariness("mid_seam", f._clock_s) > 0.0, "3rd false cast by taps adds wariness")
 	t.assert_true(f.cast_tracker.spook_multiplier("mid_seam", f._clock_s) >= 0.5, "spook_multiplier stays >= 0.5")
 	f.reset()
 
 
-func test_relaxed_cast_casts_without_beat(t) -> void:
+func test_rhythm_resets_quietly_after_long_pause(t) -> void:
+	var g := _autoload("Game")
+	var f := _autoload("Fishing")
+	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
+	if g == null or f == null:
+		return
+	g.load_area("stream")
+	g.assists["relaxed_cast"] = false
+	f.reset()
+
+	var angler_pos := Vector3(0.0, 0.0, 0.1)
+	var beat_s := float(g.tuning.get("cast_beat_seconds", 0.65))
+	f.start_aim(angler_pos)
+	f.update_aim(angler_pos, Vector3(0.0, -0.04, -2.7))
+	f.tap_cast_stroke(angler_pos, false)
+	t.assert_eq(int(f.get_cast_phase().get("strokes", 0)), 1, "1 stroke recorded")
+	f.advance_time(beat_s * 2.2)
+
+	var ph: Dictionary = f.get_cast_phase()
+	t.assert_eq(f.get_state(), "AIMING", "long pause stays AIMING (no cast)")
+	t.assert_eq(int(ph.get("strokes", -1)), 0, "long pause resets strokes to 0")
+	t.assert_eq(int(ph.get("false_casts", -1)), 0, "long pause resets false_casts to 0")
+	t.assert_near(f.cast_tracker.get_wariness("mid_seam", f._clock_s), 0.0, 0.001, "long pause adds 0 wariness")
+	f.reset()
+
+
+func test_five_clean_casts_same_lane_do_not_halve_bites(t) -> void:
+	var g := _autoload("Game")
+	var f := _autoload("Fishing")
+	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
+	if g == null or f == null:
+		return
+	g.load_area("stream")
+	g.assists["relaxed_cast"] = false
+	f.reset()
+
+	var angler_pos := Vector3(0.0, 0.0, 0.1)
+	var aim_target := Vector3(0.0, -0.04, -2.7)
+	var beat_s := float(g.tuning.get("cast_beat_seconds", 0.65))
+	for _i in range(5):
+		f.start_aim(angler_pos)
+		f.update_aim(angler_pos, aim_target)
+		f.tap_cast_stroke(angler_pos, false)
+		f.advance_time(beat_s)
+		f.tap_cast_stroke(angler_pos, false)
+		f.advance_time(0.5)
+		f.cancel_aim()
+
+	t.assert_near(f.cast_tracker.spook_multiplier("mid_seam", f._clock_s), 1.0, 0.001, "5 clean casts in <30s must NOT halve bites")
+	f.reset()
+
+
+func test_relaxed_cast_still_works(t) -> void:
 	var g := _autoload("Game")
 	var f := _autoload("Fishing")
 	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
@@ -96,8 +182,8 @@ func test_relaxed_cast_casts_without_beat(t) -> void:
 	f.update_aim(angler_pos, Vector3(0.0, -0.04, -2.7))
 	f.advance_time(0.05)
 	var res: Dictionary = f.release_aim(angler_pos)
-	t.assert_eq(str(res.get("grade", "")), "good", "relaxed_cast produces good grade with no beat")
-	t.assert_eq(f.get_state(), "CASTING", "relaxed_cast enters CASTING immediately")
+	t.assert_eq(str(res.get("grade", "")), "good", "relaxed_cast produces good grade")
+	t.assert_eq(f.get_state(), "CASTING", "relaxed_cast enters CASTING")
 	g.assists["relaxed_cast"] = false
 	f.reset()
 
@@ -134,18 +220,20 @@ func test_splash_varies_plop_sfx(t) -> void:
 	var beat_s := float(g.tuning.get("cast_beat_seconds", 0.65))
 	f.start_aim(angler_pos)
 	f.update_aim(angler_pos, Vector3(0.0, -0.04, -2.7))
-	f.advance_time(beat_s * 2.0)
-	f.release_aim(angler_pos)
-	f.advance_time(0.4) # -> DRIFTING
+	f.tap_cast_stroke(angler_pos, false)
+	f.advance_time(beat_s)
+	f.tap_cast_stroke(angler_pos, false)
+	f.advance_time(0.4)
 	var db_perf: float = sfx.last_plop_db
 	var pitch_perf: float = sfx.last_plop_pitch
 
 	f.reset()
 	f.start_aim(angler_pos)
 	f.update_aim(angler_pos, Vector3(0.0, -0.04, -2.7))
-	f.advance_time(0.35)
-	f.release_aim(angler_pos)
-	f.advance_time(0.4) # -> DRIFTING
+	f.tap_cast_stroke(angler_pos, false)
+	f.advance_time(0.25)
+	f.tap_cast_stroke(angler_pos, false)
+	f.advance_time(0.4)
 	var db_sloppy: float = sfx.last_plop_db
 	var pitch_sloppy: float = sfx.last_plop_pitch
 

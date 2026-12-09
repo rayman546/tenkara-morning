@@ -507,3 +507,36 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify (for Topher to try by hand)
 - Mouse cursor aiming + LMB cast rhythm, gamepad right-stick aiming + RT/A cast rhythm, `PauseMenu` `Assist: Relaxed Cast` toggle by click, and hearing the `fly_plop` volume/pitch differences by ear.
+
+## Fishing rework R2.1: Tap-each-stroke rhythm + remove old spook rule (CHECKPOINT R2.1, 2026-12-09)
+### What changed
+- `data/tuning.json`: removed unused B-era `spook_cast_threshold`, `spook_window_seconds`, `spook_duration_seconds`; added `cast_hold_continue_s` (0.20) and `cast_rhythm_timeout_mul` (2.0).
+- `game/scripts/fishing/cast.gd`: deleted `record_cast`, `_cast_times`, and `_spook_until` (3-casts-in-60s half-bites rule removed); `spook_multiplier` now reads only recovering wariness (11 s recovery, never < `penalty_mul`).
+- `game/scripts/fishing/fishing.gd`: replaced auto-swing timer with tap-each-stroke rhythm (`tap_cast_stroke`, `begin_forward_stroke`, `deliver_forward_stroke`, `continue_after_forward_stroke`); aiming (`strokes == 0`) has no timer and never adds wariness; 1st tap = back (12), 2nd tap = forward (2, quick release delivers; holding `>= 0.20 s` continues false casting); false casts counted by taps only; > 2x beat pause resets rhythm quietly to ready; `get_cast_phase()` exposes `strokes`, `false_casts`, `rod_pos`, `ghost_pos`, `ghost_active`, `next_tap_due_s`, `grade`, `scatter_m`. `relaxed_cast` still casts on single press/release.
+- `game/scripts/area_base.gd`: updated `_process_aim_and_cast` for tap-each-stroke + hold-to-continue, added `BeatGhostMarker` moving along the 12-to-2 `BeatArc` to show when the next tap should land, and updated context hints for each stroke.
+- `game/scripts/keybot.gd` & `game/scripts/autoplay.gd`: `KeyBot` taps `cast` to enter aim, taps back stroke, waits for `next_tap_due_s <= 0.02`, and taps forward stroke to deliver; `Autoplay._natural_fish_once` uses 2-tap strokes with a seeded mix of timings.
+- `tests/test_r2_rhythm_cast.gd`, `tests/test_fishing_loop.gd`, `tests/scenarios/r2_cast.json`: updated unit tests (including 10 s aim = 0 wariness, 2-tap cast, 3rd tap false cast wariness, pause reset, 5 clean casts no half-bites) and R2.1 visual scenario.
+
+### What I ran
+- `godot --headless --path . --quit` -> exit 0.
+- `godot --headless --path . -s tests/run_tests.gd` -> **87 passed, 0 failed**.
+- `tools/gshot tests/scenarios/r2_cast.json shots/r2_1_cast` -> exit 0, 4 shots.
+- `GSHOT_FAST=1 GSHOT_TIMEOUT=1200 tools/gshot tests/scenarios/b9_full_loop.json shots/r2_1_b9_full` -> `{"done":true,"mode":"keys-only","money":148}` in 1m18s.
+- `tools/gshot --autoplay natural --seed 1` -> `finished:true, catches:40, trophy_landed:true, snaps:0, seconds:839.6`.
+- `tools/gshot --autoplay natural --seed 42` -> `finished:true, catches:36, trophy_landed:true, snaps:0, seconds:765.6`.
+- `tools/gshot --autoplay natural --seed 999` -> `finished:true, catches:31, trophy_landed:true, snaps:0, seconds:655.8`.
+- `pgrep -a godot` -> empty.
+
+### Screenshots opened & seen (literal pixel descriptions)
+- `shots/r2_1_cast/01_aim_ready.png`: Aiming freely (`strokes == 0`, no ghost marker); yellow rod marker at 2 o'clock, 12 o'clock highlighted green, wide orange circle around reticle on Mid Seam, hint `"Aim freely · Tap SPACE for back cast (12) · X cancel"`.
+- `shots/r2_1_cast/02_mid_rhythm_ghost.png`: Orange rod marker at 12 o'clock, cyan ghost marker mid-arc moving toward 2 o'clock, wide orange circle around reticle, hint `"Tap SPACE on beat to cast (hold to false cast) · X cancel"`.
+- `shots/r2_1_cast/03_on_beat_tight.png`: Ghost marker arriving in the 2 o'clock green zone; both markers bright green, accuracy circle shrunk tightly onto the reticle.
+- `shots/r2_1_cast/04_fly_landed.png`: `Drifting | Lane: Mid Seam`; orange fly landed at the aimed spot with brown rod and cream line connected.
+- `shots/r2_1_b9_full/14_end_screen.png`: Clean `EndScreen` ("You landed Golden Pond Koi (58.1 cm)!") over Mirror Pond.
+
+### Label per item
+- **TESTED**: Aiming without timer/wariness, tap-each-stroke 12-to-2 rhythm + hold-to-continue, pause reset, removal of old B-era spook rule, `BeatGhostMarker` + `BeatArc` + `AccuracyCircle`, `relaxed_cast`, `KeyBot` & `Autoplay` (87/87 unit tests + `r2_1_cast` & `r2_1_b9_full` frames opened + `b9_full_loop` `done:true` + 3-seed natural autoplay).
+- **CHANGED**: Physical mouse LMB tap rhythm and gamepad RT/A tap rhythm (`area_base.gd`; compiled, not driven by hardware mouse/gamepad in `gshot`).
+
+### Could not verify (for Topher to try by hand)
+- Tapping the 12-to-2 cast rhythm by hand on keyboard (`Space`), mouse (`LMB` + mouse cursor aim), and gamepad (`RT` / `A` + right stick aim), plus hold-to-false-cast feel.

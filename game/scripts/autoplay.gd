@@ -300,12 +300,13 @@ static func _natural_fish_once(fsh: Node, rng: RandomNumberGenerator, area: Dict
 	var target_pos: Vector3 = fsh.clamp_aim_point(stand_pos, raw_target, reach, area)
 	fsh.start_aim(stand_pos)
 	fsh.update_aim(stand_pos, target_pos)
+	fsh.tap_cast_stroke(stand_pos, false)
 	var beat_s := float(fsh._tuning().get("cast_beat_seconds", 0.65))
 	var roll := rng.randf()
-	var hold_s := beat_s * 2.0 if roll < 0.50 else (beat_s * 2.0 - 0.19 if roll < 0.85 else 0.40)
-	fsh.advance_time(hold_s)
-	elapsed_ref[0] += hold_s
-	fsh.release_aim(stand_pos)
+	var wait_s := beat_s if roll < 0.50 else (beat_s - 0.19 if roll < 0.85 else 0.30)
+	fsh.advance_time(wait_s)
+	elapsed_ref[0] += wait_s
+	fsh.tap_cast_stroke(stand_pos, false)
 	if fsh.active_lane_id == "":
 		fsh.cancel_aim()
 		return "missed"

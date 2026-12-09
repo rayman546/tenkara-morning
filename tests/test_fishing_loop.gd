@@ -82,11 +82,9 @@ func test_fight_ends_within_25s(t) -> void:
 func test_spook_lowers_chance(t) -> void:
 	var fc := FishingCast.new()
 	t.assert_near(fc.spook_multiplier("mid_seam", 10.0), 1.0, 0.001, "initial spook multiplier")
-	fc.record_cast("mid_seam", 10.0)
-	fc.record_cast("mid_seam", 25.0)
-	fc.record_cast("mid_seam", 40.0)
-	t.assert_near(fc.spook_multiplier("mid_seam", 41.0), 0.5, 0.001, "3 casts in 60s halves bite chance")
-	t.assert_near(fc.spook_multiplier("mid_seam", 170.0), 1.0, 0.001, "spook recovers after 120s")
+	fc.add_wariness("mid_seam", 1.0, 10.0, 11.0)
+	t.assert_near(fc.spook_multiplier("mid_seam", 10.5, 0.5, 11.0), 0.52, 0.05, "high wariness lowers bite chance")
+	t.assert_near(fc.spook_multiplier("mid_seam", 22.0, 0.5, 11.0), 1.0, 0.001, "wariness recovers after 11s")
 
 
 func test_drag_refused(t) -> void:

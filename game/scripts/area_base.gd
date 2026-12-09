@@ -25,6 +25,11 @@ var _beat_arc_mesh: ImmediateMesh = null
 var _beat_arc_node: MeshInstance3D = null
 var _beat_marker: MeshInstance3D = null
 var _beat_marker_mat: StandardMaterial3D = null
+var _beat_ghost_marker: MeshInstance3D = null
+var _beat_ghost_mat: StandardMaterial3D = null
+var _waiting_forward_release: bool = false
+var _forward_hold_t: float = 0.0
+var _cast_was_pressed: bool = false
 var _aim_desired: Vector3 = Vector3.ZERO
 var _area_data_cache: Dictionary = {}
 
@@ -109,20 +114,24 @@ func _process_aim_and_cast(delta: float) -> void:
 	if f == null:
 		return
 	var st: String = f.get_state()
-	if Input.is_action_just_pressed("cast"):
+	var cast_pressed: bool = Input.is_action_pressed("cast")
+	var cast_just_pressed: bool = cast_pressed and not _cast_was_pressed
+	var cast_just_released: bool = not cast_pressed and _cast_was_pressed
+	_cast_was_pressed = cast_pressed
+	if cast_just_pressed:
 		if st == "RISING":
 			f.strike()
 			return
 		elif st == "IDLE":
 			f.start_aim(_angler.global_position)
 			_aim_desired = f.get_aim_pos()
+			_waiting_forward_release = false
+			_forward_hold_t = 0.0
 			return
 	if st == "AIMING":
 		if Input.is_action_just_pressed("cancel_cast"):
+			_waiting_forward_release = false
 			f.cancel_aim()
-			return
-		if Input.is_action_just_released("cast") or not Input.is_action_pressed("cast"):
-			f.release_aim(_angler.global_position)
 			return
 		var ax := Input.get_axis("aim_left", "aim_right")
 		var az := Input.get_axis("aim_up", "aim_down")
@@ -131,6 +140,27 @@ func _process_aim_and_cast(delta: float) -> void:
 			_aim_desired += Vector3(ax, 0.0, az) * spd * delta
 		f.update_aim(_angler.global_position, _aim_desired)
 		_aim_desired = f.get_aim_pos()
+		if f.is_relaxed_cast():
+			if cast_just_released or not cast_pressed:
+				f.release_aim(_angler.global_position)
+			return
+		if _waiting_forward_release:
+			if cast_just_released or not cast_pressed:
+				_waiting_forward_release = false
+				f.deliver_forward_stroke(_angler.global_position)
+			else:
+				_forward_hold_t += delta
+				if _forward_hold_t >= float(Game.tuning.get("cast_hold_continue_s", 0.20)):
+					_waiting_forward_release = false
+					f.continue_after_forward_stroke()
+		elif cast_just_pressed:
+			var ph: Dictionary = f.get_cast_phase()
+			if int(ph.get("strokes", 0)) % 2 == 0:
+				f.tap_cast_stroke(_angler.global_position, false)
+			else:
+				f.begin_forward_stroke()
+				_waiting_forward_release = true
+				_forward_hold_t = 0.0
 	elif st == "DRIFTING" and Input.is_action_just_pressed("cancel_cast"):
 		f.cancel_aim()
 
@@ -198,7 +228,14 @@ func _update_context_hint(_delta: float) -> void:
 			if f.is_relaxed_cast():
 				_hud.call("set_context_hint", "Relaxed Cast: aim + release SPACE · X cancel")
 			else:
-				_hud.call("set_context_hint", "Aim + release on 2 o'clock beat · X cancel")
+				var ph: Dictionary = f.get_cast_phase()
+				var strokes := int(ph.get("strokes", 0))
+				if strokes == 0:
+					_hud.call("set_context_hint", "Aim freely · Tap SPACE for back cast (12) · X cancel")
+				elif strokes % 2 == 1:
+					_hud.call("set_context_hint", "Tap SPACE on beat to cast (hold to false cast) · X cancel")
+				else:
+					_hud.call("set_context_hint", "Tap SPACE on beat for back cast · X cancel")
 			return
 		elif st == "RISING":
 			_hud.call("set_context_hint", "SPACE strike!")
@@ -642,6 +679,20 @@ func _build_fishing_visuals() -> void:
 	_beat_marker.visible = false
 	add_child(_beat_marker)
 
+	_beat_ghost_marker = MeshInstance3D.new()
+	_beat_ghost_marker.name = "BeatGhostMarker"
+	var bgm := SphereMesh.new()
+	bgm.radius = 0.065
+	bgm.height = 0.13
+	_beat_ghost_marker.mesh = bgm
+	_beat_ghost_mat = StandardMaterial3D.new()
+	_beat_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_beat_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_beat_ghost_mat.albedo_color = Color(0.35, 0.95, 1.0, 0.75)
+	_beat_ghost_marker.material_override = _beat_ghost_mat
+	_beat_ghost_marker.visible = false
+	add_child(_beat_ghost_marker)
+
 
 func _update_reach_ring(f: Node) -> void:
 	_reach_ring_mesh.clear_surfaces()
@@ -654,6 +705,8 @@ func _update_reach_ring(f: Node) -> void:
 			_aim_reticle.visible = false
 		if _beat_marker != null:
 			_beat_marker.visible = false
+		if _beat_ghost_marker != null:
+			_beat_ghost_marker.visible = false
 		return
 	var reach_r: float = f.get_reach()
 	var center: Vector3 = _angler.global_position
@@ -723,6 +776,8 @@ func _update_reach_ring(f: Node) -> void:
 	if _beat_arc_mesh != null and _beat_marker != null:
 		if relaxed:
 			_beat_marker.visible = false
+			if _beat_ghost_marker != null:
+				_beat_ghost_marker.visible = false
 		else:
 			var arc_c := center + Vector3(0.0, 1.35, 0.0)
 			var arc_r := 0.72
@@ -730,13 +785,16 @@ func _update_reach_ring(f: Node) -> void:
 			var arc_segs := 20
 			var ang_2 := PI / 6.0 # 2 o'clock (right)
 			var ang_12 := PI * 0.5 # 12 o'clock (top)
+			var strokes := int(phase.get("strokes", 0))
+			var target_is_back := (strokes % 2 == 0)
 			_beat_arc_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 			for i in range(arc_segs):
 				var u0 := float(i) / float(arc_segs)
 				var u1 := float(i + 1) / float(arc_segs)
 				var th0 := lerpf(ang_2, ang_12, u0)
 				var th1 := lerpf(ang_2, ang_12, u1)
-				var col := Color(0.30, 1.0, 0.45, 0.95) if u0 < 0.25 else Color(0.85, 0.92, 1.0, 0.55)
+				var in_target := (u0 > 0.75) if target_is_back else (u0 < 0.25)
+				var col := Color(0.30, 1.0, 0.45, 0.95) if in_target else Color(0.85, 0.92, 1.0, 0.55)
 				var r0 := Vector3(cos(th0), sin(th0), 0.0)
 				var r1 := Vector3(cos(th1), sin(th1), 0.0)
 				var i0 := arc_c + r0 * (arc_r - arc_hw)
@@ -750,12 +808,21 @@ func _update_reach_ring(f: Node) -> void:
 				_beat_arc_mesh.surface_set_color(col); _beat_arc_mesh.surface_add_vertex(o1)
 				_beat_arc_mesh.surface_set_color(col); _beat_arc_mesh.surface_add_vertex(i1)
 			_beat_arc_mesh.surface_end()
-			var bpos := float(phase.get("beat_pos", 0.0))
-			var mth := lerpf(ang_2, ang_12, bpos)
+			var rpos := float(phase.get("rod_pos", 0.0))
+			var mth := lerpf(ang_2, ang_12, rpos)
 			_beat_marker.visible = true
 			_beat_marker.position = arc_c + Vector3(cos(mth) * arc_r, sin(mth) * arc_r, 0.0)
 			if _beat_marker_mat != null:
-				_beat_marker_mat.albedo_color = Color(0.30, 1.0, 0.45) if grade == "perfect" else (Color(1.0, 0.88, 0.25) if grade == "good" else Color(1.0, 0.45, 0.25))
+				_beat_marker_mat.albedo_color = Color(0.30, 1.0, 0.45) if grade == "perfect" else (Color(1.0, 0.88, 0.25) if (grade == "good" or grade == "ready") else Color(1.0, 0.45, 0.25))
+			if _beat_ghost_marker != null:
+				var g_active := bool(phase.get("ghost_active", false))
+				_beat_ghost_marker.visible = g_active
+				if g_active:
+					var gpos := float(phase.get("ghost_pos", 0.0))
+					var gth := lerpf(ang_2, ang_12, gpos)
+					_beat_ghost_marker.position = arc_c + Vector3(cos(gth) * arc_r, sin(gth) * arc_r, 0.0)
+					if _beat_ghost_mat != null:
+						_beat_ghost_mat.albedo_color = Color(0.30, 1.0, 0.45, 0.85) if grade == "perfect" else Color(0.45, 0.90, 1.0, 0.70)
 
 
 func _update_fishing_visuals(delta: float) -> void:

@@ -128,8 +128,18 @@ func _pick_aim_target(f: Node, angler: Node3D) -> Vector3:
 	return best_pos
 
 
+func _tap_action(act: String, hold: float = 0.04) -> void:
+	Input.action_press(act)
+	await get_tree().create_timer(hold).timeout
+	Input.action_release(act)
+	await get_tree().process_frame
+
+
 func _aim_and_cast(f: Node) -> void:
-	Input.action_press("cast")
+	if bool(f.call("is_relaxed_cast")):
+		Input.action_press("cast")
+	else:
+		await _tap_action("cast", 0.04) # enter AIMING
 	var wait_aim := 0.0
 	while _running and _state() != "AIMING" and wait_aim < 1.5:
 		await get_tree().process_frame
@@ -152,15 +162,18 @@ func _aim_and_cast(f: Node) -> void:
 			steer_t += get_process_delta_time()
 		for act in ["aim_left", "aim_right", "aim_up", "aim_down"]:
 			Input.action_release(act)
-		if not bool(f.call("is_relaxed_cast")):
+		if bool(f.call("is_relaxed_cast")):
+			Input.action_release("cast")
+		else:
+			await _tap_action("cast", 0.04) # back stroke (12)
 			var beat_wait := 0.0
-			while _running and _state() == "AIMING" and beat_wait < 3.0:
+			while _running and _state() == "AIMING" and beat_wait < 2.0:
 				var ph: Dictionary = f.call("get_cast_phase")
-				if bool(ph.get("in_perfect", false)):
+				if float(ph.get("next_tap_due_s", 1.0)) <= 0.02:
 					break
 				await get_tree().process_frame
 				beat_wait += get_process_delta_time()
-	Input.action_release("cast")
+			await _tap_action("cast", 0.04) # forward stroke (2) -> deliver
 	await get_tree().process_frame
 
 
