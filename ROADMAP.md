@@ -31,7 +31,7 @@ Phase 1 (B1-B9) is a complete, playable skeleton. Topher played it: "not great" 
 - [x] **8-direction movement art** *(2026-12-08, Claude: 5 rendered views + mirroring, all 3 characters rebuilt)* [Topher]: diagonals need their own 3/4 views (front-left/right, back-left/right), not snapping to 4 directions. Claude's npc-sprite pipeline renders 5 unique views (front, front-3/4, side, back-3/4, back) and mirrors the rest; CharacterSprite picks 1 of 8 from the move direction. Rebuild all characters.
 - [ ] Movement feel: speed, acceleration, camera follow (check after 8-dir art lands).
 - [ ] Real 3D world look for the stream (Blender assets replacing primitives) so art direction can be judged.
-- [ ] Basic audio (stream ambience + cast/plop/splash) so feel can be judged.
+- [x] Basic audio *(2026-12-08, Claude: synthesized placeholders via tools/sfx-synth.py + Sfx autoload; Topher to judge by ear)*
 - [x] Punch-list leftovers: shop panel moved left (no longer covers Dot); spawns moved so the area NPC is on screen on arrival; keybot numbers repeated shots *(2026-12-08, Claude)*
 - [ ] Automated NPC truth suite (12 questions x 2 seasons) - needs npc-serve on the GPU (Qwen server stopped).
 
