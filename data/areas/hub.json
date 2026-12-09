@@ -1,7 +1,7 @@
 {
 	"id": "hub",
 	"name": "Cedar Trading Post",
-	"spawn": [-1.2, 0.0, 1.6],
+	"spawn": [-0.3, 0.0, 1.6],
 	"bounds": {
 		"min_x": -6.5,
 		"max_x": 6.5,

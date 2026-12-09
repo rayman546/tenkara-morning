@@ -119,6 +119,8 @@ func _wait_area(area_id: String, max_s: float = 20.0) -> void:
 		await get_tree().process_frame
 
 
+var _shot_counts: Dictionary = {}
+
 func _shot(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
@@ -131,7 +133,9 @@ func _shot(name: String) -> void:
 	if _outdir == "":
 		return
 	DirAccess.make_dir_recursive_absolute(_outdir)
-	var p := _outdir.path_join(name + ".png")
+	var n: int = int(_shot_counts.get(name, 0)) + 1
+	_shot_counts[name] = n
+	var p := _outdir.path_join(name + ("" if n == 1 else "_%d" % n) + ".png")   # repeats inside loops keep every frame
 	img.save_png(p)
 	print("SHOT ", p)
 

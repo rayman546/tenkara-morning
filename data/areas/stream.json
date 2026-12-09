@@ -1,7 +1,7 @@
 {
 	"id": "stream",
 	"name": "Cedar Brook",
-	"spawn": [-1.2, 0.0, 1.4],
+	"spawn": [-0.3, 0.0, 1.4],
 	"bounds": {
 		"min_x": -7.5,
 		"max_x": 7.5,

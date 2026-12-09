@@ -32,7 +32,8 @@ Phase 1 (B1-B9) is a complete, playable skeleton. Topher played it: "not great" 
 - [ ] Movement feel: speed, acceleration, camera follow (check after 8-dir art lands).
 - [ ] Real 3D world look for the stream (Blender assets replacing primitives) so art direction can be judged.
 - [ ] Basic audio (stream ambience + cast/plop/splash) so feel can be judged.
-- [ ] Punch-list leftovers: shop panel covers Dot; NPCs at screen edge on arrival; gshot shot names overwrite inside loops; automated NPC truth suite (12 questions x 2 seasons).
+- [x] Punch-list leftovers: shop panel moved left (no longer covers Dot); spawns moved so the area NPC is on screen on arrival; keybot numbers repeated shots *(2026-12-08, Claude)*
+- [ ] Automated NPC truth suite (12 questions x 2 seasons) - needs npc-serve on the GPU (Qwen server stopped).
 
 ## 2. Art and look
 - [ ] Angler polish: face features (eyes), richer palette than 3 tone bands, thicker rod/net, sleeve/hem artefacts `[Topher: refine later]`
