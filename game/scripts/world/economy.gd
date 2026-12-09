@@ -75,8 +75,10 @@ func buy_item(item_id: String) -> Dictionary:
 	var t := str(item.get("type", ""))
 	if t == "rod":
 		g.active_loadout.rod_id = item_id
+		g.sync_loadout_modifiers()
 	elif t == "line":
 		g.active_loadout.line_id = item_id
+		g.sync_loadout_modifiers()
 	elif t == "tippet":
 		g.active_loadout.tippet_id = item_id
 	elif t == "fly":

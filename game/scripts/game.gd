@@ -29,6 +29,7 @@ func _ready() -> void:
 	tuning = DataLoader.load_tuning()
 	if loadouts.is_empty():
 		loadouts.append(Loadout.new())
+	sync_loadout_modifiers()
 	_fade_layer = CanvasLayer.new()
 	_fade_layer.layer = 100
 	_fade_rect = ColorRect.new()
@@ -104,6 +105,22 @@ func apply_state(d: Dictionary) -> void:
 	populations = (m.get("populations", {}) as Dictionary).duplicate(true)
 	if get_tree().root.has_node("Clock") and m.has("clock"):
 		get_tree().root.get_node("Clock").from_dict(m["clock"] as Dictionary)
+	sync_loadout_modifiers()
+
+
+func sync_loadout_modifiers() -> void:
+	if get_tree() == null or not get_tree().root.has_node("Modifiers") or not get_tree().root.has_node("Registry"):
+		return
+	var mods := get_tree().root.get_node("Modifiers")
+	var reg := get_tree().root.get_node("Registry")
+	mods.remove("equip_rod")
+	mods.remove("equip_line")
+	var rod: Dictionary = reg.get_item(active_loadout.rod_id)
+	var line: Dictionary = reg.get_item(active_loadout.line_id)
+	var rod_len := float(rod.get("length_m", float(tuning.get("default_rod_length_m", 3.3))))
+	var line_len := float(line.get("length_m", float(tuning.get("default_line_length_m", 3.0))))
+	mods.add("equip_rod", "rod_length_m", "add", rod_len)
+	mods.add("equip_line", "line_length_m", "add", line_len)
 
 
 func open_ask_panel(npc_id: String) -> void:

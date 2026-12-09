@@ -4,6 +4,9 @@ extends CharacterBody3D
 @export var base_speed: float = 3.2
 
 var bounds: Dictionary = {}
+var wade_bounds: Dictionary = {}
+var is_wading: bool = false
+var wade_speed_mul: float = 0.75
 var current_anim: String = "idle"
 var facing: Vector2 = Vector2(0.0, 1.0)
 var radius: float = 0.4
@@ -63,7 +66,35 @@ func _ready() -> void:
 	if FileAccess.file_exists("res://data/tuning.json"):
 		var tuning := DataLoader.load_tuning()
 		base_speed = float(tuning.get("angler_move_speed", base_speed))
+		wade_speed_mul = float(tuning.get("wade_speed_mul", wade_speed_mul))
 	setup_character("angler")
+
+
+static func clamp_to_walkable(pos: Vector3, dry_bounds: Dictionary, shallow_bounds: Dictionary) -> Vector3:
+	var p := pos
+	if dry_bounds.is_empty():
+		return p
+	var dry_min_z := float(dry_bounds.get("min_z", -0.35))
+	var dry_max_z := float(dry_bounds.get("max_z", 4.2))
+	if not shallow_bounds.is_empty() and p.z < dry_min_z:
+		var w_min_x := float(shallow_bounds.get("min_x", dry_bounds.get("min_x", -7.5)))
+		var w_max_x := float(shallow_bounds.get("max_x", dry_bounds.get("max_x", 7.5)))
+		var w_min_z := float(shallow_bounds.get("min_z", dry_min_z))
+		var w_max_z := float(shallow_bounds.get("max_z", dry_min_z))
+		p.x = clampf(p.x, w_min_x, w_max_x)
+		p.z = clampf(p.z, w_min_z, maxf(w_max_z, dry_min_z))
+		return p
+	p.x = clampf(p.x, float(dry_bounds.get("min_x", -7.5)), float(dry_bounds.get("max_x", 7.5)))
+	p.z = clampf(p.z, dry_min_z, dry_max_z)
+	return p
+
+
+func update_wading_state() -> void:
+	if wade_bounds.is_empty():
+		is_wading = false
+		return
+	var edge_z := float(wade_bounds.get("max_z", -0.35)) - 0.15
+	is_wading = position.z < edge_z
 
 
 func setup_character(char_name: String = "angler") -> void:
@@ -106,6 +137,8 @@ func _physics_process(delta: float) -> void:
 		var spd := base_speed
 		if get_tree() != null and get_tree().root.has_node("Modifiers"):
 			spd = get_tree().root.get_node("Modifiers").get_stat("move_speed", base_speed)
+		if is_wading:
+			spd *= wade_speed_mul
 		var dir_x := ix
 		var dir_z := iz
 		var inv_len := 1.0 / sqrt(dir_x * dir_x + dir_z * dir_z)
@@ -113,12 +146,12 @@ func _physics_process(delta: float) -> void:
 		dir_z *= inv_len
 		position.x += dir_x * spd * delta
 		position.z += dir_z * spd * delta
-		if not bounds.is_empty():
-			position.x = clampf(position.x, float(bounds.get("min_x", -7.5)), float(bounds.get("max_x", 7.5)))
-			position.z = clampf(position.z, float(bounds.get("min_z", -0.4)), float(bounds.get("max_z", 4.2)))
+		position = clamp_to_walkable(position, bounds, wade_bounds)
 		if not colliders.is_empty():
 			position = resolve_collisions(position, radius, colliders)
+		update_wading_state()
 		set_facing(Vector2(dir_x, dir_z))
-		play("walk")
+		play("wade" if is_wading else "walk")
 	else:
+		update_wading_state()
 		play("idle")

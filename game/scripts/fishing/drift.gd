@@ -10,13 +10,17 @@ var fly_pos: Vector3 = Vector3.ZERO
 
 
 func start(lane: Dictionary, fly_speed_override: float = -1.0) -> void:
+	var p: Array = lane.get("pos", [0.0, -0.04, -2.5])
+	start_at(Vector3(float(p[0]), float(p[1]), float(p[2])), lane, fly_speed_override)
+
+
+func start_at(target_pos: Vector3, lane: Dictionary, fly_speed_override: float = -1.0) -> void:
 	lane_id = str(lane.get("id", ""))
 	current_speed = maxf(0.1, float(lane.get("current_speed", 1.0)))
 	fly_speed = fly_speed_override if fly_speed_override >= 0.0 else current_speed
 	elapsed = 0.0
 	drag_refused = false
-	var p: Array = lane.get("pos", [0.0, 0.0, -2.5])
-	fly_pos = Vector3(float(p[0]), float(p[1]), float(p[2]))
+	fly_pos = target_pos
 
 
 func step(dt: float, drag_ratio_max: float = 1.4) -> void:

@@ -8,15 +8,21 @@
 		"min_z": -0.35,
 		"max_z": 4.2
 	},
+	"wade_bounds": {
+		"min_x": -4.2,
+		"max_x": 4.8,
+		"min_z": -1.35,
+		"max_z": -0.35
+	},
 	"bank": {
-		"size": [18.0, 0.2, 14.0],
-		"pos": [0.0, -0.1, 0.5],
+		"size": [18.0, 0.2, 16.0],
+		"pos": [0.0, -0.1, -0.5],
 		"color": [0.30, 0.46, 0.29]
 	},
 	"water_shape": "pond",
 	"water": {
-		"size": [12.0, 0.14, 5.8],
-		"pos": [0.2, -0.12, -3.4],
+		"size": [12.0, 0.14, 6.0],
+		"pos": [0.2, -0.12, -3.5],
 		"color": [0.16, 0.40, 0.56]
 	},
 	"pond_lobes": [
@@ -54,10 +60,46 @@
 		{"pos": [4.8, 0.0, -6.6], "scale": 1.2}
 	],
 	"lanes": [
-		{"id": "lily_pad_channel", "name": "Lily Pad Channel", "pos": [-2.6, -0.04, -2.4], "current_speed": 0.35},
-		{"id": "willow_cove", "name": "Willow Cove", "pos": [0.0, -0.04, -3.0], "current_speed": 0.3},
-		{"id": "sunken_log", "name": "Sunken Log", "pos": [2.2, -0.04, -3.8], "current_speed": 0.4},
-		{"id": "koi_deep", "name": "Koi Deep", "pos": [4.6, -0.04, -4.2], "current_speed": 0.25}
+		{
+			"id": "lily_pad_channel",
+			"name": "Lily Pad Channel",
+			"pos": [-2.5, -0.04, -2.4],
+			"points": [[-3.6, -2.3], [-2.5, -2.4], [-1.5, -2.2]],
+			"width": 1.3,
+			"flow_dir": [0.95, 0.3],
+			"current_speed": 0.35,
+			"quality": 1.0
+		},
+		{
+			"id": "willow_cove",
+			"name": "Willow Cove",
+			"pos": [0.0, -0.04, -3.0],
+			"points": [[-1.0, -2.9], [0.0, -3.0], [1.0, -2.8]],
+			"width": 1.3,
+			"flow_dir": [0.98, 0.2],
+			"current_speed": 0.3,
+			"quality": 1.05
+		},
+		{
+			"id": "sunken_log",
+			"name": "Sunken Log",
+			"pos": [2.2, -0.04, -3.9],
+			"points": [[1.2, -3.7], [2.2, -3.9], [3.2, -3.7]],
+			"width": 1.2,
+			"flow_dir": [0.95, -0.3],
+			"current_speed": 0.4,
+			"quality": 1.1
+		},
+		{
+			"id": "koi_deep",
+			"name": "Koi Deep",
+			"pos": [3.8, -0.04, -4.7],
+			"points": [[2.8, -4.6], [3.8, -4.7], [4.8, -4.5]],
+			"width": 1.3,
+			"flow_dir": [0.9, -0.4],
+			"current_speed": 0.25,
+			"quality": 1.25
+		}
 	],
 	"species_caps": {
 		"fish_minnow_t1": 35.0,

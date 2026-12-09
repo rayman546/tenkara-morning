@@ -253,10 +253,31 @@ static func _run_campaign(seed_val: int, policy: String) -> Dictionary:
 	}
 
 
+static func _natural_point_in_lane(lane: Dictionary, rng: RandomNumberGenerator) -> Vector3:
+	var pts: Array = lane.get("points", [])
+	var px := 0.0
+	var pz := -2.5
+	if pts.size() >= 2:
+		var idx := rng.randi_range(0, pts.size() - 2)
+		var a: Array = pts[idx]
+		var b: Array = pts[idx + 1]
+		var u := rng.randf_range(0.2, 0.8)
+		px = lerpf(float(a[0]), float(b[0]), u)
+		pz = lerpf(float(a[1]), float(b[1]), u)
+	else:
+		var p: Array = lane.get("pos", [0.0, -0.04, -2.5])
+		px = float(p[0])
+		pz = float(p[2])
+	var jitter := float(lane.get("width", 1.1)) * 0.2
+	px += rng.randf_range(-jitter, jitter)
+	pz += rng.randf_range(-jitter, jitter)
+	return Vector3(px, -0.04, pz)
+
+
 static func _natural_fish_once(fsh: Node, rng: RandomNumberGenerator, lanes: Array, elapsed_ref: Array[float], snaps_ref: Array[int]) -> String:
 	var lane: Dictionary = lanes[rng.randi_range(0, maxi(0, lanes.size() - 1))] as Dictionary
-	var lane_id := str(lane.get("id", "boulder_pocket"))
-	fsh.cast(lane_id, rng.randf_range(0.55, 0.85))
+	var target_pos: Vector3 = _natural_point_in_lane(lane, rng)
+	fsh.cast_to(target_pos)
 	var wait_steps := 0
 	while fsh.get_state() != "RISING" and wait_steps < 200:
 		fsh.advance_time(0.25)

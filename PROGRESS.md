@@ -429,3 +429,42 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 - Audio: `tools/sfx-synth.py` (numpy, deterministic) -> `game/assets/audio/` (2 looping beds + 9 one-shots); `Sfx` autoload (ambience per area, fishing signals, footsteps, coin); muted inside gshot. `tests/test_sfx.gd` 3/3. Not judged by ear yet: Topher to listen.
 - NPC truth suite: `godot --headless --path . -s tests/npc/build_truth_suite.gd` -> `tests/npc/truth_suite.json` (48 cases from real fact sheets); live run 48/48 PASS (median 0.14 s). Weakness logged in ROADMAP: sheets too thin (many "I don't know"), one rules leak ("isn't in the facts").
 - Tests 71/71; keys-only full game still `done:true`.
+
+## Fishing rework R1: Scale, reach and aim (CHECKPOINT R1, 2026-12-09)
+### What changed
+- `data/tuning.json`: added `reach_world_scale` (0.85), `reach_rod_factor` (0.55), `reach_line_factor` (0.70), `reach_arm_offset_m` (0.40), `default_rod_length_m` (3.3), `default_line_length_m` (3.0), `aim_reticle_speed_mps` (4.2), `aim_cam_offset_y` (0.8), `aim_cam_offset_z` (1.5), `cam_dof_blur_far_distance` (14.0), `wade_speed_mul` (0.75).
+- `data/items.json`: added `length_m` to `line_level_t1` (3.0) and `line_braided_t2` (3.6); added three cheap tier-1 shop level lines `line_level_30` (3.0m, 15c), `line_level_36` (3.6m, 20c), `line_level_45` (4.5m, 30c).
+- `data/areas/stream.json` & `data/areas/pond.json`: widened stream water to 6.0 m deep in z (`z = -0.5` to `-6.5`), pushed far bank (`z = -9.5`), trees, and water boulders back; added `wade_bounds` (`z = -1.35..-0.35`) to both areas; converted all stream/pond lanes to polyline zones (`points`, `width`, `flow_dir`, `current_speed`, `quality`) while keeping `id`, `name`, `pos`.
+- `project.godot`: updated `[input]` actions only — `WASD` + Left Stick on `move_*`, Arrow Keys + Right Stick on `aim_*`, LMB / Space / Gamepad A / RT on `cast`, and `cancel_cast` (X / Backspace / Gamepad B).
+- `game/scripts/game.gd` & `game/scripts/world/economy.gd`: added `Game.sync_loadout_modifiers()` wired into `_ready()`, `apply_state()`, and `Economy.buy_item()`.
+- `game/scripts/fishing/fishing.gd` & `game/scripts/fishing/drift.gd`: added `get_reach()`, `get_aim_pos()`, `is_aiming()`, `lane_at(world_pos)`, `sample_current(world_pos)`, `is_in_water(world_pos)`, `clamp_aim_point()`, `start_aim()`, `update_aim()`, `cancel_aim()`, `cast_to(target_pos)` (including silent empty drift outside zones), and `FishingDrift.start_at()`.
+- `game/scripts/angler.gd`: added `wade_bounds`, `is_wading`, `clamp_to_walkable()`, `update_wading_state()`, wading speed multiplier, and `wade` animation.
+- `game/scripts/area_base.gd`: removed `_nearest_lane_id()` and old charge-cast; added `ImmediateMesh` reach ring (bright over water, dimmed over land), `AimReticle` (golden on lane, soft blue on open water), mouse-ray + arrow/right-stick aim, `cancel_cast` lift/cancel, smooth aim camera pull-back (+0.8 y, +1.5 z), and `dof_blur_far_distance = 14.0`.
+- `game/scripts/keybot.gd` & `game/scripts/autoplay.gd`: updated `KeyBot` to steer the aim reticle into a reachable lane zone via `aim_*` actions and release `cast`, and updated `Autoplay._natural_fish_once` to cast at world points inside lane zones via `cast_to()`.
+- `tests/test_r1_reach_aim.gd` & `tests/scenarios/r1_aim.json`: added 7 unit tests and R1 visual scenario.
+
+### What I ran
+- `godot --headless --path . --quit` -> exit 0.
+- `godot --headless --path . -s tests/run_tests.gd` -> **78 passed, 0 failed**.
+- `tools/gshot tests/scenarios/r1_aim.json shots/r1_aim` -> exit 0, 5 shots.
+- `GSHOT_FAST=1 GSHOT_TIMEOUT=1200 tools/gshot tests/scenarios/b9_full_loop.json shots/r1_b9_full` -> `{"done":true,"mode":"keys-only","money":57}` in 1m3s.
+- `tools/gshot --autoplay natural --seed 1` -> `finished:true, catches:35, trophy_landed:true, snaps:0, seconds:745.5`.
+- `tools/gshot --autoplay natural --seed 42` -> `finished:true, catches:29, trophy_landed:true, snaps:0, seconds:579.7`.
+- `tools/gshot --autoplay natural --seed 999` -> `finished:true, catches:51, trophy_landed:true, snaps:0, seconds:1047.6`.
+- `pgrep -a godot` -> empty.
+
+### Screenshots opened & seen (literal pixel descriptions)
+- `shots/r1_aim/01_stream_wide.png`: Cedar Brook on arrival; angler front view on green bank, Old Wren on right, wide blue stream with three grey boulders and white seam bars.
+- `shots/r1_aim/02_aim_ring.png`: Camera pulled back showing far bank and tree trunks; white-cyan reach ring arc bright over blue water and dimmed over green grass bank; angler back view.
+- `shots/r1_aim/03_aim_steered.png`: Golden aim reticle (`Aiming | Lane: Mid Seam`) positioned on the Mid Seam inside the reach ring; angler facing right toward the reticle.
+- `shots/r1_aim/04_fly_landed.png`: `Drifting | Lane: Mid Seam`; orange fly landed at the steered reticle position with brown rod and cream line connected cleanly.
+- `shots/r1_aim/05_wading_aim.png`: Angler standing in shallow stream water (`z = -1.2`) with reach ring extending past the far boulder (`Aiming | Lane: -`).
+- `shots/r1_b9_full/08_shop_open.png`: Shop panel docked left listing the 3 new level lines (`Level Line 3.0m`, `3.6m`, `4.5m`) at Tier 1; Dot visible on right.
+- `shots/r1_b9_full/12_pond_arrive.png` & `shots/r1_b9_full/14_end_screen.png`: Mirror Pond rounded lobes, lily pads, reeds, and clean `EndScreen` ("You landed Golden Pond Koi (58.1 cm)!").
+
+### Label per item
+- **TESTED**: `data/tuning.json`, `data/items.json` (`length_m` + 3 level lines), `stream.json` / `pond.json` widened scale + `wade_bounds` + lane zones, `Fishing.get_reach()` / `lane_at()` / `sample_current()` / `clamp_aim_point()` / `cast_to()` / `cancel_aim()`, `Angler` wading, `AreaBase` reach ring + reticle + camera pull-back + DoF 14, `KeyBot` & `Autoplay._run_natural` (78/78 unit tests + `r1_aim` frames opened + `b9_full_loop` `done:true` + 3-seed natural autoplay).
+- **CHANGED**: Mouse motion raycast & gamepad right-stick bindings (`project.godot`, `area_base.gd`; compiled and in-tree, not driven by hardware mouse/gamepad in headless `gshot`).
+
+### Could not verify
+- Live physical mouse cursor raycast and gamepad stick/trigger input in `gshot` (only keyboard/action inputs were simulated).

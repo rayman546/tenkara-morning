@@ -15,14 +15,18 @@ var _line_node: MeshInstance3D = null
 var _fly_marker: MeshInstance3D = null
 var _rise_ring: MeshInstance3D = null
 var _rise_pulse: float = 0.0
+var _reach_ring_mesh: ImmediateMesh = null
+var _reach_ring_node: MeshInstance3D = null
+var _aim_reticle: Node3D = null
+var _aim_reticle_mat: StandardMaterial3D = null
+var _aim_desired: Vector3 = Vector3.ZERO
+var _area_data_cache: Dictionary = {}
 
 var _npcs: Dictionary = {}
 var _colliders: Array = []
 var _talking_npc: CharacterSprite = null
 var _signposts: Array[Dictionary] = []
 var _lanes: Array = []
-var _cast_charging: bool = false
-var _cast_power: float = 0.3
 
 var _hud: CanvasLayer = null
 var _ask_panel: CanvasLayer = null
@@ -58,6 +62,7 @@ func _ready() -> void:
 	_build_camera()
 	_build_fishing_visuals()
 	_mount_hud()
+	_area_data_cache = data
 	_lanes = data.get("lanes", [])
 	apply_season_palette()
 	if get_tree().root.has_node("Clock"):
@@ -70,11 +75,18 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if _angler == null or _camera == null:
 		return
+	_process_aim_and_cast(delta)
 	var look_target: Vector3 = _angler.global_position + Vector3(0.0, _cam_look_y, 0.0)
 	var desired_offset: Vector3 = _cam_offset
+	var f := get_tree().root.get_node("Fishing") if get_tree().root.has_node("Fishing") else null
 	if _talking_npc != null:
 		look_target = (_angler.global_position + _talking_npc.global_position) * 0.5 + Vector3(0.0, _cam_look_y, 0.0)
 		desired_offset = _cam_offset + Vector3(0.0, 0.4, 2.4)
+	elif f != null and f.get_state() == "AIMING":
+		var aim_y := float(Game.tuning.get("aim_cam_offset_y", 0.8))
+		var aim_z := float(Game.tuning.get("aim_cam_offset_z", 1.5))
+		desired_offset = _cam_offset + Vector3(0.0, aim_y, aim_z)
+		look_target = look_target.lerp(f.get_aim_pos() + Vector3(0.0, 0.25, 0.0), 0.25)
 	var target_pos: Vector3 = look_target - Vector3(0.0, _cam_look_y, 0.0) + desired_offset
 	target_pos.y = maxf(target_pos.y, 1.8)
 	_camera.global_position = _camera.global_position.lerp(target_pos, minf(1.0, delta * 8.0))
@@ -82,6 +94,39 @@ func _process(delta: float) -> void:
 	_update_fishing_visuals(delta)
 	_update_seams(delta)
 	_update_context_hint(delta)
+
+
+func _process_aim_and_cast(delta: float) -> void:
+	if _any_modal_open() or _lanes.is_empty():
+		return
+	var f := get_tree().root.get_node("Fishing") if get_tree().root.has_node("Fishing") else null
+	if f == null:
+		return
+	var st: String = f.get_state()
+	if Input.is_action_just_pressed("cast"):
+		if st == "RISING":
+			f.strike()
+			return
+		elif st == "IDLE":
+			f.start_aim(_angler.global_position)
+			_aim_desired = f.get_aim_pos()
+			return
+	if st == "AIMING":
+		if Input.is_action_just_pressed("cancel_cast"):
+			f.cancel_aim()
+			return
+		if Input.is_action_just_released("cast") or not Input.is_action_pressed("cast"):
+			f.cast_to(f.get_aim_pos())
+			return
+		var ax := Input.get_axis("aim_left", "aim_right")
+		var az := Input.get_axis("aim_up", "aim_down")
+		if absf(ax) > 0.01 or absf(az) > 0.01:
+			var spd := float(Game.tuning.get("aim_reticle_speed_mps", 4.2))
+			_aim_desired += Vector3(ax, 0.0, az) * spd * delta
+		f.update_aim(_angler.global_position, _aim_desired)
+		_aim_desired = f.get_aim_pos()
+	elif st == "DRIFTING" and Input.is_action_just_pressed("cancel_cast"):
+		f.cancel_aim()
 
 
 func _any_modal_open() -> bool:
@@ -130,28 +175,11 @@ func _nearest_npc(max_dist: float = 2.5) -> String:
 	return best_id
 
 
-func _nearest_lane_id() -> String:
-	if _lanes.is_empty():
-		return ""
-	if _angler == null:
-		return str((_lanes[0] as Dictionary).get("id", ""))
-	var best_id := str((_lanes[0] as Dictionary).get("id", ""))
-	var best_d := 9999.0
-	for raw in _lanes:
-		var l := raw as Dictionary
-		var lp := _arr_vec3(l.get("pos", [0.0, 0.0, -2.5]))
-		var d := absf(_angler.global_position.x - lp.x)
-		if d < best_d:
-			best_d = d
-			best_id = str(l.get("id", best_id))
-	return best_id
-
-
-func _update_context_hint(delta: float) -> void:
-	if _cast_charging:
-		_cast_power = minf(1.0, _cast_power + delta * 0.7)
+func _update_context_hint(_delta: float) -> void:
 	if _angler != null:
-		_angler.set_physics_process(not _any_modal_open())
+		var f_chk := get_tree().root.get_node("Fishing") if get_tree().root.has_node("Fishing") else null
+		var is_aim: bool = f_chk != null and str(f_chk.get_state()) == "AIMING"
+		_angler.set_physics_process(not _any_modal_open() and not is_aim)
 	if _hud == null or not _hud.has_method("set_context_hint"):
 		return
 	if _any_modal_open():
@@ -160,7 +188,10 @@ func _update_context_hint(delta: float) -> void:
 	var f := get_tree().root.get_node("Fishing") if get_tree().root.has_node("Fishing") else null
 	if f != null:
 		var st: String = f.get_state()
-		if st == "RISING":
+		if st == "AIMING":
+			_hud.call("set_context_hint", "Move mouse/arrows to aim · Release SPACE cast · X cancel")
+			return
+		elif st == "RISING":
 			_hud.call("set_context_hint", "SPACE strike!")
 			return
 		elif st == "FIGHTING":
@@ -170,7 +201,7 @@ func _update_context_hint(delta: float) -> void:
 			_hud.call("set_context_hint", "K keep · R release")
 			return
 		elif st == "DRIFTING" or st == "CASTING":
-			_hud.call("set_context_hint", "Watching drift...")
+			_hud.call("set_context_hint", "Watching drift... (X lift)")
 			return
 	var sp := _nearest_signpost(2.0)
 	if not sp.is_empty():
@@ -250,18 +281,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		f.resolve_catch(false)
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("cast"):
-		if st == "RISING":
-			f.strike()
-			get_viewport().set_input_as_handled()
-		elif st == "IDLE" and not _lanes.is_empty():
-			_cast_charging = true
-			_cast_power = 0.45
-			get_viewport().set_input_as_handled()
-	elif event.is_action_released("cast") and _cast_charging:
-		_cast_charging = false
-		if f.get_state() == "IDLE" and not _lanes.is_empty():
-			f.cast(_nearest_lane_id(), _cast_power)
+	if event.is_action_pressed("cancel_cast") and (st == "AIMING" or st == "DRIFTING"):
+		f.cancel_aim()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseMotion and st == "AIMING" and _camera != null:
+		var mm := event as InputEventMouseMotion
+		var origin: Vector3 = _camera.project_ray_origin(mm.position)
+		var dir: Vector3 = _camera.project_ray_normal(mm.position)
+		var water_plane := Plane(Vector3.UP, -0.04)
+		var hit = water_plane.intersects_ray(origin, dir)
+		if hit != null:
+			_aim_desired = hit as Vector3
 		get_viewport().set_input_as_handled()
 
 
@@ -293,7 +324,14 @@ func _face_toward_fly() -> void:
 func _on_fishing_state_changed(st: String) -> void:
 	if _angler == null:
 		return
-	if st == "CASTING":
+	if st == "AIMING":
+		if get_tree().root.has_node("Fishing"):
+			var aim_p: Vector3 = get_tree().root.get_node("Fishing").get_aim_pos()
+			var dir: Vector2 = fly_screen_dir(_camera, _angler.global_position, aim_p)
+			if dir.length_squared() > 0.0001:
+				_angler.set_facing(dir)
+		_angler.play("idle")
+	elif st == "CASTING":
 		_face_toward_fly()
 		_angler.play("cast")
 	elif st == "RISING":
@@ -534,6 +572,85 @@ func _build_fishing_visuals() -> void:
 	_rise_ring.visible = false
 	add_child(_rise_ring)
 
+	_reach_ring_mesh = ImmediateMesh.new()
+	_reach_ring_node = MeshInstance3D.new()
+	_reach_ring_node.name = "ReachRing"
+	_reach_ring_node.mesh = _reach_ring_mesh
+	var reach_mat := StandardMaterial3D.new()
+	reach_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	reach_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	reach_mat.vertex_color_use_as_albedo = true
+	reach_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_reach_ring_node.material_override = reach_mat
+	add_child(_reach_ring_node)
+
+	_aim_reticle = Node3D.new()
+	_aim_reticle.name = "AimReticle"
+	_aim_reticle_mat = StandardMaterial3D.new()
+	_aim_reticle_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_aim_reticle_mat.albedo_color = Color(1.0, 0.9, 0.35)
+	var ret_ring := MeshInstance3D.new()
+	var rtm := TorusMesh.new()
+	rtm.inner_radius = 0.20
+	rtm.outer_radius = 0.28
+	ret_ring.mesh = rtm
+	ret_ring.material_override = _aim_reticle_mat
+	_aim_reticle.add_child(ret_ring)
+	var ret_dot := MeshInstance3D.new()
+	var rdm := SphereMesh.new()
+	rdm.radius = 0.06
+	rdm.height = 0.12
+	ret_dot.mesh = rdm
+	ret_dot.material_override = _aim_reticle_mat
+	_aim_reticle.add_child(ret_dot)
+	_aim_reticle.visible = false
+	add_child(_aim_reticle)
+
+
+func _update_reach_ring(f: Node) -> void:
+	_reach_ring_mesh.clear_surfaces()
+	if f.get_state() != "AIMING" or _angler == null:
+		if _aim_reticle != null:
+			_aim_reticle.visible = false
+		return
+	var reach_r: float = f.get_reach()
+	var center: Vector3 = _angler.global_position
+	var y_h: float = 0.04
+	var half_w: float = 0.035
+	var segs: int = 64
+	var col_water := Color(0.85, 0.98, 1.0, 0.85)
+	var col_land := Color(0.55, 0.60, 0.65, 0.22)
+
+	_reach_ring_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in range(segs):
+		var a0: float = TAU * float(i) / float(segs)
+		var a1: float = TAU * float(i + 1) / float(segs)
+		var d0 := Vector3(cos(a0), 0.0, sin(a0))
+		var d1 := Vector3(cos(a1), 0.0, sin(a1))
+		var mid_p := center + ((d0 + d1) * 0.5).normalized() * reach_r
+		var col: Color = col_water if f.is_in_water(mid_p, _area_data_cache) else col_land
+		var i0 := center + d0 * (reach_r - half_w) + Vector3(0.0, y_h, 0.0)
+		var o0 := center + d0 * (reach_r + half_w) + Vector3(0.0, y_h, 0.0)
+		var i1 := center + d1 * (reach_r - half_w) + Vector3(0.0, y_h, 0.0)
+		var o1 := center + d1 * (reach_r + half_w) + Vector3(0.0, y_h, 0.0)
+		_reach_ring_mesh.surface_set_color(col); _reach_ring_mesh.surface_add_vertex(i0)
+		_reach_ring_mesh.surface_set_color(col); _reach_ring_mesh.surface_add_vertex(o0)
+		_reach_ring_mesh.surface_set_color(col); _reach_ring_mesh.surface_add_vertex(o1)
+		_reach_ring_mesh.surface_set_color(col); _reach_ring_mesh.surface_add_vertex(i0)
+		_reach_ring_mesh.surface_set_color(col); _reach_ring_mesh.surface_add_vertex(o1)
+		_reach_ring_mesh.surface_set_color(col); _reach_ring_mesh.surface_add_vertex(i1)
+	_reach_ring_mesh.surface_end()
+
+	if _aim_reticle != null:
+		var aim_p: Vector3 = f.get_aim_pos()
+		_aim_reticle.visible = true
+		_aim_reticle.position = Vector3(aim_p.x, 0.05, aim_p.z)
+		if _aim_reticle_mat != null:
+			_aim_reticle_mat.albedo_color = Color(1.0, 0.88, 0.25) if f.active_lane_id != "" else Color(0.80, 0.92, 1.0)
+		var dir: Vector2 = fly_screen_dir(_camera, _angler.global_position, aim_p)
+		if dir.length_squared() > 0.0001:
+			_angler.set_facing(dir)
+
 
 func _update_fishing_visuals(delta: float) -> void:
 	if _rod_mesh == null or _line_mesh == null or not get_tree().root.has_node("Fishing"):
@@ -542,6 +659,8 @@ func _update_fishing_visuals(delta: float) -> void:
 	var st: String = f.get_state()
 	_rod_mesh.clear_surfaces()
 	_line_mesh.clear_surfaces()
+	if _reach_ring_mesh != null:
+		_update_reach_ring(f)
 
 	var show_line := (st == "CASTING" or st == "DRIFTING" or st == "RISING" or st == "FIGHTING")
 	if show_line or st == "NETTING":
@@ -777,6 +896,7 @@ func _spawn_angler(data: Dictionary) -> void:
 	_angler.name = "Angler"
 	_angler.position = _arr_vec3(data.get("spawn", [0.0, 0.0, 1.4]))
 	_angler.bounds = data.get("bounds", {})
+	_angler.wade_bounds = data.get("wade_bounds", {})
 	add_child(_angler)
 
 
@@ -786,7 +906,7 @@ func _build_camera() -> void:
 	_camera.fov = 28.0
 	var attr := CameraAttributesPractical.new()
 	attr.dof_blur_far_enabled = true
-	attr.dof_blur_far_distance = 10.0
+	attr.dof_blur_far_distance = float(Game.tuning.get("cam_dof_blur_far_distance", 14.0))
 	attr.dof_blur_far_transition = 6.0
 	attr.dof_blur_amount = 0.12
 	attr.dof_blur_near_enabled = true

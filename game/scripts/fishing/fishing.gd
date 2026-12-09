@@ -24,6 +24,8 @@ var _species_by_id: Dictionary = {}
 var natural_bites_enabled: bool = true
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _drift_bite_timer: float = 0.0
+var aim_pos: Vector3 = Vector3.ZERO
+var _last_synced_gear: String = ""
 
 
 func set_seed(seed_val: int) -> void:
@@ -60,12 +62,248 @@ func reset() -> void:
 	active_lane_id = ""
 	current_fish_id = ""
 	current_catch = {}
+	aim_pos = Vector3.ZERO
 	cast_tracker.clear()
 	bite.active = false
 	fight.outcome = ""
 	_cast_timer = 0.0
 	_net_timer = 0.0
+	_drift_bite_timer = -1.0
 	state_changed.emit(state)
+
+
+func _area_data(area_override: Dictionary = {}) -> Dictionary:
+	if not area_override.is_empty():
+		return area_override
+	if get_tree() != null and get_tree().root.has_node("Game"):
+		return get_tree().root.get_node("Game").current_area_data
+	return {}
+
+
+func get_reach() -> float:
+	var t := _tuning()
+	var rod_m := float(t.get("default_rod_length_m", 3.3))
+	var line_m := float(t.get("default_line_length_m", 3.0))
+	if get_tree() != null and get_tree().root.has_node("Game") and get_tree().root.has_node("Modifiers"):
+		var g := get_tree().root.get_node("Game")
+		var key := "%s|%s" % [g.active_loadout.rod_id, g.active_loadout.line_id]
+		if key != _last_synced_gear:
+			g.sync_loadout_modifiers()
+			_last_synced_gear = key
+		var mods := get_tree().root.get_node("Modifiers")
+		rod_m = mods.get_stat("rod_length_m", 0.0)
+		line_m = mods.get_stat("line_length_m", 0.0)
+		if rod_m <= 0.0:
+			rod_m = float(t.get("default_rod_length_m", 3.3))
+		if line_m <= 0.0:
+			line_m = float(t.get("default_line_length_m", 3.0))
+	var rod_f := float(t.get("reach_rod_factor", 0.55))
+	var line_f := float(t.get("reach_line_factor", 0.70))
+	var arm_m := float(t.get("reach_arm_offset_m", 0.40))
+	var scale_f := float(t.get("reach_world_scale", 0.85))
+	var base_reach := (rod_m * rod_f + line_m * line_f + arm_m) * scale_f
+	if get_tree() != null and get_tree().root.has_node("Modifiers"):
+		return get_tree().root.get_node("Modifiers").get_stat("reach_m", base_reach)
+	return base_reach
+
+
+func get_aim_pos() -> Vector3:
+	return aim_pos
+
+
+func is_aiming() -> bool:
+	return state == "AIMING"
+
+
+func _lane_dist_to_point(lane: Dictionary, xz: Vector2) -> float:
+	var pts: Array = lane.get("points", [])
+	if pts.size() >= 2:
+		var best := 9999.0
+		for i in range(pts.size() - 1):
+			var a_arr: Array = pts[i]
+			var b_arr: Array = pts[i + 1]
+			var a := Vector2(float(a_arr[0]), float(a_arr[1]))
+			var b := Vector2(float(b_arr[0]), float(b_arr[1]))
+			var closest: Vector2 = Geometry2D.get_closest_point_to_segment(xz, a, b)
+			best = minf(best, xz.distance_to(closest))
+		return best
+	var p: Array = lane.get("pos", [0.0, 0.0, -2.5])
+	return xz.distance_to(Vector2(float(p[0]), float(p[2])))
+
+
+func lane_at(world_pos: Vector3, area_override: Dictionary = {}) -> String:
+	var area := _area_data(area_override)
+	var xz := Vector2(world_pos.x, world_pos.z)
+	var best_id := ""
+	var best_d := 9999.0
+	for raw in area.get("lanes", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var lane := raw as Dictionary
+		var half_w := float(lane.get("width", 1.1)) * 0.5
+		var d := _lane_dist_to_point(lane, xz)
+		if d <= half_w and d < best_d:
+			best_d = d
+			best_id = str(lane.get("id", ""))
+	return best_id
+
+
+func sample_current(world_pos: Vector3, area_override: Dictionary = {}) -> Vector2:
+	var area := _area_data(area_override)
+	var lid := lane_at(world_pos, area)
+	if lid != "":
+		for raw in area.get("lanes", []):
+			if typeof(raw) != TYPE_DICTIONARY:
+				continue
+			var lane := raw as Dictionary
+			if str(lane.get("id", "")) == lid:
+				var fdir_arr: Array = lane.get("flow_dir", [1.0, 0.0])
+				var fdir := Vector2(float(fdir_arr[0]), float(fdir_arr[1]))
+				if fdir.length_squared() < 0.0001:
+					fdir = Vector2(1.0, 0.0)
+				else:
+					fdir = fdir.normalized()
+				var spd := float(lane.get("current_speed", 1.0))
+				for b_raw in area.get("boulders", []):
+					if typeof(b_raw) != TYPE_DICTIONARY:
+						continue
+					var bd := b_raw as Dictionary
+					var bp: Array = bd.get("pos", [0.0, 0.0, 0.0])
+					var br := float(bd.get("radius", 0.4))
+					var dx := world_pos.x - float(bp[0])
+					var dz := absf(world_pos.z - float(bp[2]))
+					if dx > 0.0 and dx < br * 2.2 and dz < br * 1.1:
+						spd *= 0.35
+						break
+				return fdir * spd
+	if str(area.get("water_shape", "")) == "pond":
+		return Vector2(0.05, 0.0)
+	return Vector2(0.35, 0.0)
+
+
+func is_in_water(world_pos: Vector3, area_override: Dictionary = {}) -> bool:
+	var area := _area_data(area_override)
+	if str(area.get("water_shape", "")) == "pond":
+		for raw in area.get("pond_lobes", []):
+			if typeof(raw) != TYPE_DICTIONARY:
+				continue
+			var lobe := raw as Dictionary
+			var lp: Array = lobe.get("pos", [0.0, 0.0, -3.2])
+			var rx := maxf(0.1, float(lobe.get("rx", 3.0)))
+			var rz := maxf(0.1, float(lobe.get("rz", 2.0)))
+			var nx := (world_pos.x - float(lp[0])) / rx
+			var nz := (world_pos.z - float(lp[2])) / rz
+			if nx * nx + nz * nz <= 1.0:
+				return true
+		return false
+	var w: Dictionary = area.get("water", {})
+	if w.is_empty():
+		return false
+	var wp: Array = w.get("pos", [0.0, -0.12, -3.5])
+	var ws: Array = w.get("size", [18.0, 0.14, 6.0])
+	var hx := float(ws[0]) * 0.5
+	var hz := float(ws[2]) * 0.5
+	return world_pos.x >= float(wp[0]) - hx and world_pos.x <= float(wp[0]) + hx and world_pos.z >= float(wp[2]) - hz and world_pos.z <= float(wp[2]) + hz
+
+
+func _clamp_to_water_xz(xz: Vector2, area: Dictionary) -> Vector2:
+	if str(area.get("water_shape", "")) == "pond":
+		if is_in_water(Vector3(xz.x, -0.04, xz.y), area):
+			return xz
+		var best := xz
+		var best_d := 99999.0
+		for raw in area.get("pond_lobes", []):
+			if typeof(raw) != TYPE_DICTIONARY:
+				continue
+			var lobe := raw as Dictionary
+			var lp: Array = lobe.get("pos", [0.0, 0.0, -3.2])
+			var rx := maxf(0.1, float(lobe.get("rx", 3.0))) * 0.96
+			var rz := maxf(0.1, float(lobe.get("rz", 2.0))) * 0.96
+			var c := Vector2(float(lp[0]), float(lp[2]))
+			var rel := Vector2((xz.x - c.x) / rx, (xz.y - c.y) / rz)
+			var rl := rel.length()
+			var cand := xz
+			if rl > 1.0:
+				rel /= rl
+				cand = Vector2(c.x + rel.x * rx, c.y + rel.y * rz)
+			var d := xz.distance_to(cand)
+			if d < best_d:
+				best_d = d
+				best = cand
+		return best
+	var w: Dictionary = area.get("water", {})
+	if w.is_empty():
+		return xz
+	var wp: Array = w.get("pos", [0.0, -0.12, -3.5])
+	var ws: Array = w.get("size", [18.0, 0.14, 6.0])
+	var margin := 0.15
+	var min_x := float(wp[0]) - float(ws[0]) * 0.5 + margin
+	var max_x := float(wp[0]) + float(ws[0]) * 0.5 - margin
+	var min_z := float(wp[2]) - float(ws[2]) * 0.5 + margin
+	var max_z := float(wp[2]) + float(ws[2]) * 0.5 - margin
+	return Vector2(clampf(xz.x, min_x, max_x), clampf(xz.y, min_z, max_z))
+
+
+func clamp_aim_point(angler_pos: Vector3, desired_pos: Vector3, reach_m: float, area_override: Dictionary = {}) -> Vector3:
+	var area := _area_data(area_override)
+	var origin := Vector2(angler_pos.x, angler_pos.z)
+	var target := Vector2(desired_pos.x, desired_pos.z)
+	var diff := target - origin
+	if diff.length() > reach_m and diff.length() > 0.0001:
+		target = origin + diff.normalized() * reach_m
+	target = _clamp_to_water_xz(target, area)
+	diff = target - origin
+	if diff.length() > reach_m and diff.length() > 0.0001:
+		target = origin + diff.normalized() * reach_m
+		target = _clamp_to_water_xz(target, area)
+	return Vector3(target.x, -0.04, target.y)
+
+
+func start_aim(angler_pos: Vector3) -> void:
+	if state != "IDLE":
+		return
+	var r := get_reach()
+	aim_pos = clamp_aim_point(angler_pos, angler_pos + Vector3(0.0, 0.0, -r * 0.65), r)
+	active_lane_id = lane_at(aim_pos)
+	_set_state("AIMING")
+
+
+func update_aim(angler_pos: Vector3, desired_pos: Vector3) -> void:
+	if state != "AIMING":
+		return
+	aim_pos = clamp_aim_point(angler_pos, desired_pos, get_reach())
+	active_lane_id = lane_at(aim_pos)
+
+
+func cancel_aim() -> void:
+	if state == "AIMING" or state == "DRIFTING":
+		active_lane_id = ""
+		_drift_bite_timer = -1.0
+		_set_state("IDLE")
+
+
+func cast_to(target_pos: Vector3) -> void:
+	var t := _tuning()
+	var lane_id := lane_at(target_pos)
+	active_lane_id = lane_id
+	last_escape_message = ""
+	if lane_id != "":
+		cast_tracker.record_cast(
+			lane_id,
+			_clock_s,
+			int(t.get("spook_cast_threshold", 3)),
+			float(t.get("spook_window_seconds", 60.0)),
+			float(t.get("spook_duration_seconds", 120.0))
+		)
+		var lane := _find_lane(lane_id)
+		drift.start_at(target_pos, lane)
+		_schedule_natural_bite()
+	else:
+		var spd := maxf(0.1, sample_current(target_pos).length())
+		drift.start_at(target_pos, {"id": "", "current_speed": spd})
+		_drift_bite_timer = -1.0
+	_cast_timer = 0.35
+	_set_state("CASTING")
 
 
 func _find_lane(lane_id: String) -> Dictionary:
@@ -289,7 +527,7 @@ func advance_time(dt: float, rod_tip_up: float = 0.5) -> void:
 	elif state == "DRIFTING":
 		var drag_max := float(_tuning().get("drag_speed_ratio_max", 1.4))
 		drift.step(dt, drag_max)
-		if natural_bites_enabled and not drift.drag_refused:
+		if natural_bites_enabled and not drift.drag_refused and active_lane_id != "" and _drift_bite_timer > 0.0:
 			_drift_bite_timer -= dt
 			if _drift_bite_timer <= 0.0:
 				var area_id := "stream"

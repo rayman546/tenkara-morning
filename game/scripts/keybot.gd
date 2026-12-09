@@ -87,6 +87,75 @@ func _hold_move(act: String, on: bool) -> void:
 		Input.action_release(act)
 
 
+func hold_action(act: String, on: bool) -> void:
+	if on:
+		Input.action_press(act)
+	else:
+		Input.action_release(act)
+
+
+func _pick_aim_target(f: Node, angler: Node3D) -> Vector3:
+	var g := _game()
+	if g == null or angler == null:
+		return Vector3(0.0, -0.04, -2.5)
+	var area: Dictionary = g.get("current_area_data")
+	var lanes: Array = area.get("lanes", [])
+	var reach: float = float(f.call("get_reach")) - 0.25
+	var best_pos := Vector3(angler.global_position.x, -0.04, -2.5)
+	var best_d := 9999.0
+	for raw in lanes:
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var l := raw as Dictionary
+		var lp_arr: Array = l.get("pos", [0.0, -0.04, -2.5])
+		var lp := Vector3(float(lp_arr[0]), -0.04, float(lp_arr[2]))
+		var d := Vector2(lp.x - angler.global_position.x, lp.z - angler.global_position.z).length()
+		if d <= reach and d < best_d:
+			best_d = d
+			best_pos = lp
+	if best_d < 9999.0:
+		return best_pos
+	for raw in lanes:
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var l := raw as Dictionary
+		var lp_arr: Array = l.get("pos", [0.0, -0.04, -2.5])
+		var lp := Vector3(float(lp_arr[0]), -0.04, float(lp_arr[2]))
+		var d := Vector2(lp.x - angler.global_position.x, lp.z - angler.global_position.z).length()
+		if d < best_d:
+			best_d = d
+			best_pos = lp
+	return best_pos
+
+
+func _aim_and_cast(f: Node) -> void:
+	Input.action_press("cast")
+	var wait_aim := 0.0
+	while _running and _state() != "AIMING" and wait_aim < 1.5:
+		await get_tree().process_frame
+		wait_aim += get_process_delta_time()
+	if _state() == "AIMING":
+		var target := _pick_aim_target(f, _angler())
+		var steer_t := 0.0
+		while _running and _state() == "AIMING" and steer_t < 3.0:
+			var cur: Vector3 = f.call("get_aim_pos")
+			var dx := target.x - cur.x
+			var dz := target.z - cur.z
+			var in_lane := str(f.call("lane_at", cur)) != ""
+			if in_lane and absf(dx) < 0.35 and absf(dz) < 0.35:
+				break
+			_hold_move("aim_left", dx < -0.15)
+			_hold_move("aim_right", dx > 0.15)
+			_hold_move("aim_up", dz < -0.15)
+			_hold_move("aim_down", dz > 0.15)
+			await get_tree().process_frame
+			steer_t += get_process_delta_time()
+		for act in ["aim_left", "aim_right", "aim_up", "aim_down"]:
+			Input.action_release(act)
+	Input.action_release("cast")
+	await get_tree().process_frame
+
+
 func _walk_to(tx: float, tz: float, tol: float = 0.35, max_s: float = 8.0) -> void:
 	var t0: float = Time.get_ticks_msec() / 1000.0
 	while _running:
@@ -154,11 +223,12 @@ func _cast_cycle(fight_shot: bool = false) -> String:
 		if Time.get_ticks_msec() - t0 > 10000.0:
 			return "timeout"
 		await get_tree().process_frame
-	await _key("Space", 0.5) # charge + release cast
+	await _aim_and_cast(f)
 	_log("cast released, state=%s" % _state())
 	while _state() == "CASTING":
 		await get_tree().process_frame
 	var shot_fight := false
+	var drift_start_ms: float = Time.get_ticks_msec()
 	while _running:
 		var st := _state()
 		if st == "RISING":
@@ -196,6 +266,9 @@ func _cast_cycle(fight_shot: bool = false) -> String:
 			return "caught" if _state() == "CAUGHT" else "missed"
 		elif st == "IDLE":
 			return "missed"
+		elif st == "DRIFTING" and Time.get_ticks_msec() - drift_start_ms > 35000.0:
+			await _key("X", 0.06)
+			return "missed"
 		if Time.get_ticks_msec() - t0 > 50000.0:
 			_log("cycle timeout, state=%s" % _state())
 			return "timeout"
@@ -213,11 +286,14 @@ func _keep_or_release() -> void:
 
 func _fish_until(predicate: Callable, max_rounds: int, area_shot: String) -> int:
 	var rounds := 0
-	var xs: Array = [-4.0, -0.5, 3.0]
+	var g := _game()
+	var is_pond := g != null and str(g.get("current_area_id")) == "pond"
+	var xs: Array = [-2.5, 0.0, 2.2] if is_pond else [-4.0, -0.5, 3.0]
+	var tz := -0.1 if is_pond else 0.1
 	while _running and rounds < max_rounds:
 		if predicate.call():
 			break
-		await _walk_to(xs[rounds % 3], 1.3, 0.7, 4.0)
+		await _walk_to(xs[rounds % 3], tz, 0.7, 4.0)
 		_log("round %d start, state=%s" % [rounds, _state()])
 		var res := await _cast_cycle(rounds == 0)
 		_log("round %d result %s" % [rounds, res])

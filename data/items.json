@@ -32,14 +32,43 @@
 			"type": "line",
 			"tier": 1,
 			"name": "Fluorocarbon Level Line 3.5",
+			"length_m": 3.0,
 			"drag_resistance": 1.0,
 			"price": 0
+		},
+		{
+			"id": "line_level_30",
+			"type": "line",
+			"tier": 1,
+			"name": "Level Line 3.0m",
+			"length_m": 3.0,
+			"drag_resistance": 1.0,
+			"price": 15
+		},
+		{
+			"id": "line_level_36",
+			"type": "line",
+			"tier": 1,
+			"name": "Level Line 3.6m",
+			"length_m": 3.6,
+			"drag_resistance": 0.95,
+			"price": 20
+		},
+		{
+			"id": "line_level_45",
+			"type": "line",
+			"tier": 1,
+			"name": "Level Line 4.5m",
+			"length_m": 4.5,
+			"drag_resistance": 0.85,
+			"price": 30
 		},
 		{
 			"id": "line_braided_t2",
 			"type": "line",
 			"tier": 2,
 			"name": "Tapered Furled Line",
+			"length_m": 3.6,
 			"drag_resistance": 1.25,
 			"price": 60
 		},
