@@ -27,7 +27,8 @@ Started 2026-12-08 from DESIGN.md, PLAN.md, GEMINI-IDEAS.md, PROGRESS.md and the
 
 ## 1b. Phase 1.5: refine the skeleton (the breakpoint; do BEFORE Phase 2) [Topher 2026-12-08]
 Phase 1 (B1-B9) is a complete, playable skeleton. Topher played it: "not great" but expected; refine the foundations before adding Phase 2 content.
-- [ ] **Fishing mechanic rework** [Topher: "needs to be reworked for sure"]. Plan APPROVED: `FISHING-REWORK.md` section 9, checkpoints R1-R8 then an animation pass. Design first with Topher (what should a cast, drift, strike and fight FEEL like; his real tenkara experience), then a builder implements. Do not let a builder redesign it alone.
+- [ ] **Fishing mechanic rework** [Topher: "needs to be reworked for sure"]. Plan APPROVED: `FISHING-REWORK.md` section 9, checkpoints R1-R8 then an animation pass.
+  - Playtest R1 (Topher, 2026-12-09): aiming OK, cancel OK; **wading looks like walking ON the water** (no sink, no ripples). Fix in R7 / animation pass: lower the sprite or clip the legs below the water line, add boot ripples and water footsteps. Design first with Topher (what should a cast, drift, strike and fight FEEL like; his real tenkara experience), then a builder implements. Do not let a builder redesign it alone.
 - [x] **8-direction movement art** *(2026-12-08, Claude: 5 rendered views + mirroring, all 3 characters rebuilt)* [Topher]: diagonals need their own 3/4 views (front-left/right, back-left/right), not snapping to 4 directions. Claude's npc-sprite pipeline renders 5 unique views (front, front-3/4, side, back-3/4, back) and mirrors the rest; CharacterSprite picks 1 of 8 from the move direction. Rebuild all characters.
 - [ ] Movement feel: speed, acceleration, camera follow (check after 8-dir art lands).
 - [ ] Real 3D world look for the stream (Blender assets replacing primitives) so art direction can be judged.
