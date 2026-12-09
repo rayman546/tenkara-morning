@@ -538,8 +538,8 @@ func _update_fishing_visuals(delta: float) -> void:
 		var tension: float = clampf(f.get_tension() if st == "FIGHTING" else 0.12, 0.0, 1.2)
 
 		# Rod tip stays inside viewport and bends toward the fly as tension rises
-		var rod_tip: Vector3 = hand + fwd * (1.25 + tension * 0.65) + Vector3(0.0, 1.45 - tension * 0.72, 0.0)
-		var rod_ctrl: Vector3 = hand + fwd * 0.45 + Vector3(0.0, 1.25 - tension * 0.15, 0.0)
+		var rod_tip: Vector3 = hand + fwd * (1.0 + tension * 0.5) + Vector3(0.0, 0.95 - tension * 0.55, 0.0)
+		var rod_ctrl: Vector3 = hand + fwd * 0.4 + Vector3(0.0, 1.1 - tension * 0.15, 0.0)
 
 		_rod_mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
 		for i in range(9):

@@ -333,3 +333,17 @@ NEXT: launch Pi on B1 (starter prompt), review at Checkpoint 1.
 - `05_drift_west.png`: side view maintained while drifting, fly to the right.
 #### Label
 - **TESTED** (unit tests + gshot frames opened: back view up-screen, side view left/right).
+
+### Item 2 - Rod tip stays on screen
+#### What changed
+- `game/scripts/area_base.gd` `_update_fishing_visuals`: lowered the rod geometry - tip reach `1.25+t*0.65` -> `1.0+t*0.5`, tip height `1.45-t*0.72` -> `0.95-t*0.55`, ctrl reach `0.45` -> `0.4`, ctrl height `1.25-t*0.15` -> `1.1-t*0.15`. Under tension the rod now bends down toward the fly instead of up out of frame.
+#### What I ran
+- `tools/gshot tests/scenarios/b9_facing.json shots/b9_rod` -> exit 0, 5 shots. Two top-of-frame crops zoomed with PIL to check the tip/line join. `godot ... -s tests/run_tests.gd` -> 61/61. `pgrep -a godot` empty.
+#### Screenshots seen
+- `01_spawn.png`: idle front view, no rod drawn (rod only appears while fishing - unchanged, correct).
+- `02_cast_mid.png`: DRIFTING Mid Seam, back view, whole brown rod and cream line inside the frame, line sagging to the orange fly.
+- `03_drift_mid.png`: back view, rod tip + line join visible below the top edge.
+- `04_cast_west.png`: side view CASTING West Riffle; zoomed crop shows the rod tip meeting the line ~100 px below the top edge - nothing clipped.
+- `05_drift_west.png`: side view drift; zoomed crop confirms tip and line fully on screen.
+#### Label
+- **TESTED** (gshot frames + zoomed crops opened; same code path as the old `shots/b2`/`shots/b8` overflow frames).
