@@ -204,3 +204,41 @@ NEXT: launch Pi on B1 (starter prompt), review at Checkpoint 1.
 ### Could not verify
 - Live `AskPanel` `AudioStreamPlayer` + Kokoro TTS playback during `b4_npc_ui.json` (`tts_enabled` remains `false` in headless/gshot scenarios).
 - Rod tip in low-tension `CASTING`/`DRIFTING`/`RISING` frames extends slightly above the top viewport edge (visible inside viewport during `FIGHTING`).
+
+## Task B6: The hub and area 2 (CHECKPOINT 6, 2026-12-08)
+### What changed
+- Built `shopkeeper` sprite via `tools/npc-sprite build data/characters/shopkeeper.json` (burgundy beanie, cream sweater, tan vest, olive pants, brown boots; gate passed 30/30; preview GIFs opened).
+- Added B6 unit tests (`tests/test_hub_and_pond.gd`) covering shop sell/buy, tier-1 pond soft-gating snap with plain-English reason, upgraded gear landing pond carp, hub/pond JSON loading, and full `campaign` autoplay (`hub -> stream -> hub -> pond -> trophy -> end_screen`).
+- Added gear upgrades (`rod_master_t3`, `line_braided_t2`, `tippet_3x_t2`, `tippet_2x_t3`, `fly_caddis_t2`, `fly_damselfly_t2`), pond species (`fish_minnow_t1`, `fish_carp_t3`, `fish_koi_trophy_t4`), pond insects/hatches, `data/areas/hub.json`, and `data/areas/pond.json`.
+- Upgraded `data/npc/old_ranger.json` and created `data/npc/shopkeeper.json` ("Dot") with full persona blocks; updated `tests/npc/game_gauntlet.json` for both NPCs.
+- Implemented `Economy.shop_catalog()` / `buy_item()`, `Fishing.last_escape_message` soft-gate notice banner on `FishingHUD`, `ShopPanel` (`game/ui/shop_panel.tscn`/`.gd`), `EndScreen` (`game/ui/end_screen.tscn`/`.gd`), `hub.tscn`, `pond.tscn`, generalized NPC/prop loading in `AreaBase`, and `Autoplay._run_campaign()`.
+- Integrated Claude's `c7d270a` update: added `Angler.hand_position()` delegating to `CharacterSprite.hand_position()` and updated `AreaBase` to anchor the procedural rod at `_angler.hand_position()`.
+
+### What I ran
+- `tools/npc-sprite validate data/characters/shopkeeper.json` & `tools/npc-sprite build data/characters/shopkeeper.json` -> `success:true`, `gate: {pass:true, checked:30}`.
+- `godot --headless --path . --import` & `godot --headless --path . --quit` (exit 0).
+- `godot --headless --path . -s tests/run_tests.gd` -> **47 passed, 0 failed**.
+- `tools/npc-serve start` -> ran all 3 live gauntlets:
+  - Default (`tools/gauntlet-npc.py`): **20/20 pass** (median 0.22s, ~46.0 tok/s, 0 failures).
+  - Held-out (`--cases tests/npc/heldout.json`): **10/10 pass** (median 0.20s, ~37.7 tok/s, 0 failures).
+  - Game (`--cases tests/npc/game_gauntlet.json`): **7/8 pass** (median 0.22s, ~56.2 tok/s). Failure: case 5 `'How much for a better rod?'` -> `'I\'m not sure what you mean by "better rod"—could you tell me which rod you\'re looking at?'` (`['missing-must']`).
+- Live `gshot`: `tools/gshot tests/scenarios/b6_hub.json shots/b6/hub` (Dot live reply: `"I don't know exactly which \"better\" rod you mean."`), `tools/gshot tests/scenarios/b4_npc_ui.json shots/b6/wren` (Old Wren live reply: `"Active insects: Blue-Winged Olive, Stream Midge. Best flies: Sakasa Kebari, Blue-Winged Olive Dry."`).
+- Stopped `tools/npc-serve stop`, then ran `tools/gshot tests/scenarios/b6_pond.json shots/b6/pond`, `tools/gshot tests/scenarios/b2_fishing.json shots/b2`, and `tools/gshot --autoplay campaign` (`{"area_id":"campaign","catches":8,"end_screen_reached":true,"finished":true,"policy":"balanced","seconds":118.4,"seed":1,"stuck":[],"trophy_landed":true,"upgraded":true}`).
+- `pgrep -a godot` -> empty (zero leftover processes).
+
+### Screenshots opened & seen (literal pixel descriptions)
+- `game/assets/characters/shopkeeper/preview/idle_front.gif` & `walk_side.gif`: Crisp 64x64 pixel-art shopkeeper in burgundy beanie, cream sweater, tan vest, olive cargo pants, and brown boots, animating smoothly without a rod.
+- `shots/b6/hub/01_hub_shop.png`: Angler (left, no baked rod) and Dot (right, standing by brown shop counter) both fully in frame; blue-grey market stall on left; `Cedar Trading Post` shop panel on right listing gear display names, tiers, and coin prices; `Dot` ask panel on lower-left; top-right HUD `Spring 06:30 | Creel: 0/8 | Hatch: none`.
+- `shots/b6/hub/02_hub_dot_reply.png`: Same hub framing; Dot ask panel and bottom letterbox subtitle band display live reply `"I don't know exactly which \"better\" rod you mean."`.
+- `shots/b6/wren/01_ask_panel.png` & `02_npc_reply_subtitles.png`: Angler (no baked rod) and Old Wren both fully in frame on Cedar Brook; live reply `"Active insects: Blue-Winged Olive, Stream Midge. Best flies: Sakasa Kebari, Blue-Winged Olive Dry."` in ask panel and bottom subtitle band.
+- `shots/b6/pond/01_pond_overview.png`: Angler standing on green bank in front of wide blue Mirror Pond with white current seams and two grey boulders; HUD `Idle | Lane: - | Fly: Sakasa Kebari` and `Spring 06:30 | Creel: 0/8 | Hatch: Blue Damselfly, Pond Mayfly`.
+- `shots/b6/pond/02_pond_soft_gate_snap.png`: Top-left HUD `Idle | Lane: Lily Pad Channel | Fly: Sakasa Kebari`; bottom notice banner reads `"Your 4X Nylon Tippet is too light for a fish this size! Upgrade your rod and tippet at the trading post."`.
+- `shots/b6/pond/03_pond_end_screen.png`: Top-left HUD `Caught | Lane: Koi Deep | Fly: Sakasa Kebari`; center shows `Tenkara Morning — Run Complete! You landed Golden Pond Koi (58.1 cm)!` overlapping `FishingHUD`'s `CatchPanel` underneath it (noted for polish).
+- `shots/b2/01_cast.png` & `04_fight.png`: Angler sprite has NO baked rod; single brown procedural rod starts at his right hand (`hand_position()`), curves cleanly, and visibly bends toward the orange fly on the blue stream during `FIGHTING` with `Line Tension` / `Fish Stamina` bars at the bottom.
+
+### Label per item
+- **TESTED**: `shopkeeper` sprite + gate, `Economy.buy_item` / `shop_catalog`, `ShopPanel`, `EndScreen`, `hub.tscn`, `pond.tscn`, plain-English soft-gate snap notice, `Autoplay._run_campaign`, `Angler.hand_position()`, live `npc-serve` gauntlets + live Dot/Wren replies (`47/47` unit tests + `gshot` + frames opened).
+- **CHANGED**: `ROADMAP.md` ticks.
+
+### Could not verify
+- `EndScreen` + `CatchPanel` z-order/overlap: both panels are visible simultaneously at center screen in `shots/b6/pond/03_pond_end_screen.png`.

@@ -9,6 +9,14 @@
 			"trophy": false
 		},
 		{
+			"id": "fish_minnow_t1",
+			"name": "Pond Minnow",
+			"tier": 1,
+			"min_cm": 8.0,
+			"max_cm": 14.0,
+			"trophy": false
+		},
+		{
 			"id": "fish_yamame_t2",
 			"name": "Yamame Trout",
 			"tier": 2,
@@ -25,12 +33,28 @@
 			"trophy": true
 		},
 		{
+			"id": "fish_carp_t3",
+			"name": "Mirror Carp",
+			"tier": 3,
+			"min_cm": 32.0,
+			"max_cm": 52.0,
+			"trophy": false
+		},
+		{
 			"id": "fish_sakuramasu_t4",
 			"name": "Sakuramasu",
 			"tier": 4,
 			"min_cm": 38.0,
 			"max_cm": 56.0,
 			"trophy": false
+		},
+		{
+			"id": "fish_koi_trophy_t4",
+			"name": "Golden Pond Koi",
+			"tier": 4,
+			"min_cm": 46.0,
+			"max_cm": 68.0,
+			"trophy": true
 		}
 	]
 }

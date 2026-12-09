@@ -19,6 +19,16 @@
 			"id": "midge",
 			"name": "Stream Midge",
 			"method": "net_drift"
+		},
+		{
+			"id": "damselfly",
+			"name": "Blue Damselfly",
+			"method": "net_drift"
+		},
+		{
+			"id": "mayfly",
+			"name": "Pond Mayfly",
+			"method": "net_drift"
 		}
 	]
 }

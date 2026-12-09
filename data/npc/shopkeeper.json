@@ -1,0 +1,18 @@
+{
+	"id": "shopkeeper",
+	"name": "Dot",
+	"character_sprite": "shopkeeper",
+	"area_id": "hub",
+	"voice": "af_heart",
+	"persona": "the cheerful, practical owner of Cedar Trading Post who knows every rod and fly on her shelves, loves hearing about fresh catches, and gives brisk, friendly advice",
+	"spawn": [1.6, 0.0, 0.4],
+	"hot_spots": [
+		"Cedar Brook (east trail for char and yamame)",
+		"Mirror Pond (south trail for big carp and koi)"
+	],
+	"shop_directions": "You're standing right at Cedar Trading Post—bring fish to the market stall to sell, and pick up rods or tippets at my counter.",
+	"quest_lines": {
+		"welcome": "Welcome to Cedar Trading Post! Sell your catch here and gear up whenever you're ready for Mirror Pond.",
+		"upgrade_hint": "A Keiryu Master Rod and 2X Heavy Tippet will hold those Mirror Pond carp."
+	}
+}

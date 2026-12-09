@@ -10,6 +10,7 @@ var state: String = "IDLE"
 var active_lane_id: String = ""
 var current_fish_id: String = ""
 var current_catch: Dictionary = {}
+var last_escape_message: String = ""
 
 var cast_tracker: FishingCast = FishingCast.new()
 var drift: FishingDrift = FishingDrift.new()
@@ -74,6 +75,7 @@ func _find_lane(lane_id: String) -> Dictionary:
 func cast(lane_id: String, power: float = 0.7) -> void:
 	var t := _tuning()
 	active_lane_id = lane_id
+	last_escape_message = ""
 	cast_tracker.record_cast(
 		lane_id,
 		_clock_s,
@@ -133,11 +135,23 @@ func strike() -> bool:
 	return false
 
 
+func _tippet_display_name() -> String:
+	if get_tree() != null and get_tree().root.has_node("Game") and get_tree().root.has_node("Registry"):
+		var tid: String = get_tree().root.get_node("Game").active_loadout.tippet_id
+		var item: Dictionary = get_tree().root.get_node("Registry").get_item(tid)
+		return str(item.get("name", "tippet"))
+	return "tippet"
+
+
 func step_fight(dt: float, rod_tip_up: float) -> void:
 	if state != "FIGHTING":
 		return
 	fight.step(dt, rod_tip_up)
 	if fight.outcome == "snapped":
+		if fight.fish_tier > fight.gear_max_tier:
+			last_escape_message = "Your %s is too light for a fish this size! Upgrade your rod and tippet at the trading post." % _tippet_display_name()
+		else:
+			last_escape_message = "Line snapped! Ease off when tension hits the red zone."
 		_set_state("IDLE")
 		escaped.emit("snapped")
 	elif fight.outcome == "landed":
@@ -153,6 +167,8 @@ func complete_net() -> void:
 	current_catch = FishingNet.build_catch(sp, fly_id, active_lane_id, 0.55)
 	_set_state("CAUGHT")
 	landed.emit(current_catch)
+	if str(current_catch.get("species_id", "")) == "fish_koi_trophy_t4" and get_tree() != null and get_tree().root.has_node("Game"):
+		get_tree().root.get_node("Game").show_end_screen(current_catch)
 
 
 func resolve_catch(keep: bool) -> void:

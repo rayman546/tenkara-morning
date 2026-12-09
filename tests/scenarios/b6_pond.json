@@ -1,0 +1,25 @@
+{
+	"scene": "res://game/scenes/pond.tscn",
+	"steps": [
+		{"wait": 0.3},
+		{"shot": "01_pond_overview"},
+		{"eval": "Fishing.cast(\"lily_pad_channel\", 0.7)"},
+		{"wait": 0.4},
+		{"eval": "Fishing.trigger_rise(\"fish_carp_t3\", false)"},
+		{"eval": "Fishing.strike()"},
+		{"eval": "Fishing.advance_time(0.5, 0.5)"},
+		{"wait": 0.2},
+		{"shot": "02_pond_soft_gate_snap"},
+		{"eval": "Game.set(\"money\", 350)"},
+		{"eval": "Economy.buy_item(\"rod_master_t3\")"},
+		{"eval": "Economy.buy_item(\"tippet_2x_t3\")"},
+		{"eval": "Fishing.cast(\"koi_deep\", 0.75)"},
+		{"wait": 0.4},
+		{"eval": "Fishing.trigger_rise(\"fish_koi_trophy_t4\", true)"},
+		{"eval": "Fishing.strike()"},
+		{"eval": "Fishing.complete_net()"},
+		{"wait": 0.2},
+		{"shot": "03_pond_end_screen"},
+		{"eval": "Game.state_summary()"}
+	]
+}

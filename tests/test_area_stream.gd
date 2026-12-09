@@ -15,7 +15,16 @@ func test_stream_has_3_species_4_insects_6_lanes(t) -> void:
 	t.assert_eq((area.get("species_caps", {}) as Dictionary).size(), 3, "stream should have 3 species")
 	t.assert_eq((area.get("lanes", []) as Array).size(), 6, "stream should have 6 lanes")
 	var ins: Dictionary = DataLoader.load_dict("res://data/insects.json", ["insects"])
-	t.assert_eq((ins.get("insects", []) as Array).size(), 4, "insects.json should have 4 insects")
+	t.assert_true((ins.get("insects", []) as Array).size() >= 4, "insects.json should have >= 4 insects")
+	var hd: Dictionary = DataLoader.load_dict("res://data/hatches.json", ["hatches"])
+	var stream_insects: Array[String] = []
+	for raw in hd.get("hatches", []):
+		var h := raw as Dictionary
+		if str(h.get("area_id", "")) == "stream":
+			for iid in h.get("insects", []):
+				if not stream_insects.has(str(iid)):
+					stream_insects.append(str(iid))
+	t.assert_eq(stream_insects.size(), 4, "stream should have 4 active insects across hatches")
 
 
 func test_trophy_only_in_autumn_dawn(t) -> void:

@@ -51,6 +51,12 @@ func set_facing(dir: Vector2) -> void:
 		_vest.flip_h = _body.flip_h if _body != null else false
 
 
+func hand_position() -> Vector3:
+	if _body != null and _body.has_method("hand_position"):
+		return _body.hand_position()
+	return global_position + Vector3(0.20, 0.96, -0.08)
+
+
 func _physics_process(delta: float) -> void:
 	var ix := Input.get_axis("move_left", "move_right")
 	var iz := Input.get_axis("move_up", "move_down")

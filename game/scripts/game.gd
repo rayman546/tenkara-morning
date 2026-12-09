@@ -12,6 +12,10 @@ var active_loadout: Loadout:
 		return loadouts[clampi(active_loadout_index, 0, loadouts.size() - 1)]
 
 var money: int = 0
+var owned_items: Array[String] = ["rod_bamboo_t1", "line_level_t1", "tippet_4x_t1", "fly_kebari_t1"]
+var end_screen_reached: bool = false
+var last_trophy_catch: Dictionary = {}
+var free_play: bool = false
 var journal: Dictionary = {}
 var populations: Dictionary = {}
 var current_area_id: String = ""
@@ -40,6 +44,7 @@ func serialize_state() -> Dictionary:
 	return {
 		"version": 1,
 		"money": money,
+		"owned_items": owned_items.duplicate(),
 		"loadouts": lo_dicts,
 		"active_loadout_index": active_loadout_index,
 		"journal": journal.duplicate(true),
@@ -53,6 +58,10 @@ func apply_state(d: Dictionary) -> void:
 	if get_tree().root.has_node("Save"):
 		m = get_tree().root.get_node("Save").migrate(d)
 	money = int(m.get("money", 0))
+	if m.has("owned_items"):
+		owned_items.clear()
+		for oid in m["owned_items"]:
+			owned_items.append(str(oid))
 	loadouts.clear()
 	for raw in m.get("loadouts", []):
 		if typeof(raw) == TYPE_DICTIONARY:
@@ -93,12 +102,30 @@ func lane_display_name(lane_id: String) -> String:
 	return lane_id.replace("_", " ").capitalize()
 
 
+func open_shop() -> void:
+	var scene := get_tree().current_scene
+	if scene != null and scene.has_node("ShopPanel"):
+		scene.get_node("ShopPanel").call("open")
+
+
+func show_end_screen(trophy_fish: Dictionary = {}) -> void:
+	end_screen_reached = true
+	last_trophy_catch = trophy_fish.duplicate(true)
+	var scene := get_tree().current_scene
+	if scene != null and scene.has_node("EndScreen"):
+		scene.get_node("EndScreen").call("open_with", trophy_fish)
+
+
 func is_trophy_active(area_id: String, season_id: String, hour: float) -> bool:
 	var area: Dictionary = DataLoader.load_area(area_id)
 	var trophy: Dictionary = area.get("trophy", {})
 	if trophy.is_empty():
 		return false
-	if str(trophy.get("season_id", "")) != season_id:
+	if trophy.has("seasons"):
+		var s_arr: Array = trophy["seasons"]
+		if not s_arr.has(season_id):
+			return false
+	elif str(trophy.get("season_id", "")) != season_id:
 		return false
 	var s_hr := float(trophy.get("start_hour", 0.0))
 	var e_hr := float(trophy.get("end_hour", 24.0))

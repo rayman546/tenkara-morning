@@ -34,10 +34,11 @@ func _ready() -> void:
 		return
 	_build_environment()
 	_build_terrain(data)
+	_build_props(data)
 	_build_current_seams(data)
 	_build_camp_chair(data)
 	_spawn_angler(data)
-	_spawn_npcs()
+	_spawn_npcs(data)
 	_build_camera()
 	_build_fishing_visuals()
 	_mount_hud()
@@ -96,19 +97,47 @@ func _mount_hud() -> void:
 		var ask_inst := ask_scene.instantiate()
 		ask_inst.name = "AskPanel"
 		add_child(ask_inst)
+	if area_id == "hub":
+		var shop_scene: PackedScene = load("res://game/ui/shop_panel.tscn")
+		if shop_scene != null:
+			var shop_inst := shop_scene.instantiate()
+			shop_inst.name = "ShopPanel"
+			add_child(shop_inst)
+	var end_scene: PackedScene = load("res://game/ui/end_screen.tscn")
+	if end_scene != null:
+		var end_inst := end_scene.instantiate()
+		end_inst.name = "EndScreen"
+		add_child(end_inst)
 
 
-func _spawn_npcs() -> void:
-	if area_id == "stream" and FileAccess.file_exists("res://data/npc/old_ranger.json"):
-		var npc_data := DataLoader.load_dict("res://data/npc/old_ranger.json", ["id", "character_sprite"])
+func _build_props(data: Dictionary) -> void:
+	for raw in data.get("props", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var p := raw as Dictionary
+		_add_box(
+			str(p.get("name", "Prop")),
+			_arr_vec3(p.get("pos", [0.0, 0.5, 0.0])),
+			_arr_vec3(p.get("size", [1.0, 1.0, 1.0])),
+			_mat(_arr_color(p.get("color", [0.5, 0.4, 0.3])), 0.9)
+		)
+
+
+func _spawn_npcs(data: Dictionary) -> void:
+	for raw in data.get("npcs", []):
+		var npc_id := str(raw)
+		var path := "res://data/npc/%s.json" % npc_id
+		if not FileAccess.file_exists(path):
+			continue
+		var npc_data := DataLoader.load_dict(path, ["id", "character_sprite"])
 		var cs := CharacterSprite.new()
-		cs.name = "Npc_old_ranger"
+		cs.name = "Npc_" + npc_id
 		add_child(cs)
-		cs.setup(str(npc_data.get("character_sprite", "old_ranger")))
+		cs.setup(str(npc_data.get("character_sprite", npc_id)))
 		cs.position = _arr_vec3(npc_data.get("spawn", [1.8, 0.0, 1.2]))
 		cs.set_facing(Vector2(-1.0, 0.0))
 		cs.play("idle")
-		_npcs[str(npc_data.get("id", "old_ranger"))] = cs
+		_npcs[npc_id] = cs
 
 
 func _build_fishing_visuals() -> void:
@@ -182,7 +211,7 @@ func _update_fishing_visuals(delta: float) -> void:
 			_rise_ring.scale = Vector3(sc, 1.0, sc)
 
 	if show_line:
-		var hand: Vector3 = _angler.global_position + Vector3(0.20, 0.96, -0.08)
+		var hand: Vector3 = _angler.hand_position()
 		var fly_p: Vector3 = f.drift.fly_pos
 		var to_fly: Vector3 = fly_p - hand
 		var horiz := Vector3(to_fly.x, 0.0, to_fly.z)
@@ -241,6 +270,9 @@ func apply_season_palette() -> void:
 
 
 func _build_current_seams(data: Dictionary) -> void:
+	var water: Dictionary = data.get("water", {})
+	if water.is_empty():
+		return
 	var seam_mat := StandardMaterial3D.new()
 	seam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	seam_mat.albedo_color = Color(0.85, 0.95, 1.0, 0.55)
@@ -341,7 +373,7 @@ func _build_terrain(data: Dictionary) -> void:
 		var b: Dictionary = data["bank"]
 		_bank_mat = _mat(_arr_color(b["color"]), 0.95)
 		_add_box("Bank", _arr_vec3(b["pos"]), _arr_vec3(b["size"]), _bank_mat)
-	if data.has("water"):
+	if data.has("water") and not (data["water"] as Dictionary).is_empty():
 		var w: Dictionary = data["water"]
 		_add_box("Water", _arr_vec3(w["pos"]), _arr_vec3(w["size"]), _mat(_arr_color(w["color"]), 0.18))
 	if data.has("far_bank"):

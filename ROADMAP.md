@@ -17,8 +17,8 @@ Started 2026-12-08 from DESIGN.md, PLAN.md, GEMINI-IDEAS.md, PROGRESS.md and the
 - [x] **Notebook pauses the game clock while open** (Topher, 2026-12-08). Later: a player setting to choose pause or keep running (see UI).
 
 ## 1. Phase 1 still to finish
-- [ ] B5.1 fix pass (live NPC + gauntlet with persona, hatch truth bug, no internal ids on screen, fly lands on water / one line / rod bends, camera framing, hung test runner, honest shot notes)
-- [ ] B6 hub trading post (fish market, rod/line/fly counter, one shopkeeper) + area 2 (soft-gated by gear, no gate item) (pond/river, different species and hatches)
+- [x] B5.1 fix pass (live NPC + gauntlet with persona, hatch truth bug, no internal ids on screen, fly lands on water / one line / rod bends, camera framing, hung test runner, honest shot notes) *(2026-12-08, 63950cd)*
+- [x] B6 hub trading post (fish market, rod/line/fly counter, one shopkeeper) + area 2 (soft-gated by gear, no gate item) (pond/river, different species and hatches) *(2026-12-08)*
 - [ ] B7 audit: autoplay finishes the whole game from 3 seeds and from keep-all / release-all policies; brutal punch list in PROGRESS.md
 - [ ] Title screen and end screen
 - [ ] NPC truth test over real fact sheets: 12 questions x 2 seasons, any invented fly/place/fish fails (PLAN B4)
@@ -58,7 +58,7 @@ Started 2026-12-08 from DESIGN.md, PLAN.md, GEMINI-IDEAS.md, PROGRESS.md and the
 - [ ] Trophy fish per area with time/season conditions
 
 ## 5. World: areas, seasons, time, weather
-- [ ] P1: stream (area 1) + area 2 + hub
+- [x] P1: stream (area 1) + area 2 + hub *(2026-12-08)*
 - [ ] P3: 8-10 areas total, each with own look, fish species, insects, populations `[Topher]`
 - [ ] P3: 4 seasons (add summer, winter as data + art) `[Topher]`
 - [ ] Weather from data: morning mist burning off, sunbeams, drizzle that triggers hatches and shrinks spook radius `[Gemini]`
@@ -81,7 +81,7 @@ Started 2026-12-08 from DESIGN.md, PLAN.md, GEMINI-IDEAS.md, PROGRESS.md and the
 - [ ] Idle fishing bonuses from gear, still never out-earning active `[Gemini]`
 
 ## 8. Hub town
-- [ ] P1: trading post (fish market + one counter)
+- [x] P1: trading post (fish market + one counter) *(2026-12-08)*
 - [ ] Later: separate fish market, rod store, line store, fly store `[Topher]`
 - [ ] P4: museum; P5: pet store, outfit shop `[Topher]`
 
@@ -113,5 +113,5 @@ Started 2026-12-08 from DESIGN.md, PLAN.md, GEMINI-IDEAS.md, PROGRESS.md and the
 - [ ] Bundle game + NPC model + Kokoro into a standalone build/tarball for friends `[Gemini]`; all paths relative
 - [ ] Save/load everything, versioned (done B1)
 - [ ] Areas, seasons, hatches, species, insects stay pure data: adding one never edits .gd `[foundation]`
-- [ ] Test runner never hangs (B5.1)
+- [x] Test runner never hangs (B5.1) *(2026-12-08, 63950cd)*
 - [ ] Performance check with the NPC model on the GPU beside the game

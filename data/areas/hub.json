@@ -1,0 +1,27 @@
+{
+	"id": "hub",
+	"name": "Cedar Trading Post",
+	"spawn": [-1.2, 0.0, 1.6],
+	"bounds": {
+		"min_x": -6.5,
+		"max_x": 6.5,
+		"min_z": -1.5,
+		"max_z": 4.2
+	},
+	"bank": {
+		"size": [18.0, 0.2, 14.0],
+		"pos": [0.0, -0.1, 0.5],
+		"color": [0.46, 0.42, 0.30]
+	},
+	"water": {},
+	"trees": [
+		{"pos": [-5.4, 0.0, -4.5], "scale": 1.1},
+		{"pos": [5.2, 0.0, -4.8], "scale": 1.05}
+	],
+	"props": [
+		{"name": "ShopCounter", "pos": [1.6, 0.5, -0.8], "size": [2.6, 1.0, 0.8], "color": [0.48, 0.32, 0.18]},
+		{"name": "FishMarketStall", "pos": [-2.8, 0.45, -1.0], "size": [2.0, 0.9, 0.8], "color": [0.35, 0.46, 0.52]}
+	],
+	"lanes": [],
+	"npcs": ["shopkeeper"]
+}

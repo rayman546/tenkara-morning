@@ -148,9 +148,11 @@ func test_full_creel_releases_hooked_fish(t) -> void:
 	var cr := _autoload("Creel")
 	var fsh := _autoload("Fishing")
 	var eco := _autoload("Ecology")
-	t.assert_true(cr != null and fsh != null and eco != null, "Creel/Fishing/Ecology autoload missing")
-	if cr == null or fsh == null or eco == null:
+	var g := _autoload("Game")
+	t.assert_true(cr != null and fsh != null and eco != null and g != null, "Creel/Fishing/Ecology/Game autoload missing")
+	if cr == null or fsh == null or eco == null or g == null:
 		return
+	g.load_area("stream")
 	cr.clear()
 	eco.reset()
 	eco.keep("stream", "fish_iwana_t1")

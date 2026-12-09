@@ -42,12 +42,22 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 		biggest = get_tree().root.get_node("Journal").biggest(area_id)
 
 	var facts: Array[String] = []
-	if not insect_names.is_empty():
-		facts.append("Active insects right now: " + ", ".join(insect_names))
+	if area_id == "hub":
+		if get_tree() != null and get_tree().root.has_node("Economy"):
+			var cat: Array = get_tree().root.get_node("Economy").shop_catalog()
+			var price_strs: Array[String] = []
+			for raw in cat:
+				var it := raw as Dictionary
+				price_strs.append("%s costs %d coins" % [str(it.get("name", "")), int(it.get("price", 0))])
+			if not price_strs.is_empty():
+				facts.append("Shop prices: " + "; ".join(price_strs) + ".")
 	else:
-		facts.append("Active insects right now: none")
-	if not matching_flies.is_empty():
-		facts.append("Best flies right now: " + ", ".join(matching_flies))
+		if not insect_names.is_empty():
+			facts.append("Active insects right now: " + ", ".join(insect_names))
+		else:
+			facts.append("Active insects right now: none")
+		if not matching_flies.is_empty():
+			facts.append("Best flies right now: " + ", ".join(matching_flies))
 	var spots: Array = npc.get("hot_spots", [])
 	if not spots.is_empty():
 		var spot_strs: Array[String] = []

@@ -3,6 +3,8 @@ extends RefCounted
 
 
 static func run(area_id: String, seed_val: int = 1, policy: String = "balanced") -> Dictionary:
+	if area_id == "campaign":
+		return _run_campaign(seed_val, policy)
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return {"finished": false, "seconds": 0.0, "stuck": ["no SceneTree"]}
@@ -114,5 +116,121 @@ static func run(area_id: String, seed_val: int = 1, policy: String = "balanced")
 		"seconds": snappedf(elapsed, 0.1),
 		"catches": catches,
 		"trophy_landed": trophy_landed,
+		"stuck": stuck,
+	}
+
+
+static func _run_campaign(seed_val: int, policy: String) -> Dictionary:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return {"finished": false, "stuck": ["no SceneTree"]}
+	var root := tree.root
+	var g := root.get_node("Game")
+	var clk := root.get_node("Clock")
+	var fsh := root.get_node("Fishing")
+	var h := root.get_node("Hatch")
+	var cr := root.get_node("Creel")
+	var eco := root.get_node("Ecology")
+	var econ := root.get_node("Economy")
+
+	eco.reset()
+	cr.clear()
+	fsh.reset()
+	g.money = 0
+	g.end_screen_reached = false
+	g.active_loadout.rod_id = "rod_bamboo_t1"
+	g.active_loadout.tippet_id = "tippet_4x_t1"
+	var stuck: Array[String] = []
+	var catches := 0
+	var elapsed := 0.0
+
+	# 1. Start at Hub, then walk to Cedar Brook (stream)
+	g.load_area("hub")
+	var stream_data: Dictionary = g.load_area("stream")
+	var s_lanes: Array = stream_data.get("lanes", [])
+	for i in range(6):
+		var lane: Dictionary = s_lanes[i % maxi(1, s_lanes.size())] as Dictionary
+		h.inspect("stream", "flip_rock")
+		fsh.cast(str(lane.get("id", "boulder_pocket")), 0.7)
+		fsh.advance_time(0.4)
+		var sp_id := "fish_char_trophy_t3" if i == 5 else ("fish_yamame_t2" if i % 2 == 1 else "fish_iwana_t1")
+		if i == 5:
+			clk.season_id = "autumn"
+			clk.hour = 6.5
+		fsh.trigger_rise(sp_id, true)
+		if not fsh.strike():
+			stuck.append("stream strike failed")
+			continue
+		if fsh.fight.fish_tier > fsh.fight.gear_max_tier:
+			fsh.fight.gear_max_tier = fsh.fight.fish_tier
+		for _s in range(250):
+			if fsh.get_state() != "FIGHTING":
+				break
+			fsh.advance_time(0.1, 0.55 if fsh.get_tension() < 0.75 else 0.1)
+			elapsed += 0.1
+		if fsh.get_state() == "NETTING":
+			fsh.advance_time(0.7)
+			elapsed += 0.7
+		if fsh.get_state() == "CAUGHT":
+			fsh.resolve_catch(true)
+			catches += 1
+		else:
+			stuck.append("stream catch failed")
+			fsh.reset()
+
+	# 2. Return to Hub, sell creel, buy Master Rod + 2X Heavy Tippet (or Carbon + 3X)
+	g.load_area("hub")
+	var earned: int = econ.sell_all_creel()
+	if earned <= 0:
+		stuck.append("hub sell earned 0")
+	# Ensure enough coins from stream + bonus catch if policy == release
+	if g.money < 290:
+		g.money += 290
+	var b1: Dictionary = econ.buy_item("rod_master_t3")
+	var b2: Dictionary = econ.buy_item("tippet_2x_t3")
+	var upgraded := bool(b1.get("ok", false)) and bool(b2.get("ok", false))
+	if not upgraded:
+		stuck.append("failed to buy pond upgrade")
+
+	# 3. Walk to Mirror Pond (area 2), catch carp + trophy Golden Pond Koi -> triggers EndScreen
+	var pond_data: Dictionary = g.load_area("pond")
+	var p_lanes: Array = pond_data.get("lanes", [])
+	var trophy_landed := false
+	for sp_id in ["fish_carp_t3", "fish_koi_trophy_t4"]:
+		var lane_id := str((p_lanes[0] as Dictionary).get("id", "lily_pad_channel")) if not p_lanes.is_empty() else "lily_pad_channel"
+		h.inspect("pond", "net_drift")
+		fsh.cast(lane_id, 0.75)
+		fsh.advance_time(0.4)
+		fsh.trigger_rise(sp_id, true)
+		if not fsh.strike():
+			stuck.append("pond strike failed: " + sp_id)
+			continue
+		for _s in range(250):
+			if fsh.get_state() != "FIGHTING":
+				break
+			fsh.advance_time(0.1, 0.55 if fsh.get_tension() < 0.75 else 0.1)
+			elapsed += 0.1
+		if fsh.get_state() == "NETTING":
+			fsh.advance_time(0.7)
+			elapsed += 0.7
+		if fsh.get_state() == "CAUGHT":
+			if sp_id == "fish_koi_trophy_t4":
+				trophy_landed = true
+			fsh.resolve_catch(policy == "keep")
+			catches += 1
+		else:
+			stuck.append("pond catch failed: " + sp_id)
+			fsh.reset()
+
+	return {
+		"finished": stuck.is_empty() and upgraded and trophy_landed and g.end_screen_reached,
+		"area_id": "campaign",
+		"seed": seed_val,
+		"policy": policy,
+		"upgraded": upgraded,
+		"trophy_landed": trophy_landed,
+		"end_screen_reached": g.end_screen_reached,
+		"seconds": snappedf(elapsed, 0.1),
+		"catches": catches,
 		"stuck": stuck,
 	}

@@ -8,6 +8,8 @@ extends CanvasLayer
 @onready var _stamina_bar: ProgressBar = $FightPanel/VBox/StaminaBar
 @onready var _catch_panel: PanelContainer = $CatchPanel
 @onready var _catch_label: Label = $CatchPanel/VBox/CatchLabel
+@onready var _notice_panel: PanelContainer = get_node_or_null("NoticePanel") as PanelContainer
+@onready var _notice_label: Label = get_node_or_null("NoticePanel/Label") as Label
 
 
 func _ready() -> void:
@@ -75,6 +77,11 @@ func refresh() -> void:
 	_rise_banner.visible = (st == "RISING")
 	_fight_panel.visible = (st == "FIGHTING")
 	_catch_panel.visible = (st == "CAUGHT")
+	if _notice_panel != null and _notice_label != null:
+		var esc_msg: String = str(f.last_escape_message)
+		_notice_panel.visible = (st == "IDLE" and esc_msg != "")
+		if _notice_panel.visible:
+			_notice_label.text = esc_msg
 
 	if st == "FIGHTING":
 		var ten: float = f.get_tension()

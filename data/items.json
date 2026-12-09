@@ -19,6 +19,15 @@
 			"price": 120
 		},
 		{
+			"id": "rod_master_t3",
+			"type": "rod",
+			"tier": 3,
+			"name": "3.9m Keiryu Master Rod",
+			"length_m": 3.9,
+			"max_fish_tier": 4,
+			"price": 200
+		},
+		{
 			"id": "line_level_t1",
 			"type": "line",
 			"tier": 1,
@@ -27,12 +36,36 @@
 			"price": 0
 		},
 		{
+			"id": "line_braided_t2",
+			"type": "line",
+			"tier": 2,
+			"name": "Tapered Furled Line",
+			"drag_resistance": 1.25,
+			"price": 60
+		},
+		{
 			"id": "tippet_4x_t1",
 			"type": "tippet",
 			"tier": 1,
 			"name": "4X Nylon Tippet",
 			"strength_tier": 2,
 			"price": 0
+		},
+		{
+			"id": "tippet_3x_t2",
+			"type": "tippet",
+			"tier": 2,
+			"name": "3X Fluorocarbon Tippet",
+			"strength_tier": 3,
+			"price": 50
+		},
+		{
+			"id": "tippet_2x_t3",
+			"type": "tippet",
+			"tier": 3,
+			"name": "2X Heavy Tippet",
+			"strength_tier": 4,
+			"price": 90
 		},
 		{
 			"id": "fly_kebari_t1",
@@ -51,6 +84,22 @@
 			"price": 15
 		},
 		{
+			"id": "fly_caddis_t2",
+			"type": "fly",
+			"tier": 2,
+			"name": "Elk Hair Caddis",
+			"matches": ["caddis", "dragonfly"],
+			"price": 30
+		},
+		{
+			"id": "fly_damselfly_t2",
+			"type": "fly",
+			"tier": 2,
+			"name": "Olive Damselfly Nymph",
+			"matches": ["damselfly", "mayfly"],
+			"price": 35
+		},
+		{
 			"id": "insect_bwo_t1",
 			"type": "insect",
 			"tier": 1,
@@ -65,6 +114,13 @@
 			"base_price": 10
 		},
 		{
+			"id": "fish_minnow_t1",
+			"type": "fish",
+			"tier": 1,
+			"name": "Pond Minnow",
+			"base_price": 8
+		},
+		{
 			"id": "fish_yamame_t2",
 			"type": "fish",
 			"tier": 2,
@@ -77,6 +133,20 @@
 			"tier": 3,
 			"name": "Old Cedar Char",
 			"base_price": 60
+		},
+		{
+			"id": "fish_carp_t3",
+			"type": "fish",
+			"tier": 3,
+			"name": "Mirror Carp",
+			"base_price": 75
+		},
+		{
+			"id": "fish_koi_trophy_t4",
+			"type": "fish",
+			"tier": 4,
+			"name": "Golden Pond Koi",
+			"base_price": 180
 		}
 	]
 }

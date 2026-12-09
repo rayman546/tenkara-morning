@@ -1,0 +1,26 @@
+{
+	"name": "shopkeeper",
+	"hat": "beanie",
+	"vest": true,
+	"scale": 0.95,
+	"anims": ["idle", "walk"],
+	"assets": {
+		"hair": "short02",
+		"shirt": "toigo_fisherman_sweater",
+		"pants": "cortu_cargo_pants",
+		"boots": "culturalibre_hero_boots_1"
+	},
+	"colors": {
+		"hat": "#8b3a3a",
+		"shirt": "#e2d7c5",
+		"vest": "#a67c4e",
+		"skin": "#d6a07c",
+		"hair": "#4a3022",
+		"pants": "#3c4a36",
+		"boots": "#4a3222"
+	},
+	"props": {
+		"rod": false,
+		"net": false
+	}
+}

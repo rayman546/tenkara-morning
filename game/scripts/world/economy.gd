@@ -39,3 +39,42 @@ func sell_all_creel() -> int:
 	g.money += total
 	cr.clear()
 	return total
+
+
+func shop_catalog() -> Array:
+	if not get_tree().root.has_node("Registry"):
+		return []
+	var reg := get_tree().root.get_node("Registry")
+	var out: Array = []
+	for raw in reg.all_items():
+		var item := raw as Dictionary
+		var t := str(item.get("type", ""))
+		if (t == "rod" or t == "line" or t == "tippet" or t == "fly") and int(item.get("price", 0)) > 0:
+			out.append(item)
+	return out
+
+
+func buy_item(item_id: String) -> Dictionary:
+	if not get_tree().root.has_node("Registry") or not get_tree().root.has_node("Game"):
+		return {"ok": false, "message": "Shop unavailable."}
+	var reg := get_tree().root.get_node("Registry")
+	var g := get_tree().root.get_node("Game")
+	var item: Dictionary = reg.get_item(item_id)
+	if item.is_empty():
+		return {"ok": false, "message": "Item not found."}
+	var price := int(item.get("price", 0))
+	if g.money < price:
+		return {"ok": false, "message": "Not enough coins for %s (%d needed)." % [str(item.get("name", item_id)), price]}
+	g.money -= price
+	if not g.owned_items.has(item_id):
+		g.owned_items.append(item_id)
+	var t := str(item.get("type", ""))
+	if t == "rod":
+		g.active_loadout.rod_id = item_id
+	elif t == "line":
+		g.active_loadout.line_id = item_id
+	elif t == "tippet":
+		g.active_loadout.tippet_id = item_id
+	elif t == "fly":
+		g.active_loadout.fly_or_bait_id = item_id
+	return {"ok": true, "message": "Bought and equipped %s!" % str(item.get("name", item_id))}

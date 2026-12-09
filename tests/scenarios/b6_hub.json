@@ -1,0 +1,14 @@
+{
+	"scene": "res://game/scenes/hub.tscn",
+	"steps": [
+		{"eval": "Game.open_shop()"},
+		{"eval": "Game.open_ask_panel(\"shopkeeper\")"},
+		{"wait": 0.4},
+		{"shot": "01_hub_shop"},
+		{"eval": "Game.ask_npc(\"shopkeeper\", \"How much for a better rod?\")"},
+		{"wait": 2.5},
+		{"eval": "NpcClient.last_reply"},
+		{"shot": "02_hub_dot_reply"},
+		{"eval": "Game.state_summary()"}
+	]
+}
