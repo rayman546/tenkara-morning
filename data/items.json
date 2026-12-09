@@ -7,7 +7,9 @@
 			"name": "3.3m Bamboo Tenkara",
 			"length_m": 3.3,
 			"max_fish_tier": 2,
-			"price": 0
+			"price": 0,
+			"icon": "res://game/assets/items/rod_bamboo_t1.png",
+			"description": "Classic 3.3m bamboo tenkara rod for small mountain streams."
 		},
 		{
 			"id": "rod_carbon_t2",
@@ -16,7 +18,9 @@
 			"name": "3.6m Carbon Tenkara",
 			"length_m": 3.6,
 			"max_fish_tier": 3,
-			"price": 120
+			"price": 120,
+			"icon": "res://game/assets/items/rod_carbon_t2.png",
+			"description": "Light 3.6m carbon rod with extra backbone for mid-sized fish."
 		},
 		{
 			"id": "rod_master_t3",
@@ -25,7 +29,9 @@
 			"name": "3.9m Keiryu Master Rod",
 			"length_m": 3.9,
 			"max_fish_tier": 4,
-			"price": 200
+			"price": 200,
+			"icon": "res://game/assets/items/rod_master_t3.png",
+			"description": "3.9m keiryu master rod built to tame big pond carp and koi."
 		},
 		{
 			"id": "line_level_t1",
@@ -34,7 +40,9 @@
 			"name": "Level Line #3.5, 3.0m",
 			"length_m": 3.0,
 			"drag_resistance": 1.0,
-			"price": 0
+			"price": 0,
+			"icon": "res://game/assets/items/line_level_t1.png",
+			"description": "Supple 3.0m #3.5 fluorocarbon level line for tight creek casts."
 		},
 		{
 			"id": "line_level_36",
@@ -43,7 +51,9 @@
 			"name": "Level Line 3.6m",
 			"length_m": 3.6,
 			"drag_resistance": 0.95,
-			"price": 20
+			"price": 20,
+			"icon": "res://game/assets/items/line_level_36.png",
+			"description": "3.6m fluorocarbon level line for reaching mid-stream seams."
 		},
 		{
 			"id": "line_level_45",
@@ -52,7 +62,9 @@
 			"name": "Level Line 4.5m",
 			"length_m": 4.5,
 			"drag_resistance": 0.85,
-			"price": 30
+			"price": 30,
+			"icon": "res://game/assets/items/line_level_45.png",
+			"description": "4.5m long level line for wide runs and distant pools."
 		},
 		{
 			"id": "line_braided_t2",
@@ -61,7 +73,9 @@
 			"name": "Tapered Furled Line",
 			"length_m": 3.6,
 			"drag_resistance": 1.25,
-			"price": 60
+			"price": 60,
+			"icon": "res://game/assets/items/line_braided_t2.png",
+			"description": "3.6m tapered furled line with smooth turnover and drag resistance."
 		},
 		{
 			"id": "tippet_4x_t1",
@@ -69,7 +83,9 @@
 			"tier": 1,
 			"name": "4X Nylon Tippet",
 			"strength_tier": 2,
-			"price": 0
+			"price": 0,
+			"icon": "res://game/assets/items/tippet_4x_t1.png",
+			"description": "Light 4X nylon tippet for delicate presentations to small trout."
 		},
 		{
 			"id": "tippet_3x_t2",
@@ -77,7 +93,9 @@
 			"tier": 2,
 			"name": "3X Fluorocarbon Tippet",
 			"strength_tier": 3,
-			"price": 50
+			"price": 50,
+			"icon": "res://game/assets/items/tippet_3x_t2.png",
+			"description": "Tough 3X fluorocarbon tippet for larger stream trout and char."
 		},
 		{
 			"id": "tippet_2x_t3",
@@ -85,7 +103,9 @@
 			"tier": 3,
 			"name": "2X Heavy Tippet",
 			"strength_tier": 4,
-			"price": 90
+			"price": 90,
+			"icon": "res://game/assets/items/tippet_2x_t3.png",
+			"description": "Heavy 2X tippet built to hold surging carp and trophy koi."
 		},
 		{
 			"id": "fly_kebari_t1",
@@ -93,7 +113,19 @@
 			"tier": 1,
 			"name": "Sakasa Kebari",
 			"matches": ["caddis", "midge"],
-			"price": 0
+			"price": 0,
+			"icon": "res://game/assets/flies/fly_kebari_t1.png",
+			"description": "Reverse-hackle tenkara kebari that pulses in stream currents."
+		},
+		{
+			"id": "fly_futsuu_kebari",
+			"type": "fly",
+			"tier": 1,
+			"name": "Futsuu Kebari",
+			"matches": ["bwo", "caddis", "midge", "mayfly"],
+			"price": 12,
+			"icon": "res://game/assets/flies/fly_futsuu_kebari.png",
+			"description": "All-round forward-hackle kebari effective on or just below the surface."
 		},
 		{
 			"id": "fly_bwo_t1",
@@ -101,7 +133,9 @@
 			"tier": 1,
 			"name": "Blue-Winged Olive Dry",
 			"matches": ["bwo"],
-			"price": 15
+			"price": 15,
+			"icon": "res://game/assets/flies/fly_bwo_t1.png",
+			"description": "High-floating olive dry fly for rising trout during olive hatches."
 		},
 		{
 			"id": "fly_caddis_t2",
@@ -109,7 +143,19 @@
 			"tier": 2,
 			"name": "Elk Hair Caddis",
 			"matches": ["caddis", "dragonfly"],
-			"price": 30
+			"price": 30,
+			"icon": "res://game/assets/flies/fly_caddis_t2.png",
+			"description": "Buoyant elk-hair dry fly that rides rough riffles and caddis hatches."
+		},
+		{
+			"id": "fly_stonefly_nymph",
+			"type": "fly",
+			"tier": 2,
+			"name": "Golden Stonefly Nymph",
+			"matches": ["stonefly"],
+			"price": 28,
+			"icon": "res://game/assets/flies/fly_stonefly_nymph.png",
+			"description": "Weighted subsurface nymph tied to match the Golden Stonefly hatch."
 		},
 		{
 			"id": "fly_damselfly_t2",
@@ -117,7 +163,45 @@
 			"tier": 2,
 			"name": "Olive Damselfly Nymph",
 			"matches": ["damselfly", "mayfly"],
-			"price": 35
+			"price": 35,
+			"icon": "res://game/assets/flies/fly_damselfly_t2.png",
+			"description": "Olive nymph pattern ideal for pond damselfly and mayfly hatches."
+		},
+		{
+			"id": "gear_net",
+			"type": "gear",
+			"tier": 1,
+			"name": "Wooden Landing Net",
+			"price": 0,
+			"icon": "res://game/assets/items/gear_net.png",
+			"description": "Hand-carved wooden landing net."
+		},
+		{
+			"id": "gear_creel",
+			"type": "gear",
+			"tier": 1,
+			"name": "Woven Willow Creel",
+			"price": 0,
+			"icon": "res://game/assets/items/gear_creel.png",
+			"description": "Traditional woven creel for keeping fresh catches."
+		},
+		{
+			"id": "gear_flybox",
+			"type": "gear",
+			"tier": 1,
+			"name": "Wooden Fly Box",
+			"price": 0,
+			"icon": "res://game/assets/items/gear_flybox.png",
+			"description": "Slotted wooden box holding your kebari and dry flies."
+		},
+		{
+			"id": "gear_nippers",
+			"type": "gear",
+			"tier": 1,
+			"name": "Line Nippers",
+			"price": 0,
+			"icon": "res://game/assets/items/gear_nippers.png",
+			"description": "Sharp stainless nippers for trimming tippet knots."
 		},
 		{
 			"id": "insect_bwo_t1",

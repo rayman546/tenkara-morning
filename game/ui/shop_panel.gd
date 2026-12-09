@@ -2,19 +2,39 @@ extends CanvasLayer
 
 @onready var _panel: PanelContainer = $ShopBox
 @onready var _coins_label: Label = $ShopBox/VBox/Header/CoinsLabel
-@onready var _creel_label: Label = $ShopBox/VBox/SellRow/CreelLabel
-@onready var _sell_btn: Button = $ShopBox/VBox/SellRow/SellButton
-@onready var _catalog_list: VBoxContainer = $ShopBox/VBox/CatalogList
+@onready var _creel_label: Label = $ShopBox/VBox/Body/LeftCol/SellRow/CreelLabel
+@onready var _sell_btn: Button = $ShopBox/VBox/Body/LeftCol/SellRow/SellButton
+@onready var _catalog_scroll: ScrollContainer = $ShopBox/VBox/Body/LeftCol/CatalogScroll
+@onready var _catalog_list: VBoxContainer = $ShopBox/VBox/Body/LeftCol/CatalogScroll/CatalogList
 @onready var _msg_label: Label = $ShopBox/VBox/MessageLabel
+@onready var _preview_panel: PanelContainer = $ShopBox/VBox/Body/PreviewPanel
+@onready var _preview_icon: TextureRect = $ShopBox/VBox/Body/PreviewPanel/VBox/PreviewIcon
+@onready var _preview_name: Label = $ShopBox/VBox/Body/PreviewPanel/VBox/PreviewName
+@onready var _preview_meta: Label = $ShopBox/VBox/Body/PreviewPanel/VBox/PreviewMeta
+@onready var _preview_desc: Label = $ShopBox/VBox/Body/PreviewPanel/VBox/PreviewDesc
+
+var _sel: int = 0
 
 
 func _ready() -> void:
+	_apply_opaque_styles()
 	if _sell_btn != null:
 		_sell_btn.pressed.connect(_on_sell_pressed)
 	var close_btn := get_node_or_null("ShopBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
 	refresh()
+
+
+func _apply_opaque_styles() -> void:
+	var g := get_tree().root.get_node_or_null("Game") if get_tree() != null else null
+	if g != null and g.has_method("make_opaque_panel_style"):
+		if _panel != null:
+			_panel.add_theme_stylebox_override("panel", g.call("make_opaque_panel_style"))
+		if _preview_panel != null:
+			var sub_sb: StyleBoxFlat = g.call("make_opaque_panel_style")
+			sub_sb.bg_color = Color(0.08, 0.10, 0.08, 0.98)
+			_preview_panel.add_theme_stylebox_override("panel", sub_sb)
 
 
 func open() -> void:
@@ -28,16 +48,14 @@ func close() -> void:
 		_panel.visible = false
 
 
-var _sel: int = 0
-
-
 func all_buttons() -> Array:
 	var out: Array = []
 	if _sell_btn != null:
 		out.append(_sell_btn)
-	for ch in _catalog_list.get_children():
-		if ch is Button:
-			out.append(ch)
+	if _catalog_list != null:
+		for ch in _catalog_list.get_children():
+			if ch is Button:
+				out.append(ch)
 	return out
 
 
@@ -45,7 +63,11 @@ func _update_selection_highlight() -> void:
 	var btns: Array = all_buttons()
 	for i in btns.size():
 		var b := btns[i] as Button
-		b.modulate = Color(1.25, 1.25, 1.05) if i == _sel else Color(0.72, 0.72, 0.72)
+		b.modulate = Color(1.25, 1.25, 1.05) if i == _sel else Color(0.78, 0.78, 0.78)
+	var sel_b := selected_button()
+	if sel_b != null and _catalog_scroll != null and _catalog_list != null and sel_b.get_parent() == _catalog_list:
+		_catalog_scroll.ensure_control_visible(sel_b)
+	_update_preview()
 
 
 func move_selection(delta: int) -> void:
@@ -85,9 +107,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func refresh() -> void:
-	var g := get_tree().root.get_node("Game") if get_tree().root.has_node("Game") else null
-	var cr := get_tree().root.get_node("Creel") if get_tree().root.has_node("Creel") else null
-	var econ := get_tree().root.get_node("Economy") if get_tree().root.has_node("Economy") else null
+	var g := get_tree().root.get_node_or_null("Game") if get_tree() != null else null
+	var cr := get_tree().root.get_node_or_null("Creel") if get_tree() != null else null
+	var econ := get_tree().root.get_node_or_null("Economy") if get_tree() != null else null
 	if _coins_label != null and g != null:
 		_coins_label.text = "Coins: %d" % g.money
 	if _creel_label != null and cr != null:
@@ -95,7 +117,9 @@ func refresh() -> void:
 	_refresh_creel_icons(cr, g)
 	if _catalog_list != null and econ != null and g != null:
 		for ch in _catalog_list.get_children():
+			_catalog_list.remove_child(ch)
 			ch.queue_free()
+		var btn_idx: int = 1 if _sell_btn != null else 0
 		for raw in econ.shop_catalog():
 			var item := raw as Dictionary
 			var iid := str(item.get("id", ""))
@@ -106,11 +130,57 @@ func refresh() -> void:
 				int(item.get("tier", 1)),
 				"Owned" if owned else ("%d coins" % int(item.get("price", 0)))
 			]
+			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			btn.expand_icon = false
+			btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			btn.icon = g.get_item_texture(iid)
+			btn.set_meta("item_id", iid)
 			btn.disabled = owned
+			var captured_idx := btn_idx
+			btn.mouse_entered.connect(func() -> void:
+				_sel = captured_idx
+				_update_selection_highlight()
+			)
 			btn.pressed.connect(func() -> void: _on_buy_pressed(iid))
 			_catalog_list.add_child(btn)
+			btn_idx += 1
 	_sel = clampi(_sel, 0, maxi(0, all_buttons().size() - 1))
 	_update_selection_highlight()
+
+
+func _update_preview() -> void:
+	if _preview_icon == null:
+		return
+	var g := get_tree().root.get_node_or_null("Game") if get_tree() != null else null
+	var reg := get_tree().root.get_node_or_null("Registry") if get_tree() != null else null
+	if g == null or reg == null:
+		return
+	var iid := ""
+	var sel_b := selected_button()
+	if sel_b != null and sel_b.has_meta("item_id"):
+		iid = str(sel_b.get_meta("item_id"))
+	elif _catalog_list != null and _catalog_list.get_child_count() > 0:
+		var first_b := _catalog_list.get_child(0) as Button
+		if first_b != null and first_b.has_meta("item_id"):
+			iid = str(first_b.get_meta("item_id"))
+	if iid == "":
+		_preview_icon.texture = null
+		_preview_name.text = ""
+		_preview_meta.text = ""
+		_preview_desc.text = ""
+		return
+	var item: Dictionary = reg.get_item(iid)
+	var tex: Texture2D = g.get_item_texture(iid)
+	_preview_icon.texture = tex
+	if tex != null:
+		_preview_icon.custom_minimum_size = tex.get_size() * 2.0
+	var owned: bool = g.owned_items.has(iid)
+	_preview_name.text = str(item.get("name", ""))
+	_preview_meta.text = "Tier %d · %s" % [
+		int(item.get("tier", 1)),
+		"Owned" if owned else ("%d coins" % int(item.get("price", 0)))
+	]
+	_preview_desc.text = str(item.get("description", ""))
 
 
 func _on_sell_pressed() -> void:
@@ -130,18 +200,18 @@ func _on_buy_pressed(item_id: String) -> void:
 
 
 func _refresh_creel_icons(cr: Node, g: Node) -> void:
-	var vbox := get_node_or_null("ShopBox/VBox") as VBoxContainer
-	if vbox == null:
+	var col := get_node_or_null("ShopBox/VBox/Body/LeftCol") as VBoxContainer
+	if col == null:
 		return
-	var row := vbox.get_node_or_null("CreelIcons") as HBoxContainer
+	var row := col.get_node_or_null("CreelIcons") as HBoxContainer
 	if row == null:
 		row = HBoxContainer.new()
 		row.name = "CreelIcons"
 		row.add_theme_constant_override("separation", 6)
-		vbox.add_child(row)
-		var sell_row := vbox.get_node_or_null("SellRow")
+		col.add_child(row)
+		var sell_row := col.get_node_or_null("SellRow")
 		if sell_row != null:
-			vbox.move_child(row, sell_row.get_index() + 1)
+			col.move_child(row, sell_row.get_index() + 1)
 	for ch in row.get_children():
 		ch.queue_free()
 	if cr == null or g == null:

@@ -2,9 +2,15 @@ extends CanvasLayer
 
 @onready var _box: PanelContainer = $NotebookBox
 @onready var _tabs: TabContainer = $NotebookBox/VBox/Tabs
-@onready var _gear_label: Label = $NotebookBox/VBox/Tabs/Gear/GearLabel
-@onready var _stream_label: Label = $NotebookBox/VBox/Tabs/Stream/StreamLabel
-@onready var _creel_label: Label = $NotebookBox/VBox/Tabs/Creel/VBox/CreelLabel
+@onready var _net_decor: TextureRect = $NotebookBox/VBox/Tabs/Gear/VBox/TopRow/NetDecor
+@onready var _gear_label: Label = $NotebookBox/VBox/Tabs/Gear/VBox/TopRow/GearLabel
+@onready var _gear_icons: HBoxContainer = $NotebookBox/VBox/Tabs/Gear/VBox/GearIcons
+@onready var _flybox_decor: TextureRect = $NotebookBox/VBox/Tabs/Gear/VBox/FlyBoxRow/FlyBoxDecor
+@onready var _flybox_label: Label = $NotebookBox/VBox/Tabs/Gear/VBox/FlyBoxRow/FlyBoxLabel
+@onready var _stream_label: Label = $NotebookBox/VBox/Tabs/Stream/VBox/StreamLabel
+@onready var _hatch_icons: HBoxContainer = $NotebookBox/VBox/Tabs/Stream/VBox/HatchIcons
+@onready var _creel_decor: TextureRect = $NotebookBox/VBox/Tabs/Creel/VBox/HeaderRow/CreelDecor
+@onready var _creel_label: Label = $NotebookBox/VBox/Tabs/Creel/VBox/HeaderRow/CreelLabel
 @onready var _creel_list: VBoxContainer = $NotebookBox/VBox/Tabs/Creel/VBox/CreelScroll/CreelList
 @onready var _catalog_label: Label = $NotebookBox/VBox/Tabs/Catalog/VBox/CatalogLabel
 @onready var _catalog_grid: GridContainer = $NotebookBox/VBox/Tabs/Catalog/VBox/CatalogScroll/CatalogGrid
@@ -13,6 +19,9 @@ var is_open: bool = false
 
 
 func _ready() -> void:
+	var g := get_tree().root.get_node_or_null("Game") if get_tree() != null else null
+	if g != null and g.has_method("make_opaque_panel_style") and _box != null:
+		_box.add_theme_stylebox_override("panel", g.call("make_opaque_panel_style"))
 	var close_btn := get_node_or_null("NotebookBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
@@ -52,39 +61,120 @@ func close() -> void:
 		get_tree().root.get_node("Clock").paused = false
 
 
+func _clear_children(node: Node) -> void:
+	if node == null:
+		return
+	for ch in node.get_children():
+		node.remove_child(ch)
+		ch.queue_free()
+
+
 func refresh() -> void:
 	if get_tree() == null:
 		return
 	var root := get_tree().root
-	var g := root.get_node("Game") if root.has_node("Game") else null
-	var reg := root.get_node("Registry") if root.has_node("Registry") else null
-	var clk := root.get_node("Clock") if root.has_node("Clock") else null
-	var h := root.get_node("Hatch") if root.has_node("Hatch") else null
-	var cr := root.get_node("Creel") if root.has_node("Creel") else null
-	var j := root.get_node("Journal") if root.has_node("Journal") else null
+	var g := root.get_node_or_null("Game")
+	var reg := root.get_node_or_null("Registry")
+	var clk := root.get_node_or_null("Clock")
+	var h := root.get_node_or_null("Hatch")
+	var cr := root.get_node_or_null("Creel")
+	var j := root.get_node_or_null("Journal")
 
 	if _gear_label != null and g != null and reg != null:
 		var lo: Loadout = g.active_loadout
-		var rod_name := str(reg.get_item(lo.rod_id).get("name", "Bamboo Tenkara"))
-		var line_name := str(reg.get_item(lo.line_id).get("name", "Level Line"))
-		var tip_name := str(reg.get_item(lo.tippet_id).get("name", "4X Tippet"))
-		var fly_name := str(reg.get_item(lo.fly_or_bait_id).get("name", "Sakasa Kebari"))
-		_gear_label.text = "Active Loadout:\n• Rod: %s\n• Line: %s\n• Tippet: %s\n• Fly: %s\n\nCoins: %d" % [rod_name, line_name, tip_name, fly_name, g.money]
+		var rod_item: Dictionary = reg.get_item(lo.rod_id)
+		var line_item: Dictionary = reg.get_item(lo.line_id)
+		var tip_item: Dictionary = reg.get_item(lo.tippet_id)
+		var fly_item: Dictionary = reg.get_item(lo.fly_or_bait_id)
+		_gear_label.text = "Equipped Tenkara Rig · Coins: %d\n• Rod: %s\n• Line: %s · Tippet: %s" % [
+			g.money,
+			str(rod_item.get("name", "Bamboo Tenkara")),
+			str(line_item.get("name", "Level Line")),
+			str(tip_item.get("name", "4X Tippet")),
+		]
+		if _net_decor != null:
+			_net_decor.texture = g.get_item_texture("gear_net")
+		if _flybox_decor != null:
+			_flybox_decor.texture = g.get_item_texture("gear_flybox")
+		if _flybox_label != null:
+			_flybox_label.text = "Fly Box — Active Fly: %s\n%s" % [
+				str(fly_item.get("name", "Sakasa Kebari")),
+				str(fly_item.get("description", ""))
+			]
+		if _gear_icons != null:
+			_clear_children(_gear_icons)
+			var slots: Array = [
+				["Rod", lo.rod_id, str(rod_item.get("name", ""))],
+				["Line", lo.line_id, str(line_item.get("name", ""))],
+				["Tippet", lo.tippet_id, str(tip_item.get("name", ""))],
+				["Fly", lo.fly_or_bait_id, str(fly_item.get("name", ""))],
+			]
+			for s in slots:
+				var card := VBoxContainer.new()
+				card.custom_minimum_size = Vector2(210, 0)
+				var tex: Texture2D = g.get_item_texture(str(s[1]))
+				var icon := TextureRect.new()
+				icon.name = "Icon"
+				icon.texture = tex
+				if tex != null:
+					icon.custom_minimum_size = tex.get_size()
+				icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+				icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				card.add_child(icon)
+				var lbl := Label.new()
+				lbl.text = "%s: %s" % [str(s[0]), str(s[2])]
+				lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				card.add_child(lbl)
+				_gear_icons.add_child(card)
 
 	if _stream_label != null and clk != null and g != null:
+		var area_id: String = g.current_area_id if g.current_area_id != "" else "stream"
 		var area_name := str(g.current_area_data.get("name", "Cedar Brook"))
 		var hatch_str := "none"
+		var active_ids: Array[String] = []
 		if h != null:
-			var names: Array = h.active_display_names(g.current_area_id if g.current_area_id != "" else "stream", clk.season_id, clk.hour)
+			active_ids = h.active(area_id, clk.season_id, clk.hour)
+			var names: Array = h.active_display_names(area_id, clk.season_id, clk.hour)
 			if not names.is_empty():
 				hatch_str = ", ".join(names)
 		_stream_label.text = "Location: %s\nSeason: %s (Day %d)\nClock: Paused while reading\nActive Hatch: %s" % [area_name, clk.season_id.capitalize(), clk.day, hatch_str]
+		if _hatch_icons != null:
+			_clear_children(_hatch_icons)
+			if active_ids.is_empty():
+				var none_lbl := Label.new()
+				none_lbl.text = "No active insect hatch right now."
+				_hatch_icons.add_child(none_lbl)
+			elif h != null:
+				for iid in active_ids:
+					var card := VBoxContainer.new()
+					card.custom_minimum_size = Vector2(180, 0)
+					var tex: Texture2D = h.insect_texture(iid)
+					var icon := TextureRect.new()
+					icon.name = "Icon"
+					icon.texture = tex
+					icon.custom_minimum_size = tex.get_size() if tex != null else Vector2(160, 112)
+					icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+					icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+					card.add_child(icon)
+					var lbl := Label.new()
+					lbl.text = h.insect_name(iid)
+					lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+					lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+					card.add_child(lbl)
+					_hatch_icons.add_child(card)
+
+	if _creel_decor != null and g != null:
+		_creel_decor.texture = g.get_item_texture("gear_creel")
 
 	if _creel_label != null and cr != null:
 		_creel_label.text = "Creel: %d / %d" % [cr.count(), cr.capacity()]
 		if _creel_list != null:
-			for ch in _creel_list.get_children():
-				ch.queue_free()
+			_clear_children(_creel_list)
 			for raw in cr.items():
 				var f := raw as Dictionary
 				var row := HBoxContainer.new()
@@ -113,15 +203,14 @@ func refresh() -> void:
 		var p_txt := "%s (%.1f cm)" % [str(big_pond.get("name", "")), float(big_pond.get("length_cm", 0.0))] if not big_pond.is_empty() else "None yet"
 		_catalog_label.text = "Record Catches — Cedar Brook: %s | Mirror Pond: %s" % [s_txt, p_txt]
 		if _catalog_grid != null and g != null:
-			for ch in _catalog_grid.get_children():
-				ch.queue_free()
+			_clear_children(_catalog_grid)
 			for raw in g.get_species_list():
 				var sp := raw as Dictionary
 				var sid := str(sp.get("id", ""))
 				var caught: bool = j.has_caught(sid)
 				var card := VBoxContainer.new()
 				card.name = sid
-				card.custom_minimum_size = Vector2(180, 118)
+				card.custom_minimum_size = Vector2(220, 118)
 				var icon := TextureRect.new()
 				icon.name = "Icon"
 				icon.texture = g.get_species_texture(sid)

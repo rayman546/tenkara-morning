@@ -3,32 +3,38 @@
 		{
 			"id": "bwo",
 			"name": "Blue-Winged Olive",
-			"method": "net_drift"
+			"method": "net_drift",
+			"sprite": "res://game/assets/insects/insect_bwo.png"
 		},
 		{
 			"id": "caddis",
 			"name": "Tan Caddis",
-			"method": "net_drift"
+			"method": "net_drift",
+			"sprite": "res://game/assets/insects/insect_caddis.png"
 		},
 		{
 			"id": "stonefly",
 			"name": "Golden Stonefly Nymph",
-			"method": "flip_rock"
+			"method": "flip_rock",
+			"sprite": "res://game/assets/insects/insect_stonefly.png"
 		},
 		{
 			"id": "midge",
 			"name": "Stream Midge",
-			"method": "net_drift"
+			"method": "net_drift",
+			"sprite": "res://game/assets/insects/insect_midge.png"
 		},
 		{
 			"id": "damselfly",
 			"name": "Blue Damselfly",
-			"method": "net_drift"
+			"method": "net_drift",
+			"sprite": "res://game/assets/insects/insect_damselfly.png"
 		},
 		{
 			"id": "mayfly",
 			"name": "Pond Mayfly",
-			"method": "net_drift"
+			"method": "net_drift",
+			"sprite": "res://game/assets/insects/insect_mayfly.png"
 		}
 	]
 }

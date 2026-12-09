@@ -64,6 +64,7 @@ func travel_to(scene_path: String) -> void:
 var _species_cache: Array = []
 var _species_by_id_cache: Dictionary = {}
 var _species_tex_cache: Dictionary = {}
+var _item_tex_cache: Dictionary = {}
 
 
 func _ensure_species_loaded() -> void:
@@ -98,6 +99,42 @@ func get_species_texture(species_id: String) -> Texture2D:
 	if tex != null:
 		_species_tex_cache[species_id] = tex
 	return tex
+
+
+func get_item_texture(item_id: String) -> Texture2D:
+	if item_id == "":
+		return null
+	if _item_tex_cache.has(item_id):
+		return _item_tex_cache[item_id] as Texture2D
+	if get_tree() == null or not get_tree().root.has_node("Registry"):
+		return null
+	var item: Dictionary = get_tree().root.get_node("Registry").get_item(item_id)
+	var path := str(item.get("icon", ""))
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	var tex := load(path) as Texture2D
+	if tex != null:
+		_item_tex_cache[item_id] = tex
+	return tex
+
+
+func make_opaque_panel_style() -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.11, 0.13, 0.11, 0.97)
+	sb.border_color = Color(0.62, 0.50, 0.34, 1.0)
+	sb.border_width_left = 2
+	sb.border_width_top = 2
+	sb.border_width_right = 2
+	sb.border_width_bottom = 2
+	sb.corner_radius_top_left = 6
+	sb.corner_radius_top_right = 6
+	sb.corner_radius_bottom_right = 6
+	sb.corner_radius_bottom_left = 6
+	sb.content_margin_left = 12
+	sb.content_margin_top = 12
+	sb.content_margin_right = 12
+	sb.content_margin_bottom = 12
+	return sb
 
 
 func load_area(area_id: String) -> Dictionary:

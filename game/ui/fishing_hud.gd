@@ -13,6 +13,10 @@ extends CanvasLayer
 @onready var _notice_label: Label = get_node_or_null("NoticePanel/Label") as Label
 @onready var _hint_panel: PanelContainer = get_node_or_null("ContextHintPanel") as PanelContainer
 @onready var _hint_label: Label = get_node_or_null("ContextHintPanel/Label") as Label
+@onready var _hatch_popup: PanelContainer = get_node_or_null("HatchPopup") as PanelContainer
+@onready var _hatch_row: HBoxContainer = get_node_or_null("HatchPopup/VBox/HatchRow") as HBoxContainer
+
+var _hatch_popup_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -28,6 +32,49 @@ func _ready() -> void:
 			if get_tree().root.has_node("Fishing"):
 				get_tree().root.get_node("Fishing").resolve_catch(false)
 		)
+	var g := get_tree().root.get_node_or_null("Game") if get_tree() != null else null
+	if g != null and g.has_method("make_opaque_panel_style"):
+		if _catch_panel != null:
+			_catch_panel.add_theme_stylebox_override("panel", g.call("make_opaque_panel_style"))
+		if _hatch_popup != null:
+			_hatch_popup.add_theme_stylebox_override("panel", g.call("make_opaque_panel_style"))
+	var h := get_tree().root.get_node_or_null("Hatch") if get_tree() != null else null
+	if h != null and h.has_signal("hatch_inspected"):
+		h.connect("hatch_inspected", Callable(self, "_on_hatch_inspected"))
+
+
+func _on_hatch_inspected(insect_ids: Array) -> void:
+	if _hatch_popup == null or _hatch_row == null:
+		return
+	for ch in _hatch_row.get_children():
+		_hatch_row.remove_child(ch)
+		ch.queue_free()
+	var h := get_tree().root.get_node_or_null("Hatch") if get_tree() != null else null
+	if insect_ids.is_empty() or h == null:
+		var none_lbl := Label.new()
+		none_lbl.text = "No active hatch right now."
+		_hatch_row.add_child(none_lbl)
+	else:
+		for raw_id in insect_ids:
+			var iid := str(raw_id)
+			var card := VBoxContainer.new()
+			var tex: Texture2D = h.insect_texture(iid)
+			var icon := TextureRect.new()
+			icon.name = "Icon"
+			icon.texture = tex
+			icon.custom_minimum_size = tex.get_size() if tex != null else Vector2(160, 112)
+			icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			card.add_child(icon)
+			var lbl := Label.new()
+			lbl.text = h.insect_name(iid)
+			lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			card.add_child(lbl)
+			_hatch_row.add_child(card)
+	_hatch_popup.visible = true
+	_hatch_popup_timer = 4.0
 	refresh()
 
 
@@ -41,7 +88,11 @@ func set_context_hint(text: String) -> void:
 		_hint_panel.visible = true
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _hatch_popup != null and _hatch_popup.visible:
+		_hatch_popup_timer -= delta
+		if _hatch_popup_timer <= 0.0:
+			_hatch_popup.visible = false
 	refresh()
 
 

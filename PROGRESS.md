@@ -614,3 +614,39 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 ### Label per item
 - **TESTED**: All 12 fish PNGs load at 160x80 with Nearest filtering; all 5 new species appear in `species.json`, `items.json`, `stream.json`/`pond.json`, and are selectable in `_pick_natural_species`; 2x CatchPanel, 1x Creel/Catalog (with silhouettes), 1x Shop CreelIcons, and non-overlapping SurgeBanner/FightPanel/ContextHintPanel (95/95 unit tests + `art1_fish` & `b9_full_loop` frames opened + `b9_full_loop` `done:true` + 3-seed natural autoplay + 48/48 NPC truth suite).
 - **CHANGED**: None unverified.
+
+## ART-2: Item, Fly & Insect Sprites + Opaque UI Panels + 4-Col Catalog
+
+### What changed
+- `data/items.json`: added `icon` and `description` to all rods (`128x128`), lines/tippets (`96x96`), flies (`96x64`), added 2 new shop flies (`fly_futsuu_kebari` matching `bwo`/`caddis`/`midge`/`mayfly` at 12 coins; `fly_stonefly_nymph` matching `stonefly` at 28 coins), and added 4 decorative `gear` entries (`gear_net`, `gear_creel`, `gear_flybox`, `gear_nippers`).
+- `data/insects.json`: added `sprite` path (`res://game/assets/insects/insect_<id>.png`, `160x112`) to all 6 insects (`bwo`, `caddis`, `stonefly`, `midge`, `damselfly`, `mayfly`).
+- `game/scripts/game.gd` & `game/scripts/world/hatch.gd`: added `get_item_texture(item_id)` (data-driven from `icon`), `make_opaque_panel_style()` (`alpha 0.97` dark slate with warm tan border), `Hatch.insect_sprite_path()`, `Hatch.insect_texture()`, and `Hatch.hatch_inspected` signal emitted by `Hatch.inspect()`.
+- `game/ui/shop_panel.tscn` & `game/ui/shop_panel.gd`: centered `1080x600` opaque panel with 1x `NEAREST` icons (`expand_icon=false`) on every shop row and a 2x `NEAREST` preview panel (`PreviewIcon`, name, tier/price, description) updating on keyboard or mouse selection.
+- `game/ui/notebook_panel.tscn` & `game/ui/notebook_panel.gd`: enlarged to `1040x600` opaque panel; Gear tab shows 1x equipped Rod/Line/Tippet/Fly icons plus `gear_net` and `gear_flybox`; Creel tab shows `gear_creel`; Stream tab shows active hatch insects at 1x (`160x112`, `NEAREST`); Catalog tab widened to `4` columns so all 12 species fit in 3 unclipped rows.
+- `game/ui/fishing_hud.tscn` & `game/ui/fishing_hud.gd`: applied opaque warm-bordered style to `CatchPanel` and added `HatchPopup` showing active 1x (`160x112`, `NEAREST`) insect sprites for 4s on `Hatch.inspect()`.
+- `tests/test_art2_ui.gd` & `tests/scenarios/art2_ui.json`: added 5 ART-2 unit tests and 6-shot visual scenario.
+
+### What I ran
+- `godot --headless --path . --import` & `--quit` -> exit 0.
+- `godot --headless --path . -s tests/run_tests.gd` -> **100 passed, 0 failed**.
+- `tools/gshot tests/scenarios/art2_ui.json shots/art2_ui` -> exit 0, 6 shots.
+- `GSHOT_FAST=1 GSHOT_TIMEOUT=1200 tools/gshot tests/scenarios/b9_full_loop.json shots/art2_b9_full` -> `{"done":true,"mode":"keys-only","money":60}` in 57s.
+- Natural autoplay 3-seed comparison (ART-1 baseline -> ART-2):
+  - Seed 1: `catches:47, seconds:751.5` -> `catches:47, seconds:751.5, trophy_landed:true, snaps:0, finished:true`
+  - Seed 42: `catches:32, seconds:504.6` -> `catches:32, seconds:504.6, trophy_landed:true, snaps:0, finished:true`
+  - Seed 999: `catches:31, seconds:503.5` -> `catches:31, seconds:503.5, trophy_landed:true, snaps:0, finished:true`
+- NPC truth suite (`tools/npc-serve start` -> `tests/npc/build_truth_suite.gd` (`cases=48 names=45`) -> `tools/gauntlet-npc.py --cases tests/npc/truth_suite.json --n 100` -> `tools/npc-serve stop`): **48/48 pass** (median first-sentence 0.13s, ~64.4 tok/s; Old Ranger recommends `Futsuu Kebari` and `Golden Stonefly Nymph`).
+- `pgrep -a godot` -> empty.
+
+### Screenshots opened & seen (literal pixel descriptions)
+- `shots/art2_ui/01_shop_icons_preview.png`: Opaque warm-bordered `Cedar Trading Post` showing 1x pixel-art icons on shop rows and a crisp 2x `3.6m Carbon Tenkara` preview with tier, price, and description on the right.
+- `shots/art2_ui/02_notebook_gear.png`: Opaque `Field Notebook` Gear tab showing `gear_net`, equipped `Rod`/`Line`/`Tippet`/`Fly` at 1x, and `gear_flybox` beside the active fly description.
+- `shots/art2_ui/03_notebook_stream_insects.png`: Stream tab showing `Blue-Winged Olive` and `Stream Midge` at 1x (`160x112`) with crisp Nearest pixel art.
+- `shots/art2_ui/04_hatch_check_popup.png`: Opaque `Hatch Check` popup at top-center displaying `Blue-Winged Olive` and `Stream Midge` 1x sprites.
+- `shots/art2_ui/05_catch_panel_opaque.png`: Opaque warm-bordered `CatchPanel` showing crisp 2x `Amago Trout` with zero world bleed-through.
+- `shots/art2_ui/06_catalog_4col.png`: 4-column Catalog grid showing all 12 species in 3 complete rows of 4 without clipping.
+- `shots/art2_b9_full/08_shop_open.png` & `14_end_screen.png`: Shop opens cleanly with 3 creel fish + 1x row icons + 2x preview; pond run completes on `Golden Pond Koi (58.1 cm)`.
+
+### Label per item
+- **TESTED**: All item/fly/gear icons and insect sprites load at exact canvas sizes with `NEAREST` filtering; `fly_futsuu_kebari` & `fly_stonefly_nymph` are buyable and match their hatches; `ShopPanel` 1x icons + 2x preview, `NotebookPanel` Gear/Stream/Creel/4-col Catalog, `HatchPopup`, opaque warm-bordered panels, `b9_full_loop` (`done:true`), 3-seed natural autoplay, and 48/48 NPC truth suite.
+- **CHANGED**: Mouse hover preview selection on shop buttons (`mouse_entered` signal; tested via keyboard selection in `gshot`, not physical mouse hover).

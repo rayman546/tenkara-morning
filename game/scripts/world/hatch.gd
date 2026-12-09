@@ -1,7 +1,10 @@
 extends Node
 
+signal hatch_inspected(insect_ids: Array)
+
 var _hatches: Array = []
 var _insects_by_id: Dictionary = {}
+var _insect_tex_cache: Dictionary = {}
 var last_hatch_hint: Array[String] = []
 
 
@@ -45,6 +48,23 @@ func insect_name(insect_id: String) -> String:
 	return str(ins.get("name", insect_id))
 
 
+func insect_sprite_path(insect_id: String) -> String:
+	var ins: Dictionary = _insects_by_id.get(insect_id, {})
+	return str(ins.get("sprite", ""))
+
+
+func insect_texture(insect_id: String) -> Texture2D:
+	if _insect_tex_cache.has(insect_id):
+		return _insect_tex_cache[insect_id] as Texture2D
+	var path := insect_sprite_path(insect_id)
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	var tex := load(path) as Texture2D
+	if tex != null:
+		_insect_tex_cache[insect_id] = tex
+	return tex
+
+
 func active_display_names(area_id: String, season_id: String, hour: float) -> Array[String]:
 	var ids: Array[String] = active(area_id, season_id, hour)
 	var out: Array[String] = []
@@ -73,4 +93,5 @@ func inspect(area_id: String, _method: String) -> Array[String]:
 		season = clk.season_id
 		hr = clk.hour
 	last_hatch_hint = active(area_id, season, hr)
+	hatch_inspected.emit(last_hatch_hint.duplicate())
 	return last_hatch_hint.duplicate()
