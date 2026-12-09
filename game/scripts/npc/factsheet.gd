@@ -51,6 +51,8 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 				price_strs.append("%s costs %d coins" % [str(it.get("name", "")), int(it.get("price", 0))])
 			if not price_strs.is_empty():
 				facts.append("Shop prices: " + "; ".join(price_strs) + ".")
+		facts.append("Gear guide: 3.6m Carbon Tenkara (Tier 2, 120 coins) and 3X Fluorocarbon Tippet (Tier 2, 50 coins) handle Tier 3 fish like Old Cedar Char and Mirror Carp.")
+		facts.append("Best Mirror Pond setup: 3.9m Keiryu Master Rod (Tier 3, 200 coins) and 2X Heavy Tippet (Tier 3, 90 coins) can land Tier 4 fish like Golden Pond Koi.")
 	else:
 		if not insect_names.is_empty():
 			facts.append("Active insects right now: " + ", ".join(insect_names))

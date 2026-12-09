@@ -1,0 +1,56 @@
+extends CanvasLayer
+
+@onready var _box: PanelContainer = $PauseBox
+@onready var _status_label: Label = $PauseBox/VBox/StatusLabel
+
+var is_open: bool = false
+
+
+func _ready() -> void:
+	var res_btn := get_node_or_null("PauseBox/VBox/ResumeButton") as Button
+	if res_btn != null:
+		res_btn.pressed.connect(close)
+	var save_btn := get_node_or_null("PauseBox/VBox/SaveButton") as Button
+	if save_btn != null:
+		save_btn.pressed.connect(_on_save)
+	var title_btn := get_node_or_null("PauseBox/VBox/TitleButton") as Button
+	if title_btn != null:
+		title_btn.pressed.connect(func() -> void:
+			close()
+			get_tree().root.get_node("Game").travel_to("res://game/scenes/title.tscn")
+		)
+	var quit_btn := get_node_or_null("PauseBox/VBox/QuitButton") as Button
+	if quit_btn != null:
+		quit_btn.pressed.connect(func() -> void: get_tree().quit(0))
+
+
+func toggle() -> void:
+	if is_open:
+		close()
+	else:
+		open()
+
+
+func open() -> void:
+	is_open = true
+	if _box != null:
+		_box.visible = true
+	if _status_label != null:
+		_status_label.text = ""
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		get_tree().root.get_node("Clock").paused = true
+
+
+func close() -> void:
+	is_open = false
+	if _box != null:
+		_box.visible = false
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		get_tree().root.get_node("Clock").paused = false
+
+
+func _on_save() -> void:
+	if get_tree() != null and get_tree().root.has_node("Save"):
+		var ok: bool = get_tree().root.get_node("Save").write(1)
+		if _status_label != null:
+			_status_label.text = "Progress saved!" if ok else "Save failed."

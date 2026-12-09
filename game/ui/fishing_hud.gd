@@ -10,10 +10,34 @@ extends CanvasLayer
 @onready var _catch_label: Label = $CatchPanel/VBox/CatchLabel
 @onready var _notice_panel: PanelContainer = get_node_or_null("NoticePanel") as PanelContainer
 @onready var _notice_label: Label = get_node_or_null("NoticePanel/Label") as Label
+@onready var _hint_panel: PanelContainer = get_node_or_null("ContextHintPanel") as PanelContainer
+@onready var _hint_label: Label = get_node_or_null("ContextHintPanel/Label") as Label
 
 
 func _ready() -> void:
+	var kbtn := get_node_or_null("CatchPanel/VBox/Buttons/KeepButton") as Button
+	if kbtn != null:
+		kbtn.pressed.connect(func() -> void:
+			if get_tree().root.has_node("Fishing"):
+				get_tree().root.get_node("Fishing").resolve_catch(true)
+		)
+	var rbtn := get_node_or_null("CatchPanel/VBox/Buttons/ReleaseButton") as Button
+	if rbtn != null:
+		rbtn.pressed.connect(func() -> void:
+			if get_tree().root.has_node("Fishing"):
+				get_tree().root.get_node("Fishing").resolve_catch(false)
+		)
 	refresh()
+
+
+func set_context_hint(text: String) -> void:
+	if _hint_panel == null or _hint_label == null:
+		return
+	if text == "":
+		_hint_panel.visible = false
+	else:
+		_hint_label.text = text
+		_hint_panel.visible = true
 
 
 func _process(_delta: float) -> void:
@@ -100,7 +124,7 @@ func refresh() -> void:
 			_tension_bar.modulate = Color(0.45, 0.9, 0.55)
 	elif st == "CAUGHT":
 		var c: Dictionary = f.current_catch
-		_catch_label.text = "Landed: %s (Tier %d, %.1f cm)\n[Keep / Release]" % [
+		_catch_label.text = "Landed: %s (Tier %d, %.1f cm)" % [
 			str(c.get("name", "Fish")),
 			int(c.get("tier", 1)),
 			float(c.get("length_cm", 20.0))
@@ -108,4 +132,7 @@ func refresh() -> void:
 
 
 func get_visible_strings() -> Array[String]:
-	return [_status_label.text, _world_label.text, _catch_label.text]
+	var out: Array[String] = [_status_label.text, _world_label.text, _catch_label.text]
+	if _hint_label != null and _hint_panel != null and _hint_panel.visible:
+		out.append(_hint_label.text)
+	return out

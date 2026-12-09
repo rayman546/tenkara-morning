@@ -20,12 +20,43 @@ var journal: Dictionary = {}
 var populations: Dictionary = {}
 var current_area_id: String = ""
 var current_area_data: Dictionary = {}
+var is_traveling: bool = false
+var _fade_layer: CanvasLayer = null
+var _fade_rect: ColorRect = null
 
 
 func _ready() -> void:
 	tuning = DataLoader.load_tuning()
 	if loadouts.is_empty():
 		loadouts.append(Loadout.new())
+	_fade_layer = CanvasLayer.new()
+	_fade_layer.layer = 100
+	_fade_rect = ColorRect.new()
+	_fade_rect.color = Color(0.0, 0.0, 0.0, 0.0)
+	_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade_layer.add_child(_fade_rect)
+	add_child(_fade_layer)
+
+
+func travel_to(scene_path: String) -> void:
+	if is_traveling:
+		return
+	is_traveling = true
+	if _fade_rect != null and get_tree() != null:
+		var tw_out := get_tree().create_tween()
+		tw_out.tween_property(_fade_rect, "color:a", 1.0, 0.14)
+		await tw_out.finished
+	if get_tree() != null:
+		if get_tree().root.has_node("Fishing"):
+			get_tree().root.get_node("Fishing").reset()
+		get_tree().change_scene_to_file(scene_path)
+		await get_tree().process_frame
+	if _fade_rect != null and get_tree() != null:
+		var tw_in := get_tree().create_tween()
+		tw_in.tween_property(_fade_rect, "color:a", 0.0, 0.14)
+		await tw_in.finished
+	is_traveling = false
 
 
 func load_area(area_id: String) -> Dictionary:

@@ -123,6 +123,38 @@ text = "Landed!"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="Buttons" type="HBoxContainer" parent="CatchPanel/VBox"]
+layout_mode = 2
+alignment = 1
+
+[node name="KeepButton" type="Button" parent="CatchPanel/VBox/Buttons"]
+layout_mode = 2
+text = "Keep (K)"
+
+[node name="ReleaseButton" type="Button" parent="CatchPanel/VBox/Buttons"]
+layout_mode = 2
+text = "Release (R)"
+
+[node name="ContextHintPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -240.0
+offset_top = -44.0
+offset_right = 240.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Label" type="Label" parent="ContextHintPanel"]
+layout_mode = 2
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="NoticePanel" type="PanelContainer" parent="."]
 visible = false
 anchors_preset = 7

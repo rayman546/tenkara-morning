@@ -21,6 +21,13 @@ var _clock_s: float = 0.0
 var _cast_timer: float = 0.0
 var _net_timer: float = 0.0
 var _species_by_id: Dictionary = {}
+var natural_bites_enabled: bool = true
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _drift_bite_timer: float = 0.0
+
+
+func set_seed(seed_val: int) -> void:
+	_rng.seed = seed_val
 
 
 func _ready() -> void:
@@ -87,7 +94,78 @@ func cast(lane_id: String, power: float = 0.7) -> void:
 	drift.start(lane)
 	drift.fly_pos.x += (power - 0.5) * 0.4
 	_cast_timer = 0.35
+	_schedule_natural_bite()
 	_set_state("CASTING")
+
+
+func _is_active_fly_matched(area_id: String) -> bool:
+	if get_tree() == null or not get_tree().root.has_node("Hatch") or not get_tree().root.has_node("Clock") or not get_tree().root.has_node("Game"):
+		return false
+	var h := get_tree().root.get_node("Hatch")
+	var clk := get_tree().root.get_node("Clock")
+	var fly_id: String = get_tree().root.get_node("Game").active_loadout.fly_or_bait_id
+	var active_insects: Array = h.active(area_id, clk.season_id, clk.hour)
+	for ins in active_insects:
+		if h.fly_matches(fly_id, str(ins)):
+			return true
+	return false
+
+
+func _schedule_natural_bite() -> void:
+	var area_id := "stream"
+	if get_tree() != null and get_tree().root.has_node("Game"):
+		var aid: String = get_tree().root.get_node("Game").current_area_id
+		if aid != "":
+			area_id = aid
+	var t := _tuning()
+	var rate: float = maxf(0.2, float(t.get("active_bite_rate_per_min", 1.5)))
+	var base_wait: float = (60.0 / rate) * 0.12 # ~4.8 s base wait in live play
+	var spook_mul: float = cast_tracker.spook_multiplier(active_lane_id, _clock_s)
+	var match_mul: float = 0.7 if _is_active_fly_matched(area_id) else 1.0
+	var eco_mul := 1.0
+	if get_tree() != null and get_tree().root.has_node("Ecology"):
+		var eco := get_tree().root.get_node("Ecology")
+		eco_mul = eco.bite_multiplier(area_id, "fish_iwana_t1")
+	_drift_bite_timer = (base_wait * match_mul / maxf(0.15, spook_mul * eco_mul)) * _rng.randf_range(0.65, 1.35)
+
+
+func _pick_natural_species(area_id: String) -> String:
+	var area: Dictionary = {}
+	if get_tree() != null and get_tree().root.has_node("Game"):
+		area = get_tree().root.get_node("Game").current_area_data
+	if area.is_empty():
+		area = DataLoader.load_area(area_id)
+	var caps: Dictionary = area.get("species_caps", {})
+	if caps.is_empty():
+		return "fish_iwana_t1"
+	var candidates: Array[String] = []
+	var weights: Array[float] = []
+	var total_w := 0.0
+	for k in caps.keys():
+		var sp_id := str(k)
+		var sp: Dictionary = _species_by_id.get(sp_id, {})
+		if bool(sp.get("trophy", false)):
+			var trophy_ok := false
+			if get_tree() != null and get_tree().root.has_node("Game") and get_tree().root.has_node("Clock"):
+				var clk := get_tree().root.get_node("Clock")
+				trophy_ok = get_tree().root.get_node("Game").is_trophy_active(area_id, clk.season_id, clk.hour)
+			if not trophy_ok:
+				continue
+		var w := 1.0
+		if get_tree() != null and get_tree().root.has_node("Ecology"):
+			w = maxf(0.5, get_tree().root.get_node("Ecology").population(area_id, sp_id))
+		candidates.append(sp_id)
+		weights.append(w)
+		total_w += w
+	if candidates.is_empty():
+		return "fish_iwana_t1"
+	var roll := _rng.randf_range(0.0, total_w)
+	var acc := 0.0
+	for i in range(candidates.size()):
+		acc += weights[i]
+		if roll <= acc:
+			return candidates[i]
+	return candidates[0]
 
 
 func trigger_rise(fish_id: String, matched_fly: bool = false) -> void:
@@ -211,6 +289,16 @@ func advance_time(dt: float, rod_tip_up: float = 0.5) -> void:
 	elif state == "DRIFTING":
 		var drag_max := float(_tuning().get("drag_speed_ratio_max", 1.4))
 		drift.step(dt, drag_max)
+		if natural_bites_enabled and not drift.drag_refused:
+			_drift_bite_timer -= dt
+			if _drift_bite_timer <= 0.0:
+				var area_id := "stream"
+				if get_tree() != null and get_tree().root.has_node("Game"):
+					var aid: String = get_tree().root.get_node("Game").current_area_id
+					if aid != "":
+						area_id = aid
+				var sp_id := _pick_natural_species(area_id)
+				trigger_rise(sp_id, _is_active_fly_matched(area_id))
 	elif state == "RISING":
 		if bite.step(dt):
 			_set_state("IDLE")

@@ -18,6 +18,16 @@ var _rise_pulse: float = 0.0
 
 var _npcs: Dictionary = {}
 var _talking_npc: CharacterSprite = null
+var _signposts: Array[Dictionary] = []
+var _lanes: Array = []
+var _cast_charging: bool = false
+var _cast_power: float = 0.3
+
+var _hud: CanvasLayer = null
+var _ask_panel: CanvasLayer = null
+var _shop_panel: CanvasLayer = null
+var _notebook_panel: CanvasLayer = null
+var _pause_menu: CanvasLayer = null
 
 var _env: Environment = null
 var _sun: DirectionalLight3D = null
@@ -34,7 +44,9 @@ func _ready() -> void:
 		return
 	_build_environment()
 	_build_terrain(data)
+	_build_pond_details(data)
 	_build_props(data)
+	_build_signposts(data)
 	_build_current_seams(data)
 	_build_camp_chair(data)
 	_spawn_angler(data)
@@ -42,6 +54,7 @@ func _ready() -> void:
 	_build_camera()
 	_build_fishing_visuals()
 	_mount_hud()
+	_lanes = data.get("lanes", [])
 	apply_season_palette()
 	if get_tree().root.has_node("Clock"):
 		get_tree().root.get_node("Clock").season_changed.connect(func(_s: String) -> void: apply_season_palette())
@@ -64,6 +77,188 @@ func _process(delta: float) -> void:
 	_camera.look_at(look_target)
 	_update_fishing_visuals(delta)
 	_update_seams(delta)
+	_update_context_hint(delta)
+
+
+func _any_modal_open() -> bool:
+	if _pause_menu != null and _pause_menu.get("is_open") == true:
+		return true
+	if _notebook_panel != null and _notebook_panel.get("is_open") == true:
+		return true
+	if _shop_panel != null:
+		var sb := _shop_panel.get_node_or_null("ShopBox") as Control
+		if sb != null and sb.visible:
+			return true
+	if _ask_panel != null:
+		var ab := _ask_panel.get_node_or_null("AskBox") as Control
+		if ab != null and ab.visible:
+			return true
+	return false
+
+
+func _nearest_signpost(max_dist: float = 2.0) -> Dictionary:
+	if _angler == null:
+		return {}
+	var best: Dictionary = {}
+	var best_d := max_dist
+	for sp in _signposts:
+		var p: Vector3 = sp["world_pos"]
+		var d := _angler.global_position.distance_to(p)
+		if d < best_d:
+			best_d = d
+			best = sp
+	return best
+
+
+func _nearest_npc(max_dist: float = 2.5) -> String:
+	if _angler == null:
+		return ""
+	var best_id := ""
+	var best_d := max_dist
+	for nid in _npcs.keys():
+		var cs := _npcs[nid] as Node3D
+		if cs == null:
+			continue
+		var d := _angler.global_position.distance_to(cs.global_position)
+		if d < best_d:
+			best_d = d
+			best_id = str(nid)
+	return best_id
+
+
+func _nearest_lane_id() -> String:
+	if _lanes.is_empty():
+		return ""
+	if _angler == null:
+		return str((_lanes[0] as Dictionary).get("id", ""))
+	var best_id := str((_lanes[0] as Dictionary).get("id", ""))
+	var best_d := 9999.0
+	for raw in _lanes:
+		var l := raw as Dictionary
+		var lp := _arr_vec3(l.get("pos", [0.0, 0.0, -2.5]))
+		var d := absf(_angler.global_position.x - lp.x)
+		if d < best_d:
+			best_d = d
+			best_id = str(l.get("id", best_id))
+	return best_id
+
+
+func _update_context_hint(delta: float) -> void:
+	if _cast_charging:
+		_cast_power = minf(1.0, _cast_power + delta * 0.7)
+	if _angler != null:
+		_angler.set_physics_process(not _any_modal_open())
+	if _hud == null or not _hud.has_method("set_context_hint"):
+		return
+	if _any_modal_open():
+		_hud.call("set_context_hint", "")
+		return
+	var f := get_tree().root.get_node("Fishing") if get_tree().root.has_node("Fishing") else null
+	if f != null:
+		var st: String = f.get_state()
+		if st == "RISING":
+			_hud.call("set_context_hint", "SPACE strike!")
+			return
+		elif st == "FIGHTING":
+			_hud.call("set_context_hint", "Hold SPACE raise tip (keep tension out of red)")
+			return
+		elif st == "CAUGHT":
+			_hud.call("set_context_hint", "K keep · R release")
+			return
+		elif st == "DRIFTING" or st == "CASTING":
+			_hud.call("set_context_hint", "Watching drift...")
+			return
+	var sp := _nearest_signpost(2.0)
+	if not sp.is_empty():
+		_hud.call("set_context_hint", "E travel to %s" % str(sp.get("label", "area")))
+		return
+	var nid := _nearest_npc(2.5)
+	if nid != "":
+		var hint := "E talk"
+		if area_id == "hub":
+			hint = "E talk · B shop"
+		_hud.call("set_context_hint", hint)
+		return
+	if not _lanes.is_empty():
+		_hud.call("set_context_hint", "Hold/release SPACE cast · H check hatch · Tab notebook · Esc menu")
+	else:
+		_hud.call("set_context_hint", "B shop · Tab notebook · Esc menu")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("notebook"):
+		if _notebook_panel != null:
+			_notebook_panel.call("toggle")
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("pause"):
+		if _ask_panel != null and (_ask_panel.get_node_or_null("AskBox") as Control).visible:
+			_ask_panel.call("close")
+			set_talking_npc("")
+		elif _shop_panel != null and (_shop_panel.get_node_or_null("ShopBox") as Control).visible:
+			_shop_panel.call("close")
+		elif _notebook_panel != null and _notebook_panel.get("is_open") == true:
+			_notebook_panel.call("close")
+		elif _pause_menu != null:
+			_pause_menu.call("toggle")
+		get_viewport().set_input_as_handled()
+		return
+	if _any_modal_open():
+		return
+	if event.is_action_pressed("shop") and area_id == "hub" and _shop_panel != null:
+		var sb := _shop_panel.get_node_or_null("ShopBox") as Control
+		if sb != null and sb.visible:
+			_shop_panel.call("close")
+		else:
+			_shop_panel.call("open")
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("interact"):
+		var sp := _nearest_signpost(2.0)
+		if not sp.is_empty():
+			Game.travel_to(str(sp.get("target_scene", "res://game/scenes/hub.tscn")))
+			get_viewport().set_input_as_handled()
+			return
+		var nid := _nearest_npc(2.8)
+		if nid != "":
+			Game.open_ask_panel(nid)
+			get_viewport().set_input_as_handled()
+			return
+		if area_id == "hub" and _shop_panel != null:
+			_shop_panel.call("open")
+			get_viewport().set_input_as_handled()
+			return
+	if event.is_action_pressed("hatch_check") and not _lanes.is_empty():
+		if get_tree().root.has_node("Hatch"):
+			get_tree().root.get_node("Hatch").inspect(area_id, "flip_rock")
+		get_viewport().set_input_as_handled()
+		return
+
+	var f := get_tree().root.get_node("Fishing") if get_tree().root.has_node("Fishing") else null
+	if f == null:
+		return
+	var st: String = f.get_state()
+	if event.is_action_pressed("keep_fish") and st == "CAUGHT":
+		f.resolve_catch(true)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("release_fish") and st == "CAUGHT":
+		f.resolve_catch(false)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("cast"):
+		if st == "RISING":
+			f.strike()
+			get_viewport().set_input_as_handled()
+		elif st == "IDLE" and not _lanes.is_empty():
+			_cast_charging = true
+			_cast_power = 0.45
+			get_viewport().set_input_as_handled()
+	elif event.is_action_released("cast") and _cast_charging:
+		_cast_charging = false
+		if f.get_state() == "IDLE" and not _lanes.is_empty():
+			f.cast(_nearest_lane_id(), _cast_power)
+		get_viewport().set_input_as_handled()
 
 
 func set_talking_npc(npc_id: String) -> void:
@@ -91,23 +286,124 @@ func _on_fishing_state_changed(st: String) -> void:
 func _mount_hud() -> void:
 	var hud_scene: PackedScene = load("res://game/ui/fishing_hud.tscn")
 	if hud_scene != null:
-		add_child(hud_scene.instantiate())
+		_hud = hud_scene.instantiate()
+		add_child(_hud)
 	var ask_scene: PackedScene = load("res://game/ui/ask_panel.tscn")
 	if ask_scene != null:
-		var ask_inst := ask_scene.instantiate()
-		ask_inst.name = "AskPanel"
-		add_child(ask_inst)
+		_ask_panel = ask_scene.instantiate()
+		_ask_panel.name = "AskPanel"
+		add_child(_ask_panel)
 	if area_id == "hub":
 		var shop_scene: PackedScene = load("res://game/ui/shop_panel.tscn")
 		if shop_scene != null:
-			var shop_inst := shop_scene.instantiate()
-			shop_inst.name = "ShopPanel"
-			add_child(shop_inst)
+			_shop_panel = shop_scene.instantiate()
+			_shop_panel.name = "ShopPanel"
+			add_child(_shop_panel)
+	var nb_scene: PackedScene = load("res://game/ui/notebook_panel.tscn")
+	if nb_scene != null:
+		_notebook_panel = nb_scene.instantiate()
+		_notebook_panel.name = "NotebookPanel"
+		add_child(_notebook_panel)
+	var pause_scene: PackedScene = load("res://game/ui/pause_menu.tscn")
+	if pause_scene != null:
+		_pause_menu = pause_scene.instantiate()
+		_pause_menu.name = "PauseMenu"
+		add_child(_pause_menu)
 	var end_scene: PackedScene = load("res://game/ui/end_screen.tscn")
 	if end_scene != null:
 		var end_inst := end_scene.instantiate()
 		end_inst.name = "EndScreen"
 		add_child(end_inst)
+
+
+func _build_signposts(data: Dictionary) -> void:
+	_signposts.clear()
+	var post_mat := _mat(Color(0.42, 0.28, 0.15), 0.9)
+	var board_mat := _mat(Color(0.68, 0.54, 0.34), 0.85)
+	for raw in data.get("signposts", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var sp := raw as Dictionary
+		var p := _arr_vec3(sp.get("pos", [0.0, 0.0, 1.5]))
+		_add_box("SignPost_" + str(sp.get("id", "")), p + Vector3(0.0, 0.45, 0.0), Vector3(0.12, 0.9, 0.12), post_mat)
+		_add_box("SignBoard_" + str(sp.get("id", "")), p + Vector3(0.0, 0.82, 0.0), Vector3(0.75, 0.28, 0.08), board_mat)
+		var entry := sp.duplicate(true)
+		entry["world_pos"] = p
+		_signposts.append(entry)
+
+
+func _build_pond_details(data: Dictionary) -> void:
+	if str(data.get("water_shape", "")) != "pond":
+		return
+	var pond_mat := _mat(_arr_color(data.get("water", {}).get("color", [0.16, 0.40, 0.56])), 0.16)
+	for i in range((data.get("pond_lobes", []) as Array).size()):
+		var lobe: Dictionary = data["pond_lobes"][i]
+		var mi := MeshInstance3D.new()
+		mi.name = "PondLobe_%d" % i
+		var cm := CylinderMesh.new()
+		cm.top_radius = 1.0
+		cm.bottom_radius = 1.0
+		cm.height = 0.06
+		cm.radial_segments = 24
+		mi.mesh = cm
+		mi.material_override = pond_mat
+		mi.position = _arr_vec3(lobe.get("pos", [0.0, -0.02, -3.2]))
+		mi.scale = Vector3(float(lobe.get("rx", 3.0)), 1.0, float(lobe.get("rz", 2.0)))
+		add_child(mi)
+
+	var pad_mat := _mat(Color(0.22, 0.54, 0.26), 0.85)
+	var flower_mat := _mat(Color(0.96, 0.78, 0.84), 0.7)
+	for i in range((data.get("lily_pads", []) as Array).size()):
+		var lp: Dictionary = data["lily_pads"][i]
+		var p := _arr_vec3(lp.get("pos", [0.0, -0.02, -3.0]))
+		var r := float(lp.get("radius", 0.25))
+		var pad := MeshInstance3D.new()
+		pad.name = "LilyPad_%d" % i
+		var pm := CylinderMesh.new()
+		pm.top_radius = r
+		pm.bottom_radius = r
+		pm.height = 0.02
+		pm.radial_segments = 14
+		pad.mesh = pm
+		pad.material_override = pad_mat
+		pad.position = p
+		add_child(pad)
+		if bool(lp.get("flower", false)):
+			var fl := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.06
+			sm.height = 0.08
+			fl.mesh = sm
+			fl.material_override = flower_mat
+			fl.position = p + Vector3(0.0, 0.03, 0.0)
+			add_child(fl)
+
+	var reed_mat := _mat(Color(0.24, 0.48, 0.20), 0.9)
+	var cattail_mat := _mat(Color(0.38, 0.24, 0.12), 0.95)
+	for i in range((data.get("reeds", []) as Array).size()):
+		var rd: Dictionary = data["reeds"][i]
+		var p := _arr_vec3(rd.get("pos", [0.0, 0.0, -2.0]))
+		var h := float(rd.get("height", 0.9))
+		for k in range(2):
+			var off := Vector3(float(k) * 0.14 - 0.07, 0.0, float(k) * 0.08)
+			var stalk := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.02
+			cm.bottom_radius = 0.03
+			cm.height = h
+			stalk.mesh = cm
+			stalk.material_override = reed_mat
+			stalk.position = p + off + Vector3(0.0, h * 0.5, 0.0)
+			add_child(stalk)
+			var tip := MeshInstance3D.new()
+			var tm := CylinderMesh.new()
+			tm.top_radius = 0.04
+			tm.bottom_radius = 0.04
+			tm.height = 0.16
+			tip.mesh = tm
+			tip.material_override = cattail_mat
+			tip.position = p + off + Vector3(0.0, h * 0.85, 0.0)
+			add_child(tip)
 
 
 func _build_props(data: Dictionary) -> void:
@@ -271,7 +567,7 @@ func apply_season_palette() -> void:
 
 func _build_current_seams(data: Dictionary) -> void:
 	var water: Dictionary = data.get("water", {})
-	if water.is_empty():
+	if water.is_empty() or str(data.get("water_shape", "")) == "pond":
 		return
 	var seam_mat := StandardMaterial3D.new()
 	seam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -373,7 +669,7 @@ func _build_terrain(data: Dictionary) -> void:
 		var b: Dictionary = data["bank"]
 		_bank_mat = _mat(_arr_color(b["color"]), 0.95)
 		_add_box("Bank", _arr_vec3(b["pos"]), _arr_vec3(b["size"]), _bank_mat)
-	if data.has("water") and not (data["water"] as Dictionary).is_empty():
+	if data.has("water") and not (data["water"] as Dictionary).is_empty() and str(data.get("water_shape", "")) != "pond":
 		var w: Dictionary = data["water"]
 		_add_box("Water", _arr_vec3(w["pos"]), _arr_vec3(w["size"]), _mat(_arr_color(w["color"]), 0.18))
 	if data.has("far_bank"):

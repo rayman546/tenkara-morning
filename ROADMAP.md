@@ -94,8 +94,8 @@ Started 2026-12-08 from DESIGN.md, PLAN.md, GEMINI-IDEAS.md, PROGRESS.md and the
 - [ ] P6: voice input (speech-to-text front end into the same text path) `[Topher]`
 
 ## 10. UI
-- [ ] Ultra-minimal live HUD: time, creel, active fly in a corner; display names only `[Gemini]`
-- [ ] Field notebook (Tab/N), 2-page spread, 4 tabs: Gear & Loadout, Stream & Notes, Creel & Camp, Catch Catalog `[Gemini, marked approved in GEMINI-IDEAS]`
+- [x] Ultra-minimal live HUD: time, creel, active fly in a corner; display names only *(2026-12-08, B8)*
+- [x] Field notebook (Tab/N), 2-page spread, 4 tabs: Gear & Loadout, Stream & Notes, Creel & Camp, Catch Catalog *(2026-12-08, B8)*
 - [ ] Ask panel with 4 suggestion chips + typed questions (done B4)
 - [ ] Settings: player chooses whether the clock pauses while the notebook is open (default pause) `[Topher]`; volume, text size
 

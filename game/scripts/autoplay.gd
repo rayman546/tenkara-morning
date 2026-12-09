@@ -5,6 +5,8 @@ extends RefCounted
 static func run(area_id: String, seed_val: int = 1, policy: String = "balanced") -> Dictionary:
 	if area_id == "campaign":
 		return _run_campaign(seed_val, policy)
+	if area_id == "natural" or area_id == "--natural":
+		return _run_natural(seed_val, policy)
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return {"finished": false, "seconds": 0.0, "stuck": ["no SceneTree"]}
@@ -235,6 +237,7 @@ static func _run_campaign(seed_val: int, policy: String) -> Dictionary:
 				kept_count += 1
 
 	return {
+		"mode": "scripted",
 		"finished": stuck.is_empty() and upgraded and trophy_landed and g.end_screen_reached,
 		"area_id": "campaign",
 		"seed": seed_val,
@@ -245,6 +248,148 @@ static func _run_campaign(seed_val: int, policy: String) -> Dictionary:
 		"seconds": snappedf(elapsed_ref[0], 0.1),
 		"catches": catches,
 		"kept_count": kept_count,
+		"cheats_used": false,
+		"stuck": stuck,
+	}
+
+
+static func _natural_fish_once(fsh: Node, rng: RandomNumberGenerator, lanes: Array, elapsed_ref: Array[float], snaps_ref: Array[int]) -> String:
+	var lane: Dictionary = lanes[rng.randi_range(0, maxi(0, lanes.size() - 1))] as Dictionary
+	var lane_id := str(lane.get("id", "boulder_pocket"))
+	fsh.cast(lane_id, rng.randf_range(0.55, 0.85))
+	var wait_steps := 0
+	while fsh.get_state() != "RISING" and wait_steps < 200:
+		fsh.advance_time(0.25)
+		elapsed_ref[0] += 0.25
+		wait_steps += 1
+	if fsh.get_state() != "RISING":
+		fsh.reset()
+		return "no_rise"
+	if not fsh.strike():
+		return "missed"
+	for _s in range(260):
+		if fsh.get_state() != "FIGHTING":
+			break
+		var tip := 0.55 if fsh.get_tension() < 0.75 else 0.1
+		fsh.advance_time(0.1, tip)
+		elapsed_ref[0] += 0.1
+	if fsh.get_state() == "NETTING":
+		fsh.advance_time(0.7)
+		elapsed_ref[0] += 0.7
+	if fsh.get_state() == "CAUGHT":
+		return "caught"
+	if fsh.last_escape_message != "":
+		snaps_ref[0] += 1
+	fsh.reset()
+	return "snapped"
+
+
+static func _run_natural(seed_val: int, policy: String) -> Dictionary:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return {"mode": "natural", "finished": false, "stuck": ["no SceneTree"]}
+	var root := tree.root
+	var g := root.get_node("Game")
+	var clk := root.get_node("Clock")
+	var fsh := root.get_node("Fishing")
+	var cr := root.get_node("Creel")
+	var eco := root.get_node("Ecology")
+	var econ := root.get_node("Economy")
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	fsh.set_seed(seed_val)
+	fsh.natural_bites_enabled = true
+
+	eco.reset()
+	cr.clear()
+	fsh.reset()
+	g.money = 0
+	g.end_screen_reached = false
+	g.free_play = false
+	g.active_loadout.rod_id = "rod_bamboo_t1"
+	g.active_loadout.tippet_id = "tippet_4x_t1"
+	g.owned_items.assign(["rod_bamboo_t1", "line_level_t1", "tippet_4x_t1", "fly_kebari_t1"])
+
+	var stuck: Array[String] = []
+	var catches := 0
+	var kept_count := 0
+	var snaps_ref: Array[int] = [0]
+	var elapsed_ref: Array[float] = [0.0]
+
+	# 1. Start at Hub -> Cedar Brook; fish naturally (no trigger_rise!) until >= 290 coins
+	g.load_area("hub")
+	var stream_data: Dictionary = g.load_area("stream")
+	var s_lanes: Array = stream_data.get("lanes", [])
+	clk.season_id = "spring"
+	clk.hour = 7.0
+	var round_i := 0
+	while (g.money + cr.count() * 6) < 290 and round_i < 160:
+		var res: String = _natural_fish_once(fsh, rng, s_lanes, elapsed_ref, snaps_ref)
+		if res == "caught":
+			var do_keep: bool = (policy == "keep") or (policy == "balanced" and not cr.is_full())
+			if policy == "release":
+				do_keep = false
+			fsh.resolve_catch(do_keep)
+			catches += 1
+			if do_keep:
+				kept_count += 1
+			if do_keep and cr.is_full():
+				g.load_area("hub")
+				econ.sell_all_creel()
+				if g.money < 290:
+					g.load_area("stream")
+		elif res == "no_rise":
+			stuck.append("natural stream bite timeout")
+			break
+		round_i += 1
+
+	# 2. Return to Hub, sell remaining creel, buy Master Rod + 2X Heavy Tippet
+	g.load_area("hub")
+	if cr.count() > 0:
+		econ.sell_all_creel()
+	var b1: Dictionary = econ.buy_item("rod_master_t3")
+	var b2: Dictionary = econ.buy_item("tippet_2x_t3")
+	var upgraded := bool(b1.get("ok", false)) and bool(b2.get("ok", false))
+	if not upgraded:
+		stuck.append("natural failed upgrade (money=%d)" % g.money)
+
+	# 3. Walk to Mirror Pond, fish naturally until Golden Pond Koi rises and lands -> EndScreen
+	var pond_data: Dictionary = g.load_area("pond")
+	var p_lanes: Array = pond_data.get("lanes", [])
+	clk.season_id = "spring"
+	clk.hour = 7.0
+	var trophy_landed := false
+	var pond_rounds := 0
+	while not trophy_landed and pond_rounds < 200 and stuck.is_empty():
+		var pres: String = _natural_fish_once(fsh, rng, p_lanes, elapsed_ref, snaps_ref)
+		if pres == "caught":
+			var sp_id := str(fsh.current_catch.get("species_id", ""))
+			if sp_id == "fish_koi_trophy_t4":
+				trophy_landed = true
+			var do_keep: bool = (policy != "release")
+			fsh.resolve_catch(do_keep)
+			catches += 1
+			if do_keep:
+				kept_count += 1
+		elif pres == "no_rise":
+			stuck.append("natural pond bite timeout")
+			break
+		pond_rounds += 1
+
+	return {
+		"mode": "natural",
+		"finished": stuck.is_empty() and upgraded and trophy_landed and g.end_screen_reached,
+		"area_id": "natural",
+		"seed": seed_val,
+		"policy": policy,
+		"upgraded": upgraded,
+		"trophy_landed": trophy_landed,
+		"end_screen_reached": g.end_screen_reached,
+		"seconds": snappedf(elapsed_ref[0], 0.1),
+		"catches": catches,
+		"kept_count": kept_count,
+		"snaps": snaps_ref[0],
 		"cheats_used": false,
 		"stuck": stuck,
 	}

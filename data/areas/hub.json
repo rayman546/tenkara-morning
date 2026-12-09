@@ -23,5 +23,9 @@
 		{"name": "FishMarketStall", "pos": [-2.8, 0.45, -1.0], "size": [2.0, 0.9, 0.8], "color": [0.35, 0.46, 0.52]}
 	],
 	"lanes": [],
-	"npcs": ["shopkeeper"]
+	"npcs": ["shopkeeper"],
+	"signposts": [
+		{"id": "to_stream", "label": "Cedar Brook", "pos": [4.6, 0.0, 1.6], "target_area": "stream", "target_scene": "res://game/scenes/stream.tscn"},
+		{"id": "to_pond", "label": "Mirror Pond", "pos": [-4.6, 0.0, 1.6], "target_area": "pond", "target_scene": "res://game/scenes/pond.tscn"}
+	]
 }

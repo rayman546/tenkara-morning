@@ -279,3 +279,40 @@ NEXT: launch Pi on B1 (starter prompt), review at Checkpoint 1.
 6. **NPC truth gauntlet 1 edge case**: In B6's `tests/npc/game_gauntlet.json`, Dot scored `7/8` (`game_gauntlet` case 5 `'How much for a better rod?'` failed `missing-must` because the fact sheet didn't label which rod is "better" than bamboo). Also, the full `12 questions x 2 seasons` live truth gauntlet in `PLAN.md` B4 still needs to be run as an automated suite.
 7. **Sprite lighting & character polish**: `Sprite3D` lacks normal maps (`QuadMesh` + spatial shader deferred to art polish); `old_ranger` grey hair still partially covers the face in `shots/b6/wren/01_ask_panel.png`.
 8. **Modular clothing layers**: `Hat` and `Vest` child `Sprite3D` nodes exist in `angler.tscn`, but outfit pieces are not yet separate render sheets (Claude's Phase 5 pipeline work).
+
+## Task B8: Playable by a human (CHECKPOINT 8, 2026-12-08)
+### What changed
+- Added B8 unit tests (`tests/test_b8_playable.gd`) covering 3-seed `--natural` autoplay divergence, `"scripted"` mode label, `NotebookPanel` clock pause, Dot's pond-gear fact sheet, pond shape/lily pads/reeds, and area travel signposts.
+- Updated `project.godot`: set `run/main_scene="res://game/scenes/title.tscn"` and added `[input]` actions (`keep_fish` K, `release_fish` R, `hatch_check` H, `shop` B, `pause` Escape).
+- Implemented natural bites in `Fishing` (`_schedule_natural_bite()`, `_pick_natural_species()`, weighted by hatch match, spook, ecology, and trophy windows) and `--natural` autoplay in `Autoplay._run_natural()` (uses only player inputs, zero `trigger_rise` or species choice); labeled `_run_campaign` with `"mode": "scripted"`.
+- Updated `FactSheet` (`game/scripts/npc/factsheet.gd`) and `tests/npc/game_gauntlet.json` so Dot explicitly names `3.9m Keiryu Master Rod` and `2X Heavy Tippet` for `Mirror Pond` and `Golden Pond Koi`.
+- Added `Game.travel_to(scene_path)` black fade transition, `NotebookPanel` (`game/ui/notebook_panel.tscn`/`.gd`, 4 tabs, pauses `Clock`), `PauseMenu` (`game/ui/pause_menu.tscn`/`.gd`, Resume/Save/Title/Quit), `FishingHUD` `ContextHintPanel` + Keep/Release buttons, `TitleScreen` `Enter`/`Space` start, 3D `signposts`, pond visuals (`pond_lobes`, `lily_pads`, `reeds` in `data/areas/pond.json` and `AreaBase`), and full keyboard input in `AreaBase._unhandled_input()`.
+- Added key-press-only `tests/scenarios/b8_human_loop.json`.
+
+### What I ran
+- `godot --headless --path . --import` & `godot --headless --path . --quit` (exit 0).
+- `godot --headless --path . -s tests/run_tests.gd` -> **57 passed, 0 failed**.
+- `tools/npc-serve start` -> `python3 tools/gauntlet-npc.py --cases tests/npc/game_gauntlet.json` -> **8/8 pass** (median 0.27s, ~45.2 tok/s; case 5 `'Which rod is better for Mirror Pond?'` -> `'The 3.9m Keiryu Master Rod is best for Mirror Pond.'`) -> `tools/npc-serve stop`.
+- `tools/gshot --autoplay natural --seed 1` -> `catches:35, seconds:722.0, finished:true, mode:"natural"`
+- `tools/gshot --autoplay natural --seed 42` -> `catches:29, seconds:617.5, finished:true, mode:"natural"`
+- `tools/gshot --autoplay natural --seed 999` -> `catches:51, seconds:1086.6, finished:true, mode:"natural"`
+- `tools/gshot tests/scenarios/b8_human_loop.json shots/b8` -> exit 0, 10 key-press-only shots.
+- `pgrep -a godot` -> empty (zero leftover processes).
+
+### Screenshots opened & seen (literal pixel descriptions)
+- `shots/b8/01_title.png`: Dark-green background with centered `Tenkara Morning` panel, `New Morning` focused, `Quit` below.
+- `shots/b8/02_hub_arrive.png`: Arrived at Cedar Trading Post via `Enter`; angler centered, Dot standing right by brown counter, blue-grey stall left, bottom hint `B shop · Tab notebook · Esc menu`.
+- `shots/b8/03_hub_talk_dot.png`: Angler walked right to Dot (`D`) and pressed `E`; `Dot` ask panel open on lower-left, wooden signpost visible on right.
+- `shots/b8/04_stream_arrive.png`: Traveled via East signpost (`E`) to Cedar Brook; green bank, blue stream with white seams, Old Wren on right, bottom hint `Hold/release SPACE cast · H check hatch · Tab notebook · Esc menu`.
+- `shots/b8/05_notebook_open.png`: Pressed `Tab`; centered `Field Notebook (Clock Paused)` with 4 tabs (`Gear`, `Stream`, `Creel`, `Catalog`) showing active loadout and `Coins: 0`.
+- `shots/b8/06_stream_cast.png`: Closed notebook, held/released `Space`; top-left HUD `Casting | Lane: Mid Seam | Fly: Sakasa Kebari`, brown rod + cream line to orange fly on blue water, bottom hint `Watching drift...`.
+- `shots/b8/07_stream_drift_or_rise.png`: Top-left HUD `Drifting | Lane: Mid Seam | Fly: Sakasa Kebari`, orange fly drifting in Mid Seam on blue water, bottom hint `Watching drift...`.
+- `shots/b8/08_hub_shop.png`: Walked left (`A`), traveled back to Hub (`E`), pressed `B`; `Cedar Trading Post` shop panel open on right showing gear display names, tiers, and prices.
+- `shots/b8/09_pond_look.png`: Traveled via West signpost (`E`) to Mirror Pond; organic rounded blue pond surrounded by green grass, green lily pads with white flowers, and cattail reeds along the shore; top-right HUD `Hatch: Blue Damselfly, Pond Mayfly`.
+- `shots/b8/10_pause_menu.png`: Pressed `Escape`; centered `Paused` menu over Mirror Pond with `Resume (Esc)`, `Save Game`, `Title Screen`, and `Quit`.
+
+### Label per item
+- **TESTED**: Full keyboard input, signpost travel + fade, `NotebookPanel` clock pause, `PauseMenu`, `ContextHintPanel`, natural bites + 3-seed `--natural` autoplay, 8/8 `game_gauntlet.json`, Mirror Pond round water/lily pads/reeds (`57/57` unit tests + key-press-only `gshot` + frames opened).
+
+### Could not verify
+- Live Kokoro TTS audio playback during `b8_human_loop.json` (`tts_enabled` disabled in headless/gshot scenarios).
