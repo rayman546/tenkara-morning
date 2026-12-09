@@ -1,6 +1,6 @@
 # Crew: local Qwen4 agents build the game, a cloud model orchestrates (design)
 
-Status: DRAFT for Topher's approval, 2026-12-09. Author: Claude (brainstorm with Topher).
+Status: APPROVED by Topher 2026-12-09. Author: Claude (brainstorm with Topher).
 
 ## Why
 Topher wants the "meat and bones" of Tenkara Morning built by his local Qwen4 models, spending as
@@ -179,6 +179,14 @@ quality before anything big:
 - `beelink` (S + review): review ART-3's diff against its brief and write a bug list
   (`crew/runs/m0-pilot/art3-review.md`); then review the two jobs above.
 Success = all three land without the orchestrator stepping in, and the report reads cleanly.
+
+## Topher's decisions (2026-12-09)
+- **Overnight unattended runs: yes** ("try to trust it"). So: `crew run --overnight` must be safe to leave:
+  wall-clock limits per job, a whole-run deadline, temperature watch on the Beelink (pause its worker if
+  Tctl > 95 C), laptop kept awake for the run (systemd-inhibit over ssh), and a morning report.
+- **Faye loses her local models during runs: fine.** She stays on OpenRouter (her default). She could also
+  use the Beelink's Qwen4 (`llamacpp-qwen4`), but the server answers one request at a time, so her replies
+  would queue behind crew jobs; not recommended during runs.
 
 ## Left to the builder (of the crew tool)
 Exact guard-extension API (Pi extension docs), wrapper names, log formats, how Pi's token counts are
