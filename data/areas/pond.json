@@ -102,9 +102,11 @@
 		}
 	],
 	"species_caps": {
-		"fish_minnow_t1": 35.0,
-		"fish_carp_t3": 16.0,
-		"fish_koi_trophy_t4": 4.0
+		"fish_minnow_t1": 16.0,
+		"fish_crucian_t1": 14.0,
+		"fish_bluegill_t2": 12.0,
+		"fish_carp_t3": 14.0,
+		"fish_koi_trophy_t4": 5.0
 	},
 	"trophy": {
 		"species_id": "fish_koi_trophy_t4",

@@ -6,7 +6,40 @@
 			"tier": 1,
 			"min_cm": 14.0,
 			"max_cm": 30.0,
-			"trophy": false
+			"trophy": false,
+			"area_id": "stream",
+			"seasons": ["spring", "summer", "autumn"],
+			"active_hours": [5.0, 21.0],
+			"preferred_flies": ["kebari", "dry", "nymph"],
+			"sprite": "res://game/assets/fish/fish_iwana_t1.png"
+		},
+		{
+			"id": "fish_ayu_t1",
+			"name": "Ayu Sweetfish",
+			"tier": 1,
+			"min_cm": 15.0,
+			"max_cm": 25.0,
+			"trophy": false,
+			"area_id": "stream",
+			"seasons": ["spring", "summer", "autumn"],
+			"active_hours": [6.0, 19.0],
+			"preferred_flies": ["kebari", "subsurface"],
+			"preferred_lanes": ["riffle_west", "riffle_east", "mid_seam"],
+			"sprite": "res://game/assets/fish/fish_ayu_t1.png"
+		},
+		{
+			"id": "fish_kajika_t1",
+			"name": "Kajika Sculpin",
+			"tier": 1,
+			"min_cm": 8.0,
+			"max_cm": 15.0,
+			"trophy": false,
+			"area_id": "stream",
+			"seasons": ["spring", "summer", "autumn"],
+			"active_hours": [5.0, 21.0],
+			"preferred_flies": ["kebari", "nymph", "subsurface"],
+			"preferred_lanes": ["riffle_west", "riffle_east", "pocket_boulder"],
+			"sprite": "res://game/assets/fish/fish_kajika_t1.png"
 		},
 		{
 			"id": "fish_minnow_t1",
@@ -14,7 +47,25 @@
 			"tier": 1,
 			"min_cm": 8.0,
 			"max_cm": 14.0,
-			"trophy": false
+			"trophy": false,
+			"area_id": "pond",
+			"seasons": ["spring", "summer", "autumn"],
+			"active_hours": [5.0, 21.0],
+			"preferred_flies": ["kebari", "dry"],
+			"sprite": "res://game/assets/fish/fish_minnow_t1.png"
+		},
+		{
+			"id": "fish_crucian_t1",
+			"name": "Crucian Carp",
+			"tier": 1,
+			"min_cm": 12.0,
+			"max_cm": 30.0,
+			"trophy": false,
+			"area_id": "pond",
+			"seasons": ["spring", "summer", "autumn"],
+			"active_hours": [5.0, 20.0],
+			"preferred_flies": ["kebari", "nymph"],
+			"sprite": "res://game/assets/fish/fish_crucian_t1.png"
 		},
 		{
 			"id": "fish_yamame_t2",
@@ -22,7 +73,39 @@
 			"tier": 2,
 			"min_cm": 16.0,
 			"max_cm": 36.0,
-			"trophy": false
+			"trophy": false,
+			"area_id": "stream",
+			"seasons": ["spring", "summer", "autumn"],
+			"active_hours": [5.0, 20.0],
+			"preferred_flies": ["kebari", "dry", "caddis"],
+			"sprite": "res://game/assets/fish/fish_yamame_t2.png"
+		},
+		{
+			"id": "fish_amago_t2",
+			"name": "Amago Trout",
+			"tier": 2,
+			"min_cm": 20.0,
+			"max_cm": 32.0,
+			"trophy": false,
+			"area_id": "stream",
+			"seasons": ["spring", "summer", "autumn"],
+			"active_hours": [5.0, 20.0],
+			"preferred_flies": ["kebari", "dry"],
+			"sprite": "res://game/assets/fish/fish_amago_t2.png"
+		},
+		{
+			"id": "fish_bluegill_t2",
+			"name": "Bluegill",
+			"tier": 2,
+			"min_cm": 12.0,
+			"max_cm": 25.0,
+			"trophy": false,
+			"area_id": "pond",
+			"seasons": ["spring", "summer", "autumn"],
+			"active_hours": [6.0, 20.0],
+			"preferred_flies": ["dry", "nymph", "kebari"],
+			"preferred_lanes": ["lily_pad_channel", "reed_edge"],
+			"sprite": "res://game/assets/fish/fish_bluegill_t2.png"
 		},
 		{
 			"id": "fish_char_trophy_t3",
@@ -30,7 +113,12 @@
 			"tier": 3,
 			"min_cm": 34.0,
 			"max_cm": 48.0,
-			"trophy": true
+			"trophy": true,
+			"area_id": "stream",
+			"seasons": ["autumn"],
+			"active_hours": [5.0, 8.0],
+			"preferred_flies": ["kebari", "nymph"],
+			"sprite": "res://game/assets/fish/fish_char_trophy_t3.png"
 		},
 		{
 			"id": "fish_carp_t3",
@@ -38,7 +126,12 @@
 			"tier": 3,
 			"min_cm": 32.0,
 			"max_cm": 52.0,
-			"trophy": false
+			"trophy": false,
+			"area_id": "pond",
+			"seasons": ["spring", "summer", "autumn"],
+			"active_hours": [5.0, 20.0],
+			"preferred_flies": ["nymph", "kebari"],
+			"sprite": "res://game/assets/fish/fish_carp_t3.png"
 		},
 		{
 			"id": "fish_sakuramasu_t4",
@@ -46,7 +139,12 @@
 			"tier": 4,
 			"min_cm": 38.0,
 			"max_cm": 56.0,
-			"trophy": false
+			"trophy": false,
+			"area_id": "stream",
+			"seasons": ["spring", "autumn"],
+			"active_hours": [5.0, 19.0],
+			"preferred_flies": ["kebari", "nymph"],
+			"sprite": "res://game/assets/fish/fish_sakuramasu_t4.png"
 		},
 		{
 			"id": "fish_koi_trophy_t4",
@@ -54,7 +152,12 @@
 			"tier": 4,
 			"min_cm": 46.0,
 			"max_cm": 68.0,
-			"trophy": true
+			"trophy": true,
+			"area_id": "pond",
+			"seasons": ["spring", "autumn"],
+			"active_hours": [5.0, 20.0],
+			"preferred_flies": ["kebari", "nymph"],
+			"sprite": "res://game/assets/fish/fish_koi_trophy_t4.png"
 		}
 	]
 }

@@ -14,9 +14,9 @@ anchor_right = 0.0
 anchor_bottom = 0.5
 offset_left = 16.0
 offset_top = -220.0
-offset_right = 430.0
+offset_right = 520.0
 offset_bottom = 220.0
-grow_horizontal = 0
+grow_horizontal = 1
 grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="ShopBox"]

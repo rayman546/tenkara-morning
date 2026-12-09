@@ -2,6 +2,7 @@ extends Node
 
 var _entries_by_area: Dictionary = {}
 var _biggest_by_area: Dictionary = {}
+var _caught_by_species: Dictionary = {}
 
 
 func record(fish: Dictionary, area_id: String = "") -> void:
@@ -18,11 +19,26 @@ func record(fish: Dictionary, area_id: String = "") -> void:
 	if cur_big.is_empty() or float(fish.get("length_cm", 0.0)) > float(cur_big.get("length_cm", 0.0)):
 		_biggest_by_area[a] = fish.duplicate(true)
 
+	var sid := str(fish.get("species_id", ""))
+	if sid != "":
+		var cur_sp: Dictionary = _caught_by_species.get(sid, {})
+		if cur_sp.is_empty() or float(fish.get("length_cm", 0.0)) > float(cur_sp.get("length_cm", 0.0)):
+			_caught_by_species[sid] = fish.duplicate(true)
+
 
 func biggest(area_id: String) -> Dictionary:
 	return (_biggest_by_area.get(area_id, {}) as Dictionary).duplicate(true)
 
 
+func has_caught(species_id: String) -> bool:
+	return _caught_by_species.has(species_id)
+
+
+func species_record(species_id: String) -> Dictionary:
+	return (_caught_by_species.get(species_id, {}) as Dictionary).duplicate(true)
+
+
 func clear() -> void:
 	_entries_by_area.clear()
 	_biggest_by_area.clear()
+	_caught_by_species.clear()

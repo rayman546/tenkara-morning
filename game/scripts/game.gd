@@ -61,6 +61,45 @@ func travel_to(scene_path: String) -> void:
 	is_traveling = false
 
 
+var _species_cache: Array = []
+var _species_by_id_cache: Dictionary = {}
+var _species_tex_cache: Dictionary = {}
+
+
+func _ensure_species_loaded() -> void:
+	if not _species_cache.is_empty():
+		return
+	var d := DataLoader.load_dict("res://data/species.json", ["species"])
+	for raw in d.get("species", []):
+		if typeof(raw) == TYPE_DICTIONARY:
+			var sp := (raw as Dictionary).duplicate(true)
+			_species_cache.append(sp)
+			_species_by_id_cache[str(sp.get("id", ""))] = sp
+
+
+func get_species_list() -> Array:
+	_ensure_species_loaded()
+	return _species_cache.duplicate(true)
+
+
+func get_species_data(species_id: String) -> Dictionary:
+	_ensure_species_loaded()
+	return (_species_by_id_cache.get(species_id, {}) as Dictionary).duplicate(true)
+
+
+func get_species_texture(species_id: String) -> Texture2D:
+	if _species_tex_cache.has(species_id):
+		return _species_tex_cache[species_id] as Texture2D
+	var sp := get_species_data(species_id)
+	var path := str(sp.get("sprite", ""))
+	if path == "" or not ResourceLoader.exists(path):
+		return null
+	var tex := load(path) as Texture2D
+	if tex != null:
+		_species_tex_cache[species_id] = tex
+	return tex
+
+
 func load_area(area_id: String) -> Dictionary:
 	current_area_id = area_id
 	current_area_data = DataLoader.load_area(area_id)

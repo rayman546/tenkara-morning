@@ -167,6 +167,41 @@
 			"tier": 4,
 			"name": "Golden Pond Koi",
 			"base_price": 180
+		},
+		{
+			"id": "fish_amago_t2",
+			"type": "fish",
+			"tier": 2,
+			"name": "Amago Trout",
+			"base_price": 26
+		},
+		{
+			"id": "fish_ayu_t1",
+			"type": "fish",
+			"tier": 1,
+			"name": "Ayu Sweetfish",
+			"base_price": 12
+		},
+		{
+			"id": "fish_kajika_t1",
+			"type": "fish",
+			"tier": 1,
+			"name": "Kajika Sculpin",
+			"base_price": 9
+		},
+		{
+			"id": "fish_crucian_t1",
+			"type": "fish",
+			"tier": 1,
+			"name": "Crucian Carp",
+			"base_price": 11
+		},
+		{
+			"id": "fish_bluegill_t2",
+			"type": "fish",
+			"tier": 2,
+			"name": "Bluegill",
+			"base_price": 24
 		}
 	]
 }

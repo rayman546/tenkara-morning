@@ -92,6 +92,7 @@ func refresh() -> void:
 		_coins_label.text = "Coins: %d" % g.money
 	if _creel_label != null and cr != null:
 		_creel_label.text = "Fish Market (%d fish in creel)" % cr.count()
+	_refresh_creel_icons(cr, g)
 	if _catalog_list != null and econ != null and g != null:
 		for ch in _catalog_list.get_children():
 			ch.queue_free()
@@ -126,3 +127,41 @@ func _on_buy_pressed(item_id: String) -> void:
 		if _msg_label != null:
 			_msg_label.text = str(res.get("message", ""))
 	refresh()
+
+
+func _refresh_creel_icons(cr: Node, g: Node) -> void:
+	var vbox := get_node_or_null("ShopBox/VBox") as VBoxContainer
+	if vbox == null:
+		return
+	var row := vbox.get_node_or_null("CreelIcons") as HBoxContainer
+	if row == null:
+		row = HBoxContainer.new()
+		row.name = "CreelIcons"
+		row.add_theme_constant_override("separation", 6)
+		vbox.add_child(row)
+		var sell_row := vbox.get_node_or_null("SellRow")
+		if sell_row != null:
+			vbox.move_child(row, sell_row.get_index() + 1)
+	for ch in row.get_children():
+		ch.queue_free()
+	if cr == null or g == null:
+		row.visible = false
+		return
+	var items: Array = cr.items()
+	row.visible = not items.is_empty()
+	var shown := 0
+	for raw in items:
+		if shown >= 3:
+			break
+		var f := raw as Dictionary
+		var tex: Texture2D = g.get_species_texture(str(f.get("species_id", "")))
+		if tex == null:
+			continue
+		var icon := TextureRect.new()
+		icon.texture = tex
+		icon.custom_minimum_size = Vector2(160, 80)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		row.add_child(icon)
+		shown += 1

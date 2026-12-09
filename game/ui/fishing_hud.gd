@@ -7,6 +7,7 @@ extends CanvasLayer
 @onready var _tension_bar: ProgressBar = $FightPanel/VBox/TensionBar
 @onready var _stamina_bar: ProgressBar = $FightPanel/VBox/StaminaBar
 @onready var _catch_panel: PanelContainer = $CatchPanel
+@onready var _catch_sprite: TextureRect = $CatchPanel/VBox/FishSprite
 @onready var _catch_label: Label = $CatchPanel/VBox/CatchLabel
 @onready var _notice_panel: PanelContainer = get_node_or_null("NoticePanel") as PanelContainer
 @onready var _notice_label: Label = get_node_or_null("NoticePanel/Label") as Label
@@ -128,6 +129,12 @@ func refresh() -> void:
 			_tension_bar.modulate = Color(0.45, 0.9, 0.55)
 	elif st == "CAUGHT":
 		var c: Dictionary = f.current_catch
+		if _catch_sprite != null:
+			var tex: Texture2D = null
+			if get_tree() != null and get_tree().root.has_node("Game"):
+				tex = get_tree().root.get_node("Game").get_species_texture(str(c.get("species_id", "")))
+			_catch_sprite.texture = tex
+			_catch_sprite.visible = (tex != null)
 		_catch_label.text = "Landed: %s (Tier %d, %.1f cm)" % [
 			str(c.get("name", "Fish")),
 			int(c.get("tier", 1)),

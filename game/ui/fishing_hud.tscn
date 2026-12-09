@@ -52,9 +52,9 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -160.0
-offset_top = -96.0
+offset_top = -182.0
 offset_right = 160.0
-offset_bottom = -56.0
+offset_bottom = -142.0
 grow_horizontal = 2
 grow_vertical = 0
 
@@ -72,9 +72,9 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -160.0
-offset_top = -112.0
+offset_top = -132.0
 offset_right = 160.0
-offset_bottom = -28.0
+offset_bottom = -52.0
 grow_horizontal = 2
 grow_vertical = 0
 
@@ -107,15 +107,23 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -150.0
-offset_top = -50.0
-offset_right = 150.0
-offset_bottom = 50.0
+offset_left = -200.0
+offset_top = -130.0
+offset_right = 200.0
+offset_bottom = 130.0
 grow_horizontal = 2
 grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="CatchPanel"]
 layout_mode = 2
+
+[node name="FishSprite" type="TextureRect" parent="CatchPanel/VBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(320, 160)
+layout_mode = 2
+size_flags_horizontal = 4
+expand_mode = 1
+stretch_mode = 5
 
 [node name="CatchLabel" type="Label" parent="CatchPanel/VBox"]
 layout_mode = 2

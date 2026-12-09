@@ -577,3 +577,40 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify (for Topher to try by hand)
 - Mouse aiming + click-to-lock + click-and-hold swing + mouse-X rod steering during fights, keyboard `Space` + `Left/Right Arrows` fight feel, and gamepad `Right Stick` + `RT`/`A` cast and fight feel (plus device-aware hints switching live between mouse/keyboard/pad).
+
+## ART-1: Fish Sprites + 5 New Species + Surge Banner Fix
+
+### What changed
+- `data/species.json`: added `sprite`, `area_id`, `seasons`, `active_hours`, `preferred_flies` to all 7 existing species (including `fish_sakuramasu_t4`) and added 5 new species (`fish_amago_t2`, `fish_ayu_t1`, `fish_kajika_t1` in stream; `fish_crucian_t1`, `fish_bluegill_t2` in pond) pointing to `game/assets/fish/<id>.png`.
+- `data/items.json`: added `fish` market entries for the 5 new species.
+- `data/areas/stream.json` & `data/areas/pond.json`: added new species to `species_caps` while preserving trophy weight ratios (`fish_char_trophy_t3` 6/64, `fish_koi_trophy_t4` 5/61) and tier balance.
+- `project.godot`: set `[rendering] textures/canvas_textures/default_texture_filter=0` (Nearest) for crisp 2D pixel art.
+- `game/scripts/game.gd`, `game/scripts/world/journal.gd`, `game/scripts/fishing/fishing.gd`: added `get_species_list()`, `get_species_data()`, `get_species_texture()`, per-species catch tracking (`has_caught()`, `species_record()`), and seasonal/active_hours/preferred_lanes checks in `_pick_natural_species()`.
+- `game/ui/fishing_hud.tscn` & `game/ui/fishing_hud.gd`: added `CatchPanel/VBox/FishSprite` at integer 2x (`320x160`, `TEXTURE_FILTER_NEAREST`); moved `RiseBanner` (`-182..-142`) and `FightPanel` (`-132..-52`) above `ContextHintPanel` (`-44..-12`) so `"SURGE! Ease rod!"` no longer overlaps `Line Tension` / `Fish Stamina`.
+- `game/ui/notebook_panel.tscn` & `game/ui/notebook_panel.gd`: added 1x (`160x80`) `TEXTURE_FILTER_NEAREST` fish sprites in `CreelList` and 3-column `CatalogGrid` (caught in full color with best cm; uncaught as near-black silhouette with `"???"`).
+- `game/ui/shop_panel.tscn` & `game/ui/shop_panel.gd`: added `CreelIcons` row (up to 3 creel fish at 1x `160x80` `TEXTURE_FILTER_NEAREST`) and switched `ShopBox` `grow_horizontal` to `1` (`offset_right = 520.0`) so it never clips off-screen.
+- `tests/test_art1_fish.gd`, `tests/test_area_stream.gd`, `tests/scenarios/art1_fish.json`: added ART-1 unit tests and visual scenario.
+
+### What I ran
+- `godot --headless --path . --import` & `--quit` -> exit 0.
+- `godot --headless --path . -s tests/run_tests.gd` -> **95 passed, 0 failed**.
+- `tools/gshot tests/scenarios/art1_fish.json shots/art1_fish` -> exit 0, 4 shots.
+- `GSHOT_FAST=1 GSHOT_TIMEOUT=1200 tools/gshot tests/scenarios/b9_full_loop.json shots/art1_b9_full` -> `{"done":true,"mode":"keys-only","money":24}` in 49s.
+- Natural autoplay 3-seed comparison (R2.2 baseline -> ART-1):
+  - Seed 1: `catches:50, seconds:759.9, trophy_landed:true, snaps:0` -> `catches:47, seconds:751.5, trophy_landed:true, snaps:0, finished:true`
+  - Seed 42: `catches:32, seconds:488.2, trophy_landed:true, snaps:0` -> `catches:32, seconds:504.6, trophy_landed:true, snaps:0, finished:true`
+  - Seed 999: `catches:31, seconds:507.2, trophy_landed:true, snaps:0` -> `catches:31, seconds:503.5, trophy_landed:true, snaps:0, finished:true`
+- NPC truth suite (`tools/npc-serve start` -> `tests/npc/build_truth_suite.gd` -> `tools/gauntlet-npc.py --cases tests/npc/truth_suite.json --n 100` -> `tools/npc-serve stop`): **48/48 pass** (median first-sentence 0.12s, ~62.5 tok/s).
+- `pgrep -a godot` -> empty.
+
+### Screenshots opened & seen (literal pixel descriptions)
+- `shots/art1_fish/01_catch_stream_amago.png`: Centered `CatchPanel` showing crisp 2x pixel-art `Amago Trout` with red spots and parr marks above `"Landed: Amago Trout (Tier 2, 24.5 cm)"` and Keep/Release buttons.
+- `shots/art1_fish/02_fight_surge_no_overlap.png`: `SURGE! Ease rod!` banner cleanly above `Line Tension` / `Fish Stamina` `FightPanel`, cleanly above `"SURGE! Ease rod to center!"` hint at 1280x720 with zero overlap.
+- `shots/art1_fish/03_catch_pond_bluegill.png`: Crisp 2x `Bluegill` pixel-art sprite above `"Landed: Bluegill (Tier 2, 19.2 cm)"`.
+- `shots/art1_fish/04_catalog_mixed.png`: `Field Notebook` `Catalog` tab showing 3-column grid at 1x: `Iwana Char (21.0 cm)`, `Amago Trout (24.5 cm)`, `Bluegill (19.2 cm)` in full color alongside dark silhouettes labeled `"???"` for uncaught species.
+- `shots/art1_b9_full/08_shop_open.png`: `Cedar Trading Post` anchored cleanly on the left with 3 crisp 1x creel fish sprites under `Fish Market (8 fish in creel)`.
+- `shots/art1_b9_full/14_end_screen.png`: `EndScreen` ("You landed Golden Pond Koi (58.1 cm)!") over Mirror Pond.
+
+### Label per item
+- **TESTED**: All 12 fish PNGs load at 160x80 with Nearest filtering; all 5 new species appear in `species.json`, `items.json`, `stream.json`/`pond.json`, and are selectable in `_pick_natural_species`; 2x CatchPanel, 1x Creel/Catalog (with silhouettes), 1x Shop CreelIcons, and non-overlapping SurgeBanner/FightPanel/ContextHintPanel (95/95 unit tests + `art1_fish` & `b9_full_loop` frames opened + `b9_full_loop` `done:true` + 3-seed natural autoplay + 48/48 NPC truth suite).
+- **CHANGED**: None unverified.

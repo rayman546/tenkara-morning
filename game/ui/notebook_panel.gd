@@ -4,8 +4,10 @@ extends CanvasLayer
 @onready var _tabs: TabContainer = $NotebookBox/VBox/Tabs
 @onready var _gear_label: Label = $NotebookBox/VBox/Tabs/Gear/GearLabel
 @onready var _stream_label: Label = $NotebookBox/VBox/Tabs/Stream/StreamLabel
-@onready var _creel_label: Label = $NotebookBox/VBox/Tabs/Creel/CreelLabel
-@onready var _catalog_label: Label = $NotebookBox/VBox/Tabs/Catalog/CatalogLabel
+@onready var _creel_label: Label = $NotebookBox/VBox/Tabs/Creel/VBox/CreelLabel
+@onready var _creel_list: VBoxContainer = $NotebookBox/VBox/Tabs/Creel/VBox/CreelScroll/CreelList
+@onready var _catalog_label: Label = $NotebookBox/VBox/Tabs/Catalog/VBox/CatalogLabel
+@onready var _catalog_grid: GridContainer = $NotebookBox/VBox/Tabs/Catalog/VBox/CatalogScroll/CatalogGrid
 
 var is_open: bool = false
 
@@ -22,6 +24,15 @@ func toggle() -> void:
 		close()
 	else:
 		open()
+
+
+func open_tab(idx: int) -> void:
+	if not is_open:
+		open()
+	else:
+		refresh()
+	if _tabs != null:
+		_tabs.current_tab = clampi(idx, 0, _tabs.get_tab_count() - 1)
 
 
 func open() -> void:
@@ -70,15 +81,64 @@ func refresh() -> void:
 		_stream_label.text = "Location: %s\nSeason: %s (Day %d)\nClock: Paused while reading\nActive Hatch: %s" % [area_name, clk.season_id.capitalize(), clk.day, hatch_str]
 
 	if _creel_label != null and cr != null:
-		var lines: Array[String] = ["Creel: %d / %d" % [cr.count(), cr.capacity()]]
-		for raw in cr.items():
-			var f := raw as Dictionary
-			lines.append("• %s (%.1f cm, Tier %d)" % [str(f.get("name", "Fish")), float(f.get("length_cm", 0.0)), int(f.get("tier", 1))])
-		_creel_label.text = "\n".join(lines)
+		_creel_label.text = "Creel: %d / %d" % [cr.count(), cr.capacity()]
+		if _creel_list != null:
+			for ch in _creel_list.get_children():
+				ch.queue_free()
+			for raw in cr.items():
+				var f := raw as Dictionary
+				var row := HBoxContainer.new()
+				row.add_theme_constant_override("separation", 10)
+				if g != null:
+					var tex: Texture2D = g.get_species_texture(str(f.get("species_id", "")))
+					if tex != null:
+						var icon := TextureRect.new()
+						icon.name = "Icon"
+						icon.texture = tex
+						icon.custom_minimum_size = Vector2(160, 80)
+						icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+						icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+						icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+						row.add_child(icon)
+				var lbl := Label.new()
+				lbl.text = "%s (%.1f cm, Tier %d)" % [str(f.get("name", "Fish")), float(f.get("length_cm", 0.0)), int(f.get("tier", 1))]
+				lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				row.add_child(lbl)
+				_creel_list.add_child(row)
 
 	if _catalog_label != null and j != null:
 		var big_stream: Dictionary = j.biggest("stream")
 		var big_pond: Dictionary = j.biggest("pond")
 		var s_txt := "%s (%.1f cm)" % [str(big_stream.get("name", "")), float(big_stream.get("length_cm", 0.0))] if not big_stream.is_empty() else "None yet"
 		var p_txt := "%s (%.1f cm)" % [str(big_pond.get("name", "")), float(big_pond.get("length_cm", 0.0))] if not big_pond.is_empty() else "None yet"
-		_catalog_label.text = "Record Catches:\n• Cedar Brook: %s\n• Mirror Pond: %s" % [s_txt, p_txt]
+		_catalog_label.text = "Record Catches — Cedar Brook: %s | Mirror Pond: %s" % [s_txt, p_txt]
+		if _catalog_grid != null and g != null:
+			for ch in _catalog_grid.get_children():
+				ch.queue_free()
+			for raw in g.get_species_list():
+				var sp := raw as Dictionary
+				var sid := str(sp.get("id", ""))
+				var caught: bool = j.has_caught(sid)
+				var card := VBoxContainer.new()
+				card.name = sid
+				card.custom_minimum_size = Vector2(180, 118)
+				var icon := TextureRect.new()
+				icon.name = "Icon"
+				icon.texture = g.get_species_texture(sid)
+				icon.custom_minimum_size = Vector2(160, 80)
+				icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+				icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				icon.modulate = Color(1.0, 1.0, 1.0, 1.0) if caught else Color(0.06, 0.06, 0.08, 0.92)
+				card.add_child(icon)
+				var lbl := Label.new()
+				lbl.name = "NameLabel"
+				lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				if caught:
+					var rec: Dictionary = j.species_record(sid)
+					lbl.text = "%s (%.1f cm)" % [str(sp.get("name", "Fish")), float(rec.get("length_cm", 0.0))]
+				else:
+					lbl.text = "???"
+				card.add_child(lbl)
+				_catalog_grid.add_child(card)

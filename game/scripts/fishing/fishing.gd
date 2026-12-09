@@ -509,9 +509,23 @@ func _pick_natural_species(area_id: String) -> String:
 				trophy_ok = get_tree().root.get_node("Game").is_trophy_active(area_id, clk.season_id, clk.hour)
 			if not trophy_ok:
 				continue
+		elif get_tree() != null and get_tree().root.has_node("Clock"):
+			var clk := get_tree().root.get_node("Clock")
+			var sp_seasons: Array = sp.get("seasons", [])
+			if not sp_seasons.is_empty() and not (clk.season_id in sp_seasons):
+				continue
+			var sp_hours: Array = sp.get("active_hours", [])
+			if sp_hours.size() >= 2:
+				var h_start: float = float(sp_hours[0])
+				var h_end: float = float(sp_hours[1])
+				if clk.hour < h_start or clk.hour > h_end:
+					continue
 		var w := 1.0
 		if get_tree() != null and get_tree().root.has_node("Ecology"):
 			w = maxf(0.5, get_tree().root.get_node("Ecology").population(area_id, sp_id))
+		var pref_lanes: Array = sp.get("preferred_lanes", [])
+		if not pref_lanes.is_empty() and active_lane_id in pref_lanes:
+			w *= 1.35
 		candidates.append(sp_id)
 		weights.append(w)
 		total_w += w

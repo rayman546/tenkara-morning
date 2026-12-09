@@ -12,7 +12,7 @@ func test_stream_has_3_species_4_insects_6_lanes(t) -> void:
 	if g == null:
 		return
 	var area: Dictionary = g.load_area("stream")
-	t.assert_eq((area.get("species_caps", {}) as Dictionary).size(), 3, "stream should have 3 species")
+	t.assert_eq((area.get("species_caps", {}) as Dictionary).size(), 6, "stream should have 6 species")
 	t.assert_eq((area.get("lanes", []) as Array).size(), 6, "stream should have 6 lanes")
 	var ins: Dictionary = DataLoader.load_dict("res://data/insects.json", ["insects"])
 	t.assert_true((ins.get("insects", []) as Array).size() >= 4, "insects.json should have >= 4 insects")

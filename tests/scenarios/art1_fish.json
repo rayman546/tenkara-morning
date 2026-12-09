@@ -1,0 +1,29 @@
+{
+	"scene": "res://game/scenes/stream.tscn",
+	"steps": [
+		{"wait": 0.3},
+		{"eval": "Fishing.set('current_catch', {'species_id': 'fish_amago_t2', 'name': 'Amago Trout', 'tier': 2, 'length_cm': 24.5})"},
+		{"eval": "Fishing.set('state', 'CAUGHT')"},
+		{"wait": 0.1},
+		{"shot": "01_catch_stream_amago"},
+		{"eval": "Fishing.set('state', 'DRIFTING')"},
+		{"eval": "Fishing.trigger_rise('fish_yamame_t2', true)"},
+		{"eval": "Fishing.strike()"},
+		{"eval": "Fishing.fight.set('is_surging', true)"},
+		{"eval": "Fishing.fight.set('surge_timer', 1.2)"},
+		{"wait": 0.05},
+		{"shot": "02_fight_surge_no_overlap"},
+		{"eval": "Fishing.set('current_catch', {'species_id': 'fish_bluegill_t2', 'name': 'Bluegill', 'tier': 2, 'length_cm': 19.2})"},
+		{"eval": "Fishing.set('state', 'CAUGHT')"},
+		{"wait": 0.1},
+		{"shot": "03_catch_pond_bluegill"},
+		{"eval": "Fishing.set('state', 'IDLE')"},
+		{"eval": "Journal.clear()"},
+		{"eval": "Journal.record({'species_id': 'fish_iwana_t1', 'name': 'Iwana Char', 'tier': 1, 'length_cm': 21.0}, 'stream')"},
+		{"eval": "Journal.record({'species_id': 'fish_amago_t2', 'name': 'Amago Trout', 'tier': 2, 'length_cm': 24.5}, 'stream')"},
+		{"eval": "Journal.record({'species_id': 'fish_bluegill_t2', 'name': 'Bluegill', 'tier': 2, 'length_cm': 19.2}, 'pond')"},
+		{"eval": "get_tree().root.find_child('NotebookPanel', true, false).open_tab(3)"},
+		{"wait": 0.15},
+		{"shot": "04_catalog_mixed"}
+	]
+}
