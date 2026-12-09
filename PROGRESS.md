@@ -367,3 +367,28 @@ NEXT: launch Pi on B1 (starter prompt), review at Checkpoint 1.
 - **TESTED** for Dot + counter (frames opened). **CHANGED** (same code path, not separately framed): signposts, stream/pond boulders, camp chair colliders.
 #### Could not verify
 - Wading collision against in-water boulders (angler bounds stop him before most of them anyway).
+
+### Task B9 item 4 - status (WIP, NOT finished)
+Branch: `b9-item4-wip`. Items 1-3 are done and on `main` (commits `143740a`, `090992d`, `adeb5a6`).
+
+#### What works
+- `game/scripts/keybot.gd` (new autoload `KeyBot`): plays by Input only - `parse_input_event` for keys (Space cast/strike, E interact, K/R keep/release, B shop, S/Enter shop nav, Esc close), `Input.action_press` for polled movement and fight tension. Reads state to decide WHEN to press; never calls Fishing/Economy mutators. Proven in a live gshot run: title -> hub -> stream -> cast -> rise -> strike -> fight -> net -> keep all executed for real (`shots/b9_full/01_title.png` .. `05_fight.png`, `04_first_caught.png`).
+- Shop keyboard navigation in `game/ui/shop_panel.gd` (`move_selection`, `selected_button`, `activate_selection`, highlighted selection, sell button first): 3 unit tests pass.
+- `tests/test_b9_full_loop.gd`: 3 tests (selection clamp, empty-creel sell message, KeyBot autoload) - all pass. Suite: 68 passed, 0 failed at last run.
+- `tests/scenarios/b9_full_loop.json`: title -> hub -> stream (fish until money >= 290) -> hub (sell, buy rod + tippet by keys) -> pond (fish until trophy) -> end screen, keys only, bot saves its own shots into the gshot outdir.
+- `Game.debug_fps()` added for fps probes.
+
+#### What fails / blocks completion
+- The whole gshot environment renders at ~1 fps: `Engine.get_frames_per_second()` inside the game returns 1, so the simulation advances ~0.13x wall time (a 14 s fight takes ~100 s of wall time; a natural bite's 4 s wait takes ~30 s). At that pace the full campaign would need hours, so the full-loop gshot has NEVER completed. Partial evidence: round 0 completed a full catch cycle in the 01:26 run; later rounds spun on a 50 s cycle timeout because the fight branch was abandoned (fixed by `continue` after strike) and then the fps wall was hit.
+- Ruled out so far: GPU contention (with strata stopped, rocm-smi shows VRAM 10%, GPU 0%, clocks 500 MHz idle while godot runs); scene cost (probe was planned for hello vs stream but the runs kept dying on eval/syntax issues before answering it).
+- Suspected: Hyprland throttling the hidden `special:gshot silent` window (gshot puts the window there). Last attempt: `hyprctl dispatch movetoworkspace 1` - wrong syntax (`hl.dispatch` lua form), so the test never ran. UNVERIFIED.
+- Two gshot eval gotchas found: eval base is an autoload node, and multi-statement / `Engine` identifiers fail there; `Game.debug_fps()` is the workaround. `Engine.get_process_delta_time()` does not exist in Godot 4.7 (parse error killed the autoload silently once).
+
+#### What I was trying last
+A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a window move), and only then runs the full loop; superseded by this stop request.
+
+#### /tmp/b9_run.sh (and /tmp/b9_mega.sh, /tmp/b9_mega2.sh)
+`/tmp/b9_run.sh <scenario> <outdir>`: stops `strata-qwen4-256k-vision.service` to free the GPU, runs `tools/gshot` with `GSHOT_TIMEOUT`, and ALWAYS restarts strata via an EXIT trap (waits for 127.0.0.1:8083 to accept TCP) so the local model comes back even on crash. `/tmp/b9_mega.sh` wraps the probe-then-full-loop idea; `/tmp/b9_mega2.sh` was the fps/workspace diagnostic.
+
+#### Could not verify
+- The end-to-end keys-only playthrough (never ran to completion); the end screen frame; shop buy-by-keys inside a live run; pond trophy. All UNVERIFIED.
