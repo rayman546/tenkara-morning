@@ -3,6 +3,16 @@
 **Status:** PROPOSAL for Topher, then a critique pass by Gemini. Nothing here is built. Sections marked **[ASK TOPHER]** need his answer; he is the one who actually fishes tenkara.
 **Gemini, when you review:** say what you would cut, what is missing, what will not read on screen at 1280x720 with 64 px sprites, and what is too hard to build in Godot in one milestone. Disagree freely; cite games or tenkara sources if you can.
 
+## 0. Topher's decisions (2026-12-08) - these override the proposal below where they differ
+- **Reach ring: YES.** Reach = rod length + level-line length (+ arm), computed from the equipped loadout so different rods and line lengths visibly change it. Rod and line length become real gear choices.
+- **Spooking (shadow, false casts, running): YES, but never punishing.** Gentle and readable: a spooked lane recovers quickly (seconds, not minutes), always shows why (fish shadows dart off, a "wary" ripple), and an inattentive player still catches fish. Tune toward "a nudge to fish smart", not a penalty.
+- **Cast: the rhythm version (option 1).** Build a 12 o'clock / 2 o'clock rhythm; releasing well on the 2 o'clock beat lands the fly close to the aim point, sloppy rhythm lands it wider (and splashier). Note from his playtest: the current game had NO perceptible wind-up: pressing Space just put the line in the water with no animation, so the existing hold-to-charge is effectively invisible.
+- **Drift (C) and takes (D): approved as written.**
+- **Fight (E): "excellent, actually perfect".** **Landing (F): "excellent"**: steer the fish in close and net it.
+- **Assists: yes.**
+- **Order of work: mechanics first, animations later.** While building R1-R6, placeholder or no animation is fine; once the mechanics work, a separate pass adds good animations for cast rhythm, drift, strike, fight, footwork, landing and release (Claude's sprite pipeline for the angler's poses).
+- Still open: controls (keyboard / mouse / gamepad), fight length, what a real take looks like to him, wading as positioning.
+
 ## 1. What we have now (honest diagnosis of the B2-B9 loop)
 - **Cast:** hold Space, release. The game casts to the *nearest lane* automatically; power barely matters. No aiming, no reach, no rhythm.
 - **Drift:** a passive wait. The player does nothing until a ring appears. Drag exists in code, but the player cannot cause or avoid it.
@@ -94,7 +104,7 @@ Auto-strike, a visible tension meter, slower fish, and "relaxed casting" (option
 - **R3 Takes:** per-species take styles from data, fake-outs, strike windows; rise visuals per style.
 - **R4 Fight:** fish position, runs and cover, side pressure and footwork, load vs tippet, snags, camera framing.
 - **R5 Landing, release and assists:** steer to slack water, net timing, release moment, assist settings.
-- **R6 Cast rhythm** (only if Topher picks option 1).
+- **R6 Cast rhythm** (Topher picked it: do it; it may move earlier, right after R1).
 - Each step: update `keybot.gd` so the keys-only full game still finishes (`GSHOT_FAST=1 tools/gshot tests/scenarios/b9_full_loop.json`), plus the natural autoplay, so balance stays testable.
 
 ## 7. Questions for Topher
