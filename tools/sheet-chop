@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""sheet-chop: turn an AI-generated pixel-art sprite sheet (flat magenta background) into clean game sprites.
+
+  tools/sheet-chop SHEET --names a,b,c,... [--rows 2 --cols 3] [--out game/assets/fish] [--canvas 160x80] [--colors 32]
+
+Steps per sprite: find each subject as a blob on the magenta background (reading order, row by row),
+crop it, snap the fake pixels to the true grid with proper-pixel-art (venv at ~/.local/share/pixelart-venv),
+remove magenta fringe (JPEG bleed), keep the main body, reduce colours, centre it on a fixed canvas
+(never rescaled: pixel art is not shrunk). Writes NAME.png per sprite plus _contact.png (4x, neutral
+background) for review, and prints one JSON object.
+"""
+import argparse, json, os, subprocess, sys, tempfile
+import numpy as np
+from PIL import Image
+
+VENV = os.path.expanduser("~/.local/share/pixelart-venv/bin")
+
+
+def magenta_mask(a):
+    r, g, b = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 2].astype(int)
+    # magenta-ish: red and blue high and close, green clearly lower
+    return (r > 120) & (b > 120) & (g < np.minimum(r, b) - 60) & (abs(r - b) < 90)
+
+
+def components(mask):
+    """4-connected labelling (iterative, numpy-free of scipy)."""
+    h, w = mask.shape
+    lab = np.zeros((h, w), np.int32)
+    n = 0
+    sizes = {}
+    for y0 in range(h):
+        row = mask[y0]
+        for x0 in np.nonzero(row & (lab[y0] == 0))[0]:
+            if lab[y0, x0]:
+                continue
+            n += 1
+            stack = [(y0, x0)]
+            lab[y0, x0] = n
+            cnt = 0
+            while stack:
+                y, x = stack.pop()
+                cnt += 1
+                for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                    if 0 <= yy < h and 0 <= xx < w and mask[yy, xx] and not lab[yy, xx]:
+                        lab[yy, xx] = n
+                        stack.append((yy, xx))
+            sizes[n] = cnt
+    return lab, sizes
+
+
+def find_subjects(img, expected):
+    """Blobs of non-magenta, found on a downscaled copy, merged by bounding-box proximity."""
+    a = np.asarray(img.convert("RGB"))
+    step = 4
+    small = ~magenta_mask(a[::step, ::step])
+    lab, sizes = components(small)
+    boxes = []
+    for k, s in sizes.items():
+        if s < 30:
+            continue
+        ys, xs = np.nonzero(lab == k)
+        boxes.append([xs.min(), ys.min(), xs.max(), ys.max()])
+    # merge boxes that overlap or nearly touch (detached fins)
+    gap = 12
+    merged = True
+    while merged:
+        merged = False
+        for i in range(len(boxes)):
+            for j in range(i + 1, len(boxes)):
+                A, B = boxes[i], boxes[j]
+                if A[0] - gap <= B[2] and B[0] - gap <= A[2] and A[1] - gap <= B[3] and B[1] - gap <= A[3]:
+                    boxes[i] = [min(A[0], B[0]), min(A[1], B[1]), max(A[2], B[2]), max(A[3], B[3])]
+                    boxes.pop(j)
+                    merged = True
+                    break
+            if merged:
+                break
+    boxes = [[b[0] * step, b[1] * step, (b[2] + 1) * step, (b[3] + 1) * step] for b in boxes]
+    boxes.sort(key=lambda b: (b[1] + b[3]) / 2)
+    # group into rows by vertical centre, then left-to-right
+    rows, cur = [], []
+    for b in boxes:
+        cy = (b[1] + b[3]) / 2
+        if cur and abs(cy - (cur[-1][1] + cur[-1][3]) / 2) > (cur[-1][3] - cur[-1][1]) * 0.6:
+            rows.append(cur)
+            cur = []
+        cur.append(b)
+    if cur:
+        rows.append(cur)
+    ordered = [b for r in rows for b in sorted(r, key=lambda b: b[0])]
+    if expected and len(ordered) != expected:
+        print(f"warning: found {len(ordered)} subjects, expected {expected}", file=sys.stderr)
+    return ordered
+
+
+def snap(crop_path, out_path):
+    r = subprocess.run([os.path.join(VENV, "ppa"), crop_path, "-o", out_path], capture_output=True, text=True)
+    if r.returncode != 0 or not os.path.exists(out_path):
+        raise RuntimeError("proper-pixel-art failed: " + r.stderr[-400:])
+    return Image.open(out_path).convert("RGBA")
+
+
+def clean(sprite, colors):
+    a = np.array(sprite)
+    alpha = a[..., 3] > 127
+    alpha &= ~magenta_mask(a[..., :3])
+    # pinkish fringe: pixels that are both on the edge of the body and magenta-leaning
+    r, g, b = a[..., 0].astype(int), a[..., 1].astype(int), a[..., 2].astype(int)
+    pinkish = (r + b) / 2 - g > 45
+    for _ in range(2):
+        pad = np.pad(alpha, 1)
+        edge = alpha & ~(pad[:-2, 1:-1] & pad[2:, 1:-1] & pad[1:-1, :-2] & pad[1:-1, 2:])
+        drop = edge & pinkish
+        if not drop.any():
+            break
+        alpha &= ~drop
+    # keep the biggest connected body (drop specks)
+    lab, sizes = components(alpha)
+    if sizes:
+        big = max(sizes, key=sizes.get)
+        keep = np.zeros_like(alpha)
+        for k, s in sizes.items():
+            if k == big or s >= 12:
+                keep |= lab == k
+        alpha = keep
+    a[..., 3] = np.where(alpha, 255, 0)
+    img = Image.fromarray(a, "RGBA")
+    ys, xs = np.nonzero(alpha)
+    img = img.crop((xs.min(), ys.min(), xs.max() + 1, ys.max() + 1))
+    # colour reduction on opaque pixels only
+    rgb = img.convert("RGB").quantize(colors=colors, method=(Image.Quantize.LIBIMAGEQUANT if __import__("PIL.features").features.check_feature("libimagequant") else Image.Quantize.FASTOCTREE), dither=Image.Dither.NONE).convert("RGB")
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    out.paste(rgb, (0, 0), img.split()[3])
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("sheet")
+    ap.add_argument("--names", required=True, help="comma-separated names in reading order")
+    ap.add_argument("--out", default="game/assets/fish")
+    ap.add_argument("--canvas", default="160x80")
+    ap.add_argument("--colors", type=int, default=32)
+    a = ap.parse_args()
+    names = [n.strip() for n in a.names.split(",") if n.strip()]
+    cw, ch = (int(v) for v in a.canvas.lower().split("x"))
+    os.makedirs(a.out, exist_ok=True)
+    sheet = Image.open(a.sheet).convert("RGB")
+    boxes = find_subjects(sheet, len(names))
+    results, sprites = [], []
+    with tempfile.TemporaryDirectory() as td:
+        for i, name in enumerate(names):
+            if i >= len(boxes):
+                results.append({"name": name, "ok": False, "why": "not found on sheet"})
+                continue
+            x0, y0, x1, y1 = boxes[i]
+            pad = 24
+            crop = sheet.crop((max(0, x0 - pad), max(0, y0 - pad), min(sheet.width, x1 + pad), min(sheet.height, y1 + pad)))
+            cp, sp = os.path.join(td, f"{i}.png"), os.path.join(td, f"{i}_s.png")
+            crop.save(cp)
+            spr = clean(snap(cp, sp), a.colors)
+            ok = spr.width <= cw and spr.height <= ch
+            canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+            if ok:
+                canvas.paste(spr, ((cw - spr.width) // 2, (ch - spr.height) // 2), spr)
+                out = canvas
+            else:
+                out = spr  # never shrink pixel art: report it instead
+            path = os.path.join(a.out, name + ".png")
+            out.save(path)
+            sprites.append(out)
+            ncol = len({p for p in out.get_flattened_data() if p[3]})
+            results.append({"name": name, "ok": ok, "path": path, "art_size": [spr.width, spr.height], "colors": ncol,
+                            **({} if ok else {"why": f"larger than canvas {cw}x{ch}"})})
+    if sprites:
+        z = 4
+        cols = 3
+        rows = (len(sprites) + cols - 1) // cols
+        cell = (cw * z + 16, ch * z + 16)
+        sheet_out = Image.new("RGBA", (cell[0] * cols, cell[1] * rows), (96, 112, 104, 255))
+        for i, s in enumerate(sprites):
+            big = s.resize((s.width * z, s.height * z), Image.NEAREST)
+            sheet_out.paste(big, ((i % cols) * cell[0] + 8, (i // cols) * cell[1] + 8), big)
+        sheet_out.save(os.path.join(a.out, "_contact.png"))
+    print(json.dumps({"found": len(boxes), "sprites": results}))
+
+
+if __name__ == "__main__":
+    main()

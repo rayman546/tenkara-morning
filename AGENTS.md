@@ -15,6 +15,7 @@ You work on Tomato (Omarchy Linux, project folder `~/Games/vibes/tenkara-morning
 | `tools/gshot --autoplay <area_id> [--seed N]` | Runs the autoplay bot (you write `Game.autoplay(area, seed)` in Task B7). Prints a JSON verdict. |
 | `tools/kokoro-say "text" --voice af_heart -o out.wav` | Local TTS. Prints `<path> <seconds>`. ~0.6-1.3 s per sentence. Voices: `--list-voices`. Call it with `OS.execute` from the game, one sentence at a time. |
 | `tools/npc-serve start|stop|status` | Local NPC language model, OpenAI-compatible at `http://127.0.0.1:8090/v1/chat/completions`. `tools/launch.sh` starts it with the game. |
+| `tools/sheet-chop SHEET --names a,b,...` | AI pixel-art sheet (flat magenta) -> clean sprites on a fixed canvas (see art/README.md). Fish: 160x80, facing left. |
 | `tools/sprite-check <png|dir> [--ref ref.png]` | Sprite acceptance test (`data/sprite_standard.json`). Every sprite you ship must pass. |
 | `tools/gauntlet-npc.py` | NPC truth gauntlet. Reused in Task B4 with the game's real fact sheets. |
 | Blender kit `~/Games/blender-assets/blendkit/` | `bk-start`, `bk-run`, `bk-review`, `bk-status`, `bk-final` build checked `.glb` world assets. Read `~/Games/blender-assets/README.md` first. No rigging or animation. |
