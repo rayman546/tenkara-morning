@@ -33,7 +33,8 @@ Phase 1 (B1-B9) is a complete, playable skeleton. Topher played it: "not great" 
 - [ ] Real 3D world look for the stream (Blender assets replacing primitives) so art direction can be judged.
 - [x] Basic audio *(2026-12-08, Claude: synthesized placeholders via tools/sfx-synth.py + Sfx autoload; Topher to judge by ear)*
 - [x] Punch-list leftovers: shop panel moved left (no longer covers Dot); spawns moved so the area NPC is on screen on arrival; keybot numbers repeated shots *(2026-12-08, Claude)*
-- [ ] Automated NPC truth suite (12 questions x 2 seasons) - needs npc-serve on the GPU (Qwen server stopped).
+- [x] Automated NPC truth suite: `tests/npc/build_truth_suite.gd` builds 48 cases (2 NPCs x 2 seasons x 12 questions) from the game's own fact sheets; 48/48 no invented names *(2026-12-08, Claude)*
+- [ ] **NPC fact sheets are too thin** (found by the truth suite): ~half the answers are "I don't know" for things the game knows (biggest catch, trophy fish and when, best time, where big fish hold, pond species for Wren, Dot doesn't know she IS the tackle shop or her own prices). Old Wren once said "isn't in the facts" (leaks the rules). Fill the sheets from journal/trophy/species/shop data, then rerun the suite.
 
 ## 2. Art and look
 - [ ] Angler polish: face features (eyes), richer palette than 3 tone bands, thicker rod/net, sleeve/hem artefacts `[Topher: refine later]`

@@ -422,3 +422,10 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 - Shop panel covers Dot; Dot/Old Wren sit at the screen edge on arrival.
 - (Corrected) The "loop at the knee" in side views is the far leg's boot cuff + outline, not a net; cosmetic only, part of the later angler polish.
 - Live NPC + TTS in a keys-only run not exercised.
+
+## Phase 1.5 refinements (Claude, 2026-12-08 night)
+- 8-direction characters: 5 rendered views (front, front34, side, back34, back) mirrored to 8 in `CharacterSprite.set_facing`; angler, Old Wren, Dot rebuilt (gate pass); diagonals checked in-engine (`tests/scenarios/angler_8dir.json`, frames opened).
+- Punch list: shop panel docked left (Dot stays visible); hub/stream spawn x -0.3 so the area NPC is on screen on arrival; keybot numbers repeated shots.
+- Audio: `tools/sfx-synth.py` (numpy, deterministic) -> `game/assets/audio/` (2 looping beds + 9 one-shots); `Sfx` autoload (ambience per area, fishing signals, footsteps, coin); muted inside gshot. `tests/test_sfx.gd` 3/3. Not judged by ear yet: Topher to listen.
+- NPC truth suite: `godot --headless --path . -s tests/npc/build_truth_suite.gd` -> `tests/npc/truth_suite.json` (48 cases from real fact sheets); live run 48/48 PASS (median 0.14 s). Weakness logged in ROADMAP: sheets too thin (many "I don't know"), one rules leak ("isn't in the facts").
+- Tests 71/71; keys-only full game still `done:true`.
