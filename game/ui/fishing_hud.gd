@@ -99,11 +99,15 @@ func refresh() -> void:
 		_world_label.text = "%s %s | Creel: %s | Hatch: %s" % [season_str, time_str, creel_str, get_hatch_text()]
 
 	var end_up := false
+	var show_meter := true
 	if get_tree().root.has_node("Game"):
 		var g := get_tree().root.get_node("Game")
 		end_up = g.end_screen_reached and not g.free_play
-	_rise_banner.visible = (st == "RISING") and not end_up
-	_fight_panel.visible = (st == "FIGHTING") and not end_up
+		show_meter = bool(g.assists.get("show_tension_meter", true))
+	_rise_banner.visible = ((st == "RISING") or (st == "FIGHTING" and f.is_fish_surging())) and not end_up
+	if _rise_banner.visible and _rise_banner.has_node("Label"):
+		(_rise_banner.get_node("Label") as Label).text = "SURGE! Ease rod!" if (st == "FIGHTING" and f.is_fish_surging()) else "Rise! Strike!"
+	_fight_panel.visible = (st == "FIGHTING") and show_meter and not end_up
 	_catch_panel.visible = (st == "CAUGHT") and not end_up
 	if _notice_panel != null and _notice_label != null:
 		var esc_msg: String = str(f.last_escape_message)

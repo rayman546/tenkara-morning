@@ -136,18 +136,10 @@ func _tap_action(act: String, hold: float = 0.04) -> void:
 
 
 func _aim_and_cast(f: Node) -> void:
-	if bool(f.call("is_relaxed_cast")):
-		Input.action_press("cast")
-	else:
-		await _tap_action("cast", 0.04) # enter AIMING
-	var wait_aim := 0.0
-	while _running and _state() != "AIMING" and wait_aim < 1.5:
-		await get_tree().process_frame
-		wait_aim += get_process_delta_time()
-	if _state() == "AIMING":
+	if _state() == "IDLE":
 		var target := _pick_aim_target(f, _angler())
 		var steer_t := 0.0
-		while _running and _state() == "AIMING" and steer_t < 3.0:
+		while _running and _state() == "IDLE" and steer_t < 3.0:
 			var cur: Vector3 = f.call("get_aim_pos")
 			var dx := target.x - cur.x
 			var dz := target.z - cur.z
@@ -162,18 +154,25 @@ func _aim_and_cast(f: Node) -> void:
 			steer_t += get_process_delta_time()
 		for act in ["aim_left", "aim_right", "aim_up", "aim_down"]:
 			Input.action_release(act)
-		if bool(f.call("is_relaxed_cast")):
-			Input.action_release("cast")
-		else:
-			await _tap_action("cast", 0.04) # back stroke (12)
+		await _tap_action("cast", 0.05) # lock aim
+		await get_tree().process_frame
+	var wait_aim := 0.0
+	while _running and _state() != "AIMING" and wait_aim < 1.5:
+		await get_tree().process_frame
+		wait_aim += get_process_delta_time()
+	if _state() == "AIMING":
+		Input.action_press("cast") # hold to swing
+		if not bool(f.call("is_relaxed_cast")):
 			var beat_wait := 0.0
-			while _running and _state() == "AIMING" and beat_wait < 2.0:
+			while _running and _state() == "AIMING" and beat_wait < 3.0:
 				var ph: Dictionary = f.call("get_cast_phase")
-				if float(ph.get("next_tap_due_s", 1.0)) <= 0.02:
+				if bool(ph.get("in_green", false)):
 					break
 				await get_tree().process_frame
 				beat_wait += get_process_delta_time()
-			await _tap_action("cast", 0.04) # forward stroke (2) -> deliver
+		else:
+			await get_tree().process_frame
+		Input.action_release("cast")
 	await get_tree().process_frame
 
 
@@ -241,6 +240,8 @@ func _cast_cycle(fight_shot: bool = false) -> String:
 	while _state() != "IDLE":
 		if _state() == "CAUGHT":
 			await _keep_or_release()
+		elif _state() == "AIMING" or _state() == "DRIFTING":
+			await _key("X", 0.06)
 		if Time.get_ticks_msec() - t0 > 10000.0:
 			return "timeout"
 		await get_tree().process_frame
@@ -265,22 +266,27 @@ func _cast_cycle(fight_shot: bool = false) -> String:
 				shot_fight = true
 				await _shot("05_fight")
 			_log("fight begin")
-			var holding := false
 			var last_log := 0.0
 			while _state() == "FIGHTING":
 				var ten: float = float(f.get_tension())
+				var surging := bool(f.call("is_fish_surging"))
+				var rdir := int(f.call("get_fish_run_dir"))
 				var now: float = Time.get_ticks_msec() / 1000.0
 				if now - last_log > 1.0:
 					last_log = now
-					_log("fight ten=%.2f stam=%.2f hold=%s elapsed=%.1f fps=%.0f" % [ten, float(f.get_stamina()), str(holding), float(f.fight.elapsed), Engine.get_frames_per_second()])
-				if ten < 0.6 and not holding:
-					Input.action_press("cast")
-					holding = true
-				elif ten > 0.8 and holding:
-					Input.action_release("cast")
-					holding = false
+					_log("fight ten=%.2f stam=%.2f surge=%s dir=%d elapsed=%.1f fps=%.0f" % [ten, float(f.get_stamina()), str(surging), rdir, float(f.fight.elapsed), Engine.get_frames_per_second()])
+				if surging:
+					Input.action_release("aim_left")
+					Input.action_release("aim_right")
+				elif rdir > 0:
+					Input.action_press("aim_left")
+					Input.action_release("aim_right")
+				else:
+					Input.action_press("aim_right")
+					Input.action_release("aim_left")
 				await get_tree().process_frame
-			Input.action_release("cast")
+			Input.action_release("aim_left")
+			Input.action_release("aim_right")
 			_log("fight end state=%s" % _state())
 			while _state() == "NETTING":
 				await get_tree().process_frame

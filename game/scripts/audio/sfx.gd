@@ -31,6 +31,7 @@ func _ready() -> void:
 		f.state_changed.connect(_on_state)
 		f.rise.connect(func(_id: String, _lane: String) -> void: play("rise_splash", -4.0))
 		f.hooked.connect(func(_id: String) -> void: play("fish_splash", -6.0))
+		f.surge_started.connect(func(_id: String) -> void: play("fish_splash", -2.0))
 		f.landed.connect(func(_fish: Dictionary) -> void: play("fish_splash"))
 		f.escaped.connect(func(_r: String) -> void: play("line_snap"))
 

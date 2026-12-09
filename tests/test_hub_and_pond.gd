@@ -54,15 +54,15 @@ func test_soft_gating_pond_tier1_snaps_with_reason(t) -> void:
 
 	fsh.cast("lily_pad_channel", 0.7)
 	fsh.advance_time(0.4)
-	fsh.trigger_rise("fish_carp_t3", false)
+	fsh.trigger_rise("fish_koi_trophy_t4", false)
 	fsh.strike()
-	for i in range(15):
+	for i in range(40):
 		if fsh.get_state() != "FIGHTING":
 			break
-		fsh.advance_time(0.1, 0.5)
+		fsh.advance_time(0.1, 0.0)
 	fsh.escaped.disconnect(on_esc)
 
-	t.assert_true(escaped_reasons.has("snapped"), "tier-1 gear vs tier-3 pond carp must snap")
+	t.assert_true(escaped_reasons.has("snapped"), "tier-1 gear vs +2 tier pond koi must snap")
 	var msg: String = str(fsh.last_escape_message)
 	t.assert_true(msg.length() > 10, "player must see plain-English reason for snap")
 	var rx := RegEx.new()
@@ -84,11 +84,11 @@ func test_soft_gating_after_upgrade_lands_pond_fish(t) -> void:
 	fsh.advance_time(0.4)
 	fsh.trigger_rise("fish_carp_t3", true)
 	t.assert_true(fsh.strike(), "strike should hook carp")
-	for i in range(250):
+	for i in range(400):
 		if fsh.get_state() != "FIGHTING":
 			break
-		var tip := 0.55 if fsh.get_tension() < 0.75 else 0.1
-		fsh.advance_time(0.1, tip)
+		var rod := 0.0 if fsh.is_fish_surging() else -float(fsh.get_fish_run_dir())
+		fsh.advance_time(0.1, rod)
 	if fsh.get_state() == "NETTING":
 		fsh.advance_time(0.7)
 	t.assert_eq(fsh.get_state(), "CAUGHT", "upgraded gear should land tier-3 pond carp")

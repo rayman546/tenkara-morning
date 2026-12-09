@@ -61,21 +61,23 @@ func test_strike_in_window_hooks(t) -> void:
 
 func test_tension_snaps_tippet(t) -> void:
 	var fight := FishingFight.new()
-	fight.start("fish_yamame_t2", 2, 2, 14.0, 0.4)
-	for i in range(10):
-		fight.step(0.1, 1.0)
-	t.assert_eq(fight.outcome, "snapped", "sustained >1.0 tension for >=0.4s should snap tippet")
+	fight.start("fish_koi_trophy_t4", 4, 2, {"snap_sustain_seconds": 0.4}, 1.0, 1)
+	for i in range(40):
+		if fight.outcome != "":
+			break
+		fight.step(0.1, -float(fight.run_dir))
+	t.assert_eq(fight.outcome, "snapped", "sustained >1.0 load for >=0.4s should snap tippet")
 
 
 func test_fight_ends_within_25s(t) -> void:
 	var fight := FishingFight.new()
-	fight.start("fish_iwana_t1", 1, 2, 14.0, 0.4)
+	fight.start("fish_iwana_t1", 1, 2, {}, 0.8, 1)
 	for i in range(250):
 		if fight.outcome != "":
 			break
-		var tip := 0.55 if fight.tension < 0.75 else 0.1
-		fight.step(0.1, tip)
-	t.assert_eq(fight.outcome, "landed", "balanced fight should land fish")
+		var rod := 0.0 if fight.is_surging else -float(fight.run_dir)
+		fight.step(0.1, rod)
+	t.assert_eq(fight.outcome, "landed", "opposite rod fight should land fish")
 	t.assert_true(fight.elapsed <= 25.0, "fight must finish within 25s, took %s" % str(fight.elapsed))
 
 
@@ -100,9 +102,9 @@ func test_drag_refused(t) -> void:
 func test_gear_tier_caps_landable_fish(t) -> void:
 	var fight := FishingFight.new()
 	# Tier-2 rod vs Tier-4 fish -> overwhelms tippet and snaps
-	fight.start("fish_sakuramasu_t4", 4, 2, 14.0, 0.4)
-	for i in range(15):
+	fight.start("fish_sakuramasu_t4", 4, 2, {"snap_sustain_seconds": 0.4}, 1.0, 1)
+	for i in range(40):
 		if fight.outcome != "":
 			break
-		fight.step(0.1, 0.4)
+		fight.step(0.1, 0.0)
 	t.assert_eq(fight.outcome, "snapped", "tier-2 gear vs tier-4 fish should snap tippet")

@@ -1,0 +1,32 @@
+{
+	"scene": "res://game/scenes/stream.tscn",
+	"steps": [
+		{"wait": 0.4},
+		{"action": "move_up", "hold": 0.45},
+		{"action": "aim_right", "hold": 0.25},
+		{"wait": 0.10},
+		{"action": "cast", "hold": 0.05},
+		{"wait": 0.15},
+		{"eval": "Fishing.get_cast_phase()"},
+		{"shot": "01_aim_locked"},
+		{"eval": "KeyBot.hold_action('cast', true)"},
+		{"wait": 1.30},
+		{"eval": "Fishing.get_cast_phase()"},
+		{"shot": "02_mid_swing_green"},
+		{"eval": "KeyBot.hold_action('cast', false)"},
+		{"wait": 0.45},
+		{"eval": "Fishing.get_last_cast_result()"},
+		{"shot": "03_fly_landed"},
+		{"eval": "Fishing.trigger_rise('fish_yamame_t2', true)"},
+		{"eval": "Fishing.strike()"},
+		{"eval": "Fishing.fight.run_dir = -1"},
+		{"eval": "KeyBot.hold_action('aim_right', true)"},
+		{"wait": 0.8},
+		{"eval": "Fishing.get_fish_world_pos()"},
+		{"shot": "04_fight_side_pressure"},
+		{"eval": "KeyBot.hold_action('aim_right', false)"},
+		{"wait": 0.9},
+		{"eval": "Fishing.is_fish_surging()"},
+		{"shot": "05_fight_surge"}
+	]
+}

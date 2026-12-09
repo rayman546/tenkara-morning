@@ -20,7 +20,7 @@ var journal: Dictionary = {}
 var populations: Dictionary = {}
 var current_area_id: String = ""
 var current_area_data: Dictionary = {}
-var assists: Dictionary = {"relaxed_cast": false}
+var assists: Dictionary = {"relaxed_cast": false, "show_tension_meter": true}
 var is_traveling: bool = false
 var _fade_layer: CanvasLayer = null
 var _fade_rect: ColorRect = null
@@ -105,7 +105,7 @@ func apply_state(d: Dictionary) -> void:
 	active_loadout_index = clampi(int(m.get("active_loadout_index", 0)), 0, loadouts.size() - 1)
 	journal = (m.get("journal", {}) as Dictionary).duplicate(true)
 	populations = (m.get("populations", {}) as Dictionary).duplicate(true)
-	assists = {"relaxed_cast": false}
+	assists = {"relaxed_cast": false, "show_tension_meter": true}
 	if m.has("assists") and typeof(m["assists"]) == TYPE_DICTIONARY:
 		for k in (m["assists"] as Dictionary).keys():
 			assists[k] = m["assists"][k]

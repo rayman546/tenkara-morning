@@ -6,6 +6,7 @@ extends CharacterBody3D
 var bounds: Dictionary = {}
 var wade_bounds: Dictionary = {}
 var is_wading: bool = false
+var is_moving: bool = false
 var wade_speed_mul: float = 0.75
 var current_anim: String = "idle"
 var facing: Vector2 = Vector2(0.0, 1.0)
@@ -134,6 +135,7 @@ func _physics_process(delta: float) -> void:
 	var ix := Input.get_axis("move_left", "move_right")
 	var iz := Input.get_axis("move_up", "move_down")
 	if absf(ix) > 0.01 or absf(iz) > 0.01:
+		is_moving = true
 		var spd := base_speed
 		if get_tree() != null and get_tree().root.has_node("Modifiers"):
 			spd = get_tree().root.get_node("Modifiers").get_stat("move_speed", base_speed)
@@ -153,5 +155,6 @@ func _physics_process(delta: float) -> void:
 		set_facing(Vector2(dir_x, dir_z))
 		play("wade" if is_wading else "walk")
 	else:
+		is_moving = false
 		update_wading_state()
 		play("idle")

@@ -540,3 +540,40 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify (for Topher to try by hand)
 - Tapping the 12-to-2 cast rhythm by hand on keyboard (`Space`), mouse (`LMB` + mouse cursor aim), and gamepad (`RT` / `A` + right stick aim), plus hold-to-false-cast feel.
+
+## Fishing rework R2.2: Lock-and-hold swing cast + 1D side-pressure fight (CHECKPOINT R2.2, 2026-12-09)
+### What changed
+- `data/tuning.json`: removed R2.1 tap keys (`cast_hold_continue_s`, `cast_rhythm_timeout_mul`, `cast_safe_false_casts`, `cast_false_cast_wariness`, `cast_false_cast_tighten_mul`); added 1D fight & surge tuning (`fight_duration_by_tier_s`, `over_tier_1_load_mul`, `over_tier_2_load_mul`, `fast_water_load_mul`, `fight_run_min_s`, `fight_run_max_s`, `fight_fish_base_speed`, `fight_surge_duration_s`, `fight_surge_cooldown_min_s`, `fight_surge_cooldown_max_s`, `fight_surge_load_mul`, `fight_line_out_limit_m`, `fight_opposite_drain_mul`, `fight_center_drain_mul`, `snap_sustain_seconds` 0.55).
+- `game/scripts/game.gd` & `game/scripts/save.gd`: added `show_tension_meter` (default `true`) to `assists` and save migration.
+- `game/scripts/angler.gd`: added `is_moving` flag so reticle/ring hide while walking and show when standing still.
+- `game/scripts/fishing/fishing.gd`: replaced tap cast with free reticle preview (`preview_aim`), aim lock (`lock_aim`), continuous hold-to-swing (`start_swing`, `release_swing`: unlimited 12<->2 swing with zero false-cast wariness, forward green = perfect, forward elsewhere = good, back half or first instant = sloppy); replaced tension-band fight with 1D side-pressure fight wiring (`rod_angle_input`, `surge_started` signal, `get_fish_run_dir()`, `is_fish_surging()`, `get_fish_world_pos()`, `get_rod_angle()`, `get_line_out_ratio()`, plain-English `line_out`/`surge`/`over_tier`/`overload` messages). Space/`cast` no longer drives the fight.
+- `game/scripts/fishing/fight.gd`: rewrote `FishingFight` for 1D lateral runs (`fish_x`, `run_dir`, `line_out`), tier-scaled durations and surges, opposite-rod stamina drain, same-direction line-out breakoff, and +1 tier ease-on-surge vs +2 tier snap.
+- `game/scripts/audio/sfx.gd`: connected `Fishing.surge_started` to `fish_splash`.
+- `game/scripts/area_base.gd` & `game/ui/fishing_hud.gd`: added free reticle preview when standing still, lock -> hold-to-swing -> release input, device-aware hints (`_last_device`: mouse / keyboard / gamepad — no `SPACE` shown to mouse/pad), removed `BeatGhostMarker`, added `FishShadow`, `SurgeRing`, sideways rod bend, angler+fish camera framing, `show_tension_meter` HUD check, and `"SURGE! Ease rod!"` banner.
+- `game/scripts/keybot.gd` & `game/scripts/autoplay.gd`: `KeyBot` locks aim, holds cast to green window, and fights via `aim_left`/`aim_right` opposite `get_fish_run_dir()` (easing on surges); `Autoplay` updated for both scripted and natural runs (human-like reaction delay + 15% slow surge reactions).
+- `tests/test_r2_rhythm_cast.gd`, `tests/test_fishing_loop.gd`, `tests/test_hub_and_pond.gd`, `tests/scenarios/r2_2.json`: updated all unit tests and added R2.2 visual scenario.
+
+### What I ran
+- `godot --headless --path . --quit` -> exit 0.
+- `godot --headless --path . -s tests/run_tests.gd` -> **89 passed, 0 failed**.
+- `tools/gshot tests/scenarios/r2_2.json shots/r2_2` -> exit 0, 5 shots.
+- `GSHOT_FAST=1 GSHOT_TIMEOUT=1200 tools/gshot tests/scenarios/b9_full_loop.json shots/r2_2_b9_full` -> `{"done":true,"mode":"keys-only","money":129}` in 1m15s.
+- `tools/gshot --autoplay natural --seed 1` -> `finished:true, catches:50, trophy_landed:true, snaps:0, seconds:759.9`.
+- `tools/gshot --autoplay natural --seed 42` -> `finished:true, catches:32, trophy_landed:true, snaps:0, seconds:488.2`.
+- `tools/gshot --autoplay natural --seed 999` -> `finished:true, catches:31, trophy_landed:true, snaps:0, seconds:507.2`.
+- `pgrep -a godot` -> empty.
+
+### Screenshots opened & seen (literal pixel descriptions)
+- `shots/r2_2/01_aim_locked.png`: Reach ring, reticle, yellow accuracy circle, beat arc with green window and yellow marker, hint `"Hold SPACE to swing, release on green · X unlock"`.
+- `shots/r2_2/02_mid_swing_green.png`: Holding cast -> green marker inside the 2 o'clock green window, hint `"Release on green! · X cancel"`.
+- `shots/r2_2/03_fly_landed.png`: `Drifting | Lane: Mid Seam`; orange fly landed in Mid Seam with brown rod and cream line connected.
+- `shots/r2_2/04_fight_side_pressure.png`: `Fighting | Lane: Mid Seam`; rod bent sideways right, line following fish, `Line Tension` & `Fish Stamina` bars + `"Pull opposite with Left/Right Arrows (ease on surge)"`.
+- `shots/r2_2/05_fight_surge.png`: Fish shadow swimming right with bright white-cyan `SurgeRing` around it and `"SURGE! Ease rod to center!"` hint + banner.
+- `shots/r2_2_b9_full/14_end_screen.png`: Clean `EndScreen` ("You landed Golden Pond Koi (58.1 cm)!") over Mirror Pond.
+
+### Label per item
+- **TESTED**: Free reticle preview, lock -> unlimited hold-to-swing -> green/good/sloppy release, `relaxed_cast`, 1D side-pressure fight (opposite vs centered vs same-direction `line_out`, +1 tier ease-on-surge vs snap, +2 tier snap, Space ignored), `FishShadow` + `SurgeRing` + sideways rod bend + camera framing, `KeyBot` & `Autoplay` (89/89 unit tests + `r2_2` & `r2_2_b9_full` frames opened + `b9_full_loop` `done:true` + 3-seed natural autoplay).
+- **CHANGED**: Physical mouse cursor aiming + LMB lock/hold + mouse-X fight steering, and gamepad right-stick + RT/A lock/hold (`area_base.gd`; compiled, not driven by hardware mouse/gamepad in `gshot`).
+
+### Could not verify (for Topher to try by hand)
+- Mouse aiming + click-to-lock + click-and-hold swing + mouse-X rod steering during fights, keyboard `Space` + `Left/Right Arrows` fight feel, and gamepad `Right Stick` + `RT`/`A` cast and fight feel (plus device-aware hints switching live between mouse/keyboard/pad).

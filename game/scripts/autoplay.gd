@@ -56,11 +56,11 @@ static func run(area_id: String, seed_val: int = 1, policy: String = "balanced")
 		if not fsh.strike():
 			stuck.append("failed strike in round %d" % round_idx)
 			break
-		for step_i in range(250):
+		for step_i in range(400):
 			if fsh.get_state() != "FIGHTING":
 				break
-			var tip := 0.55 if fsh.get_tension() < 0.75 else 0.1
-			fsh.advance_time(0.1, tip)
+			var rod := 0.0 if fsh.is_fish_surging() else -float(fsh.get_fish_run_dir())
+			fsh.advance_time(0.1, rod)
 			elapsed += 0.1
 		if fsh.get_state() == "NETTING":
 			fsh.advance_time(0.7)
@@ -92,11 +92,11 @@ static func run(area_id: String, seed_val: int = 1, policy: String = "balanced")
 		fsh.advance_time(0.4)
 		fsh.trigger_rise(trophy_sp, true)
 		if fsh.strike():
-			for step_i in range(250):
+			for step_i in range(400):
 				if fsh.get_state() != "FIGHTING":
 					break
-				var tip := 0.55 if fsh.get_tension() < 0.75 else 0.1
-				fsh.advance_time(0.1, tip)
+				var rod := 0.0 if fsh.is_fish_surging() else -float(fsh.get_fish_run_dir())
+				fsh.advance_time(0.1, rod)
 				elapsed += 0.1
 			if fsh.get_state() == "NETTING":
 				fsh.advance_time(0.7)
@@ -136,10 +136,11 @@ static func _fish_one(fsh: Node, h: Node, area_id: String, lane_id: String, sp_i
 	if not fsh.strike():
 		stuck.append("strike failed on " + sp_id)
 		return false
-	for _s in range(250):
+	for _s in range(400):
 		if fsh.get_state() != "FIGHTING":
 			break
-		fsh.advance_time(0.1, 0.55 if fsh.get_tension() < 0.75 else 0.1)
+		var rod := 0.0 if fsh.is_fish_surging() else -float(fsh.get_fish_run_dir())
+		fsh.advance_time(0.1, rod)
 		elapsed_ref[0] += 0.1
 	if fsh.get_state() == "NETTING":
 		fsh.advance_time(0.7)
@@ -298,15 +299,14 @@ static func _natural_fish_once(fsh: Node, rng: RandomNumberGenerator, area: Dict
 		var wz := float(wb.get("min_z", b.get("min_z", -0.35))) + 0.15
 		stand_pos = Vector3(wx, 0.0, wz)
 	var target_pos: Vector3 = fsh.clamp_aim_point(stand_pos, raw_target, reach, area)
-	fsh.start_aim(stand_pos)
-	fsh.update_aim(stand_pos, target_pos)
-	fsh.tap_cast_stroke(stand_pos, false)
+	fsh.lock_aim(stand_pos, target_pos)
+	fsh.start_swing()
 	var beat_s := float(fsh._tuning().get("cast_beat_seconds", 0.65))
 	var roll := rng.randf()
-	var wait_s := beat_s if roll < 0.50 else (beat_s - 0.19 if roll < 0.85 else 0.30)
-	fsh.advance_time(wait_s)
-	elapsed_ref[0] += wait_s
-	fsh.tap_cast_stroke(stand_pos, false)
+	var hold_s := beat_s * 2.0 if roll < 0.50 else (beat_s * 2.0 - 0.22 if roll < 0.85 else beat_s * 3.0)
+	fsh.advance_time(hold_s)
+	elapsed_ref[0] += hold_s
+	fsh.release_swing(stand_pos)
 	if fsh.active_lane_id == "":
 		fsh.cancel_aim()
 		return "missed"
@@ -320,11 +320,16 @@ static func _natural_fish_once(fsh: Node, rng: RandomNumberGenerator, area: Dict
 		return "no_rise"
 	if not fsh.strike():
 		return "missed"
-	for _s in range(260):
+	var rod_cmd := 0.0
+	for s_i in range(450):
 		if fsh.get_state() != "FIGHTING":
 			break
-		var tip := 0.55 if fsh.get_tension() < 0.75 else 0.1
-		fsh.advance_time(0.1, tip)
+		if s_i % 2 == 0:
+			if fsh.is_fish_surging():
+				rod_cmd = -float(fsh.get_fish_run_dir()) if rng.randf() < 0.15 else 0.0
+			else:
+				rod_cmd = -float(fsh.get_fish_run_dir())
+		fsh.advance_time(0.1, rod_cmd)
 		elapsed_ref[0] += 0.1
 	if fsh.get_state() == "NETTING":
 		fsh.advance_time(0.7)

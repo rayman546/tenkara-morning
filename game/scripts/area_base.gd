@@ -25,12 +25,14 @@ var _beat_arc_mesh: ImmediateMesh = null
 var _beat_arc_node: MeshInstance3D = null
 var _beat_marker: MeshInstance3D = null
 var _beat_marker_mat: StandardMaterial3D = null
-var _beat_ghost_marker: MeshInstance3D = null
-var _beat_ghost_mat: StandardMaterial3D = null
-var _waiting_forward_release: bool = false
-var _forward_hold_t: float = 0.0
+var _fish_shadow: MeshInstance3D = null
+var _surge_ring: MeshInstance3D = null
+var _surge_pulse: float = 0.0
+var _lock_wait_release: bool = false
 var _cast_was_pressed: bool = false
-var _aim_desired: Vector3 = Vector3.ZERO
+var _last_device: String = "keyboard"
+var _mouse_screen_pos: Vector2 = Vector2(640.0, 360.0)
+var _aim_desired: Vector3 = Vector3(0.0, -0.04, -2.5)
 var _area_data_cache: Dictionary = {}
 
 var _npcs: Dictionary = {}
@@ -83,6 +85,21 @@ func _ready() -> void:
 		f.state_changed.connect(_on_fishing_state_changed)
 
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion or event is InputEventMouseButton:
+		_last_device = "mouse"
+		if event is InputEventMouse:
+			_mouse_screen_pos = (event as InputEventMouse).position
+	elif event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if event is InputEventJoypadMotion:
+			if absf((event as InputEventJoypadMotion).axis_value) > 0.25:
+				_last_device = "gamepad"
+		else:
+			_last_device = "gamepad"
+	elif event is InputEventKey and (event as InputEventKey).pressed:
+		_last_device = "keyboard"
+
+
 func _process(delta: float) -> void:
 	if _angler == null or _camera == null:
 		return
@@ -98,6 +115,10 @@ func _process(delta: float) -> void:
 		var aim_z := float(Game.tuning.get("aim_cam_offset_z", 1.5))
 		desired_offset = _cam_offset + Vector3(0.0, aim_y, aim_z)
 		look_target = look_target.lerp(f.get_aim_pos() + Vector3(0.0, 0.25, 0.0), 0.25)
+	elif f != null and f.get_state() == "FIGHTING":
+		var fish_p: Vector3 = f.get_fish_world_pos()
+		look_target = _angler.global_position.lerp(fish_p, 0.45) + Vector3(0.0, _cam_look_y * 0.7, 0.0)
+		desired_offset = _cam_offset + Vector3(0.0, 0.5, 1.2)
 	var target_pos: Vector3 = look_target - Vector3(0.0, _cam_look_y, 0.0) + desired_offset
 	target_pos.y = maxf(target_pos.y, 1.8)
 	_camera.global_position = _camera.global_position.lerp(target_pos, minf(1.0, delta * 8.0))
@@ -118,51 +139,56 @@ func _process_aim_and_cast(delta: float) -> void:
 	var cast_just_pressed: bool = cast_pressed and not _cast_was_pressed
 	var cast_just_released: bool = not cast_pressed and _cast_was_pressed
 	_cast_was_pressed = cast_pressed
-	if cast_just_pressed:
-		if st == "RISING":
+
+	if st != "FIGHTING":
+		f.rod_angle_input = 0.0
+
+	if st == "IDLE":
+		if not _angler.is_moving:
+			var ax := Input.get_axis("aim_left", "aim_right")
+			var az := Input.get_axis("aim_up", "aim_down")
+			if absf(ax) > 0.01 or absf(az) > 0.01:
+				var spd := float(Game.tuning.get("aim_reticle_speed_mps", 4.2))
+				_aim_desired += Vector3(ax, 0.0, az) * spd * delta
+			_aim_desired = f.preview_aim(_angler.global_position, _aim_desired)
+		if cast_just_pressed:
+			f.lock_aim(_angler.global_position, _aim_desired)
+			_lock_wait_release = true
+			return
+	elif st == "RISING":
+		if cast_just_pressed:
 			f.strike()
 			return
-		elif st == "IDLE":
-			f.start_aim(_angler.global_position)
-			_aim_desired = f.get_aim_pos()
-			_waiting_forward_release = false
-			_forward_hold_t = 0.0
-			return
-	if st == "AIMING":
+	elif st == "AIMING":
 		if Input.is_action_just_pressed("cancel_cast"):
-			_waiting_forward_release = false
+			_lock_wait_release = false
 			f.cancel_aim()
 			return
-		var ax := Input.get_axis("aim_left", "aim_right")
-		var az := Input.get_axis("aim_up", "aim_down")
-		if absf(ax) > 0.01 or absf(az) > 0.01:
-			var spd := float(Game.tuning.get("aim_reticle_speed_mps", 4.2))
-			_aim_desired += Vector3(ax, 0.0, az) * spd * delta
-		f.update_aim(_angler.global_position, _aim_desired)
-		_aim_desired = f.get_aim_pos()
-		if f.is_relaxed_cast():
-			if cast_just_released or not cast_pressed:
-				f.release_aim(_angler.global_position)
+		if _lock_wait_release:
+			if not cast_pressed:
+				_lock_wait_release = false
 			return
-		if _waiting_forward_release:
-			if cast_just_released or not cast_pressed:
-				_waiting_forward_release = false
-				f.deliver_forward_stroke(_angler.global_position)
-			else:
-				_forward_hold_t += delta
-				if _forward_hold_t >= float(Game.tuning.get("cast_hold_continue_s", 0.20)):
-					_waiting_forward_release = false
-					f.continue_after_forward_stroke()
-		elif cast_just_pressed:
-			var ph: Dictionary = f.get_cast_phase()
-			if int(ph.get("strokes", 0)) % 2 == 0:
-				f.tap_cast_stroke(_angler.global_position, false)
-			else:
-				f.begin_forward_stroke()
-				_waiting_forward_release = true
-				_forward_hold_t = 0.0
+		if f.is_relaxed_cast():
+			if cast_just_pressed:
+				f.start_swing()
+			elif cast_just_released and bool(f.get_cast_phase().get("swinging", false)):
+				f.release_swing(_angler.global_position)
+			return
+		if cast_just_pressed:
+			f.start_swing()
+		elif cast_just_released and bool(f.get_cast_phase().get("swinging", false)):
+			f.release_swing(_angler.global_position)
 	elif st == "DRIFTING" and Input.is_action_just_pressed("cancel_cast"):
 		f.cancel_aim()
+	elif st == "FIGHTING":
+		var ax := Input.get_axis("aim_left", "aim_right")
+		if absf(ax) > 0.05:
+			f.rod_angle_input = clampf(ax, -1.0, 1.0)
+		elif _last_device == "mouse" and _camera != null:
+			var ang_screen := _camera.unproject_position(_angler.global_position)
+			f.rod_angle_input = clampf((_mouse_screen_pos.x - ang_screen.x) / 220.0, -1.0, 1.0)
+		else:
+			f.rod_angle_input = 0.0
 
 
 func _any_modal_open() -> bool:
@@ -211,6 +237,16 @@ func _nearest_npc(max_dist: float = 2.5) -> String:
 	return best_id
 
 
+func _action_label(kind: String) -> String:
+	if kind == "cast":
+		return "LMB" if _last_device == "mouse" else ("RT/A" if _last_device == "gamepad" else "SPACE")
+	if kind == "cancel":
+		return "B" if _last_device == "gamepad" else "X"
+	if kind == "steer":
+		return "mouse" if _last_device == "mouse" else ("Right Stick" if _last_device == "gamepad" else "Left/Right Arrows")
+	return ""
+
+
 func _update_context_hint(_delta: float) -> void:
 	if _angler != null:
 		var f_chk := get_tree().root.get_node("Fishing") if get_tree().root.has_node("Fishing") else null
@@ -226,28 +262,27 @@ func _update_context_hint(_delta: float) -> void:
 		var st: String = f.get_state()
 		if st == "AIMING":
 			if f.is_relaxed_cast():
-				_hud.call("set_context_hint", "Relaxed Cast: aim + release SPACE · X cancel")
+				_hud.call("set_context_hint", "Relaxed Cast: hold/release %s · %s unlock" % [_action_label("cast"), _action_label("cancel")])
+			elif bool(f.get_cast_phase().get("swinging", false)):
+				_hud.call("set_context_hint", "Release on green! · %s cancel" % _action_label("cancel"))
 			else:
-				var ph: Dictionary = f.get_cast_phase()
-				var strokes := int(ph.get("strokes", 0))
-				if strokes == 0:
-					_hud.call("set_context_hint", "Aim freely · Tap SPACE for back cast (12) · X cancel")
-				elif strokes % 2 == 1:
-					_hud.call("set_context_hint", "Tap SPACE on beat to cast (hold to false cast) · X cancel")
-				else:
-					_hud.call("set_context_hint", "Tap SPACE on beat for back cast · X cancel")
+				var hold_txt := "Click & hold" if _last_device == "mouse" else ("Hold " + _action_label("cast"))
+				_hud.call("set_context_hint", "%s to swing, release on green · %s unlock" % [hold_txt, _action_label("cancel")])
 			return
 		elif st == "RISING":
-			_hud.call("set_context_hint", "SPACE strike!")
+			_hud.call("set_context_hint", "%s strike!" % _action_label("cast"))
 			return
 		elif st == "FIGHTING":
-			_hud.call("set_context_hint", "Hold SPACE raise tip (keep tension out of red)")
+			if f.is_fish_surging():
+				_hud.call("set_context_hint", "SURGE! Ease rod to center!")
+			else:
+				_hud.call("set_context_hint", "Pull opposite with %s (ease on surge)" % _action_label("steer"))
 			return
 		elif st == "CAUGHT":
 			_hud.call("set_context_hint", "K keep · R release")
 			return
 		elif st == "DRIFTING" or st == "CASTING":
-			_hud.call("set_context_hint", "Watching drift... (X lift)")
+			_hud.call("set_context_hint", "Watching drift... (%s lift)" % _action_label("cancel"))
 			return
 	var sp := _nearest_signpost(2.0)
 	if not sp.is_empty():
@@ -261,7 +296,8 @@ func _update_context_hint(_delta: float) -> void:
 		_hud.call("set_context_hint", hint)
 		return
 	if not _lanes.is_empty():
-		_hud.call("set_context_hint", "Hold/release SPACE cast · H check hatch · Tab notebook · Esc menu")
+		var lock_txt := "Click to lock aim" if _last_device == "mouse" else ("Press %s to lock aim" % _action_label("cast"))
+		_hud.call("set_context_hint", "%s · H check hatch · Tab notebook · Esc menu" % lock_txt)
 	else:
 		_hud.call("set_context_hint", "B shop · Tab notebook · Esc menu")
 
@@ -331,15 +367,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		f.cancel_aim()
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventMouseMotion and st == "AIMING" and _camera != null:
+	if event is InputEventMouseMotion and (st == "IDLE" or st == "FIGHTING") and _camera != null:
 		var mm := event as InputEventMouseMotion
 		var origin: Vector3 = _camera.project_ray_origin(mm.position)
 		var dir: Vector3 = _camera.project_ray_normal(mm.position)
 		var water_plane := Plane(Vector3.UP, -0.04)
 		var hit = water_plane.intersects_ray(origin, dir)
-		if hit != null:
+		if hit != null and st == "IDLE":
 			_aim_desired = hit as Vector3
-		get_viewport().set_input_as_handled()
 
 
 func set_talking_npc(npc_id: String) -> void:
@@ -679,19 +714,34 @@ func _build_fishing_visuals() -> void:
 	_beat_marker.visible = false
 	add_child(_beat_marker)
 
-	_beat_ghost_marker = MeshInstance3D.new()
-	_beat_ghost_marker.name = "BeatGhostMarker"
-	var bgm := SphereMesh.new()
-	bgm.radius = 0.065
-	bgm.height = 0.13
-	_beat_ghost_marker.mesh = bgm
-	_beat_ghost_mat = StandardMaterial3D.new()
-	_beat_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_beat_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_beat_ghost_mat.albedo_color = Color(0.35, 0.95, 1.0, 0.75)
-	_beat_ghost_marker.material_override = _beat_ghost_mat
-	_beat_ghost_marker.visible = false
-	add_child(_beat_ghost_marker)
+	_fish_shadow = MeshInstance3D.new()
+	_fish_shadow.name = "FishShadow"
+	var fsm := SphereMesh.new()
+	fsm.radius = 0.22
+	fsm.height = 0.04
+	_fish_shadow.mesh = fsm
+	_fish_shadow.scale = Vector3(1.6, 1.0, 0.7)
+	var fs_mat := StandardMaterial3D.new()
+	fs_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fs_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fs_mat.albedo_color = Color(0.08, 0.14, 0.28, 0.78)
+	_fish_shadow.material_override = fs_mat
+	_fish_shadow.visible = false
+	add_child(_fish_shadow)
+
+	_surge_ring = MeshInstance3D.new()
+	_surge_ring.name = "SurgeRing"
+	var srm := TorusMesh.new()
+	srm.inner_radius = 0.30
+	srm.outer_radius = 0.44
+	_surge_ring.mesh = srm
+	var sr_mat := StandardMaterial3D.new()
+	sr_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sr_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sr_mat.albedo_color = Color(0.95, 0.98, 1.0, 0.9)
+	_surge_ring.material_override = sr_mat
+	_surge_ring.visible = false
+	add_child(_surge_ring)
 
 
 func _update_reach_ring(f: Node) -> void:
@@ -700,13 +750,13 @@ func _update_reach_ring(f: Node) -> void:
 		_accuracy_circle_mesh.clear_surfaces()
 	if _beat_arc_mesh != null:
 		_beat_arc_mesh.clear_surfaces()
-	if f.get_state() != "AIMING" or _angler == null:
+	var st: String = f.get_state()
+	var show_preview := (st == "IDLE" and _angler != null and not _angler.is_moving and not _lanes.is_empty() and not _any_modal_open())
+	if (st != "AIMING" and not show_preview) or _angler == null:
 		if _aim_reticle != null:
 			_aim_reticle.visible = false
 		if _beat_marker != null:
 			_beat_marker.visible = false
-		if _beat_ghost_marker != null:
-			_beat_ghost_marker.visible = false
 		return
 	var reach_r: float = f.get_reach()
 	var center: Vector3 = _angler.global_position
@@ -743,15 +793,20 @@ func _update_reach_ring(f: Node) -> void:
 		if _aim_reticle_mat != null:
 			_aim_reticle_mat.albedo_color = Color(1.0, 0.88, 0.25) if f.active_lane_id != "" else Color(0.80, 0.92, 1.0)
 		var dir: Vector2 = fly_screen_dir(_camera, _angler.global_position, aim_p)
-		if dir.length_squared() > 0.0001:
+		if st == "AIMING" and dir.length_squared() > 0.0001:
 			_angler.set_facing(dir)
+
+	if st != "AIMING":
+		if _beat_marker != null:
+			_beat_marker.visible = false
+		return
 
 	var phase: Dictionary = f.get_cast_phase()
 	var grade: String = str(phase.get("grade", "good"))
 	var scatter_r: float = float(phase.get("scatter_m", 0.55))
 	if _accuracy_circle_mesh != null:
 		var aim_p2: Vector3 = f.get_aim_pos()
-		var acc_col := Color(0.35, 1.0, 0.45, 0.9) if grade == "perfect" else (Color(1.0, 0.88, 0.25, 0.85) if grade == "good" else Color(1.0, 0.42, 0.25, 0.85))
+		var acc_col := Color(0.35, 1.0, 0.45, 0.9) if grade == "perfect" else (Color(1.0, 0.88, 0.25, 0.85) if (grade == "good" or grade == "ready") else Color(1.0, 0.42, 0.25, 0.85))
 		var acc_segs := 40
 		var acc_hw := 0.025
 		_accuracy_circle_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -776,8 +831,6 @@ func _update_reach_ring(f: Node) -> void:
 	if _beat_arc_mesh != null and _beat_marker != null:
 		if relaxed:
 			_beat_marker.visible = false
-			if _beat_ghost_marker != null:
-				_beat_ghost_marker.visible = false
 		else:
 			var arc_c := center + Vector3(0.0, 1.35, 0.0)
 			var arc_r := 0.72
@@ -785,16 +838,13 @@ func _update_reach_ring(f: Node) -> void:
 			var arc_segs := 20
 			var ang_2 := PI / 6.0 # 2 o'clock (right)
 			var ang_12 := PI * 0.5 # 12 o'clock (top)
-			var strokes := int(phase.get("strokes", 0))
-			var target_is_back := (strokes % 2 == 0)
 			_beat_arc_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 			for i in range(arc_segs):
 				var u0 := float(i) / float(arc_segs)
 				var u1 := float(i + 1) / float(arc_segs)
 				var th0 := lerpf(ang_2, ang_12, u0)
 				var th1 := lerpf(ang_2, ang_12, u1)
-				var in_target := (u0 > 0.75) if target_is_back else (u0 < 0.25)
-				var col := Color(0.30, 1.0, 0.45, 0.95) if in_target else Color(0.85, 0.92, 1.0, 0.55)
+				var col := Color(0.30, 1.0, 0.45, 0.95) if u0 < 0.25 else Color(0.85, 0.92, 1.0, 0.55)
 				var r0 := Vector3(cos(th0), sin(th0), 0.0)
 				var r1 := Vector3(cos(th1), sin(th1), 0.0)
 				var i0 := arc_c + r0 * (arc_r - arc_hw)
@@ -808,21 +858,12 @@ func _update_reach_ring(f: Node) -> void:
 				_beat_arc_mesh.surface_set_color(col); _beat_arc_mesh.surface_add_vertex(o1)
 				_beat_arc_mesh.surface_set_color(col); _beat_arc_mesh.surface_add_vertex(i1)
 			_beat_arc_mesh.surface_end()
-			var rpos := float(phase.get("rod_pos", 0.0))
-			var mth := lerpf(ang_2, ang_12, rpos)
+			var bpos := float(phase.get("beat_pos", 0.0))
+			var mth := lerpf(ang_2, ang_12, bpos)
 			_beat_marker.visible = true
 			_beat_marker.position = arc_c + Vector3(cos(mth) * arc_r, sin(mth) * arc_r, 0.0)
 			if _beat_marker_mat != null:
 				_beat_marker_mat.albedo_color = Color(0.30, 1.0, 0.45) if grade == "perfect" else (Color(1.0, 0.88, 0.25) if (grade == "good" or grade == "ready") else Color(1.0, 0.45, 0.25))
-			if _beat_ghost_marker != null:
-				var g_active := bool(phase.get("ghost_active", false))
-				_beat_ghost_marker.visible = g_active
-				if g_active:
-					var gpos := float(phase.get("ghost_pos", 0.0))
-					var gth := lerpf(ang_2, ang_12, gpos)
-					_beat_ghost_marker.position = arc_c + Vector3(cos(gth) * arc_r, sin(gth) * arc_r, 0.0)
-					if _beat_ghost_mat != null:
-						_beat_ghost_mat.albedo_color = Color(0.30, 1.0, 0.45, 0.85) if grade == "perfect" else Color(0.45, 0.90, 1.0, 0.70)
 
 
 func _update_fishing_visuals(delta: float) -> void:
@@ -839,9 +880,26 @@ func _update_fishing_visuals(delta: float) -> void:
 	if show_line or st == "NETTING":
 		_face_toward_fly()
 	if _fly_marker != null:
-		_fly_marker.visible = show_line
-		if show_line:
+		_fly_marker.visible = (st == "CASTING" or st == "DRIFTING" or st == "RISING")
+		if _fly_marker.visible:
 			_fly_marker.position = f.drift.fly_pos + Vector3(0.0, 0.03, 0.0)
+
+	if _fish_shadow != null:
+		_fish_shadow.visible = (st == "FIGHTING")
+		if st == "FIGHTING":
+			var fp: Vector3 = f.get_fish_world_pos()
+			_fish_shadow.position = Vector3(fp.x, -0.02, fp.z)
+			var sc_f := 1.0 + 0.25 * float(maxi(0, f.fight.fish_tier - 1))
+			_fish_shadow.scale = Vector3(1.6 * sc_f, 1.0, 0.7 * sc_f)
+
+	if _surge_ring != null:
+		_surge_ring.visible = (st == "FIGHTING" and f.is_fish_surging())
+		if _surge_ring.visible:
+			_surge_pulse += delta * 4.0
+			var ssc := 0.85 + fmod(_surge_pulse, 0.9)
+			var fp2: Vector3 = f.get_fish_world_pos()
+			_surge_ring.position = Vector3(fp2.x, 0.02, fp2.z)
+			_surge_ring.scale = Vector3(ssc, 1.0, ssc)
 
 	if _rise_ring != null:
 		_rise_ring.visible = (st == "RISING")
@@ -853,15 +911,16 @@ func _update_fishing_visuals(delta: float) -> void:
 
 	if show_line:
 		var hand: Vector3 = _angler.hand_position()
-		var fly_p: Vector3 = f.drift.fly_pos
+		var fly_p: Vector3 = f.get_fish_world_pos() if st == "FIGHTING" else f.drift.fly_pos
 		var to_fly: Vector3 = fly_p - hand
 		var horiz := Vector3(to_fly.x, 0.0, to_fly.z)
 		var fwd := horiz.normalized() if horiz.length() > 0.05 else Vector3(0.0, 0.0, -1.0)
 		var tension: float = clampf(f.get_tension() if st == "FIGHTING" else 0.12, 0.0, 1.2)
+		var side_vec := Vector3(f.get_rod_angle() * 0.85, 0.0, 0.0) if st == "FIGHTING" else Vector3.ZERO
 
-		# Rod tip stays inside viewport and bends toward the fly as tension rises
-		var rod_tip: Vector3 = hand + fwd * (1.0 + tension * 0.5) + Vector3(0.0, 0.95 - tension * 0.55, 0.0)
-		var rod_ctrl: Vector3 = hand + fwd * 0.4 + Vector3(0.0, 1.1 - tension * 0.15, 0.0)
+		# Rod tip stays inside viewport and bends toward the fly + side pressure
+		var rod_tip: Vector3 = hand + fwd * (0.95 + tension * 0.45) + side_vec + Vector3(0.0, 0.95 - tension * 0.55, 0.0)
+		var rod_ctrl: Vector3 = hand + fwd * 0.4 + side_vec * 0.45 + Vector3(0.0, 1.1 - tension * 0.15, 0.0)
 
 		_rod_mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
 		for i in range(9):

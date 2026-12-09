@@ -4,53 +4,154 @@ extends RefCounted
 var fish_id: String = ""
 var fish_tier: int = 1
 var gear_max_tier: int = 1
-var tension: float = 0.45
+var current_speed: float = 0.8
+var tension: float = 0.25
 var stamina: float = 1.0
 var elapsed: float = 0.0
 var over_tension_time: float = 0.0
-var snap_sustain_s: float = 0.4
-var target_duration: float = 14.0
+var snap_sustain_s: float = 0.55
+var target_duration: float = 11.0
 var outcome: String = ""
+var fail_reason: String = ""
+
+var fish_x: float = 0.0
+var max_lateral_x: float = 3.6
+var run_dir: int = 1
+var run_timer: float = 2.5
+var is_surging: bool = false
+var surge_timer: float = 0.0
+var surge_cooldown: float = 3.0
+var line_out: float = 0.0
+var max_line_out: float = 4.5
+var rod_angle: float = 0.0
+
+var _run_min_s: float = 1.5
+var _run_max_s: float = 4.0
+var _base_speed: float = 1.1
+var _surge_dur_s: float = 1.1
+var _surge_cd_min_s: float = 2.8
+var _surge_cd_max_s: float = 5.0
+var _surge_load_mul: float = 1.55
+var _over_tier_1_mul: float = 1.45
+var _over_tier_2_mul: float = 2.60
+var _fast_water_mul: float = 1.35
+var _opp_drain_mul: float = 1.35
+var _center_drain_mul: float = 0.35
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
-func start(p_fish_id: String, p_fish_tier: int, p_gear_max_tier: int, p_target_duration: float = 14.0, p_snap_sustain: float = 0.4) -> void:
+func start(p_fish_id: String, p_fish_tier: int, p_gear_max_tier: int, p_tuning: Dictionary = {}, p_current_speed: float = 0.8, p_seed: int = 1) -> void:
 	fish_id = p_fish_id
-	fish_tier = p_fish_tier
-	gear_max_tier = p_gear_max_tier
-	target_duration = clampf(p_target_duration, 10.0, 25.0)
-	snap_sustain_s = maxf(0.05, p_snap_sustain)
-	tension = 0.45
+	fish_tier = clampi(p_fish_tier, 1, 5)
+	gear_max_tier = maxi(1, p_gear_max_tier)
+	current_speed = p_current_speed
+	_rng.seed = p_seed
+
+	var dur_arr: Array = p_tuning.get("fight_duration_by_tier_s", [6.0, 11.0, 18.0, 26.0, 34.0])
+	target_duration = float(dur_arr[clampi(fish_tier - 1, 0, dur_arr.size() - 1)]) if not dur_arr.is_empty() else 11.0
+	snap_sustain_s = maxf(0.05, float(p_tuning.get("snap_sustain_seconds", 0.55)))
+	_run_min_s = float(p_tuning.get("fight_run_min_s", 1.5))
+	_run_max_s = float(p_tuning.get("fight_run_max_s", 4.0))
+	_base_speed = float(p_tuning.get("fight_fish_base_speed", 1.1))
+	_surge_dur_s = float(p_tuning.get("fight_surge_duration_s", 1.1))
+	_surge_cd_min_s = float(p_tuning.get("fight_surge_cooldown_min_s", 2.8))
+	_surge_cd_max_s = float(p_tuning.get("fight_surge_cooldown_max_s", 5.0))
+	_surge_load_mul = float(p_tuning.get("fight_surge_load_mul", 1.55))
+	_over_tier_1_mul = float(p_tuning.get("over_tier_1_load_mul", 1.45))
+	_over_tier_2_mul = float(p_tuning.get("over_tier_2_load_mul", 2.60))
+	_fast_water_mul = float(p_tuning.get("fast_water_load_mul", 1.35))
+	max_line_out = float(p_tuning.get("fight_line_out_limit_m", 4.5))
+	_opp_drain_mul = float(p_tuning.get("fight_opposite_drain_mul", 1.35))
+	_center_drain_mul = float(p_tuning.get("fight_center_drain_mul", 0.35))
+
+	tension = 0.25
 	stamina = 1.0
 	elapsed = 0.0
 	over_tension_time = 0.0
 	outcome = ""
+	fail_reason = ""
+	fish_x = 0.0
+	line_out = 0.0
+	rod_angle = 0.0
+	run_dir = 1 if _rng.randf() >= 0.5 else -1
+	run_timer = _rng.randf_range(_run_min_s, _run_max_s)
+	is_surging = false
+	surge_timer = 0.0
+	surge_cooldown = 1.6 if fish_tier >= 2 else _rng.randf_range(_surge_cd_min_s, _surge_cd_max_s)
 
 
-func step(dt: float, rod_tip_up: float) -> void:
+func step(dt: float, rod_input: float) -> bool:
 	if outcome != "" or dt <= 0.0:
-		return
+		return false
 	elapsed += dt
-	var tip: float = clampf(rod_tip_up, 0.0, 1.0)
+	rod_angle = clampf(rod_input, -1.0, 1.0)
+	var opposition := -rod_angle * float(run_dir)
+	var started_surge := false
 
-	if fish_tier > gear_max_tier:
-		# Fish outclasses rod/tippet: tension spikes past 1.0 and snaps quickly
-		tension = minf(1.6, tension + 2.4 * dt)
+	if is_surging:
+		surge_timer -= dt
+		if surge_timer <= 0.0:
+			is_surging = false
+			surge_cooldown = _rng.randf_range(_surge_cd_min_s, _surge_cd_max_s)
 	else:
-		var surge: float = 0.25 + 0.15 * sin(elapsed * 2.2)
-		var target_tension: float = 0.2 + surge + tip * 0.72
-		tension = lerpf(tension, target_tension, minf(1.0, dt * 6.0))
-		if tension >= 0.25 and tension <= 0.98:
-			stamina = maxf(0.0, stamina - (dt / target_duration))
+		surge_cooldown -= dt
+		if surge_cooldown <= 0.0 and fish_tier >= 2:
+			is_surging = true
+			surge_timer = _surge_dur_s
+			started_surge = true
+
+	var tier_diff := fish_tier - gear_max_tier
+	var tier_mul := 1.0 if tier_diff <= 0 else (_over_tier_1_mul if tier_diff == 1 else _over_tier_2_mul)
+	var water_mul := _fast_water_mul if current_speed >= 1.1 else 1.0
+	var surge_mul := _surge_load_mul if is_surging else 1.0
+	var base_load := 0.50 * clampf(opposition, 0.0, 1.0) + 0.16 + (0.28 if tier_diff >= 2 else 0.0)
+	var target_load := base_load * tier_mul * water_mul * surge_mul
+	tension = lerpf(tension, target_load, minf(1.0, dt * 8.0))
+
+	var fish_spd := _base_speed * (0.85 + 0.20 * float(fish_tier)) * (1.35 if is_surging else 1.0)
+	if opposition > 0.25:
+		var drain_scale := 0.4 if is_surging else 1.0
+		stamina = maxf(0.0, stamina - (dt / target_duration) * _opp_drain_mul * clampf(opposition, 0.25, 1.0) * drain_scale)
+		run_timer -= dt * 1.8
+		fish_x += float(run_dir) * fish_spd * 0.45 * dt
+		line_out = maxf(0.0, line_out - 0.6 * dt)
+	elif absf(rod_angle) <= 0.25:
+		stamina = maxf(0.0, stamina - (dt / target_duration) * _center_drain_mul)
+		run_timer -= dt
+		fish_x += float(run_dir) * fish_spd * 0.85 * dt
+		if is_surging:
+			line_out += 0.35 * dt
+	else:
+		run_timer -= dt * 0.7
+		fish_x += float(run_dir) * fish_spd * 1.45 * dt
+		line_out += fish_spd * 1.25 * dt
+
+	if fish_x >= max_lateral_x:
+		fish_x = max_lateral_x
+		run_dir = -1
+		run_timer = _rng.randf_range(_run_min_s, _run_max_s)
+	elif fish_x <= -max_lateral_x:
+		fish_x = -max_lateral_x
+		run_dir = 1
+		run_timer = _rng.randf_range(_run_min_s, _run_max_s)
+	elif run_timer <= 0.0:
+		run_dir = -run_dir
+		run_timer = _rng.randf_range(_run_min_s, _run_max_s)
+
+	if line_out >= max_line_out:
+		outcome = "line_out"
+		fail_reason = "line_out"
+		return started_surge
 
 	if tension > 1.0:
 		over_tension_time += dt
 		if over_tension_time >= snap_sustain_s:
 			outcome = "snapped"
-			return
+			fail_reason = "over_tier" if tier_diff >= 2 else ("surge" if is_surging else "overload")
+			return started_surge
 	else:
-		over_tension_time = maxf(0.0, over_tension_time - dt * 0.5)
+		over_tension_time = maxf(0.0, over_tension_time - dt * 0.6)
 
 	if stamina <= 0.0:
 		outcome = "landed"
-	elif elapsed >= 25.0 and fish_tier <= gear_max_tier:
-		outcome = "landed"
+	return started_surge
