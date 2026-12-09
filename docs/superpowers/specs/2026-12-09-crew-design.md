@@ -55,8 +55,10 @@ brief and give a verdict (reading-heavy, writing-light: ideal for the slow-decod
 
 ## How it works
 
-### 1. Topology: every agent runs ON TOMATO; only the thinking is remote
-All three Pi agents run on Tomato, each in its own git worktree, and talk to their model over HTTP. The
+### 1. Topology: the three agents' hands are on Tomato; their brains are on three machines
+All three Pi agents (the part that edits files and runs commands) run on Tomato, each in its own git
+worktree. Each one thinks with a different model: `tomato` with Tomato's own Qwen4 on its GPU, `msi` with
+the laptop's, `beelink` with the Beelink's, over HTTP. The
 msilaptop and Beelink servers only listen on 127.0.0.1 (and msilaptop's ufw blocks LAN), so
 `tools/crew` opens SSH tunnels (`ssh -N -L 18083:127.0.0.1:8083 msilaptop`,
 `ssh -N -L 18087:127.0.0.1:8087 toph@<beelink>`). Consequences: every agent has Godot, the tests, gshot
@@ -76,8 +78,12 @@ and one filesystem; nothing to sync; the remote machines only need their model s
   (`NEEDS: <file>: <what>`) and the job ends `blocked`; the orchestrator handles blocks at milestone end
   (usually by adding a job).
 - **Pi config:** a project-local agent dir `tools/crew/pi-agent/` (models.json with the three
-  endpoints, settings, a crew system-prompt append). NOT Topher's personal `~/.pi/agent` (no persona,
-  no web tools, no skills). Tools: read, write, edit, bash.
+  endpoints, settings, a crew system-prompt append). Topher's personal `~/.pi/agent` is not loaded as-is
+  because it carries the Vivian persona (~450 words of banter every turn), 14 Omarchy/research skills,
+  web_search/web_fetch (prompt-injection surface) and generate_image (would grab the GPU mid-run); on the
+  64K laptop every prompt token counts, and keeping the two separate means tuning one never breaks the
+  other. Useful pieces are copied in on purpose: the model endpoints, and the Blender MCP server for
+  environment jobs later (per-job opt-in). Tools: read, write, edit, bash.
 - **Guard extension** (`tools/crew/pi-agent/extensions/guard`): refuses bash commands that delete or
   move files (`rm`, `mv` outside the worktree, `find -delete`, `git rm`), touch git state (`git push`,
   `git reset`, `git checkout`, `git rebase`, `git commit --amend`, branch deletes), install packages, use
