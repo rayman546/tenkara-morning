@@ -47,4 +47,19 @@ func migrate(d: Dictionary) -> Dictionary:
 		if not out.has("clock"):
 			out["clock"] = {"hour": 6.5, "day": 1, "season_index": 0, "season_id": "spring"}
 		out["version"] = 1
+	if out.has("owned_items") and typeof(out["owned_items"]) == TYPE_ARRAY:
+		var mapped_owned: Array = []
+		for raw_id in out["owned_items"]:
+			var oid := str(raw_id)
+			if oid == "line_level_30":
+				oid = "line_level_t1"
+			if not mapped_owned.has(oid):
+				mapped_owned.append(oid)
+		out["owned_items"] = mapped_owned
+	if out.has("loadouts") and typeof(out["loadouts"]) == TYPE_ARRAY:
+		for raw_lo in out["loadouts"]:
+			if typeof(raw_lo) == TYPE_DICTIONARY:
+				var lo := raw_lo as Dictionary
+				if str(lo.get("line_id", "")) == "line_level_30":
+					lo["line_id"] = "line_level_t1"
 	return out

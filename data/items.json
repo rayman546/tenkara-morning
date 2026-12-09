@@ -31,19 +31,10 @@
 			"id": "line_level_t1",
 			"type": "line",
 			"tier": 1,
-			"name": "Fluorocarbon Level Line 3.5",
+			"name": "Level Line #3.5, 3.0m",
 			"length_m": 3.0,
 			"drag_resistance": 1.0,
 			"price": 0
-		},
-		{
-			"id": "line_level_30",
-			"type": "line",
-			"tier": 1,
-			"name": "Level Line 3.0m",
-			"length_m": 3.0,
-			"drag_resistance": 1.0,
-			"price": 15
 		},
 		{
 			"id": "line_level_36",

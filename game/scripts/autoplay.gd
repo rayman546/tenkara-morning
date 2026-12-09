@@ -274,9 +274,30 @@ static func _natural_point_in_lane(lane: Dictionary, rng: RandomNumberGenerator)
 	return Vector3(px, -0.04, pz)
 
 
-static func _natural_fish_once(fsh: Node, rng: RandomNumberGenerator, lanes: Array, elapsed_ref: Array[float], snaps_ref: Array[int]) -> String:
+static func _natural_stand_pos(area: Dictionary, rng: RandomNumberGenerator, lane_x: float) -> Vector3:
+	var b: Dictionary = area.get("bounds", {})
+	var wb: Dictionary = area.get("wade_bounds", {})
+	var use_wade := (not wb.is_empty()) and rng.randf() < 0.5
+	var min_x := float(wb.get("min_x", b.get("min_x", -5.0))) if use_wade else float(b.get("min_x", -5.0))
+	var max_x := float(wb.get("max_x", b.get("max_x", 5.0))) if use_wade else float(b.get("max_x", 5.0))
+	var x := clampf(lane_x + rng.randf_range(-1.2, 1.2), min_x, max_x)
+	var z := float(wb.get("min_z", -1.2)) + 0.15 if use_wade else float(b.get("min_z", -0.35)) + 0.15
+	return Vector3(x, 0.0, z)
+
+
+static func _natural_fish_once(fsh: Node, rng: RandomNumberGenerator, area: Dictionary, elapsed_ref: Array[float], snaps_ref: Array[int]) -> String:
+	var lanes: Array = area.get("lanes", [])
+	var reach: float = fsh.get_reach()
 	var lane: Dictionary = lanes[rng.randi_range(0, maxi(0, lanes.size() - 1))] as Dictionary
-	var target_pos: Vector3 = _natural_point_in_lane(lane, rng)
+	var raw_target: Vector3 = _natural_point_in_lane(lane, rng)
+	var stand_pos: Vector3 = _natural_stand_pos(area, rng, raw_target.x)
+	if Vector2(raw_target.x - stand_pos.x, raw_target.z - stand_pos.z).length() > reach:
+		var wb: Dictionary = area.get("wade_bounds", {})
+		var b: Dictionary = area.get("bounds", {})
+		var wx := clampf(raw_target.x, float(wb.get("min_x", b.get("min_x", -5.0))), float(wb.get("max_x", b.get("max_x", 5.0))))
+		var wz := float(wb.get("min_z", b.get("min_z", -0.35))) + 0.15
+		stand_pos = Vector3(wx, 0.0, wz)
+	var target_pos: Vector3 = fsh.clamp_aim_point(stand_pos, raw_target, reach, area)
 	fsh.cast_to(target_pos)
 	var wait_steps := 0
 	while fsh.get_state() != "RISING" and wait_steps < 200:
@@ -341,12 +362,11 @@ static func _run_natural(seed_val: int, policy: String) -> Dictionary:
 	# 1. Start at Hub -> Cedar Brook; fish naturally (no trigger_rise!) until >= 290 coins
 	g.load_area("hub")
 	var stream_data: Dictionary = g.load_area("stream")
-	var s_lanes: Array = stream_data.get("lanes", [])
 	clk.season_id = "spring"
 	clk.hour = 7.0
 	var round_i := 0
 	while (g.money + cr.count() * 6) < 290 and round_i < 160:
-		var res: String = _natural_fish_once(fsh, rng, s_lanes, elapsed_ref, snaps_ref)
+		var res: String = _natural_fish_once(fsh, rng, stream_data, elapsed_ref, snaps_ref)
 		if res == "caught":
 			var do_keep: bool = (policy == "keep") or (policy == "balanced" and not cr.is_full())
 			if policy == "release":
@@ -377,13 +397,12 @@ static func _run_natural(seed_val: int, policy: String) -> Dictionary:
 
 	# 3. Walk to Mirror Pond, fish naturally until Golden Pond Koi rises and lands -> EndScreen
 	var pond_data: Dictionary = g.load_area("pond")
-	var p_lanes: Array = pond_data.get("lanes", [])
 	clk.season_id = "spring"
 	clk.hour = 7.0
 	var trophy_landed := false
 	var pond_rounds := 0
 	while not trophy_landed and pond_rounds < 200 and stuck.is_empty():
-		var pres: String = _natural_fish_once(fsh, rng, p_lanes, elapsed_ref, snaps_ref)
+		var pres: String = _natural_fish_once(fsh, rng, pond_data, elapsed_ref, snaps_ref)
 		if pres == "caught":
 			var sp_id := str(fsh.current_catch.get("species_id", ""))
 			if sp_id == "fish_koi_trophy_t4":

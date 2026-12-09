@@ -17,11 +17,33 @@ func test_items_have_lengths_and_level_lines(t) -> void:
 	for raw in reg.items_of_type("line"):
 		var item := raw as Dictionary
 		t.assert_true(float(item.get("length_m", 0.0)) > 0.0, "line %s must have length_m > 0" % str(item.get("id", "?")))
-	for line_id in ["line_level_30", "line_level_36", "line_level_45"]:
+	var starter: Dictionary = reg.get_item("line_level_t1")
+	t.assert_true(str(starter.get("name", "")).contains("3.0m"), "starter line name should show 3.0m")
+	t.assert_true(reg.get_item("line_level_30").is_empty(), "duplicate line_level_30 must be removed")
+	for line_id in ["line_level_36", "line_level_45"]:
 		var it: Dictionary = reg.get_item(line_id)
 		t.assert_true(not it.is_empty(), "%s must exist in Registry" % line_id)
 		t.assert_eq(int(it.get("tier", 0)), 1, "%s should be tier 1" % line_id)
 		t.assert_true(int(it.get("price", 0)) > 0, "%s should have shop price > 0" % line_id)
+
+
+func test_old_save_with_line_level_30_maps_to_starter(t) -> void:
+	var s := _autoload("Save")
+	var g := _autoload("Game")
+	var f := _autoload("Fishing")
+	t.assert_true(s != null and g != null and f != null, "Save/Game/Fishing autoload missing")
+	if s == null or g == null or f == null:
+		return
+	var migrated: Dictionary = s.migrate({
+		"version": 1,
+		"owned_items": ["rod_bamboo_t1", "line_level_30", "tippet_4x_t1", "fly_kebari_t1"],
+		"loadouts": [{"rod_id": "rod_bamboo_t1", "line_id": "line_level_30", "tippet_id": "tippet_4x_t1", "fly_or_bait_id": "fly_kebari_t1"}],
+	})
+	t.assert_eq(str(migrated["loadouts"][0]["line_id"]), "line_level_t1", "migrated loadout maps line_level_30 to line_level_t1")
+	t.assert_true(migrated["owned_items"].has("line_level_t1") and not migrated["owned_items"].has("line_level_30"), "owned_items maps line_level_30")
+	g.apply_state(migrated)
+	t.assert_eq(g.active_loadout.line_id, "line_level_t1", "applied loadout uses line_level_t1")
+	t.assert_true(f.get_reach() > 3.0, "reach valid after line_level_30 migration")
 
 
 func test_reach_scales_with_rod_and_line(t) -> void:
