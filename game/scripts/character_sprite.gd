@@ -64,8 +64,12 @@ func _apply() -> void:
 	if manifest.is_empty(): return
 	var key := "%s_%s_%d" % [anim, view, frame_index]
 	if not _cache.has(key):
-		var img := Image.load_from_file(ROOT + _char + "/" + key + ".png")
-		_cache[key] = ImageTexture.create_from_image(img) if img != null else null
+		var path := ROOT + _char + "/" + key + ".png"
+		if ResourceLoader.exists(path):
+			_cache[key] = load(path)   # imported texture: works in exported builds (import keeps it lossless, see project.godot importer_defaults)
+		else:
+			var img := Image.load_from_file(path)   # fallback for freshly built, not yet imported frames (dev only)
+			_cache[key] = ImageTexture.create_from_image(img) if img != null else null
 	texture = _cache[key]
 
 ## World position of the rod hand (right hand) in the CURRENT frame, for attaching a procedural rod/line.

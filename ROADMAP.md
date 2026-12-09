@@ -30,7 +30,7 @@ Started 2026-12-08 from DESIGN.md, PLAN.md, GEMINI-IDEAS.md, PROGRESS.md and the
 - [ ] Grey hair covering the face on some NPC builds (npc-sprite)
 - [ ] Modular clothing layers: hat, vest, shirt, pants as separate sheets on one animation clock so outfits never need every combination `[DESIGN foundation 5, Gemini]` (today the angler's hat/vest are baked into the body sheet)
 - [ ] Sprite lighting: Sprite3D has no normal maps; a QuadMesh + spatial shader for real HD-2D light on sprites `[Claude]`
-- [ ] Export-safe sprite loading (CharacterSprite uses Image.load_from_file; breaks in an exported build)
+- [x] Export-safe sprite loading: imported textures via load(), lossless import default (2026-12-08, Claude). Still to do at bundling time: export filter must include *.json data and manifests.
 - [ ] More NPC characters via `tools/npc-sprite` (one per area at least), personas matching their look
 - [ ] Fish sprites (caught fish, catalog stamps) and menu/item icons: try local pixel model RD Flow 64; Topher verifies by eye `[Topher]`
 - [ ] Blender world assets per area (terrain, foliage, boulders, logs) instead of gray-box shapes (PLAN B5 bk-* kit)
