@@ -28,3 +28,6 @@ Running log of issues and quirks discovered during the build so follow-on agents
 7. **`tests/run_tests.gd` hanging if a test script fails to compile**
    * If a `test_*.gd` script has a parse error, `load(path)` returns a `GDScript` whose `.new()` fails/aborts before `quit()` runs, leaving a headless `godot` process alive indefinitely.
    * **Rule:** Always check `scr is GDScript and scr.can_instantiate()` before `scr.new()`, and keep a 30 s `_process()` timeout in `tests/run_tests.gd` that calls `quit(2)`.
+
+8. **gshot's 1 fps was vsync on a hidden Hyprland window, not VRAM** (found by Claude, 2026-12-08). Fixed in tools/gshot (vsync off by default; `GSHOT_FAST=1` for fast bot runs). The /tmp/b9_run.sh "stop strata, run gshot, restart" trick is no longer needed.
+9. **Autoload methods are not properties:** `node.get("count")` on a method returns null and `int(null)` errors ("Nonexistent 'int' constructor"). Use `node.call("count")` or a typed reference.

@@ -225,40 +225,47 @@ func _fish_until(predicate: Callable, max_rounds: int, area_shot: String) -> int
 	return rounds
 
 
-func _sell_and_buy_at_hub() -> void:
-	# open shop
+func _open_shop() -> Node:
 	if not _shop_open():
 		await _key("B", 0.06)
 		await get_tree().process_frame
+	return _scene().get_node_or_null("ShopPanel")
+
+
+func _sell_at_hub() -> void:
+	await _open_shop()
 	await _shot("08_shop_open")
-	await _key("Enter", 0.06) # sell everything (selection 0 = sell button)
+	await _key("Enter", 0.06) # selection 0 = Sell All
 	await get_tree().process_frame
 	await _shot("09_shop_sold")
-	var panel := _scene().get_node_or_null("ShopPanel")
-	if panel == null:
-		return
+	await _key("Escape", 0.06)
+	await get_tree().process_frame
+
+
+func _buy_by_text(panel: Node, text: String) -> void:
 	var btns: Array = panel.call("all_buttons")
 	for i in btns.size():
 		var b := btns[i] as Button
-		if b != null and str(b.text).contains(SHOP_ROD_TEXT):
+		if b != null and str(b.text).contains(text):
 			var moves: int = i - int(panel.get("_sel"))
-			for k in moves:
-				await _key("S", 0.05) # move_down
+			var key := "S" if moves >= 0 else "W"
+			for k in absi(moves):
+				await _key(key, 0.05)
 			await _key("Enter", 0.06)
-			break
-	await get_tree().process_frame
+			await get_tree().process_frame
+			return
+	_log("shop: no button containing '%s'" % text)
+
+
+func _buy_upgrade_at_hub() -> void:
+	var panel: Node = await _open_shop()
+	if panel == null:
+		_log("shop panel missing"); return
+	await _buy_by_text(panel, SHOP_ROD_TEXT)
 	await _shot("10_bought_rod")
-	btns = panel.call("all_buttons")
-	for i in btns.size():
-		var b := btns[i] as Button
-		if b != null and str(b.text).contains(SHOP_TIPPET_TEXT):
-			var moves: int = i - int(panel.get("_sel"))
-			for k in moves:
-				await _key("S", 0.05)
-			await _key("Enter", 0.06)
-			break
-	await get_tree().process_frame
+	await _buy_by_text(panel, SHOP_TIPPET_TEXT)
 	await _shot("11_bought_tippet")
+	_log("after buying, money=%d" % int(_game().get("money")))
 	await _key("Escape", 0.06)
 	await get_tree().process_frame
 
@@ -279,20 +286,22 @@ func _run_campaign() -> void:
 	await _shot("03_stream_arrive")
 	_log("stream fishing until gear money is earned")
 	var guard := 0
-	while int(g.get("money")) < MONEY_TARGET and guard < 8:
+	while int(g.get("money")) < MONEY_TARGET and guard < 15:
 		_log("shop trip %d, money=%d" % [guard, int(g.get("money"))])
 		guard += 1
-		await _fish_until(func() -> bool: return int(_node("Creel").get("count")) >= int(_node("Creel").get("capacity")), 60, "04_first_caught")
+		await _fish_until(func() -> bool: return int(_node("Creel").call("count")) >= int(_node("Creel").call("capacity")), 60, "04_first_caught")
 		# stream -> hub, sell
 		await _walk_to(-5.5, 1.9, 0.5, 8.0)
 		await _key("E", 0.06)
 		await _wait_area("hub")
-		await _sell_and_buy_at_hub()
+		await _sell_at_hub()
+		_log("sold, money=%d" % int(g.get("money")))
 		# hub -> stream again if still short
 		if int(g.get("money")) < MONEY_TARGET:
 			await _walk_to(4.6, 2.1, 0.5, 8.0)
 			await _key("E", 0.06)
 			await _wait_area("stream")
+	await _buy_upgrade_at_hub()
 	_log("hub->pond")
 	await _walk_to(-4.6, 2.1, 0.5, 8.0)
 	await _key("E", 0.06)

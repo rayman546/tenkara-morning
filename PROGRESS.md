@@ -392,3 +392,33 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 #### Could not verify
 - The end-to-end keys-only playthrough (never ran to completion); the end screen frame; shop buy-by-keys inside a live run; pond trophy. All UNVERIFIED.
+
+### Item 4 - Full game by keys only (DONE by Claude, 2026-12-08, taking over from Pi)
+#### What changed
+- `tools/gshot`: vsync forced off (the real cause of the 1 fps), `--max-fps 60` default, `GSHOT_FAST=1` = `--fixed-fps 60` uncapped, `GSHOT_GODOT_FLAGS` passthrough. Probe: 1 fps -> 60 fps real time; fast mode runs ~6 game-s per wall-s. Qwen server stayed loaded the whole time.
+- `game/scripts/game.gd` `debug_fps()`: fixed (called nonexistent SceneTree methods); now Engine fps/frames + ticks.
+- `game/scripts/keybot.gd`: Creel `count`/`capacity` read with `.call()` (were `.get()` -> null -> "Nonexistent 'int' constructor", so the creel-full stop never fired); shop split into `_sell_at_hub()` every trip and `_buy_upgrade_at_hub()` once money >= 290 (it was buying the 90-coin tippet every trip and draining money); up/down shop navigation; guard 15 trips.
+- `tests/scenarios/b9_full_loop.json`: wait 9000 game-s (fast mode).
+#### What I ran
+- `GSHOT_FAST=1 GSHOT_TIMEOUT=1200 tools/gshot tests/scenarios/b9_full_loop.json shots/b9_full` -> `{"done":true,"mode":"keys-only"}` in 93 s wall: 3 stream trips (sold to 108, 194, 291 coins), bought rod + tippet (291 -> 1), pond, Golden Pond Koi, end screen. 42 catches, 0 script errors.
+- `godot --headless --path . -s tests/run_tests.gd` -> 68 passed, 0 failed (pre-existing "!is_inside_tree" and leaked-RID engine noise). `pgrep -a godot` empty.
+#### Screenshots seen (shots/b9_full)
+- 01_title: dark title panel "Tenkara Morning / One rod, one line, one fly. / New Morning / Quit".
+- 02_hub: angler in front of the blue and brown hub boxes; Dot at the right edge partly cut off; hint "B shop · Tab notebook · Esc menu".
+- 03_stream_arrive: angler on the bank, stream and boulders behind, Old Wren at the right edge.
+- 04_first_caught: "Landed: Yamame Trout (Tier 2, 27.0 cm) Keep (K) Release (R)", hint "K keep · R release".
+- 05_fight: (overwritten by a later pond fight) angler at the pond, bent rod and line to the fly on a lily-pad lane, tension/stamina bars, hint "Hold SPACE raise tip".
+- 08_shop_open: shop panel, Coins 194, 8 fish in creel; panel covers Dot.
+- 09_shop_sold: "Sold catch for 97 coins!", Coins 291.
+- 10_bought_rod: "Bought and equipped 3.9m Keiryu Master Rod!", rod row shows Owned, Coins 91.
+- 11_bought_tippet: "Bought and equipped 2X Heavy Tippet!", Coins 1.
+- 12_pond_arrive: round pond, lily pads, reeds, boulder; hint bar.
+- 13_pond_caught: "Landed: Pond Minnow (Tier 1, 11.3 cm)".
+- 14_end_screen: "Tenkara Morning - Run Complete! You landed Golden Pond Koi (58.1 cm)! ... Continue Free Play", creel 8/8.
+#### Label
+- **TESTED**: keys-only full playthrough, shop by keyboard, gshot speed fix (frames opened).
+#### Still open (for the punch list)
+- Shot names repeat inside loops, so later frames overwrite earlier ones (05_fight shows the pond, not the stream).
+- Shop panel covers Dot; Dot/Old Wren sit at the screen edge on arrival.
+- The angler's landing net shows as a loop at his knee in every animation (Claude's rig; Claude will fix).
+- Live NPC + TTS in a keys-only run not exercised.

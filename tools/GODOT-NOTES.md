@@ -29,3 +29,6 @@ A script with `class_name` is invisible to other scripts ("Could not find type X
 ## Characters
 Built with `tools/npc-sprite build data/characters/<name>.json` (never hand-edit the PNGs). Use `CharacterSprite` (`game/scripts/character_sprite.gd`): `setup("angler")`, `play("walk")`, `set_facing(Vector2(1,0))` (screen-space direction; side art faces LEFT, mirrored for right). Node origin = feet. Preview scene: `tests/scenarios/angler_preview.json`.
 - Rod hand: the angler sprite has NO baked rod (the rod is drawn in 3D by the game). Attach the rod/line to `CharacterSprite.hand_position()` (world position of the right hand in the current frame, from manifest `hand_r`), not to a fixed offset, so the rod follows the arm through cast, hookset, fight and net.
+
+## GOTCHA: gshot ran at 1 fps until 2026-12-08
+Hyprland sends no frame callbacks to the hidden `special:gshot` window, so a vsync-locked Godot crawled at ~1 fps: every "wait 1" took ~10 s of wall time and real-time bots looked broken. gshot now always passes `--disable-vsync` (+ `--max-fps 60`, or `--fixed-fps 60` with `GSHOT_FAST=1`). Do NOT stop the Qwen/Strata server to "free the GPU" for gshot; that was a wrong diagnosis. Check speed with `{"eval":"Game.debug_fps()"}`.

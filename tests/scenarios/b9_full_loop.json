@@ -3,6 +3,6 @@
 	"steps": [
 		{"wait": 0.3},
 		{"eval": "KeyBot.start()"},
-		{"wait": 3000}
+		{"wait": 9000}
 	]
 }

@@ -2,6 +2,9 @@
 # gshot <scenario.json> [outdir]   run ONE scripted Godot scenario with a real renderer, save screenshots, ALWAYS kill Godot.
 #   Scenario: {"scene":"res://x.tscn","steps":[{"wait":0.5},{"key":"Space","hold":0.1},{"action":"cast","hold":0.4},{"shot":"name"},{"eval":"Game.state_summary()"}]}
 # Output lines: "SHOT <path>", "EVAL <json>". Exit 0 ok, 2 timeout, 3 script/scene error. Timeout: GSHOT_TIMEOUT (default 120 s).
+# Speed: the hidden Hyprland window gets no frame callbacks, so vsync would pin Godot at ~1 fps. gshot always passes --disable-vsync.
+#   default: real time, capped at 60 fps.   GSHOT_FAST=1: --fixed-fps 60 uncapped, game time runs many times faster than wall time (long bot runs).
+#   GSHOT_GODOT_FLAGS="...": extra Godot flags.
 # gshot --autoplay <area_id> [--seed N]   run the autoplay bot (needs game/scripts/autoplay.gd), prints a JSON verdict.
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -20,7 +23,8 @@ cleanup(){ [ -n "$GPID" ] && kill -9 "$GPID" 2>/dev/null; sleep 0.3
   left=$(pgrep -x godot -u "$USER" | wc -l); [ "$left" -gt 0 ] && echo "WARN: $left godot process(es) still running - run: pkill -x godot" >&2
   rm -f "$LOG"; }
 trap cleanup EXIT
-godot --path "$ROOT" --resolution 1280x720 -- "$SC" "$OUT" >"$LOG" 2>&1 &
+if [ "${GSHOT_FAST:-0}" = "1" ]; then SPEED="--disable-vsync --fixed-fps 60"; else SPEED="--disable-vsync --max-fps 60"; fi
+godot --path "$ROOT" --resolution 1280x720 $SPEED ${GSHOT_GODOT_FLAGS:-} -- "$SC" "$OUT" >"$LOG" 2>&1 &
 GPID=$!
 T="${GSHOT_TIMEOUT:-120}"; i=0
 while kill -0 "$GPID" 2>/dev/null; do sleep 0.25; i=$((i+1)); [ "$i" -ge $((T*4)) ] && { echo "TIMEOUT after ${T}s (Godot killed)" >&2; grep -E 'SHOT|EVAL|ERROR' "$LOG"; exit 2; }; done
