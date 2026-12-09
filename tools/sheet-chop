@@ -142,11 +142,13 @@ def main():
     ap.add_argument("sheet")
     ap.add_argument("--names", required=True, help="comma-separated names in reading order")
     ap.add_argument("--out", default="game/assets/fish")
-    ap.add_argument("--canvas", default="160x80")
+    ap.add_argument("--canvas", default="160x80", help="WxH, or 'trim' to save each sprite cropped tight (UI pieces, 9-slice)")
     ap.add_argument("--colors", type=int, default=32)
+    ap.add_argument("--pixel-width", type=int, default=0, help="force this many screen px per art px (match another sheet's density)")
     a = ap.parse_args()
     names = [n.strip() for n in a.names.split(",") if n.strip()]
-    cw, ch = (int(v) for v in a.canvas.lower().split("x"))
+    trim = a.canvas.lower() == "trim"
+    cw, ch = (4096, 4096) if trim else (int(v) for v in a.canvas.lower().split("x"))
     os.makedirs(a.out, exist_ok=True)
     sheet = Image.open(a.sheet).convert("RGB")
     boxes = find_subjects(sheet, len(names))
@@ -163,7 +165,7 @@ def main():
             ca = np.asarray(crop)
             ys, xs = np.nonzero(~magenta_mask(ca))
             src_w, src_h = xs.max() - xs.min() + 1, ys.max() - ys.min() + 1
-            spr = clean(snap(cp, os.path.join(td, f"{i}_s.png")), a.colors)
+            spr = clean(snap(cp, os.path.join(td, f"{i}_s.png"), a.pixel_width or None), a.colors)
             first[i] = (cp, spr, src_w / spr.width, src_h / spr.height)
         scales = sorted(v for f in first.values() for v in f[2:4])
         med = scales[len(scales) // 2] if scales else 0
@@ -174,12 +176,14 @@ def main():
             cp, spr, sx, sy = first[i]
             redone = False
             # warped or mis-scaled (e.g. a straight rod came back bent): redo at the sheet's median pixel size
-            if med and (abs(sx / med - 1) > 0.08 or abs(sy / med - 1) > 0.08):
+            if med and not a.pixel_width and (abs(sx / med - 1) > 0.08 or abs(sy / med - 1) > 0.08):
                 spr = clean(snap(cp, os.path.join(td, f"{i}_r.png"), pixel_width=max(1, round(med))), a.colors)
                 redone = True
             ok = spr.width <= cw and spr.height <= ch
             canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
-            if ok:
+            if trim:
+                out = spr
+            elif ok:
                 canvas.paste(spr, ((cw - spr.width) // 2, (ch - spr.height) // 2), spr)
                 out = canvas
             else:
@@ -194,7 +198,8 @@ def main():
         z = 4
         cols = 3
         rows = (len(sprites) + cols - 1) // cols
-        cell = (cw * z + 16, ch * z + 16)
+        mw, mh = (max(x.width for x in sprites), max(x.height for x in sprites)) if trim else (cw, ch)
+        cell = (mw * z + 16, mh * z + 16)
         sheet_out = Image.new("RGBA", (cell[0] * cols, cell[1] * rows), (96, 112, 104, 255))
         for i, s in enumerate(sprites):
             big = s.resize((s.width * z, s.height * z), Image.NEAREST)
