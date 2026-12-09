@@ -265,19 +265,40 @@ func set_talking_npc(npc_id: String) -> void:
 	_talking_npc = _npcs.get(npc_id, null) as CharacterSprite
 
 
+## Screen-space direction (x right, y down) from one world point to another, seen by `cam`.
+static func fly_screen_dir(cam: Camera3D, from_pos: Vector3, fly_pos: Vector3) -> Vector2:
+	var to_fly: Vector3 = fly_pos - from_pos
+	if cam == null:
+		return Vector2(to_fly.x, to_fly.z)
+	var b: Basis = cam.global_transform.basis
+	var d := Vector2(to_fly.dot(b.x), to_fly.dot(b.z))
+	return d.normalized() if d.length_squared() > 0.0001 else Vector2.ZERO
+
+
+## Face the angler toward the fly using the screen direction (back view up-screen, side view left/right).
+func _face_toward_fly() -> void:
+	if _angler == null or not get_tree().root.has_node("Fishing"):
+		return
+	var f: Node = get_tree().root.get_node("Fishing")
+	var fly: Vector3 = f.drift.fly_pos
+	var dir: Vector2 = fly_screen_dir(_camera, _angler.global_position, fly)
+	if dir.length_squared() > 0.0001:
+		_angler.set_facing(dir)
+
+
 func _on_fishing_state_changed(st: String) -> void:
 	if _angler == null:
 		return
 	if st == "CASTING":
-		_angler.set_facing(Vector2(0.0, -1.0))
+		_face_toward_fly()
 		_angler.play("cast")
 	elif st == "RISING":
 		_rise_pulse = 0.0
 	elif st == "FIGHTING":
-		_angler.set_facing(Vector2(0.0, -1.0))
+		_face_toward_fly()
 		_angler.play("fight")
 	elif st == "NETTING":
-		_angler.set_facing(Vector2(0.0, -1.0))
+		_face_toward_fly()
 		_angler.play("net")
 	elif st == "IDLE":
 		_angler.play("idle")
@@ -493,6 +514,8 @@ func _update_fishing_visuals(delta: float) -> void:
 	_line_mesh.clear_surfaces()
 
 	var show_line := (st == "CASTING" or st == "DRIFTING" or st == "RISING" or st == "FIGHTING")
+	if show_line or st == "NETTING":
+		_face_toward_fly()
 	if _fly_marker != null:
 		_fly_marker.visible = show_line
 		if show_line:

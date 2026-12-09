@@ -316,3 +316,20 @@ NEXT: launch Pi on B1 (starter prompt), review at Checkpoint 1.
 
 ### Could not verify
 - Live Kokoro TTS audio playback during `b8_human_loop.json` (`tts_enabled` disabled in headless/gshot scenarios).
+
+## Task B9: Finish playability (CHECKPOINT 9)
+### Item 1 - Angler faces the water when fishing
+#### What changed
+- `game/scripts/area_base.gd`: added `AreaBase.fly_screen_dir(cam, from, fly)` (screen-space direction via camera basis, normalized) and `_face_toward_fly()`; `_on_fishing_state_changed` now faces the fly for CASTING/FIGHTING/NETTING instead of a hard-coded `(0,-1)`, and `_update_fishing_visuals` re-faces every frame during CASTING/DRIFTING/RISING/FIGHTING/NETTING (the fly drifts sideways over time).
+- `tests/test_b9_polish.gd`: 4 new tests (screen-dir back/side mapping, CharacterSprite view from screen dir). One test bug fixed mid-way (`float.length()` parse error).
+#### What I ran
+- `godot --headless --path . -s tests/run_tests.gd` -> **61 passed, 0 failed** (was 57+1 failing before implementation).
+- `tools/gshot tests/scenarios/b9_facing.json shots/b9_facing` -> exit 0, 5 shots, `EVAL "DRIFTING"`. `pgrep -a godot` empty.
+#### Screenshots seen
+- `01_spawn.png`: angler idle on the bank facing the camera (front view), stream up-screen - correct for IDLE.
+- `02_cast_mid.png`: DRIFTING at Mid Seam, angler **back view**, brown rod + cream line up to the orange fly up-right on the water.
+- `03_drift_mid.png`: still back view, fly drifted up-right.
+- `04_cast_west.png`: CASTING at West Riffle, angler **side view** in profile facing right toward the fly; rod arcs to the fly.
+- `05_drift_west.png`: side view maintained while drifting, fly to the right.
+#### Label
+- **TESTED** (unit tests + gshot frames opened: back view up-screen, side view left/right).
