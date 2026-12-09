@@ -13,7 +13,7 @@
 | C flies | game/assets/flies/ | 96x64 | hook eye left |
 | D hatch insects | game/assets/insects/ | 160x112 | facing left; ids match data/insects.json (insect_<id>) |
 | E rods, net, creel, fly box | game/assets/items/ | 128x128 | rods drawn collapsed-ish, diagonal |
-| F level lines, tippets, nippers | game/assets/items/ | 96x96 | STYLE MISMATCH (flatter, toy-like): regenerate with sheet A attached as reference |
+| F level lines, tippets, nippers | game/assets/items/ | 96x96 | v2 (regenerated; v1 was flat and toy-like) |
 
 Known weak spots: the net mesh is thinner than one art pixel in places (some strands drop out); the stream midge lost its feathery antennae; the carbon rod was re-snapped at the sheet scale (sheet-chop does this automatically when an item's scale disagrees with its sheet) and its shaft wobbles by a pixel.
 `art/.gdignore` keeps the source sheets out of the Godot project.
