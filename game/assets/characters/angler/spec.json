@@ -10,7 +10,7 @@
  "vest": true,
  "scale": 1.0,
  "props": {
-  "rod": true,
+  "rod": false,
   "net": true
  },
  "anims": [

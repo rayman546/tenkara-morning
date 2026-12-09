@@ -8,6 +8,7 @@ const TOUR := [
 var angler: CharacterSprite
 var npc: CharacterSprite
 var _i := 0
+var _hand_dot: MeshInstance3D
 var _clock := 0.0
 
 func _ready() -> void:
@@ -16,11 +17,14 @@ func _ready() -> void:
 	npc = _spawn("old_ranger", Vector3(1.1, 0, 0.3))
 	npc.set_facing(Vector2(-1, 0)); npc.play("idle")
 	_apply_step()
+	_hand_dot = MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.035; sm.height = 0.07; _hand_dot.mesh = sm
+	var hm := StandardMaterial3D.new(); hm.albedo_color = Color(1, 0, 0); hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; hm.no_depth_test = true; _hand_dot.material_override = hm; add_child(_hand_dot)
 
 func _spawn(char_name: String, pos: Vector3) -> CharacterSprite:
 	var c := CharacterSprite.new(); add_child(c); c.setup(char_name); c.position = pos; return c
 
 func _process(delta: float) -> void:
+	if _hand_dot: _hand_dot.global_position = angler.hand_position()   # look-dev check of manifest hand_r
 	_clock += delta
 	if _clock >= step_seconds:
 		_clock = 0.0; _i = (_i + 1) % TOUR.size(); _apply_step()

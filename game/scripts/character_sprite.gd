@@ -67,3 +67,18 @@ func _apply() -> void:
 		var img := Image.load_from_file(ROOT + _char + "/" + key + ".png")
 		_cache[key] = ImageTexture.create_from_image(img) if img != null else null
 	texture = _cache[key]
+
+## World position of the rod hand (right hand) in the CURRENT frame, for attaching a procedural rod/line.
+## Uses manifest "hand_r" (built by tools/npc-sprite); falls back to a hip-height guess for older builds.
+func hand_position() -> Vector3:
+	var right := Vector3.RIGHT
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam != null:
+		right = cam.global_transform.basis.x; right.y = 0.0
+		right = right.normalized() if right.length() > 0.001 else Vector3.RIGHT
+	var h := [0.2, 0.95]
+	var hands: Dictionary = manifest.get("hand_r", {})
+	if hands.has(anim) and hands[anim].has(view) and frame_index < hands[anim][view].size():
+		h = hands[anim][view][frame_index]
+	var x: float = -float(h[0]) if flip_h else float(h[0])
+	return global_position + right * x + Vector3.UP * float(h[1])

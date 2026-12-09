@@ -139,12 +139,20 @@ if __name__ == "__main__":
     sc.render.engine = "BLENDER_WORKBENCH"; sc.display.render_aa = "OFF"; sc.view_settings.view_transform = "Standard"; sh = sc.display.shading; sh.show_object_outline = False
     cd = bpy.data.cameras.new("c"); cd.type = "ORTHO"; cd.ortho_scale = 2.0; cam = bpy.data.objects.new("cam", cd); sc.collection.objects.link(cam); sc.camera = cam
     el = R(14); tgt = Vector((0, 0, 0.875)); cam.location = tgt + Vector((0, -10 * math.cos(el), 10 * math.sin(el))); cam.rotation_euler = (R(90) - el, 0, 0)
+    from bpy_extras.object_utils import world_to_camera_view
+    hands = {}   # right-hand (rod hand) position per frame, in sprite metres from the feet anchor: x = screen right, y = up
     for anim in spec["anims"]:
+        hands[anim] = {}
         for dn, yaw in (("front", 0), ("back", 180), ("side", -90)):
+            hands[anim][dn] = []
             for f in range(SP.ANIMS[anim][0]):
                 rig.rotation_euler = (0, 0, 0); rig.location = (0, 0, 0); pose_anim(rig, objs, anim, f); ground(rig, objs); rig.rotation_euler.z = R(yaw)
+                bpy.context.view_layer.update(); pb = rig.pose.bones["hand_r"]
+                co = world_to_camera_view(sc, cam, rig.matrix_world @ ((pb.head + pb.tail) / 2))
+                hands[anim][dn].append([round((co.x * CELL - 32) / 32, 4), round((62 - (1 - co.y) * CELL) / 32, 4)])
                 for pas in ("ids", "light"):
                     if pas == "ids": sh.light = "FLAT"; sh.color_type = "MATERIAL"
                     else: sh.light = "STUDIO"; sh.color_type = "SINGLE"; sh.single_color = (1, 1, 1)
                     sc.render.filepath = f"{out}/{pas}_{anim}_{dn}_{f}.png"; bpy.ops.render.render(write_still=True)
+    json.dump(hands, open(f"{out}/hands.json", "w"))
     print("RIG_DONE", len(spec["anims"]))

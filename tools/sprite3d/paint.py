@@ -49,5 +49,8 @@ def paint_character(spec, raw, out):
             os.makedirs(f"{out}/preview", exist_ok=True)
             gif[0].save(f"{out}/preview/{anim}_{d}.gif", save_all=True, append_images=gif[1:], duration=int(1000 / fps), loop=0, disposal=2)
         sheet.save(f"{out}/{anim}.png")
+    if os.path.exists(f"{raw}/hands.json"):
+        manifest["hand_r"] = json.load(open(f"{raw}/hands.json"))
+        manifest["hand_r_note"] = "rod hand per [anim][view][frame] as [x, y] metres from the feet anchor in sprite space (x = screen right as drawn, y = up); negate x when the sprite is flipped"
     json.dump(manifest, open(f"{out}/manifest.json", "w"), indent=1)
     return manifest
