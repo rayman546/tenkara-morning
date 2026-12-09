@@ -1,0 +1,8 @@
+{
+	"scene": "res://game/scenes/title.tscn",
+	"steps": [
+		{"wait": 0.3},
+		{"eval": "KeyBot.start()"},
+		{"wait": 3000}
+	]
+}

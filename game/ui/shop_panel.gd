@@ -28,6 +28,62 @@ func close() -> void:
 		_panel.visible = false
 
 
+var _sel: int = 0
+
+
+func all_buttons() -> Array:
+	var out: Array = []
+	if _sell_btn != null:
+		out.append(_sell_btn)
+	for ch in _catalog_list.get_children():
+		if ch is Button:
+			out.append(ch)
+	return out
+
+
+func _update_selection_highlight() -> void:
+	var btns: Array = all_buttons()
+	for i in btns.size():
+		var b := btns[i] as Button
+		b.modulate = Color(1.25, 1.25, 1.05) if i == _sel else Color(0.72, 0.72, 0.72)
+
+
+func move_selection(delta: int) -> void:
+	var n: int = all_buttons().size()
+	if n == 0:
+		_sel = 0
+		return
+	_sel = clampi(_sel + delta, 0, n - 1)
+	_update_selection_highlight()
+
+
+func selected_button() -> Button:
+	var btns: Array = all_buttons()
+	if btns.is_empty():
+		return null
+	return btns[clampi(_sel, 0, btns.size() - 1)] as Button
+
+
+func activate_selection() -> void:
+	var b := selected_button()
+	if b != null and not b.disabled:
+		b.pressed.emit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _panel == null or not _panel.visible:
+		return
+	if event.is_action_pressed("move_up"):
+		move_selection(-1)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("move_down"):
+		move_selection(1)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_accept"):
+		activate_selection()
+		get_viewport().set_input_as_handled()
+
+
 func refresh() -> void:
 	var g := get_tree().root.get_node("Game") if get_tree().root.has_node("Game") else null
 	var cr := get_tree().root.get_node("Creel") if get_tree().root.has_node("Creel") else null
@@ -52,6 +108,8 @@ func refresh() -> void:
 			btn.disabled = owned
 			btn.pressed.connect(func() -> void: _on_buy_pressed(iid))
 			_catalog_list.add_child(btn)
+	_sel = clampi(_sel, 0, maxi(0, all_buttons().size() - 1))
+	_update_selection_highlight()
 
 
 func _on_sell_pressed() -> void:

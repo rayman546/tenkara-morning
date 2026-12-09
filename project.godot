@@ -23,6 +23,7 @@ TtsClient="*res://game/scripts/npc/tts_client.gd"
 Fishing="*res://game/scripts/fishing/fishing.gd"
 Game="*res://game/scripts/game.gd"
 GshotDriver="*res://tools/gshot_driver.gd"
+KeyBot="*res://game/scripts/keybot.gd"
 
 [display]
 window/size/viewport_width=1280

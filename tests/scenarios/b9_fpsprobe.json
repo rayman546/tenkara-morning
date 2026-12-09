@@ -1,0 +1,10 @@
+{
+	"scene": "res://game/scenes/stream.tscn",
+	"steps": [
+		{"wait": 2},
+		{"eval": "get_tree().get_frames_drawn()"},
+		{"eval": "var c = get_tree().current_scene.get_node('Camera3D'); var a = c.attributes; var we = get_tree().current_scene.get_node('WorldEnvironment'); var r = [a.dof_blur_far_enabled, a.dof_blur_near_enabled, we.environment.glow_enabled, get_tree().current_scene.get_node('Sun').shadow_enabled]; a.dof_blur_far_enabled = false; a.dof_blur_near_enabled = false; we.environment.glow_enabled = false; get_tree().current_scene.get_node('Sun').shadow_enabled = false; r"},
+		{"wait": 4},
+		{"eval": "get_tree().get_frames_drawn()"}
+	]
+}

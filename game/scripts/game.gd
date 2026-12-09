@@ -177,6 +177,15 @@ func autoplay(area_id: String, seed_val: int = 1, policy: String = "balanced") -
 	return Autoplay.run(area_id, seed_val, policy)
 
 
+func debug_fps() -> Dictionary:
+	var frames := 0
+	var pframes := 0
+	if get_tree() != null:
+		frames = get_tree().get_frames_drawn()
+		pframes = get_tree().get_process_frames()
+	return {"fps": Engine.get_frames_per_second(), "frames": frames, "process_frames": pframes}
+
+
 func state_summary() -> Dictionary:
 	var scene := get_tree().current_scene
 	var scene_name: String = str(scene.name) if scene != null else ""
