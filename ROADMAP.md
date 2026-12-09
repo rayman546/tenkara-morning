@@ -23,7 +23,16 @@ Started 2026-12-08 from DESIGN.md, PLAN.md, GEMINI-IDEAS.md, PROGRESS.md and the
 - [x] Title screen and end screen *(2026-12-08)*
 - [ ] NPC truth test over real fact sheets: 12 questions x 2 seasons, any invented fly/place/fish fails (PLAN B4)
 - [x] Idle-must-not-out-earn-active simulation script (DESIGN idle rule) *(2026-12-08, 3f62bae)*
-- [ ] One launcher starts game + NPC model + Kokoro, stops Qwen units, clear error if a sidecar fails `[Topher]`
+- [x] One launcher starts game + NPC model + Kokoro, stops Qwen units, clear error if a sidecar fails `[Topher]` *(tools/launch.sh, A5)*
+
+## 1b. Phase 1.5: refine the skeleton (the breakpoint; do BEFORE Phase 2) [Topher 2026-12-08]
+Phase 1 (B1-B9) is a complete, playable skeleton. Topher played it: "not great" but expected; refine the foundations before adding Phase 2 content.
+- [ ] **Fishing mechanic rework** [Topher: "needs to be reworked for sure"]. Design first with Topher (what should a cast, drift, strike and fight FEEL like; his real tenkara experience), then a builder implements. Do not let a builder redesign it alone.
+- [ ] **8-direction movement art** [Topher]: diagonals need their own 3/4 views (front-left/right, back-left/right), not snapping to 4 directions. Claude's npc-sprite pipeline renders 5 unique views (front, front-3/4, side, back-3/4, back) and mirrors the rest; CharacterSprite picks 1 of 8 from the move direction. Rebuild all characters.
+- [ ] Movement feel: speed, acceleration, camera follow (check after 8-dir art lands).
+- [ ] Real 3D world look for the stream (Blender assets replacing primitives) so art direction can be judged.
+- [ ] Basic audio (stream ambience + cast/plop/splash) so feel can be judged.
+- [ ] Punch-list leftovers: shop panel covers Dot; NPCs at screen edge on arrival; gshot shot names overwrite inside loops; automated NPC truth suite (12 questions x 2 seasons).
 
 ## 2. Art and look
 - [ ] Angler polish: face features (eyes), richer palette than 3 tone bands, thicker rod/net, sleeve/hem artefacts `[Topher: refine later]`
