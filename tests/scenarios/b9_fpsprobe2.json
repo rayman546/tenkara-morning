@@ -1,0 +1,9 @@
+{
+	"scene": "res://game/scenes/stream.tscn",
+	"steps": [
+		{"wait": 2},
+		{"eval": "Game.debug_fps()"},
+		{"wait": 4},
+		{"eval": "Game.debug_fps()"}
+	]
+}
