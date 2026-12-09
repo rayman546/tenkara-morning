@@ -1,48 +1,105 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://game/ui/fishing_hud.gd" id="1"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/icon_rod.png" id="2"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/icon_coin.png" id="3"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/icon_spring.png" id="4"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/icon_sunrise.png" id="5"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/icon_creel.png" id="6"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/icon_hatch.png" id="7"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/icon_keep.png" id="8"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/icon_release.png" id="9"]
 
 [node name="FishingHUD" type="CanvasLayer"]
 script = ExtResource("1")
 
 [node name="TopLeftPanel" type="PanelContainer" parent="."]
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 420.0
-offset_bottom = 52.0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = 460.0
+offset_bottom = 60.0
+theme_type_variation = &"HudStripPanel"
 
-[node name="Margin" type="MarginContainer" parent="TopLeftPanel"]
+[node name="HBox" type="HBoxContainer" parent="TopLeftPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 6
+theme_override_constants/separation = 8
 
-[node name="StatusLabel" type="Label" parent="TopLeftPanel/Margin"]
+[node name="RodIcon" type="TextureRect" parent="TopLeftPanel/HBox"]
+texture_filter = 1
 layout_mode = 2
-text = "Idle | Lane: - | Fly: Sakasa Kebari"
+texture = ExtResource("2")
+stretch_mode = 3
+
+[node name="StatusLabel" type="Label" parent="TopLeftPanel/HBox"]
+layout_mode = 2
+text = "Idle · - · Sakasa Kebari"
+vertical_alignment = 1
+
+[node name="CoinIcon" type="TextureRect" parent="TopLeftPanel/HBox"]
+texture_filter = 1
+layout_mode = 2
+texture = ExtResource("3")
+stretch_mode = 3
+
+[node name="CoinLabel" type="Label" parent="TopLeftPanel/HBox"]
+layout_mode = 2
+text = "0"
+vertical_alignment = 1
 
 [node name="TopRightPanel" type="PanelContainer" parent="."]
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -460.0
-offset_top = 16.0
-offset_right = -16.0
-offset_bottom = 52.0
+offset_left = -520.0
+offset_top = 10.0
+offset_right = -12.0
+offset_bottom = 60.0
 grow_horizontal = 0
+theme_type_variation = &"HudStripPanel"
 
-[node name="Margin" type="MarginContainer" parent="TopRightPanel"]
+[node name="HBox" type="HBoxContainer" parent="TopRightPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 6
+alignment = 2
+theme_override_constants/separation = 8
 
-[node name="WorldLabel" type="Label" parent="TopRightPanel/Margin"]
+[node name="SeasonIcon" type="TextureRect" parent="TopRightPanel/HBox"]
+texture_filter = 1
 layout_mode = 2
-text = "Spring 06:30 | Creel: 0/8 | Hatch: -"
-horizontal_alignment = 2
+texture = ExtResource("4")
+stretch_mode = 3
+
+[node name="TimeIcon" type="TextureRect" parent="TopRightPanel/HBox"]
+texture_filter = 1
+layout_mode = 2
+texture = ExtResource("5")
+stretch_mode = 3
+
+[node name="TimeLabel" type="Label" parent="TopRightPanel/HBox"]
+layout_mode = 2
+text = "06:30"
+vertical_alignment = 1
+
+[node name="CreelIcon" type="TextureRect" parent="TopRightPanel/HBox"]
+texture_filter = 1
+layout_mode = 2
+texture = ExtResource("6")
+stretch_mode = 3
+
+[node name="CreelLabel" type="Label" parent="TopRightPanel/HBox"]
+layout_mode = 2
+text = "0/8"
+vertical_alignment = 1
+
+[node name="HatchIcon" type="TextureRect" parent="TopRightPanel/HBox"]
+texture_filter = 1
+layout_mode = 2
+texture = ExtResource("7")
+stretch_mode = 3
+
+[node name="WorldLabel" type="Label" parent="TopRightPanel/HBox"]
+layout_mode = 2
+text = "none"
+vertical_alignment = 1
 
 [node name="RiseBanner" type="PanelContainer" parent="."]
 visible = false
@@ -52,15 +109,17 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -160.0
-offset_top = -182.0
+offset_top = -270.0
 offset_right = 160.0
-offset_bottom = -142.0
+offset_bottom = -222.0
 grow_horizontal = 2
 grow_vertical = 0
+theme_type_variation = &"LabelPanel"
 
 [node name="Label" type="Label" parent="RiseBanner"]
 layout_mode = 2
-text = "RISE! Press SPACE to Strike!"
+theme_type_variation = &"DarkLabel"
+text = "Rise! Strike!"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -71,24 +130,26 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -160.0
-offset_top = -132.0
-offset_right = 160.0
-offset_bottom = -52.0
+offset_left = -180.0
+offset_top = -168.0
+offset_right = 180.0
+offset_bottom = -64.0
 grow_horizontal = 2
 grow_vertical = 0
+theme_type_variation = &"DialoguePanel"
 
 [node name="VBox" type="VBoxContainer" parent="FightPanel"]
 layout_mode = 2
+theme_override_constants/separation = 4
 
 [node name="TensionLabel" type="Label" parent="FightPanel/VBox"]
 layout_mode = 2
 text = "Line Tension"
 
 [node name="TensionBar" type="ProgressBar" parent="FightPanel/VBox"]
+custom_minimum_size = Vector2(300, 25)
 layout_mode = 2
 max_value = 120.0
-value = 45.0
 show_percentage = false
 
 [node name="StaminaLabel" type="Label" parent="FightPanel/VBox"]
@@ -96,6 +157,7 @@ layout_mode = 2
 text = "Fish Stamina"
 
 [node name="StaminaBar" type="ProgressBar" parent="FightPanel/VBox"]
+custom_minimum_size = Vector2(300, 25)
 layout_mode = 2
 value = 100.0
 show_percentage = false
@@ -107,15 +169,17 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -200.0
-offset_top = -130.0
-offset_right = 200.0
-offset_bottom = 130.0
+offset_left = -220.0
+offset_top = -150.0
+offset_right = 220.0
+offset_bottom = 150.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_type_variation = &"CatchPanel"
 
 [node name="VBox" type="VBoxContainer" parent="CatchPanel"]
 layout_mode = 2
+theme_override_constants/separation = 8
 
 [node name="FishSprite" type="TextureRect" parent="CatchPanel/VBox"]
 texture_filter = 1
@@ -127,6 +191,7 @@ stretch_mode = 5
 
 [node name="CatchLabel" type="Label" parent="CatchPanel/VBox"]
 layout_mode = 2
+theme_type_variation = &"DarkLabel"
 text = "Landed!"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -134,14 +199,19 @@ vertical_alignment = 1
 [node name="Buttons" type="HBoxContainer" parent="CatchPanel/VBox"]
 layout_mode = 2
 alignment = 1
+theme_override_constants/separation = 12
 
 [node name="KeepButton" type="Button" parent="CatchPanel/VBox/Buttons"]
+texture_filter = 1
 layout_mode = 2
 text = "Keep (K)"
+icon = ExtResource("8")
 
 [node name="ReleaseButton" type="Button" parent="CatchPanel/VBox/Buttons"]
+texture_filter = 1
 layout_mode = 2
 text = "Release (R)"
+icon = ExtResource("9")
 
 [node name="ContextHintPanel" type="PanelContainer" parent="."]
 visible = false
@@ -150,15 +220,28 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -240.0
-offset_top = -44.0
-offset_right = 240.0
-offset_bottom = -12.0
+offset_left = -280.0
+offset_top = -56.0
+offset_right = 280.0
+offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 0
+theme_type_variation = &"LabelPanel"
 
-[node name="Label" type="Label" parent="ContextHintPanel"]
+[node name="HBox" type="HBoxContainer" parent="ContextHintPanel"]
 layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="NotebookIcon" type="TextureRect" parent="ContextHintPanel/HBox"]
+visible = false
+texture_filter = 1
+layout_mode = 2
+stretch_mode = 3
+
+[node name="Label" type="Label" parent="ContextHintPanel/HBox"]
+layout_mode = 2
+theme_type_variation = &"DarkLabel"
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -171,14 +254,16 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -320.0
-offset_top = -104.0
+offset_top = -124.0
 offset_right = 320.0
-offset_bottom = -56.0
+offset_bottom = -68.0
 grow_horizontal = 2
 grow_vertical = 0
+theme_type_variation = &"LabelPanel"
 
 [node name="Label" type="Label" parent="NoticePanel"]
 layout_mode = 2
+theme_type_variation = &"DarkLabel"
 text = ""
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -190,10 +275,11 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -220.0
-offset_top = 56.0
+offset_top = 68.0
 offset_right = 220.0
-offset_bottom = 220.0
+offset_bottom = 240.0
 grow_horizontal = 2
+theme_type_variation = &"NotebookPanel"
 
 [node name="VBox" type="VBoxContainer" parent="HatchPopup"]
 layout_mode = 2
@@ -201,6 +287,7 @@ theme_override_constants/separation = 8
 
 [node name="TitleLabel" type="Label" parent="HatchPopup/VBox"]
 layout_mode = 2
+theme_type_variation = &"DarkLabel"
 text = "Hatch Check"
 horizontal_alignment = 1
 

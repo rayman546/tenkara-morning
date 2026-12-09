@@ -1,7 +1,12 @@
 extends CanvasLayer
 
-@onready var _status_label: Label = $TopLeftPanel/Margin/StatusLabel
-@onready var _world_label: Label = $TopRightPanel/Margin/WorldLabel
+@onready var _status_label: Label = $TopLeftPanel/HBox/StatusLabel
+@onready var _coin_label: Label = $TopLeftPanel/HBox/CoinLabel
+@onready var _season_icon: TextureRect = $TopRightPanel/HBox/SeasonIcon
+@onready var _time_icon: TextureRect = $TopRightPanel/HBox/TimeIcon
+@onready var _time_label: Label = $TopRightPanel/HBox/TimeLabel
+@onready var _creel_label: Label = $TopRightPanel/HBox/CreelLabel
+@onready var _world_label: Label = $TopRightPanel/HBox/WorldLabel
 @onready var _rise_banner: PanelContainer = $RiseBanner
 @onready var _fight_panel: PanelContainer = $FightPanel
 @onready var _tension_bar: ProgressBar = $FightPanel/VBox/TensionBar
@@ -12,14 +17,28 @@ extends CanvasLayer
 @onready var _notice_panel: PanelContainer = get_node_or_null("NoticePanel") as PanelContainer
 @onready var _notice_label: Label = get_node_or_null("NoticePanel/Label") as Label
 @onready var _hint_panel: PanelContainer = get_node_or_null("ContextHintPanel") as PanelContainer
-@onready var _hint_label: Label = get_node_or_null("ContextHintPanel/Label") as Label
+@onready var _hint_notebook_icon: TextureRect = get_node_or_null("ContextHintPanel/HBox/NotebookIcon") as TextureRect
+@onready var _hint_label: Label = get_node_or_null("ContextHintPanel/HBox/Label") as Label
 @onready var _hatch_popup: PanelContainer = get_node_or_null("HatchPopup") as PanelContainer
 @onready var _hatch_row: HBoxContainer = get_node_or_null("HatchPopup/VBox/HatchRow") as HBoxContainer
 
 var _hatch_popup_timer: float = 0.0
+var _tex_spring: Texture2D = null
+var _tex_autumn: Texture2D = null
+var _tex_sunrise: Texture2D = null
+var _tex_moon: Texture2D = null
+var _tex_notebook: Texture2D = null
 
 
 func _ready() -> void:
+	_tex_spring = load("res://game/assets/ui/icon_spring.png") as Texture2D
+	_tex_autumn = load("res://game/assets/ui/icon_autumn.png") as Texture2D
+	_tex_sunrise = load("res://game/assets/ui/icon_sunrise.png") as Texture2D
+	_tex_moon = load("res://game/assets/ui/icon_moon.png") as Texture2D
+	_tex_notebook = load("res://game/assets/ui/icon_notebook.png") as Texture2D
+	if _hint_notebook_icon != null:
+		_hint_notebook_icon.texture = _tex_notebook
+
 	var kbtn := get_node_or_null("CatchPanel/VBox/Buttons/KeepButton") as Button
 	if kbtn != null:
 		kbtn.pressed.connect(func() -> void:
@@ -32,12 +51,6 @@ func _ready() -> void:
 			if get_tree().root.has_node("Fishing"):
 				get_tree().root.get_node("Fishing").resolve_catch(false)
 		)
-	var g := get_tree().root.get_node_or_null("Game") if get_tree() != null else null
-	if g != null and g.has_method("make_opaque_panel_style"):
-		if _catch_panel != null:
-			_catch_panel.add_theme_stylebox_override("panel", g.call("make_opaque_panel_style"))
-		if _hatch_popup != null:
-			_hatch_popup.add_theme_stylebox_override("panel", g.call("make_opaque_panel_style"))
 	var h := get_tree().root.get_node_or_null("Hatch") if get_tree() != null else null
 	if h != null and h.has_signal("hatch_inspected"):
 		h.connect("hatch_inspected", Callable(self, "_on_hatch_inspected"))
@@ -52,6 +65,7 @@ func _on_hatch_inspected(insect_ids: Array) -> void:
 	var h := get_tree().root.get_node_or_null("Hatch") if get_tree() != null else null
 	if insect_ids.is_empty() or h == null:
 		var none_lbl := Label.new()
+		none_lbl.theme_type_variation = &"DarkLabel"
 		none_lbl.text = "No active hatch right now."
 		_hatch_row.add_child(none_lbl)
 	else:
@@ -69,13 +83,13 @@ func _on_hatch_inspected(insect_ids: Array) -> void:
 			icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			card.add_child(icon)
 			var lbl := Label.new()
+			lbl.theme_type_variation = &"DarkLabel"
 			lbl.text = h.insect_name(iid)
 			lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			card.add_child(lbl)
 			_hatch_row.add_child(card)
 	_hatch_popup.visible = true
 	_hatch_popup_timer = 4.0
-	refresh()
 
 
 func set_context_hint(text: String) -> void:
@@ -85,6 +99,8 @@ func set_context_hint(text: String) -> void:
 		_hint_panel.visible = false
 	else:
 		_hint_label.text = text
+		if _hint_notebook_icon != null:
+			_hint_notebook_icon.visible = text.to_lower().contains("notebook")
 		_hint_panel.visible = true
 
 
@@ -122,33 +138,42 @@ func refresh() -> void:
 	var st: String = f.get_state()
 	var st_display: String = st.capitalize()
 	var lane_id: String = f.active_lane_id
-	var lane_display: String = "-"
+	var lane_display := "-"
 	var fly_display := "Sakasa Kebari"
+	var coins := 0
 
 	if get_tree().root.has_node("Game"):
 		var g := get_tree().root.get_node("Game")
-		lane_display = g.lane_display_name(lane_id)
+		coins = g.money
+		for raw_lane in g.current_area_data.get("lanes", []):
+			var ld := raw_lane as Dictionary
+			if str(ld.get("id", "")) == lane_id:
+				lane_display = str(ld.get("name", lane_display))
+				break
 		var fly_id: String = g.active_loadout.fly_or_bait_id
 		if get_tree().root.has_node("Registry"):
 			var item: Dictionary = get_tree().root.get_node("Registry").get_item(fly_id)
 			fly_display = str(item.get("name", fly_display))
 
-	_status_label.text = "%s | Lane: %s | Fly: %s" % [st_display, lane_display, fly_display]
+	_status_label.text = "%s · %s · %s" % [st_display, lane_display, fly_display]
+	if _coin_label != null:
+		_coin_label.text = "%d" % coins
 
-	if _world_label != null:
-		var season_str := "Spring"
-		var time_str := "06:30"
-		if get_tree().root.has_node("Clock"):
-			var clk := get_tree().root.get_node("Clock")
-			season_str = clk.season_id.capitalize()
+	if get_tree().root.has_node("Clock"):
+		var clk := get_tree().root.get_node("Clock")
+		if _season_icon != null:
+			_season_icon.texture = _tex_autumn if clk.season_id == "autumn" else _tex_spring
+		if _time_icon != null:
+			_time_icon.texture = _tex_sunrise if (clk.hour >= 5.0 and clk.hour < 18.5) else _tex_moon
+		if _time_label != null:
 			var hr := int(floorf(clk.hour))
 			var mn := int(floorf((clk.hour - float(hr)) * 60.0))
-			time_str = "%02d:%02d" % [hr, mn]
-		var creel_str := "0/8"
-		if get_tree().root.has_node("Creel"):
-			var cr := get_tree().root.get_node("Creel")
-			creel_str = "%d/%d" % [cr.count(), cr.capacity()]
-		_world_label.text = "%s %s | Creel: %s | Hatch: %s" % [season_str, time_str, creel_str, get_hatch_text()]
+			_time_label.text = "%02d:%02d" % [hr, mn]
+	if _creel_label != null and get_tree().root.has_node("Creel"):
+		var cr := get_tree().root.get_node("Creel")
+		_creel_label.text = "%d/%d" % [cr.count(), cr.capacity()]
+	if _world_label != null:
+		_world_label.text = get_hatch_text()
 
 	var end_up := false
 	var show_meter := true
@@ -195,6 +220,12 @@ func refresh() -> void:
 
 func get_visible_strings() -> Array[String]:
 	var out: Array[String] = [_status_label.text, _world_label.text, _catch_label.text]
+	if _coin_label != null:
+		out.append(_coin_label.text)
+	if _time_label != null:
+		out.append(_time_label.text)
+	if _creel_label != null:
+		out.append(_creel_label.text)
 	if _hint_label != null and _hint_panel != null and _hint_panel.visible:
 		out.append(_hint_label.text)
 	return out

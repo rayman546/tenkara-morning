@@ -12,23 +12,53 @@ var finished: bool = false
 var _t: float = 0.0
 var _cache: Dictionary = {}
 var _char: String = ""
+var _base_dir: String = ""
 signal anim_finished(anim_name: String)
 
 func setup(char_name: String) -> void:
 	_char = char_name
-	var txt := FileAccess.get_file_as_string(ROOT + char_name + "/manifest.json")
+	setup_from_dir(ROOT + char_name)
+
+
+func setup_from_dir(dir_path: String) -> void:
+	_base_dir = dir_path.trim_suffix("/")
+	if _char == "":
+		_char = _base_dir.get_file()
+	_cache.clear()
+	var txt := FileAccess.get_file_as_string(_base_dir + "/manifest.json")
 	var m = JSON.parse_string(txt)
-	assert(typeof(m) == TYPE_DICTIONARY, "bad or missing manifest for " + char_name)
+	assert(typeof(m) == TYPE_DICTIONARY, "bad or missing manifest in " + _base_dir)
 	manifest = m
-	pixel_size = 1.0 / float(manifest.get("ppu", 32))
+	var cell: Array = manifest.get("cell", [64, 64])
+	if manifest.has("pixel_size"):
+		pixel_size = float(manifest["pixel_size"])
+	elif manifest.has("world_height_m"):
+		var art_h := float(manifest.get("art_height_px", cell[1]))
+		pixel_size = float(manifest["world_height_m"]) / maxf(1.0, art_h)
+	else:
+		pixel_size = 1.0 / float(manifest.get("ppu", 32))
 	billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	shaded = true
 	double_sided = true
-	var anchor: Array = manifest["anchor"]
-	offset = Vector2(0, float(anchor[1]) - float(manifest["cell"][1]) / 2.0)   # lift so the feet sit on the node origin
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var anchor: Array = manifest.get("anchor", [float(cell[0]) * 0.5, float(cell[1])])
+	offset = Vector2(0, float(anchor[1]) - float(cell[1]) / 2.0)   # lift so the feet sit on the node origin
 	play(anim)
+
+
+func get_world_height_m() -> float:
+	var cell: Array = manifest.get("cell", [64, 64])
+	return float(cell[1]) * pixel_size
+
+
+func get_feet_world_y() -> float:
+	var cell: Array = manifest.get("cell", [64, 64])
+	var anchor: Array = manifest.get("anchor", [float(cell[0]) * 0.5, float(cell[1])])
+	# Sprite3D centers texture around offset*pixel_size; anchor[1] measured from top of cell sits at:
+	var anchor_from_center_px: float = float(cell[1]) * 0.5 - float(anchor[1])
+	return global_position.y + (offset.y + anchor_from_center_px) * pixel_size
 
 func has_anim(a: String) -> bool:
 	return manifest.get("anims", {}).has(a)
@@ -72,7 +102,7 @@ func _apply() -> void:
 	if manifest.is_empty(): return
 	var key := "%s_%s_%d" % [anim, view, frame_index]
 	if not _cache.has(key):
-		var path := ROOT + _char + "/" + key + ".png"
+		var path := _base_dir + "/" + key + ".png"
 		if ResourceLoader.exists(path):
 			_cache[key] = load(path)   # imported texture: works in exported builds (import keeps it lossless, see project.godot importer_defaults)
 		else:

@@ -103,6 +103,12 @@ func setup_character(char_name: String = "angler") -> void:
 		_body.setup(char_name)
 		_body.set_facing(facing)
 		_body.play(current_anim)
+		if _hat != null:
+			_hat.pixel_size = _body.pixel_size
+			_hat.offset = _body.offset
+		if _vest != null:
+			_vest.pixel_size = _body.pixel_size
+			_vest.offset = _body.offset
 
 
 func play(anim: String) -> void:

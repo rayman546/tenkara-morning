@@ -19,9 +19,6 @@ var is_open: bool = false
 
 
 func _ready() -> void:
-	var g := get_tree().root.get_node_or_null("Game") if get_tree() != null else null
-	if g != null and g.has_method("make_opaque_panel_style") and _box != null:
-		_box.add_theme_stylebox_override("panel", g.call("make_opaque_panel_style"))
 	var close_btn := get_node_or_null("NotebookBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
@@ -124,6 +121,7 @@ func refresh() -> void:
 				icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 				card.add_child(icon)
 				var lbl := Label.new()
+				lbl.theme_type_variation = &"DarkLabel"
 				lbl.text = "%s: %s" % [str(s[0]), str(s[2])]
 				lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -145,6 +143,7 @@ func refresh() -> void:
 			_clear_children(_hatch_icons)
 			if active_ids.is_empty():
 				var none_lbl := Label.new()
+				none_lbl.theme_type_variation = &"DarkLabel"
 				none_lbl.text = "No active insect hatch right now."
 				_hatch_icons.add_child(none_lbl)
 			elif h != null:
@@ -162,6 +161,7 @@ func refresh() -> void:
 					icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 					card.add_child(icon)
 					var lbl := Label.new()
+					lbl.theme_type_variation = &"DarkLabel"
 					lbl.text = h.insect_name(iid)
 					lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 					lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -191,6 +191,7 @@ func refresh() -> void:
 						icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 						row.add_child(icon)
 				var lbl := Label.new()
+				lbl.theme_type_variation = &"DarkLabel"
 				lbl.text = "%s (%.1f cm, Tier %d)" % [str(f.get("name", "Fish")), float(f.get("length_cm", 0.0)), int(f.get("tier", 1))]
 				lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 				row.add_child(lbl)
@@ -223,6 +224,7 @@ func refresh() -> void:
 				card.add_child(icon)
 				var lbl := Label.new()
 				lbl.name = "NameLabel"
+				lbl.theme_type_variation = &"DarkLabel"
 				lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				if caught:
 					var rec: Dictionary = j.species_record(sid)

@@ -7,6 +7,10 @@ func slot_path(slot: int) -> String:
 	return "user://save_%d.json" % slot
 
 
+func has_save(slot: int = 0) -> bool:
+	return FileAccess.file_exists(slot_path(slot))
+
+
 func write(slot: int, state: Dictionary = {}) -> bool:
 	var data := state.duplicate(true)
 	if data.is_empty() and get_tree().root.has_node("Game"):

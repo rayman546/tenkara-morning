@@ -17,24 +17,12 @@ var _sel: int = 0
 
 
 func _ready() -> void:
-	_apply_opaque_styles()
 	if _sell_btn != null:
 		_sell_btn.pressed.connect(_on_sell_pressed)
 	var close_btn := get_node_or_null("ShopBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
 	refresh()
-
-
-func _apply_opaque_styles() -> void:
-	var g := get_tree().root.get_node_or_null("Game") if get_tree() != null else null
-	if g != null and g.has_method("make_opaque_panel_style"):
-		if _panel != null:
-			_panel.add_theme_stylebox_override("panel", g.call("make_opaque_panel_style"))
-		if _preview_panel != null:
-			var sub_sb: StyleBoxFlat = g.call("make_opaque_panel_style")
-			sub_sb.bg_color = Color(0.08, 0.10, 0.08, 0.98)
-			_preview_panel.add_theme_stylebox_override("panel", sub_sb)
 
 
 func open() -> void:

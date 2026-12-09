@@ -761,7 +761,7 @@ func _update_reach_ring(f: Node) -> void:
 	var reach_r: float = f.get_reach()
 	var center: Vector3 = _angler.global_position
 	var y_h: float = 0.04
-	var half_w: float = 0.035
+	var half_w: float = 0.055
 	var segs: int = 64
 	var col_water := Color(0.85, 0.98, 1.0, 0.85)
 	var col_land := Color(0.55, 0.60, 0.65, 0.22)
@@ -833,8 +833,8 @@ func _update_reach_ring(f: Node) -> void:
 			_beat_marker.visible = false
 		else:
 			var arc_c := center + Vector3(0.0, 1.35, 0.0)
-			var arc_r := 0.72
-			var arc_hw := 0.032
+			var arc_r := 0.82
+			var arc_hw := 0.055
 			var arc_segs := 20
 			var ang_2 := PI / 6.0 # 2 o'clock (right)
 			var ang_12 := PI * 0.5 # 12 o'clock (top)
@@ -1133,12 +1133,17 @@ func _spawn_angler(data: Dictionary) -> void:
 
 
 func _build_camera() -> void:
+	_cam_offset = Vector3(
+		0.0,
+		float(Game.tuning.get("cam_base_offset_y", 6.4)),
+		float(Game.tuning.get("cam_base_offset_z", 9.2))
+	)
 	_camera = Camera3D.new()
 	_camera.name = "Camera3D"
-	_camera.fov = 28.0
+	_camera.fov = float(Game.tuning.get("cam_fov", 32.0))
 	var attr := CameraAttributesPractical.new()
 	attr.dof_blur_far_enabled = true
-	attr.dof_blur_far_distance = float(Game.tuning.get("cam_dof_blur_far_distance", 14.0))
+	attr.dof_blur_far_distance = float(Game.tuning.get("cam_dof_blur_far_distance", 22.0))
 	attr.dof_blur_far_transition = 6.0
 	attr.dof_blur_amount = 0.12
 	attr.dof_blur_near_enabled = true

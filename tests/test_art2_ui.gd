@@ -124,8 +124,9 @@ func test_shop_rows_have_icons_and_preview_is_2x(t) -> void:
 	var shop_box := shop.get_node_or_null("ShopBox") as PanelContainer
 	t.assert_true(shop_box != null, "ShopBox missing")
 	if shop_box != null:
-		var sb := shop_box.get_theme_stylebox("panel") as StyleBoxFlat
-		t.assert_true(sb != null and sb.bg_color.a >= 0.95, "ShopBox must have opaque StyleBoxFlat (alpha >= 0.95)")
+		var sb := shop_box.get_theme_stylebox("panel")
+		var ok_bg := (sb is StyleBoxFlat and (sb as StyleBoxFlat).bg_color.a >= 0.95) or (sb is StyleBoxTexture and (sb as StyleBoxTexture).texture != null)
+		t.assert_true(ok_bg, "ShopBox must have opaque StyleBoxFlat or StyleBoxTexture")
 
 	shop.queue_free()
 
@@ -181,8 +182,9 @@ func test_notebook_gear_and_stream_tabs_show_textures(t) -> void:
 
 	var nb_box := nb.get_node_or_null("NotebookBox") as PanelContainer
 	if nb_box != null:
-		var sb := nb_box.get_theme_stylebox("panel") as StyleBoxFlat
-		t.assert_true(sb != null and sb.bg_color.a >= 0.95, "NotebookBox must have opaque StyleBoxFlat (alpha >= 0.95)")
+		var sb := nb_box.get_theme_stylebox("panel")
+		var ok_bg := (sb is StyleBoxFlat and (sb as StyleBoxFlat).bg_color.a >= 0.95) or (sb is StyleBoxTexture and (sb as StyleBoxTexture).texture != null)
+		t.assert_true(ok_bg, "NotebookBox must have opaque StyleBoxFlat or StyleBoxTexture")
 
 	nb.close()
 	nb.queue_free()
@@ -218,8 +220,9 @@ func test_hatch_check_popup_and_opaque_catch_panel(t) -> void:
 	var catch_panel := hud.get_node_or_null("CatchPanel") as PanelContainer
 	t.assert_true(catch_panel != null, "CatchPanel missing")
 	if catch_panel != null:
-		var sb := catch_panel.get_theme_stylebox("panel") as StyleBoxFlat
-		t.assert_true(sb != null and sb.bg_color.a >= 0.95, "CatchPanel must have opaque StyleBoxFlat (alpha >= 0.95)")
+		var sb := catch_panel.get_theme_stylebox("panel")
+		var ok_bg := (sb is StyleBoxFlat and (sb as StyleBoxFlat).bg_color.a >= 0.95) or (sb is StyleBoxTexture and (sb as StyleBoxTexture).texture != null)
+		t.assert_true(ok_bg, "CatchPanel must have opaque StyleBoxFlat or StyleBoxTexture")
 
 	h.inspect("stream", "flip_rock")
 	var popup := hud.get_node_or_null("HatchPopup") as PanelContainer

@@ -650,3 +650,41 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 ### Label per item
 - **TESTED**: All item/fly/gear icons and insect sprites load at exact canvas sizes with `NEAREST` filtering; `fly_futsuu_kebari` & `fly_stonefly_nymph` are buyable and match their hatches; `ShopPanel` 1x icons + 2x preview, `NotebookPanel` Gear/Stream/Creel/4-col Catalog, `HatchPopup`, opaque warm-bordered panels, `b9_full_loop` (`done:true`), 3-seed natural autoplay, and 48/48 NPC truth suite.
 - **CHANGED**: Mouse hover preview selection on shop buttons (`mouse_entered` signal; tested via keyboard selection in `gshot`, not physical mouse hover).
+
+## ART-3: UI Theme Skin, Title Screen, Camera Pull-Back & Character-Scale Plumbing
+
+### What changed
+- `game/ui/tenkara_theme.tres` & `project.godot`: built and applied project-wide `tenkara_theme.tres` (`[gui] theme/custom`) with integer-margin `NEAREST` 9-slice `StyleBoxTexture`s for `NotebookPanel` (`panel_notebook.png`), `ShopPanel` (`panel_shop.png`), `CatchPanel` (`panel_catch.png`), `DialoguePanel` (`panel_dialogue.png`), `LabelPanel` (`panel_label.png`), `HudStripPanel` (`panel_hudstrip.png`), `Button` (`btn_wide.png` with hover/pressed +1px/disabled modulates), `TabContainer` (`tab_selected`/`tab_unselected`), `ProgressBar` (`bar_frame`/`bar_fill`), `CheckBox` (`checkbox`/`checkmark`), plus high-contrast `Label` (warm cream) and `DarkLabel` (dark walnut) text colors.
+- `game/ui/fishing_hud.tscn` & `fishing_hud.gd`: skinned top HUD strips (`HudStripPanel`) with 1x `NEAREST` icons (`icon_rod`, `icon_coin`, `icon_spring`/`icon_autumn`, `icon_sunrise`/`icon_moon`, `icon_creel`, `icon_hatch`), added `icon_notebook` on `ContextHintPanel` (`LabelPanel`), `icon_keep`/`icon_release` on `CatchPanel` (`CatchPanel`), `bar_frame`/`bar_fill` on `FightPanel`, and adjusted `RiseBanner` (`-270..-222`) so nothing overlaps at 1280x720.
+- `game/ui/notebook_panel.tscn/.gd`, `game/ui/shop_panel.tscn/.gd`, `game/ui/ask_panel.tscn`: applied `theme_type_variation`s (`NotebookPanel` + `DarkLabel`, `ShopPanel` + `DialoguePanel` preview, `DialoguePanel` on `AskBox`/`Subtitles`) and removed old flat-box overrides.
+- `game/scenes/title.tscn`, `game/ui/title_screen.gd`, `game/scripts/save.gd`: new title screen with integer-scaled center-cropped `title_keyart.png` (3x at 1280x720), integer-scaled `title_logo.png` (2x) over the open sky, procedural swaying quadratic-Bezier fishing line from logo rod tip `(66, 0)` to fly `(362, 56)`, `New Game` / `Continue` (only if `Save.has_save(0)`) / `Quit` on `btn_wide`, and `TENKARA_SKIP_TITLE=1` / `--skip-title` skip flag (`TitleScreen.should_skip_title()`).
+- `data/tuning.json` & `game/scripts/area_base.gd`: added `cam_base_offset_y` (`6.4`), `cam_base_offset_z` (`9.2`), `cam_fov` (`32.0`), `cam_dof_blur_far_distance` (`22.0`), and thickened the reach ring (`half_w = 0.055`) and beat arc (`arc_r = 0.82, arc_hw = 0.055`) for readability at the pulled-back distance.
+- `game/scripts/character_sprite.gd` & `game/scripts/angler.gd`: added per-character `setup_from_dir(dir_path)` supporting `pixel_size`, `world_height_m`/`art_height_px`, or `ppu` from `manifest.json`, `get_world_height_m()`, `get_feet_world_y()`, and synced `_hat`/`_vest` `pixel_size` and `offset` from `_body`.
+- `tests/test_art3_ui.gd`, `tests/test_art2_ui.gd`, `tests/scenarios/art3_ui.json`: added 4 ART-3 unit tests (including 64px vs 128px upscaled stand-in world height & foot Y test) and 10-shot visual scenario.
+
+### What I ran
+- `godot --headless --path . --import` & `--quit` -> exit 0.
+- `godot --headless --path . -s tests/run_tests.gd` -> **104 passed, 0 failed**.
+- `tools/gshot tests/scenarios/art3_ui.json shots/art3_ui` -> exit 0, 10 shots.
+- `GSHOT_FAST=1 GSHOT_TIMEOUT=1200 tools/gshot tests/scenarios/b9_full_loop.json shots/art3_b9_full` -> `{"done":true,"mode":"keys-only","money":78}` in 57s.
+- Natural autoplay 3 seeds (identical to ART-2):
+  - Seed 1: `catches:47, seconds:751.5, trophy_landed:true, snaps:0, finished:true`
+  - Seed 42: `catches:32, seconds:504.6, trophy_landed:true, snaps:0, finished:true`
+  - Seed 999: `catches:31, seconds:503.5, trophy_landed:true, snaps:0, finished:true`
+- NPC truth suite (`tools/npc-serve start` -> `tools/gauntlet-npc.py --cases tests/npc/truth_suite.json --n 100` -> `tools/npc-serve stop`): **48/48 pass** (median first-sentence 0.09s, ~78.7 tok/s).
+- `pgrep -a godot` -> empty.
+
+### Screenshots opened & seen (literal pixel descriptions)
+- `shots/art3_ui/01_title_screen.png`: Crisp 3x center-cropped mountain stream key art, 2x `Tenkara Morning` logo in the sky with drawn cream fishing line arcing from rod tip to fly, and `New Game` / `Quit` wood pill buttons.
+- `shots/art3_ui/02_stream_cam_before.png` & `03_stream_cam_after.png`: Before shows close crop of near bank and half the stream; After pulls back to show full stream width, both banks, far-bank trees, signpost, camp chair, crisp white reach ring + yellow reticle, icon-skinned top HUD strips, and bamboo-framed hint bar.
+- `shots/art3_ui/04_pond_cam_before.png` & `05_pond_cam_after.png`: Before crops Mirror Pond tightly; After frames the entire pond, lily pads, reeds, far trees, and signpost cleanly with `icon_notebook` on the bottom hint bar.
+- `shots/art3_ui/06_notebook_themed.png`: Brass-cornered cream `panel_notebook` with `tab_selected`/`tab_unselected`, dark walnut text, and 1x equipped gear/net/flybox icons.
+- `shots/art3_ui/07_shop_themed.png`: Iron-cornered wood `panel_shop` with `btn_wide` 1x-icon rows and dark slate `DialoguePanel` 2x preview card on the right.
+- `shots/art3_ui/08_catch_themed.png`: Blue-bordered washi `panel_catch` with crisp 2x `Amago Trout`, dark ink label, and `icon_keep`/`icon_release` buttons.
+- `shots/art3_ui/09_dialogue_themed.png`: Gold-cornered dark slate `panel_dialogue` (`AskBox`) with cream text and wooden chip buttons.
+- `shots/art3_ui/10_fight_bars_themed.png`: Bamboo `SURGE! Ease rod!` banner cleanly above slate `FightPanel` with bamboo-framed `bar_frame`/`bar_fill` Tension & Stamina bars, cleanly above the bamboo hint bar (zero overlap).
+- `shots/art3_b9_full/01_title.png` & `14_end_screen.png`: Title screen and themed `EndScreen` over pulled-back Mirror Pond (`Golden Pond Koi 58.1 cm`).
+
+### Label per item
+- **TESTED**: `tenkara_theme.tres` project-wide 9-slice panels/buttons/tabs/bars/contrast, HUD icons, new title screen (`title_keyart`, `title_logo`, drawn line, skip flag, conditional `Continue`), camera pull-back tunables & before/after framing in Cedar Brook and Mirror Pond, character-scale 64px vs 128px plumbing (104/104 unit tests + 12 opened screenshots + `b9_full_loop` `done:true` + 3-seed natural autoplay + 48/48 NPC truth suite).
+- **CHANGED**: Physical gamepad & mouse navigation on TitleScreen (`_focus_step` and `pressed` handlers wired; tested via keyboard in `b9_full_loop`, not physical gamepad).
