@@ -468,3 +468,42 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify
 - Live physical mouse cursor raycast and gamepad stick/trigger input in `gshot` (only keyboard/action inputs were simulated).
+
+## Fishing rework R2: Rhythm cast + relaxed-cast assist (CHECKPOINT R2, 2026-12-09)
+### R1 follow-ups (commit `d1f6a5f`)
+- **Starter line & duplicate removal**: renamed `line_level_t1` to `"Level Line #3.5, 3.0m"`, removed duplicate `line_level_30` from `data/items.json`, and migrated `line_level_30` -> `line_level_t1` in `Save.migrate()` (`game/scripts/save.gd`).
+- **Autoplay reach clamping**: `Autoplay._natural_fish_once()` now picks a bank or wading stand position per area and clamps casts to `Fishing.get_reach()`.
+- **R1 follow-up 3-seed natural autoplay**: seed 1 (`catches:35, seconds:713.3, finished:true`), seed 42 (`catches:29, seconds:579.7, finished:true`), seed 999 (`catches:51, seconds:1034.1, finished:true`).
+
+### What changed (R2)
+- `data/tuning.json`: added `cast_beat_seconds` (0.65), `cast_perfect_window_s` (0.14), `cast_good_window_s` (0.26), `cast_perfect_scatter_m` (0.25), `cast_good_scatter_m` (0.55), `cast_sloppy_scatter_m` (1.10), `cast_perfect_splash_wariness` (0.0), `cast_good_splash_wariness` (0.08), `cast_sloppy_splash_wariness` (0.25), `cast_safe_false_casts` (2), `cast_false_cast_wariness` (0.15), `cast_false_cast_tighten_mul` (0.78), `cast_wariness_recovery_seconds` (11.0), `cast_wariness_threshold` (0.60), and `cast_plop_db_*` / `cast_plop_pitch_*` per grade.
+- `game/scripts/game.gd`, `game/scripts/save.gd`, `game/ui/pause_menu.tscn`/`.gd`: added `assists["relaxed_cast"]` (default `false`), persisted in `Save`, and wired to `RelaxedCastToggle` in `PauseMenu`.
+- `game/scripts/fishing/cast.gd` & `game/scripts/fishing/fishing.gd`: implemented 12-to-2 rhythm beat (`get_cast_phase()`, `is_relaxed_cast()`, `get_last_cast_result()`, `release_aim()`), 1 back cast valid, 2nd false cast tightening scatter, 3rd+ false cast & splash adding gentle recovering wariness (`add_wariness` / `get_wariness`, `spook_multiplier >= 0.5`), and seeded scatter inside the accuracy circle clamped to water & reach.
+- `game/scripts/audio/sfx.gd`: varied `fly_plop` volume and pitch by cast grade (`last_plop_db`, `last_plop_pitch`).
+- `game/scripts/area_base.gd`: added 12-to-2 `BeatArc` + `BeatMarker` above the angler, shrinking `AccuracyCircle` around the reticle, and `release_aim()` on cast release.
+- `game/scripts/keybot.gd` & `game/scripts/autoplay.gd`: `KeyBot` releases on `get_cast_phase()["in_perfect"]`; `Autoplay._natural_fish_once()` simulates a 50/35/15 mix of perfect/good/sloppy releases.
+- `tests/test_r2_rhythm_cast.gd` & `tests/scenarios/r2_cast.json`: added 5 unit tests and R2 visual scenario.
+
+### What I ran
+- `godot --headless --path . --quit` -> exit 0.
+- `godot --headless --path . -s tests/run_tests.gd` -> **84 passed, 0 failed**.
+- `tools/gshot tests/scenarios/r2_cast.json shots/r2_cast` -> exit 0, 4 shots.
+- `GSHOT_FAST=1 GSHOT_TIMEOUT=1200 tools/gshot tests/scenarios/b9_full_loop.json shots/r2_b9_full` -> `{"done":true,"mode":"keys-only","money":99}` in 1m7s.
+- `tools/gshot --autoplay natural --seed 1` -> `finished:true, catches:40, trophy_landed:true, snaps:0, seconds:865.9`.
+- `tools/gshot --autoplay natural --seed 42` -> `finished:true, catches:36, trophy_landed:true, snaps:0, seconds:786.1`.
+- `tools/gshot --autoplay natural --seed 999` -> `finished:true, catches:31, trophy_landed:true, snaps:0, seconds:673.8`.
+- `pgrep -a godot` -> empty.
+
+### Screenshots opened & seen (literal pixel descriptions)
+- `shots/r2_cast/01_beat_mid_wide.png`: Orange beat marker mid-swing on the 12-to-2 arc above the angler; wide orange accuracy circle (1.10 m) around the yellow reticle on Mid Seam.
+- `shots/r2_cast/02_beat_perfect_1.png`: Bright green beat marker in the 2 o'clock green zone; accuracy circle shrunk onto the reticle (0.25 m).
+- `shots/r2_cast/03_beat_perfect_2.png`: After 2nd false cast, green accuracy circle visibly tighter inside the reticle ring (0.195 m).
+- `shots/r2_cast/04_fly_landed.png`: `Drifting | Lane: Mid Seam`; orange fly landed at the aimed spot with brown rod and cream line connected.
+- `shots/r2_b9_full/08_shop_open.png` & `14_end_screen.png`: Shop lists `Level Line 3.6m` and `Level Line 4.5m` (no `3.0m` duplicate), and `EndScreen` renders cleanly over Mirror Pond.
+
+### Label per item
+- **TESTED**: R1 follow-ups (`line_level_t1` rename, `line_level_30` removal & migration, natural autoplay reach clamping), R2 rhythm beat & false-cast tightening/wariness, `relaxed_cast` assist & save round-trip, `fly_plop` grade dB/pitch variation, `BeatArc`/`BeatMarker`/`AccuracyCircle` visuals, `KeyBot` & `Autoplay` (84/84 unit tests + `r2_cast` & `r2_b9_full` frames opened + `b9_full_loop` `done:true` + 3-seed natural autoplay).
+- **CHANGED**: `PauseMenu` `RelaxedCastToggle` UI click and live audio playback by ear (`Sfx` muted in `gshot`).
+
+### Could not verify (for Topher to try by hand)
+- Mouse cursor aiming + LMB cast rhythm, gamepad right-stick aiming + RT/A cast rhythm, `PauseMenu` `Assist: Relaxed Cast` toggle by click, and hearing the `fly_plop` volume/pitch differences by ear.

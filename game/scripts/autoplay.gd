@@ -298,7 +298,17 @@ static func _natural_fish_once(fsh: Node, rng: RandomNumberGenerator, area: Dict
 		var wz := float(wb.get("min_z", b.get("min_z", -0.35))) + 0.15
 		stand_pos = Vector3(wx, 0.0, wz)
 	var target_pos: Vector3 = fsh.clamp_aim_point(stand_pos, raw_target, reach, area)
-	fsh.cast_to(target_pos)
+	fsh.start_aim(stand_pos)
+	fsh.update_aim(stand_pos, target_pos)
+	var beat_s := float(fsh._tuning().get("cast_beat_seconds", 0.65))
+	var roll := rng.randf()
+	var hold_s := beat_s * 2.0 if roll < 0.50 else (beat_s * 2.0 - 0.19 if roll < 0.85 else 0.40)
+	fsh.advance_time(hold_s)
+	elapsed_ref[0] += hold_s
+	fsh.release_aim(stand_pos)
+	if fsh.active_lane_id == "":
+		fsh.cancel_aim()
+		return "missed"
 	var wait_steps := 0
 	while fsh.get_state() != "RISING" and wait_steps < 200:
 		fsh.advance_time(0.25)

@@ -13,6 +13,12 @@ func _ready() -> void:
 	var save_btn := get_node_or_null("PauseBox/VBox/SaveButton") as Button
 	if save_btn != null:
 		save_btn.pressed.connect(_on_save)
+	var relax_btn := get_node_or_null("PauseBox/VBox/RelaxedCastToggle") as CheckButton
+	if relax_btn != null:
+		relax_btn.toggled.connect(func(on: bool) -> void:
+			if get_tree().root.has_node("Game"):
+				get_tree().root.get_node("Game").assists["relaxed_cast"] = on
+		)
 	var title_btn := get_node_or_null("PauseBox/VBox/TitleButton") as Button
 	if title_btn != null:
 		title_btn.pressed.connect(func() -> void:
@@ -37,6 +43,9 @@ func open() -> void:
 		_box.visible = true
 	if _status_label != null:
 		_status_label.text = ""
+	var relax_btn := get_node_or_null("PauseBox/VBox/RelaxedCastToggle") as CheckButton
+	if relax_btn != null and get_tree() != null and get_tree().root.has_node("Game"):
+		relax_btn.button_pressed = bool(get_tree().root.get_node("Game").assists.get("relaxed_cast", false))
 	if get_tree() != null and get_tree().root.has_node("Clock"):
 		get_tree().root.get_node("Clock").paused = true
 

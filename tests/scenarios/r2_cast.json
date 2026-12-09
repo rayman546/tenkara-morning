@@ -1,0 +1,22 @@
+{
+	"scene": "res://game/scenes/stream.tscn",
+	"steps": [
+		{"wait": 0.4},
+		{"action": "move_up", "hold": 0.45},
+		{"eval": "KeyBot.hold_action('cast', true)"},
+		{"action": "aim_right", "hold": 0.25},
+		{"wait": 0.10},
+		{"eval": "Fishing.get_cast_phase()"},
+		{"shot": "01_beat_mid_wide"},
+		{"wait": 0.95},
+		{"eval": "Fishing.get_cast_phase()"},
+		{"shot": "02_beat_perfect_1"},
+		{"wait": 1.30},
+		{"eval": "Fishing.get_cast_phase()"},
+		{"shot": "03_beat_perfect_2"},
+		{"eval": "KeyBot.hold_action('cast', false)"},
+		{"wait": 0.45},
+		{"eval": "Fishing.get_last_cast_result()"},
+		{"shot": "04_fly_landed"}
+	]
+}

@@ -19,6 +19,12 @@ var _reach_ring_mesh: ImmediateMesh = null
 var _reach_ring_node: MeshInstance3D = null
 var _aim_reticle: Node3D = null
 var _aim_reticle_mat: StandardMaterial3D = null
+var _accuracy_circle_mesh: ImmediateMesh = null
+var _accuracy_circle_node: MeshInstance3D = null
+var _beat_arc_mesh: ImmediateMesh = null
+var _beat_arc_node: MeshInstance3D = null
+var _beat_marker: MeshInstance3D = null
+var _beat_marker_mat: StandardMaterial3D = null
 var _aim_desired: Vector3 = Vector3.ZERO
 var _area_data_cache: Dictionary = {}
 
@@ -116,7 +122,7 @@ func _process_aim_and_cast(delta: float) -> void:
 			f.cancel_aim()
 			return
 		if Input.is_action_just_released("cast") or not Input.is_action_pressed("cast"):
-			f.cast_to(f.get_aim_pos())
+			f.release_aim(_angler.global_position)
 			return
 		var ax := Input.get_axis("aim_left", "aim_right")
 		var az := Input.get_axis("aim_up", "aim_down")
@@ -189,7 +195,10 @@ func _update_context_hint(_delta: float) -> void:
 	if f != null:
 		var st: String = f.get_state()
 		if st == "AIMING":
-			_hud.call("set_context_hint", "Move mouse/arrows to aim · Release SPACE cast · X cancel")
+			if f.is_relaxed_cast():
+				_hud.call("set_context_hint", "Relaxed Cast: aim + release SPACE · X cancel")
+			else:
+				_hud.call("set_context_hint", "Aim + release on 2 o'clock beat · X cancel")
 			return
 		elif st == "RISING":
 			_hud.call("set_context_hint", "SPACE strike!")
@@ -606,12 +615,45 @@ func _build_fishing_visuals() -> void:
 	_aim_reticle.visible = false
 	add_child(_aim_reticle)
 
+	_accuracy_circle_mesh = ImmediateMesh.new()
+	_accuracy_circle_node = MeshInstance3D.new()
+	_accuracy_circle_node.name = "AccuracyCircle"
+	_accuracy_circle_node.mesh = _accuracy_circle_mesh
+	_accuracy_circle_node.material_override = reach_mat
+	add_child(_accuracy_circle_node)
+
+	_beat_arc_mesh = ImmediateMesh.new()
+	_beat_arc_node = MeshInstance3D.new()
+	_beat_arc_node.name = "BeatArc"
+	_beat_arc_node.mesh = _beat_arc_mesh
+	_beat_arc_node.material_override = reach_mat
+	add_child(_beat_arc_node)
+
+	_beat_marker = MeshInstance3D.new()
+	_beat_marker.name = "BeatMarker"
+	var bmm := SphereMesh.new()
+	bmm.radius = 0.08
+	bmm.height = 0.16
+	_beat_marker.mesh = bmm
+	_beat_marker_mat = StandardMaterial3D.new()
+	_beat_marker_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_beat_marker_mat.albedo_color = Color(1.0, 0.95, 0.3)
+	_beat_marker.material_override = _beat_marker_mat
+	_beat_marker.visible = false
+	add_child(_beat_marker)
+
 
 func _update_reach_ring(f: Node) -> void:
 	_reach_ring_mesh.clear_surfaces()
+	if _accuracy_circle_mesh != null:
+		_accuracy_circle_mesh.clear_surfaces()
+	if _beat_arc_mesh != null:
+		_beat_arc_mesh.clear_surfaces()
 	if f.get_state() != "AIMING" or _angler == null:
 		if _aim_reticle != null:
 			_aim_reticle.visible = false
+		if _beat_marker != null:
+			_beat_marker.visible = false
 		return
 	var reach_r: float = f.get_reach()
 	var center: Vector3 = _angler.global_position
@@ -650,6 +692,70 @@ func _update_reach_ring(f: Node) -> void:
 		var dir: Vector2 = fly_screen_dir(_camera, _angler.global_position, aim_p)
 		if dir.length_squared() > 0.0001:
 			_angler.set_facing(dir)
+
+	var phase: Dictionary = f.get_cast_phase()
+	var grade: String = str(phase.get("grade", "good"))
+	var scatter_r: float = float(phase.get("scatter_m", 0.55))
+	if _accuracy_circle_mesh != null:
+		var aim_p2: Vector3 = f.get_aim_pos()
+		var acc_col := Color(0.35, 1.0, 0.45, 0.9) if grade == "perfect" else (Color(1.0, 0.88, 0.25, 0.85) if grade == "good" else Color(1.0, 0.42, 0.25, 0.85))
+		var acc_segs := 40
+		var acc_hw := 0.025
+		_accuracy_circle_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in range(acc_segs):
+			var a0 := TAU * float(i) / float(acc_segs)
+			var a1 := TAU * float(i + 1) / float(acc_segs)
+			var d0 := Vector3(cos(a0), 0.0, sin(a0))
+			var d1 := Vector3(cos(a1), 0.0, sin(a1))
+			var i0 := Vector3(aim_p2.x, 0.055, aim_p2.z) + d0 * maxf(0.02, scatter_r - acc_hw)
+			var o0 := Vector3(aim_p2.x, 0.055, aim_p2.z) + d0 * (scatter_r + acc_hw)
+			var i1 := Vector3(aim_p2.x, 0.055, aim_p2.z) + d1 * maxf(0.02, scatter_r - acc_hw)
+			var o1 := Vector3(aim_p2.x, 0.055, aim_p2.z) + d1 * (scatter_r + acc_hw)
+			_accuracy_circle_mesh.surface_set_color(acc_col); _accuracy_circle_mesh.surface_add_vertex(i0)
+			_accuracy_circle_mesh.surface_set_color(acc_col); _accuracy_circle_mesh.surface_add_vertex(o0)
+			_accuracy_circle_mesh.surface_set_color(acc_col); _accuracy_circle_mesh.surface_add_vertex(o1)
+			_accuracy_circle_mesh.surface_set_color(acc_col); _accuracy_circle_mesh.surface_add_vertex(i0)
+			_accuracy_circle_mesh.surface_set_color(acc_col); _accuracy_circle_mesh.surface_add_vertex(o1)
+			_accuracy_circle_mesh.surface_set_color(acc_col); _accuracy_circle_mesh.surface_add_vertex(i1)
+		_accuracy_circle_mesh.surface_end()
+
+	var relaxed := bool(phase.get("relaxed", false))
+	if _beat_arc_mesh != null and _beat_marker != null:
+		if relaxed:
+			_beat_marker.visible = false
+		else:
+			var arc_c := center + Vector3(0.0, 1.35, 0.0)
+			var arc_r := 0.72
+			var arc_hw := 0.032
+			var arc_segs := 20
+			var ang_2 := PI / 6.0 # 2 o'clock (right)
+			var ang_12 := PI * 0.5 # 12 o'clock (top)
+			_beat_arc_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+			for i in range(arc_segs):
+				var u0 := float(i) / float(arc_segs)
+				var u1 := float(i + 1) / float(arc_segs)
+				var th0 := lerpf(ang_2, ang_12, u0)
+				var th1 := lerpf(ang_2, ang_12, u1)
+				var col := Color(0.30, 1.0, 0.45, 0.95) if u0 < 0.25 else Color(0.85, 0.92, 1.0, 0.55)
+				var r0 := Vector3(cos(th0), sin(th0), 0.0)
+				var r1 := Vector3(cos(th1), sin(th1), 0.0)
+				var i0 := arc_c + r0 * (arc_r - arc_hw)
+				var o0 := arc_c + r0 * (arc_r + arc_hw)
+				var i1 := arc_c + r1 * (arc_r - arc_hw)
+				var o1 := arc_c + r1 * (arc_r + arc_hw)
+				_beat_arc_mesh.surface_set_color(col); _beat_arc_mesh.surface_add_vertex(i0)
+				_beat_arc_mesh.surface_set_color(col); _beat_arc_mesh.surface_add_vertex(o0)
+				_beat_arc_mesh.surface_set_color(col); _beat_arc_mesh.surface_add_vertex(o1)
+				_beat_arc_mesh.surface_set_color(col); _beat_arc_mesh.surface_add_vertex(i0)
+				_beat_arc_mesh.surface_set_color(col); _beat_arc_mesh.surface_add_vertex(o1)
+				_beat_arc_mesh.surface_set_color(col); _beat_arc_mesh.surface_add_vertex(i1)
+			_beat_arc_mesh.surface_end()
+			var bpos := float(phase.get("beat_pos", 0.0))
+			var mth := lerpf(ang_2, ang_12, bpos)
+			_beat_marker.visible = true
+			_beat_marker.position = arc_c + Vector3(cos(mth) * arc_r, sin(mth) * arc_r, 0.0)
+			if _beat_marker_mat != null:
+				_beat_marker_mat.albedo_color = Color(0.30, 1.0, 0.45) if grade == "perfect" else (Color(1.0, 0.88, 0.25) if grade == "good" else Color(1.0, 0.45, 0.25))
 
 
 func _update_fishing_visuals(delta: float) -> void:

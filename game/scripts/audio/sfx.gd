@@ -17,6 +17,8 @@ var _last_state: String = ""
 var _last_money: int = -1
 var _step_t: float = 0.0
 var _step_i: int = 0
+var last_plop_db: float = -2.0
+var last_plop_pitch: float = 1.0
 
 
 func _ready() -> void:
@@ -60,8 +62,26 @@ func set_ambience(area_id: String) -> void:
 
 
 func _on_state(st: String) -> void:
-	if st == "CASTING": play("cast_whoosh", -3.0)
-	elif st == "DRIFTING" and _last_state == "CASTING": play("fly_plop", -2.0)
+	if st == "CASTING":
+		play("cast_whoosh", -3.0)
+	elif st == "DRIFTING" and _last_state == "CASTING":
+		var grade := "good"
+		var f := get_node_or_null("/root/Fishing")
+		if f != null and f.has_method("get_last_cast_result"):
+			grade = str(f.call("get_last_cast_result").get("grade", "good"))
+		var g := get_node_or_null("/root/Game")
+		var t: Dictionary = g.tuning if g != null else {}
+		var db := float(t.get("cast_plop_db_" + grade, -2.0))
+		var pitch := float(t.get("cast_plop_pitch_" + grade, 1.0))
+		last_plop_db = db
+		last_plop_pitch = pitch
+		played.append("fly_plop")
+		if played.size() > 50: played.pop_front()
+		var s := _sound("fly_plop")
+		if s != null and not muted:
+			for p in _pool:
+				if not p.playing:
+					p.stream = s; p.volume_db = db; p.pitch_scale = pitch; p.play(); break
 	_last_state = st
 
 

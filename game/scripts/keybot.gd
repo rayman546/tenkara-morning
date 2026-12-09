@@ -152,6 +152,14 @@ func _aim_and_cast(f: Node) -> void:
 			steer_t += get_process_delta_time()
 		for act in ["aim_left", "aim_right", "aim_up", "aim_down"]:
 			Input.action_release(act)
+		if not bool(f.call("is_relaxed_cast")):
+			var beat_wait := 0.0
+			while _running and _state() == "AIMING" and beat_wait < 3.0:
+				var ph: Dictionary = f.call("get_cast_phase")
+				if bool(ph.get("in_perfect", false)):
+					break
+				await get_tree().process_frame
+				beat_wait += get_process_delta_time()
 	Input.action_release("cast")
 	await get_tree().process_frame
 

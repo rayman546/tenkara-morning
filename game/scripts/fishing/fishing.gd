@@ -26,6 +26,9 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _drift_bite_timer: float = 0.0
 var aim_pos: Vector3 = Vector3.ZERO
 var _last_synced_gear: String = ""
+var _cast_elapsed: float = 0.0
+var _false_casts: int = 0
+var _last_cast_result: Dictionary = {}
 
 
 func set_seed(seed_val: int) -> void:
@@ -69,6 +72,9 @@ func reset() -> void:
 	_cast_timer = 0.0
 	_net_timer = 0.0
 	_drift_bite_timer = -1.0
+	_cast_elapsed = 0.0
+	_false_casts = 0
+	_last_cast_result = {}
 	state_changed.emit(state)
 
 
@@ -113,6 +119,65 @@ func get_aim_pos() -> Vector3:
 
 func is_aiming() -> bool:
 	return state == "AIMING"
+
+
+func is_relaxed_cast() -> bool:
+	if get_tree() != null and get_tree().root.has_node("Game"):
+		return bool(get_tree().root.get_node("Game").assists.get("relaxed_cast", false))
+	return false
+
+
+func get_cast_phase() -> Dictionary:
+	var t := _tuning()
+	var beat_s := maxf(0.1, float(t.get("cast_beat_seconds", 0.65)))
+	var perf_win := float(t.get("cast_perfect_window_s", 0.14))
+	var good_win := float(t.get("cast_good_window_s", 0.26))
+	var perf_scat := float(t.get("cast_perfect_scatter_m", 0.25))
+	var good_scat := float(t.get("cast_good_scatter_m", 0.55))
+	var sloppy_scat := float(t.get("cast_sloppy_scatter_m", 1.10))
+	var tighten_mul := float(t.get("cast_false_cast_tighten_mul", 0.78))
+	if is_relaxed_cast():
+		return {
+			"relaxed": true,
+			"beat_pos": 0.0,
+			"false_casts": 0,
+			"grade": "good",
+			"scatter_m": good_scat,
+			"splash_wariness": float(t.get("cast_good_splash_wariness", 0.08)),
+			"in_perfect": true,
+			"elapsed": _cast_elapsed,
+		}
+	var beat_pos := 0.5 - 0.5 * cos(_cast_elapsed * PI / beat_s)
+	var grade := "sloppy"
+	var base_scat := sloppy_scat
+	var splash_w := float(t.get("cast_sloppy_splash_wariness", 0.25))
+	if _false_casts >= 1:
+		var nearest_k := maxi(1, int(round(_cast_elapsed / (2.0 * beat_s))))
+		var dist_s := absf(_cast_elapsed - float(nearest_k) * 2.0 * beat_s)
+		if dist_s <= perf_win:
+			grade = "perfect"
+			base_scat = perf_scat
+			splash_w = float(t.get("cast_perfect_splash_wariness", 0.0))
+		elif dist_s <= good_win:
+			grade = "good"
+			base_scat = good_scat
+			splash_w = float(t.get("cast_good_splash_wariness", 0.08))
+	if _false_casts >= 2:
+		base_scat *= tighten_mul
+	return {
+		"relaxed": false,
+		"beat_pos": beat_pos,
+		"false_casts": _false_casts,
+		"grade": grade,
+		"scatter_m": base_scat,
+		"splash_wariness": splash_w,
+		"in_perfect": grade == "perfect",
+		"elapsed": _cast_elapsed,
+	}
+
+
+func get_last_cast_result() -> Dictionary:
+	return _last_cast_result.duplicate()
 
 
 func _lane_dist_to_point(lane: Dictionary, xz: Vector2) -> float:
@@ -263,6 +328,8 @@ func start_aim(angler_pos: Vector3) -> void:
 	if state != "IDLE":
 		return
 	var r := get_reach()
+	_cast_elapsed = 0.0
+	_false_casts = 0
 	aim_pos = clamp_aim_point(angler_pos, angler_pos + Vector3(0.0, 0.0, -r * 0.65), r)
 	active_lane_id = lane_at(aim_pos)
 	_set_state("AIMING")
@@ -279,7 +346,37 @@ func cancel_aim() -> void:
 	if state == "AIMING" or state == "DRIFTING":
 		active_lane_id = ""
 		_drift_bite_timer = -1.0
+		_cast_elapsed = 0.0
+		_false_casts = 0
 		_set_state("IDLE")
+
+
+func release_aim(angler_pos: Vector3) -> Dictionary:
+	if state != "AIMING":
+		return {}
+	var t := _tuning()
+	var phase := get_cast_phase()
+	var scatter_m := float(phase.get("scatter_m", 0.55))
+	var splash_w := float(phase.get("splash_wariness", 0.0))
+	var r_off := scatter_m * sqrt(_rng.randf())
+	var ang := _rng.randf() * TAU
+	var raw_land := aim_pos + Vector3(cos(ang) * r_off, 0.0, sin(ang) * r_off)
+	var land_pos := clamp_aim_point(angler_pos, raw_land, get_reach())
+	var land_lane := lane_at(land_pos)
+	var rec_s := float(t.get("cast_wariness_recovery_seconds", 11.0))
+	if land_lane != "" and splash_w > 0.0:
+		cast_tracker.add_wariness(land_lane, splash_w, _clock_s, rec_s)
+	_last_cast_result = {
+		"grade": str(phase.get("grade", "good")),
+		"scatter_m": scatter_m,
+		"splash_wariness": splash_w,
+		"false_casts": int(phase.get("false_casts", 0)),
+		"aim_pos": aim_pos,
+		"land_pos": land_pos,
+		"lane_id": land_lane,
+	}
+	cast_to(land_pos)
+	return _last_cast_result.duplicate()
 
 
 func cast_to(target_pos: Vector3) -> void:
@@ -520,7 +617,20 @@ func advance_time(dt: float, rod_tip_up: float = 0.5) -> void:
 	if dt <= 0.0:
 		return
 	_clock_s += dt
-	if state == "CASTING":
+	if state == "AIMING":
+		if not is_relaxed_cast():
+			var t := _tuning()
+			var beat_s := maxf(0.1, float(t.get("cast_beat_seconds", 0.65)))
+			_cast_elapsed += dt
+			var completed_backs := int(floor((_cast_elapsed + beat_s + 0.0001) / (2.0 * beat_s)))
+			if completed_backs > _false_casts:
+				_false_casts = completed_backs
+				var safe_fc := int(t.get("cast_safe_false_casts", 2))
+				if _false_casts > safe_fc and active_lane_id != "":
+					var fc_w := float(t.get("cast_false_cast_wariness", 0.15))
+					var rec_s := float(t.get("cast_wariness_recovery_seconds", 11.0))
+					cast_tracker.add_wariness(active_lane_id, fc_w, _clock_s, rec_s)
+	elif state == "CASTING":
 		_cast_timer -= dt
 		if _cast_timer <= 0.0:
 			_set_state("DRIFTING")
