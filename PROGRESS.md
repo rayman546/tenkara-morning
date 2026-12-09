@@ -347,3 +347,23 @@ NEXT: launch Pi on B1 (starter prompt), review at Checkpoint 1.
 - `05_drift_west.png`: side view drift; zoomed crop confirms tip and line fully on screen.
 #### Label
 - **TESTED** (gshot frames + zoomed crops opened; same code path as the old `shots/b2`/`shots/b8` overflow frames).
+
+### Item 3 - Collision (NPCs and solid props)
+#### What changed
+- `game/scripts/angler.gd`: `radius` (0.4 m), `colliders` array, and static `resolve_collisions(pos, radius, colliders)` handling circle and xz-box colliders with radial push-out; `_physics_process` resolves after the bounds clamp.
+- `game/scripts/area_base.gd`: `_build_colliders(data)` registers props (boxes), signposts (0.22 m circles), boulders (0.8x radius circles) and the camp chair (0.35 m); `_spawn_npcs` gives every NPC a 0.5 m circle; the list is handed to the angler.
+- `data/npc/shopkeeper.json`: Dot's spawn moved from z 0.4 to z 1.0 so she stands clearly in front of the counter.
+- `tests/test_b9_polish.gd`: 4 more tests (circle push-out, box push-out, no push when clear, hub scene builds colliders for Dot + counter and Dot z > 0.6).
+- `tests/scenarios/b9_collision.json`: walk-into-Dot and walk-into-counter scenario.
+- Iteration notes: first pass (radii 0.28/0.3) let the push-out slide the angler around Dot's circle and the 0.64 m gap still let sprites touch; second pass measured ~88 px/m on screen vs ~0.8 m sprite bodies and settled on 0.4 + 0.5 = 0.9 m minimum centre distance.
+#### What I ran
+- `godot ... -s tests/run_tests.gd` -> **65 passed, 0 failed** (failing-first confirmed: `resolve_collisions` parse errors before implementation).
+- `tools/gshot tests/scenarios/b9_collision.json shots/b9_collision3` -> exit 0; probe scenario confirmed Dot at (1.6, 0, 1.0), 5 colliders on the angler, pin at 0.80-0.90 m. `pgrep -a godot` empty.
+#### Screenshots seen
+- `01_spawn.png`: hub spawn; Dot stands in front of the brown counter with a clear grass gap between her and the box.
+- `02_dot.png`: angler walked east into Dot and is pinned at her west side, in profile facing her; both sprites fully visible with a small gap, no interpenetration.
+- `03_counter.png`: angler then walked north and is pinned against the counter's south face (back to camera, feet on the grass in front of the box); Dot stands clear to the southeast; no overlap anywhere.
+#### Label
+- **TESTED** for Dot + counter (frames opened). **CHANGED** (same code path, not separately framed): signposts, stream/pond boulders, camp chair colliders.
+#### Could not verify
+- Wading collision against in-water boulders (angler bounds stop him before most of them anyway).

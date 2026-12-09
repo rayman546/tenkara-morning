@@ -5,7 +5,7 @@
 	"area_id": "hub",
 	"voice": "af_heart",
 	"persona": "the cheerful, practical owner of Cedar Trading Post who knows every rod and fly on her shelves, loves hearing about fresh catches, and gives brisk, friendly advice",
-	"spawn": [1.6, 0.0, 0.4],
+	"spawn": [1.6, 0.0, 1.0],
 	"hot_spots": [
 		"Cedar Brook (east trail for char and yamame)",
 		"Mirror Pond (south trail for big carp and koi)"

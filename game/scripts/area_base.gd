@@ -17,6 +17,7 @@ var _rise_ring: MeshInstance3D = null
 var _rise_pulse: float = 0.0
 
 var _npcs: Dictionary = {}
+var _colliders: Array = []
 var _talking_npc: CharacterSprite = null
 var _signposts: Array[Dictionary] = []
 var _lanes: Array = []
@@ -49,8 +50,11 @@ func _ready() -> void:
 	_build_signposts(data)
 	_build_current_seams(data)
 	_build_camp_chair(data)
+	_build_colliders(data)
 	_spawn_angler(data)
 	_spawn_npcs(data)
+	if _angler != null:
+		_angler.colliders = _colliders
 	_build_camera()
 	_build_fishing_visuals()
 	_mount_hud()
@@ -440,6 +444,31 @@ func _build_props(data: Dictionary) -> void:
 		)
 
 
+func _build_colliders(data: Dictionary) -> void:
+	_colliders.clear()
+	for raw in data.get("props", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var p: Dictionary = raw
+		var pos: Vector3 = _arr_vec3(p.get("pos", [0.0, 0.5, 0.0]))
+		var sz: Vector3 = _arr_vec3(p.get("size", [1.0, 1.0, 1.0]))
+		_colliders.append({"type": "box", "pos": Vector3(pos.x, 0.0, pos.z), "size": Vector3(sz.x, 0.0, sz.z)})
+	for raw in data.get("signposts", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var sp: Vector3 = _arr_vec3((raw as Dictionary).get("pos", [0.0, 0.0, 1.5]))
+		_colliders.append({"type": "circle", "pos": Vector3(sp.x, 0.0, sp.z), "radius": 0.22})
+	for raw in data.get("boulders", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var bd: Dictionary = raw
+		var bp: Vector3 = _arr_vec3(bd["pos"])
+		_colliders.append({"type": "circle", "pos": Vector3(bp.x, 0.0, bp.z), "radius": float(bd.get("radius", 0.4)) * 0.8})
+	if data.has("camp_chair"):
+		var chp: Vector3 = _arr_vec3(data["camp_chair"])
+		_colliders.append({"type": "circle", "pos": Vector3(chp.x, 0.0, chp.z), "radius": 0.35})
+
+
 func _spawn_npcs(data: Dictionary) -> void:
 	for raw in data.get("npcs", []):
 		var npc_id := str(raw)
@@ -455,6 +484,7 @@ func _spawn_npcs(data: Dictionary) -> void:
 		cs.set_facing(Vector2(-1.0, 0.0))
 		cs.play("idle")
 		_npcs[npc_id] = cs
+		_colliders.append({"type": "circle", "pos": Vector3(cs.position.x, 0.0, cs.position.z), "radius": 0.5})
 
 
 func _build_fishing_visuals() -> void:

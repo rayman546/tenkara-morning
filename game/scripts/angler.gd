@@ -6,6 +6,48 @@ extends CharacterBody3D
 var bounds: Dictionary = {}
 var current_anim: String = "idle"
 var facing: Vector2 = Vector2(0.0, 1.0)
+var radius: float = 0.4
+var colliders: Array = []
+
+
+## Push `pos` out of every collider (circle: {pos,radius}; box: {pos,size} on xz). Returns the corrected position.
+static func resolve_collisions(pos: Vector3, radius: float, colliders: Array) -> Vector3:
+	var p: Vector3 = pos
+	for raw in colliders:
+		var c: Dictionary = raw
+		var cp: Vector3 = c["pos"]
+		var ctype: String = str(c.get("type", "circle"))
+		if ctype == "box":
+			var sz: Vector3 = c["size"]
+			var hx: float = sz.x * 0.5
+			var hz: float = sz.z * 0.5
+			var cx: float = clampf(p.x, cp.x - hx, cp.x + hx)
+			var cz: float = clampf(p.z, cp.z - hz, cp.z + hz)
+			var d: Vector2 = Vector2(p.x - cx, p.z - cz)
+			var dl: float = d.length()
+			if dl < radius:
+				if dl < 0.0001:
+					var ox: float = hx + radius - absf(p.x - cp.x)
+					var oz: float = hz + radius - absf(p.z - cp.z)
+					if ox <= oz:
+						p.x = cp.x + (hx + radius) if p.x >= cp.x else cp.x - (hx + radius)
+					else:
+						p.z = cp.z + (hz + radius) if p.z >= cp.z else cp.z - (hz + radius)
+				else:
+					p.x = cx + (d.x / dl) * radius
+					p.z = cz + (d.y / dl) * radius
+		else:
+			var cr: float = float(c.get("radius", 0.3))
+			var d2: Vector2 = Vector2(p.x - cp.x, p.z - cp.z)
+			var dl2: float = d2.length()
+			var min_d: float = radius + cr
+			if dl2 < min_d:
+				if dl2 < 0.0001:
+					p.x = cp.x + min_d
+				else:
+					p.x = cp.x + (d2.x / dl2) * min_d
+					p.z = cp.z + (d2.y / dl2) * min_d
+	return p
 
 @onready var _body: CharacterSprite = $SpriteLayers/Body
 @onready var _hat: Sprite3D = $SpriteLayers/Hat
@@ -74,6 +116,8 @@ func _physics_process(delta: float) -> void:
 		if not bounds.is_empty():
 			position.x = clampf(position.x, float(bounds.get("min_x", -7.5)), float(bounds.get("max_x", 7.5)))
 			position.z = clampf(position.z, float(bounds.get("min_z", -0.4)), float(bounds.get("max_z", 4.2)))
+		if not colliders.is_empty():
+			position = resolve_collisions(position, radius, colliders)
 		set_facing(Vector2(dir_x, dir_z))
 		play("walk")
 	else:

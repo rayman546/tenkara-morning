@@ -1,0 +1,15 @@
+{
+	"scene": "res://game/scenes/hub.tscn",
+	"steps": [
+		{"wait": 0.3},
+		{"shot": "01_spawn"},
+		{"key": "W", "hold": 0.25},
+		{"key": "D", "hold": 0.75},
+		{"wait": 0.2},
+		{"shot": "02_dot"},
+		{"key": "W", "hold": 1.2},
+		{"wait": 0.2},
+		{"shot": "03_counter"},
+		{"eval": "Game.state_summary()"}
+	]
+}
