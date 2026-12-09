@@ -17,9 +17,10 @@ the research doc is background. Where they disagree, this file wins.
    1/64 m (Sprite3D pixel_size 0.015625). A 1.8-1.9 m angler is ~115-122 px. Ground/rock tiles 128x128 px
    = 2 m x 2 m; trim sheets 256-512 px. Lossless import, Nearest filter (test nearest-mipmap-anisotropic for
    far ground shimmer, smoke test 4).
-2. **Camera: narrow-FOV perspective, pulled back.** Today: FOV 32, offset (0, 6.4, 9.2) = 11.2 m away,
-   ~35 deg pitch, ~6.4 m of world visible vertically, so each art pixel of the OLD 64 px sprite is ~5 screen
-   pixels (why Topher finds it too close). Target: FOV ~26, pitch 32-35 deg, distance ~18-20 m, ~8.5-9 m
+2. **Camera: narrow-FOV perspective, pulled back.** Topher played at FOV 28, 7.3 m away (~3.6 m visible
+   vertically: "too close"). ART-3 moved it to FOV 32, offset (0, 6.4, 9.2) = 11.2 m, ~35 deg pitch, ~6.4 m
+   visible, the most the OLD 64 px sprite can take (each art pixel is still ~5 screen pixels at 1080p). Once
+   angler v2 (~120 px) is in, pull back further. Target: FOV ~26, pitch 32-35 deg, distance ~18-20 m, ~8.5-9 m
    visible vertically. Rule of thumb: at 1080p one art pixel should be ~2 screen pixels, the same scale the
    UI uses (catch panel fish at 2x). Tunables in Game.tuning (cam_fov, cam_base_offset_y/z). ART-3 item 4.
 3. **Restrained post-processing.** DOF blur amount <= 0.10 (today 0.12) with a Settings toggle; light
