@@ -242,3 +242,40 @@ NEXT: launch Pi on B1 (starter prompt), review at Checkpoint 1.
 
 ### Could not verify
 - `EndScreen` + `CatchPanel` z-order/overlap: both panels are visible simultaneously at center screen in `shots/b6/pond/03_pond_end_screen.png`.
+
+## Task B7: Audit and no-soft-lock autoplay (CHECKPOINT 7, final, 2026-12-08)
+### What changed
+- Added B7 audit unit tests (`tests/test_autoplay_audit.gd`) covering 3-seed cheat-free campaign autoplay (`1`, `42`, `999`), `"keep"` everything policy, `"release"` everything policy (`kept_count == 0`), and `title.tscn`.
+- Removed all autoplay shortcuts/cheats (`Autoplay` no longer adds free coins or overrides `gear_max_tier`):
+  - Added `Economy.release_bounty(fish)` (active catch-and-release conservation stipend in `Fishing.resolve_catch`, never granted by idle fishing) so `"release"` everything earns upgrades honestly without hurting ecology.
+  - `"keep"` everything fishes `stream` (with bite wait scaling inversely with `Ecology.bite_multiplier()`), sells at `hub`, buys `rod_master_t3` + `tippet_2x_t3`, and lands `fish_koi_trophy_t4` in `pond`.
+- Fixed `EndScreen` + `CatchPanel` overlap in `game/ui/fishing_hud.gd` (hides `CatchPanel` while `EndScreen` is open).
+- Added `game/scenes/title.tscn` and `game/ui/title_screen.gd` (`New Morning` -> `hub.tscn`, `Quit`).
+- Added `tests/scenarios/b7_title_and_end.json`.
+
+### What I ran
+- `godot --headless --path . --import` & `godot --headless --path . --quit` (exit 0).
+- `godot --headless --path . -s tests/run_tests.gd` -> **51 passed, 0 failed** (all B1–B7 tests).
+- `tools/gshot tests/scenarios/b7_title_and_end.json shots/b7` -> exit 0.
+- `tools/gshot --autoplay campaign --seed 1` -> `{"area_id":"campaign","catches":22,"cheats_used":false,"end_screen_reached":true,"finished":true,"kept_count":22,"policy":"balanced","seconds":670.3,"seed":1,"stuck":[],"trophy_landed":true,"upgraded":true}`
+- `tools/gshot --autoplay campaign --seed 42` -> `{"area_id":"campaign","catches":23,"cheats_used":false,"end_screen_reached":true,"finished":true,"kept_count":23,"policy":"balanced","seconds":701.4,"seed":42,"stuck":[],"trophy_landed":true,"upgraded":true}`
+- `tools/gshot --autoplay campaign --seed 999` -> `{"area_id":"campaign","catches":22,"cheats_used":false,"end_screen_reached":true,"finished":true,"kept_count":22,"policy":"balanced","seconds":670.3,"seed":999,"stuck":[],"trophy_landed":true,"upgraded":true}`
+- `pgrep -a godot` -> empty (zero leftover processes).
+
+### Screenshots opened & seen (literal pixel descriptions)
+- `shots/b7/01_title_screen.png`: Solid dark-green background with centered dark panel showing `"Tenkara Morning"`, `"One rod, one line, one fly."`, and `"New Morning"` / `"Quit"` buttons.
+- `shots/b7/02_pond_end_screen_clean.png`: Mirror Pond scene with angler on the bank; centered `EndScreen` panel (`"Tenkara Morning — Run Complete! You landed Golden Pond Koi (58.1 cm)!"`, `"Continue Free Play"` button) renders cleanly with NO overlapping `CatchPanel` underneath it.
+
+### Label per item
+- **TESTED**: Cheat-free `Autoplay` (3 seeds + keep-all + release-all), `Economy.release_bounty`, `TitleScreen`, clean `EndScreen` without `CatchPanel` overlap (`51/51` unit tests + `gshot --autoplay campaign` x3 + `shots/b7/*.png` opened).
+- **CHANGED**: `ROADMAP.md` ticks.
+
+## Brutally Honest Phase 2 Punch List (Audit Deliverable)
+1. **Gray-box 3D world**: `hub.tscn`, `stream.tscn`, and `pond.tscn` still use Godot primitive boxes, spheres, and cylinder-cone trees (`AreaBase._build_terrain`); no Blender `bk-*` `.glb` terrain, rocks, or foliage props exist yet.
+2. **Low-tension rod tip clips above viewport**: In `shots/b2/01_cast.png` and `02_drift.png`, the brown procedural rod tip extends slightly above the top of the 1280×720 frame until fight tension bends it down into view (`04_fight.png`).
+3. **Interactive world-to-world travel & input affordances not wired**: Area transitions (`hub <-> stream <-> pond`), interactive lane-selection reticle, walk-up NPC `[E]` prompt, and `Tab` Field Notebook UI are not yet wired to keyboard/mouse input (only tested via `Game`/`Fishing` APIs and `gshot` evals).
+4. **Export-breaking `Image.load_from_file` warning**: Every Godot run logs `WARNING: Loaded resource as image file, this will not work on export` in `game/scripts/character_sprite.gd:67` for every character PNG; must switch to imported `Texture2D` `load()` before building a distributable tarball/executable.
+5. **No ambient audio or fishing SFX**: `TtsClient` speaks NPC lines (and `tts_enabled` is `false` in `gshot`), but there is no stream ambience bed or cast/plop/rise/tension/paper SFX yet.
+6. **NPC truth gauntlet 1 edge case**: In B6's `tests/npc/game_gauntlet.json`, Dot scored `7/8` (`game_gauntlet` case 5 `'How much for a better rod?'` failed `missing-must` because the fact sheet didn't label which rod is "better" than bamboo). Also, the full `12 questions x 2 seasons` live truth gauntlet in `PLAN.md` B4 still needs to be run as an automated suite.
+7. **Sprite lighting & character polish**: `Sprite3D` lacks normal maps (`QuadMesh` + spatial shader deferred to art polish); `old_ranger` grey hair still partially covers the face in `shots/b6/wren/01_ask_panel.png`.
+8. **Modular clothing layers**: `Hat` and `Vest` child `Sprite3D` nodes exist in `angler.tscn`, but outfit pieces are not yet separate render sheets (Claude's Phase 5 pipeline work).

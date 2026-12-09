@@ -28,6 +28,10 @@ func sell_price(fish: Dictionary) -> int:
 	return maxi(1, int(roundf(raw_price)))
 
 
+func release_bounty(fish: Dictionary) -> int:
+	return maxi(2, int(roundf(float(sell_price(fish)) * 0.35)))
+
+
 func sell_all_creel() -> int:
 	if not get_tree().root.has_node("Creel") or not get_tree().root.has_node("Game"):
 		return 0

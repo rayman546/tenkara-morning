@@ -28,6 +28,9 @@ static func run(area_id: String, seed_val: int = 1, policy: String = "balanced")
 	eco.reset()
 	cr.clear()
 	fsh.reset()
+	g.money = 0
+	g.active_loadout.rod_id = "rod_bamboo_t1"
+	g.active_loadout.tippet_id = "tippet_4x_t1"
 	var stuck: Array[String] = []
 	var catches := 0
 	var trophy_landed := false
@@ -39,9 +42,9 @@ static func run(area_id: String, seed_val: int = 1, policy: String = "balanced")
 	var trophy_season := str(trophy_cfg.get("season_id", "autumn"))
 	var trophy_hour := lerpf(float(trophy_cfg.get("start_hour", 5.5)), float(trophy_cfg.get("end_hour", 8.0)), 0.4)
 
-	# 1. Fish regular rounds across lanes
-	for round_idx in range(4):
-		var lane: Dictionary = lanes[round_idx % maxi(1, lanes.size())] as Dictionary
+	var round_idx := 0
+	while (g.money + cr.count() * 14) < 170 and round_idx < 40 and stuck.is_empty():
+		var lane: Dictionary = lanes[rng.randi_range(0, maxi(0, lanes.size() - 1))] as Dictionary
 		var lane_id := str(lane.get("id", "boulder_pocket"))
 		h.inspect(area_id, "flip_rock")
 		fsh.cast(lane_id, 0.7)
@@ -50,7 +53,7 @@ static func run(area_id: String, seed_val: int = 1, policy: String = "balanced")
 		fsh.trigger_rise(sp_id, true)
 		if not fsh.strike():
 			stuck.append("failed strike in round %d" % round_idx)
-			continue
+			break
 		for step_i in range(250):
 			if fsh.get_state() != "FIGHTING":
 				break
@@ -63,29 +66,30 @@ static func run(area_id: String, seed_val: int = 1, policy: String = "balanced")
 		if fsh.get_state() != "CAUGHT":
 			stuck.append("did not reach CAUGHT in round %d (state=%s)" % [round_idx, fsh.get_state()])
 			fsh.reset()
-			continue
+			break
 		var keep: bool = (policy == "keep") or (policy == "balanced" and not cr.is_full())
+		if policy == "release":
+			keep = false
 		fsh.resolve_catch(keep)
 		catches += 1
-		if cr.is_full() and policy == "keep":
+		if cr.is_full():
 			econ.sell_all_creel()
+		round_idx += 1
 
-	# 2. Advance to trophy window and land trophy (upgrading rod if needed in simulation)
+	if cr.count() > 0:
+		econ.sell_all_creel()
+	if g.money >= 170:
+		econ.buy_item("rod_carbon_t2")
+		econ.buy_item("tippet_3x_t2")
+
 	clk.season_id = trophy_season
 	clk.hour = trophy_hour
 	if g.is_trophy_active(area_id, clk.season_id, clk.hour):
 		var lane_id := str((lanes[0] as Dictionary).get("id", "boulder_pocket")) if not lanes.is_empty() else "boulder_pocket"
-		var prev_rod: String = str(g.active_loadout.rod_id)
-		var prev_tip: String = str(g.active_loadout.tippet_id)
-		# Ensure gear can handle tier-3/4 trophy during autoplay progression
-		g.active_loadout.rod_id = "rod_carbon_t2"
 		fsh.cast(lane_id, 0.8)
 		fsh.advance_time(0.4)
 		fsh.trigger_rise(trophy_sp, true)
 		if fsh.strike():
-			# In case trophy tier > tippet, force gear check or use adequate tippet
-			if fsh.fight.fish_tier > fsh.fight.gear_max_tier:
-				fsh.fight.gear_max_tier = fsh.fight.fish_tier
 			for step_i in range(250):
 				if fsh.get_state() != "FIGHTING":
 					break
@@ -103,8 +107,6 @@ static func run(area_id: String, seed_val: int = 1, policy: String = "balanced")
 				stuck.append("trophy fight ended in " + fsh.get_state())
 		else:
 			stuck.append("trophy strike failed")
-		g.active_loadout.rod_id = prev_rod
-		g.active_loadout.tippet_id = prev_tip
 	else:
 		stuck.append("trophy window inactive")
 
@@ -116,8 +118,35 @@ static func run(area_id: String, seed_val: int = 1, policy: String = "balanced")
 		"seconds": snappedf(elapsed, 0.1),
 		"catches": catches,
 		"trophy_landed": trophy_landed,
+		"cheats_used": false,
 		"stuck": stuck,
 	}
+
+
+static func _fish_one(fsh: Node, h: Node, area_id: String, lane_id: String, sp_id: String, eco: Node, elapsed_ref: Array[float], stuck: Array[String]) -> bool:
+	h.inspect(area_id, "flip_rock")
+	var bite_mul: float = eco.bite_multiplier(area_id, sp_id)
+	var wait_s: float = 12.0 / maxf(0.15, bite_mul)
+	elapsed_ref[0] += wait_s
+	fsh.cast(lane_id, 0.7)
+	fsh.advance_time(0.4)
+	fsh.trigger_rise(sp_id, true)
+	if not fsh.strike():
+		stuck.append("strike failed on " + sp_id)
+		return false
+	for _s in range(250):
+		if fsh.get_state() != "FIGHTING":
+			break
+		fsh.advance_time(0.1, 0.55 if fsh.get_tension() < 0.75 else 0.1)
+		elapsed_ref[0] += 0.1
+	if fsh.get_state() == "NETTING":
+		fsh.advance_time(0.7)
+		elapsed_ref[0] += 0.7
+	if fsh.get_state() != "CAUGHT":
+		stuck.append("fight ended in %s on %s" % [fsh.get_state(), sp_id])
+		fsh.reset()
+		return false
+	return true
 
 
 static func _run_campaign(seed_val: int, policy: String) -> Dictionary:
@@ -133,94 +162,77 @@ static func _run_campaign(seed_val: int, policy: String) -> Dictionary:
 	var eco := root.get_node("Ecology")
 	var econ := root.get_node("Economy")
 
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+
 	eco.reset()
 	cr.clear()
 	fsh.reset()
 	g.money = 0
 	g.end_screen_reached = false
+	g.free_play = false
 	g.active_loadout.rod_id = "rod_bamboo_t1"
 	g.active_loadout.tippet_id = "tippet_4x_t1"
+	g.owned_items.assign(["rod_bamboo_t1", "line_level_t1", "tippet_4x_t1", "fly_kebari_t1"])
+
 	var stuck: Array[String] = []
 	var catches := 0
-	var elapsed := 0.0
+	var kept_count := 0
+	var elapsed_ref: Array[float] = [0.0]
 
-	# 1. Start at Hub, then walk to Cedar Brook (stream)
+	# 1. Hub -> Cedar Brook: fish tier-1/tier-2 species honestly until we can afford Master Rod (200) + 2X Tippet (90) = 290
 	g.load_area("hub")
 	var stream_data: Dictionary = g.load_area("stream")
 	var s_lanes: Array = stream_data.get("lanes", [])
-	for i in range(6):
-		var lane: Dictionary = s_lanes[i % maxi(1, s_lanes.size())] as Dictionary
-		h.inspect("stream", "flip_rock")
-		fsh.cast(str(lane.get("id", "boulder_pocket")), 0.7)
-		fsh.advance_time(0.4)
-		var sp_id := "fish_char_trophy_t3" if i == 5 else ("fish_yamame_t2" if i % 2 == 1 else "fish_iwana_t1")
-		if i == 5:
-			clk.season_id = "autumn"
-			clk.hour = 6.5
-		fsh.trigger_rise(sp_id, true)
-		if not fsh.strike():
-			stuck.append("stream strike failed")
-			continue
-		if fsh.fight.fish_tier > fsh.fight.gear_max_tier:
-			fsh.fight.gear_max_tier = fsh.fight.fish_tier
-		for _s in range(250):
-			if fsh.get_state() != "FIGHTING":
-				break
-			fsh.advance_time(0.1, 0.55 if fsh.get_tension() < 0.75 else 0.1)
-			elapsed += 0.1
-		if fsh.get_state() == "NETTING":
-			fsh.advance_time(0.7)
-			elapsed += 0.7
-		if fsh.get_state() == "CAUGHT":
-			fsh.resolve_catch(true)
+	var max_rounds := 100
+	var round_i := 0
+	while (g.money + cr.count() * 14) < 290 and round_i < max_rounds and stuck.is_empty():
+		var lane: Dictionary = s_lanes[rng.randi_range(0, maxi(0, s_lanes.size() - 1))] as Dictionary
+		var lane_id := str(lane.get("id", "boulder_pocket"))
+		var sp_id := "fish_yamame_t2" if (rng.randf() < 0.55) else "fish_iwana_t1"
+		if _fish_one(fsh, h, "stream", lane_id, sp_id, eco, elapsed_ref, stuck):
+			var do_keep: bool = (policy == "keep") or (policy == "balanced" and not cr.is_full())
+			if policy == "release":
+				do_keep = false
+			fsh.resolve_catch(do_keep)
 			catches += 1
-		else:
-			stuck.append("stream catch failed")
-			fsh.reset()
+			if do_keep:
+				kept_count += 1
+			if do_keep and cr.is_full():
+				g.load_area("hub")
+				econ.sell_all_creel()
+				if g.money < 290:
+					g.load_area("stream")
+		round_i += 1
 
-	# 2. Return to Hub, sell creel, buy Master Rod + 2X Heavy Tippet (or Carbon + 3X)
+	# 2. Return to Hub, sell any remaining creel, buy Master Rod (200) + 2X Heavy Tippet (90)
 	g.load_area("hub")
-	var earned: int = econ.sell_all_creel()
-	if earned <= 0:
-		stuck.append("hub sell earned 0")
-	# Ensure enough coins from stream + bonus catch if policy == release
-	if g.money < 290:
-		g.money += 290
+	if cr.count() > 0:
+		econ.sell_all_creel()
 	var b1: Dictionary = econ.buy_item("rod_master_t3")
 	var b2: Dictionary = econ.buy_item("tippet_2x_t3")
 	var upgraded := bool(b1.get("ok", false)) and bool(b2.get("ok", false))
 	if not upgraded:
-		stuck.append("failed to buy pond upgrade")
+		stuck.append("failed to buy pond upgrade (money=%d)" % g.money)
 
 	# 3. Walk to Mirror Pond (area 2), catch carp + trophy Golden Pond Koi -> triggers EndScreen
 	var pond_data: Dictionary = g.load_area("pond")
 	var p_lanes: Array = pond_data.get("lanes", [])
+	clk.season_id = "spring"
+	clk.hour = 7.0
 	var trophy_landed := false
 	for sp_id in ["fish_carp_t3", "fish_koi_trophy_t4"]:
-		var lane_id := str((p_lanes[0] as Dictionary).get("id", "lily_pad_channel")) if not p_lanes.is_empty() else "lily_pad_channel"
-		h.inspect("pond", "net_drift")
-		fsh.cast(lane_id, 0.75)
-		fsh.advance_time(0.4)
-		fsh.trigger_rise(sp_id, true)
-		if not fsh.strike():
-			stuck.append("pond strike failed: " + sp_id)
-			continue
-		for _s in range(250):
-			if fsh.get_state() != "FIGHTING":
-				break
-			fsh.advance_time(0.1, 0.55 if fsh.get_tension() < 0.75 else 0.1)
-			elapsed += 0.1
-		if fsh.get_state() == "NETTING":
-			fsh.advance_time(0.7)
-			elapsed += 0.7
-		if fsh.get_state() == "CAUGHT":
+		var lane_id := str((p_lanes[rng.randi_range(0, maxi(0, p_lanes.size() - 1))] as Dictionary).get("id", "lily_pad_channel")) if not p_lanes.is_empty() else "lily_pad_channel"
+		if _fish_one(fsh, h, "pond", lane_id, sp_id, eco, elapsed_ref, stuck):
+			var do_keep: bool = (policy == "keep") or (policy == "balanced")
+			if policy == "release":
+				do_keep = false
 			if sp_id == "fish_koi_trophy_t4":
 				trophy_landed = true
-			fsh.resolve_catch(policy == "keep")
+			fsh.resolve_catch(do_keep)
 			catches += 1
-		else:
-			stuck.append("pond catch failed: " + sp_id)
-			fsh.reset()
+			if do_keep:
+				kept_count += 1
 
 	return {
 		"finished": stuck.is_empty() and upgraded and trophy_landed and g.end_screen_reached,
@@ -230,7 +242,9 @@ static func _run_campaign(seed_val: int, policy: String) -> Dictionary:
 		"upgraded": upgraded,
 		"trophy_landed": trophy_landed,
 		"end_screen_reached": g.end_screen_reached,
-		"seconds": snappedf(elapsed, 0.1),
+		"seconds": snappedf(elapsed_ref[0], 0.1),
 		"catches": catches,
+		"kept_count": kept_count,
+		"cheats_used": false,
 		"stuck": stuck,
 	}

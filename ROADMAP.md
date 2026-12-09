@@ -19,10 +19,10 @@ Started 2026-12-08 from DESIGN.md, PLAN.md, GEMINI-IDEAS.md, PROGRESS.md and the
 ## 1. Phase 1 still to finish
 - [x] B5.1 fix pass (live NPC + gauntlet with persona, hatch truth bug, no internal ids on screen, fly lands on water / one line / rod bends, camera framing, hung test runner, honest shot notes) *(2026-12-08, 63950cd)*
 - [x] B6 hub trading post (fish market, rod/line/fly counter, one shopkeeper) + area 2 (soft-gated by gear, no gate item) (pond/river, different species and hatches) *(2026-12-08)*
-- [ ] B7 audit: autoplay finishes the whole game from 3 seeds and from keep-all / release-all policies; brutal punch list in PROGRESS.md
-- [ ] Title screen and end screen
+- [x] B7 audit: autoplay finishes the whole game from 3 seeds and from keep-all / release-all policies; brutal punch list in PROGRESS.md *(2026-12-08)*
+- [x] Title screen and end screen *(2026-12-08)*
 - [ ] NPC truth test over real fact sheets: 12 questions x 2 seasons, any invented fly/place/fish fails (PLAN B4)
-- [ ] Idle-must-not-out-earn-active simulation script (DESIGN idle rule)
+- [x] Idle-must-not-out-earn-active simulation script (DESIGN idle rule) *(2026-12-08, 3f62bae)*
 - [ ] One launcher starts game + NPC model + Kokoro, stops Qwen units, clear error if a sidecar fails `[Topher]`
 
 ## 2. Art and look

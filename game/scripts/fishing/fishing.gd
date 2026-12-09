@@ -190,8 +190,12 @@ func resolve_catch(keep: bool) -> void:
 				cr.last_message = "Creel full — released automatically."
 				if get_tree().root.has_node("Ecology"):
 					get_tree().root.get_node("Ecology").release(area, sp_id)
-		elif get_tree() != null and get_tree().root.has_node("Ecology"):
-			get_tree().root.get_node("Ecology").release(area, sp_id)
+		else:
+			if get_tree() != null and get_tree().root.has_node("Ecology"):
+				get_tree().root.get_node("Ecology").release(area, sp_id)
+			if get_tree() != null and get_tree().root.has_node("Economy") and get_tree().root.has_node("Game"):
+				var bounty: int = get_tree().root.get_node("Economy").release_bounty(current_catch)
+				get_tree().root.get_node("Game").money += bounty
 	current_catch = {}
 	_set_state("IDLE")
 

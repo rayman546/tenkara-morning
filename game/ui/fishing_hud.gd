@@ -74,9 +74,13 @@ func refresh() -> void:
 			creel_str = "%d/%d" % [cr.count(), cr.capacity()]
 		_world_label.text = "%s %s | Creel: %s | Hatch: %s" % [season_str, time_str, creel_str, get_hatch_text()]
 
-	_rise_banner.visible = (st == "RISING")
-	_fight_panel.visible = (st == "FIGHTING")
-	_catch_panel.visible = (st == "CAUGHT")
+	var end_up := false
+	if get_tree().root.has_node("Game"):
+		var g := get_tree().root.get_node("Game")
+		end_up = g.end_screen_reached and not g.free_play
+	_rise_banner.visible = (st == "RISING") and not end_up
+	_fight_panel.visible = (st == "FIGHTING") and not end_up
+	_catch_panel.visible = (st == "CAUGHT") and not end_up
 	if _notice_panel != null and _notice_label != null:
 		var esc_msg: String = str(f.last_escape_message)
 		_notice_panel.visible = (st == "IDLE" and esc_msg != "")
