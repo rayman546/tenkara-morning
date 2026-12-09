@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Repaint a pose strip in the angler-v2 look with local Qwen-Image-2.1 (ComfyUI on :8188).
+
+  tools/comfy-repaint POSE.png --ref art/outgoing/angler_v2_design.png [--ref more.png] \
+      --prompt "..." --out OUT.png [--steps 4] [--model turbo|q5|q4] [--seed N] [--res 1024]
+
+image_1 = the pose strip (edit target; output keeps its size/aspect), image_2.. = look references.
+Needs `systemctl --user start comfyui` (stop Strata first: they share the 12 GB card).
+"""
+import argparse, json, os, random, sys, time, urllib.request, uuid
+
+HOST = "http://127.0.0.1:8188"
+MODELS = {"turbo": "qwen-image-2.1-turbo-Q5_K_M.gguf", "q5": "qwen-image-2.1-Q5_K_M.gguf", "q4": "qwen-image-2.1-Q4_K_M.gguf"}
+
+
+def upload(path):
+    boundary = uuid.uuid4().hex
+    name = f"tm_{uuid.uuid4().hex[:8]}_{os.path.basename(path)}"
+    body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"image\"; filename=\"{name}\"\r\n"
+            f"Content-Type: image/png\r\n\r\n").encode() + open(path, "rb").read() + \
+           f"\r\n--{boundary}\r\nContent-Disposition: form-data; name=\"overwrite\"\r\n\r\ntrue\r\n--{boundary}--\r\n".encode()
+    req = urllib.request.Request(f"{HOST}/upload/image", body, {"Content-Type": f"multipart/form-data; boundary={boundary}"})
+    return json.load(urllib.request.urlopen(req))["name"]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("pose")
+    ap.add_argument("--ref", action="append", default=[])
+    ap.add_argument("--prompt", required=True)
+    ap.add_argument("--negative", default="blurry, anti-aliased, soft, painterly, 3d render, photo, text, watermark, extra limbs")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--steps", type=int, default=4)
+    ap.add_argument("--cfg", type=float, default=1.0)
+    ap.add_argument("--model", default="turbo", choices=MODELS)
+    ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--res", type=int, default=1024)
+    a = ap.parse_args()
+
+    imgs = [upload(p) for p in [a.pose] + a.ref]
+    g = {
+        "1": {"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": MODELS[a.model]}},
+        "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen3vl_8b_w4a8.safetensors", "type": "qwen_image", "device": "default"}},
+        "3": {"class_type": "VAELoader", "inputs": {"vae_name": "qwen_image_2.1_vae_bf16.safetensors"}},
+        "4": {"class_type": "TextEncodeQwenImage21", "inputs": {"clip": ["2", 0], "vae": ["3", 0], "prompt": a.prompt,
+                                                                "negative_prompt": a.negative, "resolution": a.res}},
+        "6": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "positive": ["4", 0], "negative": ["4", 1], "latent_image": ["4", 2],
+                                                   "seed": a.seed if a.seed is not None else random.randrange(2**31),
+                                                   "steps": a.steps, "cfg": a.cfg, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0}},
+        "7": {"class_type": "VAEDecode", "inputs": {"samples": ["6", 0], "vae": ["3", 0]}},
+        "8": {"class_type": "SaveImage", "inputs": {"images": ["7", 0], "filename_prefix": "tenkara_repaint"}},
+    }
+    for i, name in enumerate(imgs, 1):
+        g[f"L{i}"] = {"class_type": "LoadImage", "inputs": {"image": name}}
+        g["4"]["inputs"][f"images.image_{i}"] = [f"L{i}", 0]
+    req = urllib.request.Request(f"{HOST}/prompt", json.dumps({"prompt": g}).encode(), {"Content-Type": "application/json"})
+    r = json.load(urllib.request.urlopen(req))
+    if r.get("node_errors"):
+        sys.exit(json.dumps(r["node_errors"], indent=1))
+    pid, t0 = r["prompt_id"], time.time()
+    while True:
+        h = json.load(urllib.request.urlopen(f"{HOST}/history/{pid}"))
+        if pid in h:
+            st = h[pid].get("status", {})
+            if st.get("status_str") == "error":
+                sys.exit(json.dumps(st.get("messages", [])[-1:], indent=1))
+            out = h[pid]["outputs"]["8"]["images"][0]
+            data = urllib.request.urlopen(f"{HOST}/view?filename={out['filename']}&subfolder={out['subfolder']}&type=output").read()
+            open(a.out, "wb").write(data)
+            print(json.dumps({"out": a.out, "seconds": round(time.time() - t0, 1), "seed": g["6"]["inputs"]["seed"]}))
+            return
+        time.sleep(2)
+
+
+if __name__ == "__main__":
+    main()
