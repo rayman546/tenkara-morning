@@ -420,5 +420,5 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 #### Still open (for the punch list)
 - Shot names repeat inside loops, so later frames overwrite earlier ones (05_fight shows the pond, not the stream).
 - Shop panel covers Dot; Dot/Old Wren sit at the screen edge on arrival.
-- The angler's landing net shows as a loop at his knee in every animation (Claude's rig; Claude will fix).
+- (Corrected) The "loop at the knee" in side views is the far leg's boot cuff + outline, not a net; cosmetic only, part of the later angler polish.
 - Live NPC + TTS in a keys-only run not exercised.
