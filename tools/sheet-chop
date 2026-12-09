@@ -93,8 +93,11 @@ def find_subjects(img, expected):
     return ordered
 
 
-def snap(crop_path, out_path):
-    r = subprocess.run([os.path.join(VENV, "ppa"), crop_path, "-o", out_path], capture_output=True, text=True)
+def snap(crop_path, out_path, pixel_width=None):
+    cmd = [os.path.join(VENV, "ppa"), crop_path, "-o", out_path]
+    if pixel_width:
+        cmd += ["-w", str(pixel_width)]
+    r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0 or not os.path.exists(out_path):
         raise RuntimeError("proper-pixel-art failed: " + r.stderr[-400:])
     return Image.open(out_path).convert("RGBA")
@@ -149,16 +152,31 @@ def main():
     boxes = find_subjects(sheet, len(names))
     results, sprites = [], []
     with tempfile.TemporaryDirectory() as td:
+        # pass 1: snap every subject with auto grid detection, measure its pixel scale
+        first = {}
+        for i, name in enumerate(names[:len(boxes)]):
+            x0, y0, x1, y1 = boxes[i]
+            pad = 24
+            crop = sheet.crop((max(0, x0 - pad), max(0, y0 - pad), min(sheet.width, x1 + pad), min(sheet.height, y1 + pad)))
+            cp = os.path.join(td, f"{i}.png")
+            crop.save(cp)
+            ca = np.asarray(crop)
+            ys, xs = np.nonzero(~magenta_mask(ca))
+            src_w, src_h = xs.max() - xs.min() + 1, ys.max() - ys.min() + 1
+            spr = clean(snap(cp, os.path.join(td, f"{i}_s.png")), a.colors)
+            first[i] = (cp, spr, src_w / spr.width, src_h / spr.height)
+        scales = sorted(v for f in first.values() for v in f[2:4])
+        med = scales[len(scales) // 2] if scales else 0
         for i, name in enumerate(names):
             if i >= len(boxes):
                 results.append({"name": name, "ok": False, "why": "not found on sheet"})
                 continue
-            x0, y0, x1, y1 = boxes[i]
-            pad = 24
-            crop = sheet.crop((max(0, x0 - pad), max(0, y0 - pad), min(sheet.width, x1 + pad), min(sheet.height, y1 + pad)))
-            cp, sp = os.path.join(td, f"{i}.png"), os.path.join(td, f"{i}_s.png")
-            crop.save(cp)
-            spr = clean(snap(cp, sp), a.colors)
+            cp, spr, sx, sy = first[i]
+            redone = False
+            # warped or mis-scaled (e.g. a straight rod came back bent): redo at the sheet's median pixel size
+            if med and (abs(sx / med - 1) > 0.08 or abs(sy / med - 1) > 0.08):
+                spr = clean(snap(cp, os.path.join(td, f"{i}_r.png"), pixel_width=max(1, round(med))), a.colors)
+                redone = True
             ok = spr.width <= cw and spr.height <= ch
             canvas = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
             if ok:
@@ -170,7 +188,7 @@ def main():
             out.save(path)
             sprites.append(out)
             ncol = len({p for p in out.get_flattened_data() if p[3]})
-            results.append({"name": name, "ok": ok, "path": path, "art_size": [spr.width, spr.height], "colors": ncol,
+            results.append({"name": name, "ok": ok, "path": path, "art_size": [spr.width, spr.height], "colors": ncol, "redone_at_sheet_scale": redone,
                             **({} if ok else {"why": f"larger than canvas {cw}x{ch}"})})
     if sprites:
         z = 4
@@ -182,7 +200,7 @@ def main():
             big = s.resize((s.width * z, s.height * z), Image.NEAREST)
             sheet_out.paste(big, ((i % cols) * cell[0] + 8, (i // cols) * cell[1] + 8), big)
         sheet_out.save(os.path.join(a.out, "_contact.png"))
-    print(json.dumps({"found": len(boxes), "sprites": results}))
+    print(json.dumps({"found": len(boxes), "sheet_pixel_scale": round(med, 2), "sprites": results}))
 
 
 if __name__ == "__main__":
