@@ -1,6 +1,7 @@
 extends Node3D
 ## Look-dev scene: HD-2D lighting test with the angler and an NPC. Cycles through animations on a timer so gshot can photograph them.
 const TOUR := [
+	["angler", "walk", Vector2(-1, 1)], ["angler", "walk", Vector2(-1, -1)], ["angler", "walk", Vector2(1, -1)], ["angler", "walk", Vector2(1, 1)],
 	["angler", "idle", Vector2(0, 1)], ["angler", "walk", Vector2(-1, 0)], ["angler", "walk", Vector2(1, 0)], ["angler", "walk", Vector2(0, -1)],
 	["angler", "run", Vector2(1, 0)], ["angler", "wade", Vector2(-1, 0)], ["angler", "cast", Vector2(-1, 0)], ["angler", "hookset", Vector2(-1, 0)],
 	["angler", "fight", Vector2(-1, 0)], ["angler", "net", Vector2(-1, 0)]]

@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, ".."))
 import sprite_check as SC
-VIEWS = ("front", "back", "side")
+from spec import VIEWS
 
 def gate(out, spec, manifest):
     std = {**SC.standard(), **SC.standard()["character"]}; hmin, hmax = std["height_px"]; flo, fhi = std["foot_row"]; fails = []; checked = 0

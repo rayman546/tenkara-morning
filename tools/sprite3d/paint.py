@@ -39,7 +39,7 @@ def paint_character(spec, raw, out):
     bg = (70, 105, 80, 255)
     for anim in spec["anims"]:
         n, fps, loop = SP.ANIMS[anim]; manifest["anims"][anim] = {"frames": n, "fps": fps, "loop": loop}
-        sheet = Image.new("RGBA", (64 * n, 64 * 3), (0, 0, 0, 0))
+        sheet = Image.new("RGBA", (64 * n, 64 * len(SP.VIEWS)), (0, 0, 0, 0))
         for r, d in enumerate(SP.VIEWS):
             gif = []
             for f in range(n):

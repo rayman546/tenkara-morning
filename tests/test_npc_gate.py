@@ -3,14 +3,15 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools", "sprit
 import numpy as np
 from PIL import Image
 import gate as G
+import spec as SP
 
 def frame(path, top=8, bottom=61, color=(90, 110, 60)):
     a = np.zeros((64, 64, 4), np.uint8); a[top:bottom + 1, 26:38] = (*color, 255); Image.fromarray(a).save(path)
 def sheet(d, anim, n, **kw):
-    for v in ("front", "back", "side"):
+    for v in SP.VIEWS:
         for f in range(n): frame(f"{d}/{anim}_{v}_{f}.png", **kw)
     s = Image.new("RGBA", (64 * n, 192), (0, 0, 0, 0))
-    for r, v in enumerate(("front", "back", "side")):
+    for r, v in enumerate(SP.VIEWS):
         for f in range(n): s.alpha_composite(Image.open(f"{d}/{anim}_{v}_{f}.png"), (64 * f, 64 * r))
     s.save(f"{d}/{anim}.png")
 SPEC = {"name": "t", "anims": ["idle"]}

@@ -1,0 +1,1 @@
+{"scene":"res://game/scenes/angler_preview.tscn","steps":[{"wait":0.7},{"shot":"d1_down_left"},{"wait":1.4},{"shot":"d2_up_left"},{"wait":1.4},{"shot":"d3_up_right"},{"wait":1.4},{"shot":"d4_down_right"}]}

@@ -6,7 +6,8 @@ MPFB_DATA = os.path.expanduser("~/.config/blender/5.3/extensions/.user/user_defa
 # name: (frames, fps, loops)
 ANIMS = {"idle": (4, 4, True), "walk": (6, 8, True), "run": (6, 12, True), "wade": (6, 6, True), "cast": (12, 10, False),
          "hookset": (4, 12, False), "fight": (6, 8, True), "net": (6, 8, False)}
-VIEWS = ("front", "back", "side")          # the fourth direction is the side view mirrored in the game
+VIEWS = ("front", "front34", "side", "back34", "back")   # rendered views; the game mirrors them for the right-facing half (8 directions)
+VIEW_YAW = {"front": 0, "front34": -45, "side": -90, "back34": -135, "back": 180}   # art faces screen-LEFT in side/3-4 views
 HATS = ("none", "straw", "cap", "beanie")
 SHIRTS = ("toigo_fisherman_sweater", "namuhekam_male_polo_shirt", "elvs_crude_t-shirt_male", "joepal_crude_t-shirt_female", "toigo_basic_tucked_t-shirt", "toigo_turtleneck_halter_top")
 PANTS = ("cortu_cargo_pants", "cortu_jeans_shorts", "toigo_harem_pants", "toigo_wool_pants")

@@ -41,11 +41,19 @@ func play(a: String) -> void:
 	_apply()
 
 func set_facing(dir: Vector2) -> void:
+	## 8 directions from 5 rendered views (front, front34, side, back34, back); the right-facing half is mirrored.
+	## Older 3-view builds fall back to front/side/back.
 	if dir.length() < 0.01: return
-	if absf(dir.x) >= absf(dir.y):
-		view = "side"; flip_h = dir.x > 0.0
-	else:
-		view = "front" if dir.y > 0.0 else "back"; flip_h = false
+	var sector := int(round(atan2(dir.y, dir.x) / (PI / 4.0))) % 8   # 0 right, 1 down-right, 2 down, 3 down-left, 4 left, -1 up-right, -2 up, -3 up-left
+	if sector < 0: sector += 8                                       # 5 up-left, 6 up, 7 up-right
+	var table := {0: ["side", true], 1: ["front34", true], 2: ["front", false], 3: ["front34", false], 4: ["side", false], 5: ["back34", false], 6: ["back", false], 7: ["back34", true]}
+	var pick: Array = table[sector]
+	var v: String = pick[0]
+	var views: Array = manifest.get("views", ["front", "back", "side"])
+	if not views.has(v):
+		v = "front" if v == "front34" else "back"
+		pick = [v, false]
+	view = v; flip_h = bool(pick[1])
 	_apply()
 
 func _process(delta: float) -> void:

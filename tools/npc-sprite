@@ -10,7 +10,7 @@ Spec example (every key except name is optional):
   {"name": "old_ranger", "hat": "cap", "vest": false, "scale": 0.97, "anims": ["idle", "walk", "cast"],
    "assets": {"hair": "short03", "shirt": "namuhekam_male_polo_shirt", "pants": "toigo_wool_pants", "boots": "toigo_ankle_boots_male"},
    "colors": {"hat": "#8a6a4a", "shirt": "#3f6f8f", "skin": "#c98e6a"}, "props": {"rod": false, "net": false}}
-Output per animation: <anim>_<front|back|side>_<n>.png frames, <anim>.png sheet (3 rows), preview/<anim>_<view>.gif, manifest.json (frame counts, fps, loop, anchor)."""
+Output per animation: <anim>_<front|front34|side|back34|back>_<n>.png frames (5 views; the game mirrors them for 8 directions), <anim>.png sheet (5 rows), preview/<anim>_<view>.gif, manifest.json (frame counts, fps, loop, anchor)."""
 import json, os, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.normpath(os.path.join(HERE, ".."))
 sys.path.insert(0, os.path.join(HERE, "sprite3d"))

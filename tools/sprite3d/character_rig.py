@@ -143,7 +143,7 @@ if __name__ == "__main__":
     hands = {}   # right-hand (rod hand) position per frame, in sprite metres from the feet anchor: x = screen right, y = up
     for anim in spec["anims"]:
         hands[anim] = {}
-        for dn, yaw in (("front", 0), ("back", 180), ("side", -90)):
+        for dn, yaw in SP.VIEW_YAW.items():
             hands[anim][dn] = []
             for f in range(SP.ANIMS[anim][0]):
                 rig.rotation_euler = (0, 0, 0); rig.location = (0, 0, 0); pose_anim(rig, objs, anim, f); ground(rig, objs); rig.rotation_euler.z = R(yaw)

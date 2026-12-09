@@ -27,7 +27,7 @@ Define actions in `project.godot` `[input]` (move_left/right/up/down, cast, stri
 ## GOTCHA: new `class_name` scripts
 A script with `class_name` is invisible to other scripts ("Could not find type X") until the class cache is rebuilt: run `godot --headless --path . --import` after adding or renaming one, BEFORE gshot. gshot then runs but the scene script fails to load and you get black/empty shots with only a SCRIPT ERROR in the log: always read the log head, not just the PNG list.
 ## Characters
-Built with `tools/npc-sprite build data/characters/<name>.json` (never hand-edit the PNGs). Use `CharacterSprite` (`game/scripts/character_sprite.gd`): `setup("angler")`, `play("walk")`, `set_facing(Vector2(1,0))` (screen-space direction; side art faces LEFT, mirrored for right). Node origin = feet. Preview scene: `tests/scenarios/angler_preview.json`.
+Built with `tools/npc-sprite build data/characters/<name>.json` (never hand-edit the PNGs). Use `CharacterSprite` (`game/scripts/character_sprite.gd`): `setup("angler")`, `play("walk")`, `set_facing(Vector2(1,0))` (screen-space direction, 8 directions from 5 rendered views front/front34/side/back34/back; side and 3/4 art faces LEFT and is mirrored for right). Node origin = feet. Preview scene: `tests/scenarios/angler_preview.json`.
 - Rod hand: the angler sprite has NO baked rod (the rod is drawn in 3D by the game). Attach the rod/line to `CharacterSprite.hand_position()` (world position of the right hand in the current frame, from manifest `hand_r`), not to a fixed offset, so the rod follows the arm through cast, hookset, fight and net.
 
 ## GOTCHA: gshot ran at 1 fps until 2026-12-08
