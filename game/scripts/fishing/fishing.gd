@@ -6,6 +6,7 @@ signal landed(fish: Dictionary)
 signal escaped(reason: String)
 signal state_changed(new_state: String)
 signal surge_started(fish_id: String)
+signal sasoi_pulsed(count_in_window: int, spooking: bool)
 
 var state: String = "IDLE"
 var active_lane_id: String = ""
@@ -32,6 +33,7 @@ var _swing_elapsed: float = 0.0
 var rod_angle_input: float = 0.0
 var _hook_origin: Vector3 = Vector3.ZERO
 var _last_cast_result: Dictionary = {}
+var _sasoi_times: Array[float] = []
 var rod_tip_height: float = 0.85
 
 
@@ -105,12 +107,48 @@ func reset() -> void:
 	rod_tip_height = 0.85
 	_reset_rhythm()
 	_last_cast_result = {}
+	_sasoi_times.clear()
 	state_changed.emit(state)
 
 
 func _reset_rhythm() -> void:
 	_swinging = false
 	_swing_elapsed = 0.0
+
+
+# R3 sasoi (FISHING-REWORK.md): tap Q / RMB / RB to pulse the kebari. Calm
+# pulses in slow water shorten the bite timer; spamming spooks the lane.
+func sasoi_pulse() -> Dictionary:
+	if state != "DRIFTING":
+		return {"ok": false, "spooking": false, "count": 0}
+	var t := _tuning()
+	var window_s := maxf(0.1, float(t.get("sasoi_window_s", 5.0)))
+	var spam_threshold := int(t.get("spook_sasoi_spam_threshold", 3))
+	var spam_wariness := float(t.get("sasoi_spam_wariness", 0.20))
+	var slow_current_max := float(t.get("sasoi_slow_current_max", 0.85))
+	var bite_boost_mul := float(t.get("sasoi_bite_boost_mul", 0.72))
+	var twitch_s := float(t.get("sasoi_twitch_duration_s", 0.25))
+	var cut_s := _clock_s - window_s
+	var recent: Array[float] = []
+	for ts_raw in _sasoi_times:
+		var ts := float(ts_raw)
+		if ts >= cut_s:
+			recent.append(ts)
+	recent.append(_clock_s)
+	_sasoi_times = recent
+	var count := _sasoi_times.size()
+	drift.sasoi_twitch_timer = maxf(drift.sasoi_twitch_timer, twitch_s)
+	if count > spam_threshold:
+		cast_tracker.add_wariness(active_lane_id, spam_wariness, _clock_s)
+		drift.sasoi_bonus = 0.0
+		sasoi_pulsed.emit(count, true)
+		return {"ok": true, "spooking": true, "count": count}
+	if sample_current(drift.fly_pos).length() <= slow_current_max:
+		drift.sasoi_bonus = minf(0.5, drift.sasoi_bonus + 0.25)
+		if _drift_bite_timer > 0.0:
+			_drift_bite_timer *= bite_boost_mul
+	sasoi_pulsed.emit(count, false)
+	return {"ok": true, "spooking": false, "count": count}
 
 
 func _area_data(area_override: Dictionary = {}) -> Dictionary:
@@ -450,6 +488,7 @@ func cast_to(target_pos: Vector3) -> void:
 	var lane_id := lane_at(target_pos)
 	active_lane_id = lane_id
 	last_escape_message = ""
+	_sasoi_times.clear()
 	if lane_id != "":
 		var lane := _find_lane(lane_id)
 		drift.start_at(target_pos, lane)

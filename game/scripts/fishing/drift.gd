@@ -11,6 +11,8 @@ var drag_tension: float = 0.0
 var line_on_water: float = 0.0
 var flow_dir: Vector2 = Vector2(1.0, 0.0)
 var fly_pos: Vector3 = Vector3.ZERO
+var sasoi_bonus: float = 0.0
+var sasoi_twitch_timer: float = 0.0
 
 
 func start(lane: Dictionary, fly_speed_override: float = -1.0) -> void:
@@ -28,6 +30,8 @@ func start_at(target_pos: Vector3, lane: Dictionary, fly_speed_override: float =
 	drag_tension = 0.0
 	line_on_water = 0.0
 	fly_pos = target_pos
+	sasoi_bonus = 0.0
+	sasoi_twitch_timer = 0.0
 
 
 func step(dt: float, drag_ratio_max: float = 1.4) -> void:
@@ -76,3 +80,5 @@ func step_drift(dt: float, current_vec: Vector2, mid_current_vec: Vector2, tip_h
 	line_on_water = line_wet
 	drag_tension = drag_amount
 	drag_refused = drag_amount >= threshold
+	if sasoi_twitch_timer > 0.0:
+		sasoi_twitch_timer = maxf(0.0, sasoi_twitch_timer - dt)
