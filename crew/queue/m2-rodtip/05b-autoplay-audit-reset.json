@@ -1,14 +1,27 @@
 {
   "id": "autoplay-audit-reset",
-  "title": "test_autoplay_audit.gd: reset the end-screen flags after each autoplay run",
+  "title": "Autoplay tests: reset the end-screen flags after each autoplay run",
   "size": "S",
   "worker": "any",
-  "deps": ["rodtip-bots"],
-  "owns": ["tests/test_autoplay_audit.gd"],
-  "context": ["tests/test_autoplay_audit.gd", "game/scripts/game.gd", "game/ui/fishing_hud.gd", "tests/test_rodtip_hud_hint.gd"],
-  "brief": "Test isolation bug. Game.autoplay('campaign', ...) lands the trophy, which sets Game.end_screen_reached = true (game.gd ~L223). test_autoplay_audit.gd never resets it, so later tests see an 'ended' game: fishing_hud.gd ~L258 hides HUD parts when end_screen_reached and not free_play, and test_rodtip_hud_hint.gd::test_hud_rodtip_gauge_visibility_and_marker fails in the full suite (passes alone). Fix ONLY tests/test_autoplay_audit.gd: in every test that calls g.autoplay(...), after the existing g.load_area(\"stream\") line, set g.end_screen_reached = false and g.free_play = false. Do not change any assertion. Do not touch game code or other tests.",
+  "deps": [
+    "rodtip-bots"
+  ],
+  "owns": [
+    "tests/test_autoplay_audit.gd",
+    "tests/test_b8_playable.gd",
+    "tests/test_hub_and_pond.gd"
+  ],
+  "context": [
+    "tests/test_autoplay_audit.gd",
+    "game/scripts/game.gd",
+    "game/ui/fishing_hud.gd",
+    "tests/test_rodtip_hud_hint.gd",
+    "tests/test_b8_playable.gd",
+    "tests/test_hub_and_pond.gd"
+  ],
+  "brief": "Test isolation bug. Game.autoplay('campaign', ...) lands the trophy, which sets Game.end_screen_reached = true (game.gd ~L223). test_autoplay_audit.gd never resets it, so later tests see an 'ended' game: fishing_hud.gd ~L258 hides HUD parts when end_screen_reached and not free_play, and test_rodtip_hud_hint.gd::test_hud_rodtip_gauge_visibility_and_marker fails in the full suite (passes alone). Fix the three test files you own (test_autoplay_audit.gd, test_b8_playable.gd::test_natural_autoplay_3_seeds_differ and ::test_scripted_autoplay_labeled_scripted, test_hub_and_pond.gd::test_autoplay_full_campaign): in every test that calls g.autoplay(...), after the existing g.load_area(\"stream\") line, set g.end_screen_reached = false and g.free_play = false. Do not change any assertion. Do not touch game code or other tests.",
   "checks": [
-    "grep -q 'end_screen_reached = false' tests/test_autoplay_audit.gd",
+    "grep -q 'end_screen_reached = false' tests/test_autoplay_audit.gd && grep -q 'end_screen_reached = false' tests/test_b8_playable.gd && grep -q 'end_screen_reached = false' tests/test_hub_and_pond.gd",
     "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | tail -3 | grep -q \" 0 failed\" && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
   ],
   "review": true,
