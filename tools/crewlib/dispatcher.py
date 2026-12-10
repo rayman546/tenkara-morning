@@ -10,7 +10,7 @@ from typing import Callable
 
 from . import gitops, prompts
 from .checks import run_checks
-from .jobs import DEFAULT_WORKERS, LIMIT_S, WORKERS, Job, fits, load_queue, ready_jobs
+from .jobs import DEFAULT_WORKERS, LIMIT_S, WORKERS, Job, QueueError, fits, load_queue, ready_jobs
 from .pi_runner import kill_all, run_pi
 from .state import State, is_paused
 
@@ -81,6 +81,23 @@ class Dispatcher:
             if self.online(w):
                 self.st.set_worker(w, "idle")
 
+    def reload_queue(self) -> None:
+        """Pick up jobs the orchestrator adds (or edits while still queued) during a run. A file that does not
+        parse yet (half written) is ignored until the next poll; jobs already started keep their brief."""
+        try:
+            fresh = {j.id: j for j in load_queue(self.m, self.root)}
+        except (QueueError, ValueError, OSError):
+            return
+        with self.lock:
+            statuses = self.st.statuses()
+            for jid, job in fresh.items():
+                if jid not in self.jobs:
+                    self.order.append(jid)
+                    self.log(f"{jid}: new job picked up")
+                if statuses.get(jid, "queued") == "queued":
+                    self.jobs[jid] = job
+            self.st.sync_jobs(self.order)
+
     # ---------- main loop ----------
     def past_deadline(self) -> bool:
         return self.deadline is not None and datetime.now() >= self.deadline
@@ -113,7 +130,7 @@ class Dispatcher:
             # Ctrl-C or a crash: stop every Pi, and put unfinished jobs back in the queue for the next run.
             kill_all()
             for jid, js in self.st.jobs.items():
-                if js["status"] in ("running", "checking", "reviewing"):
+                if js["status"] in ("running", "checking", "reviewing", "breaking"):
                     self.st.update(jid, status="queued", worker=None, ended=None, note="run interrupted; re-queued")
             for w in self.workers:
                 if self.st.workers.get(w) == "busy":
@@ -127,6 +144,7 @@ class Dispatcher:
         idle_since = None
         while True:
             self.threads = [t for t in self.threads if t.is_alive()]
+            self.reload_queue()
             self.probe_offline()
             if not self.past_deadline():
                 self.assign()
@@ -210,6 +228,8 @@ class Dispatcher:
             verdict = self.review_round(job, w, wt, base, run_dir)
             if verdict != "APPROVE":
                 return
+            if "breaker" in self.workers and not self.break_round(job, w, wt, base, run_dir):
+                return
         with _git_lock:
             gitops.commit_job(wt, job, w, base)
             res = gitops.merge_into_integration(self.root, self.m, f"crew/{self.m}/{job.id}", self.crew_root)
@@ -259,17 +279,56 @@ class Dispatcher:
             if rnd == 2:
                 self.finish(job, "needs-orchestrator", note=f"reviewer still wants changes:\n{notes or rr.final_text}")
                 return verdict
-            self.st.update(job.id, status="running")
-            r = run_pi(author, wt, prompts.build_needs_review_fix_prompt(notes or rr.final_text), run_dir, LIMIT_S[job.size], resume=True)
-            self.add_tokens(job.id, r)
-            changed = gitops.changed_files(wt, base)
-            problems = gitops.diff_problems(changed, job.owns)
-            cr = run_checks(wt, job.checks) if not problems else None
-            if r.offline or problems or not cr.ok:
-                why = "author offline" if r.offline else "; ".join(problems) if problems else f"check failed: {cr.failed_cmd}"
-                self.finish(job, "needs-orchestrator", note=f"after review fixes: {why}")
+            if not self.author_fix(job, author, wt, base, run_dir,
+                                   prompts.build_needs_review_fix_prompt(notes or rr.final_text), "review"):
                 return "FAILED"
         return "UNCLEAR"
+
+    def author_fix(self, job: Job, author: str, wt: Path, base: str, run_dir: Path, prompt: str, by: str,
+                   notes: str = "") -> bool:
+        """One fix round in the author's own session; the job's checks must pass again afterwards."""
+        self.st.update(job.id, status="running")
+        r = run_pi(author, wt, prompt, run_dir, LIMIT_S[job.size], resume=True)
+        self.add_tokens(job.id, r)
+        needs = [] if r.offline else prompts.extract_needs(r.final_text)
+        changed = gitops.changed_files(wt, base)
+        problems = gitops.diff_problems(changed, job.owns)
+        cr = run_checks(wt, job.checks) if not (problems or needs or r.offline) else None
+        if r.offline or needs or problems or not cr.ok:
+            why = ("author offline" if r.offline else "author needs files it does not own: " + "; ".join(needs) if needs
+                   else "; ".join(problems) if problems else f"check failed: {cr.failed_cmd}")
+            self.finish(job, "needs-orchestrator", note=f"after {by} fixes: {why}" + (f"\n{notes}" if notes else ""))
+            return False
+        self.st.update(job.id, files=changed)
+        return True
+
+    def break_round(self, job: Job, author: str, wt: Path, base: str, run_dir: Path) -> bool:
+        """After the review approves, the breaker hunts for cheating and test gaps. It runs on OpenRouter (no GPU
+        to share), so it is never acquired and can check several jobs at once. Unreachable = skipped, not a verdict."""
+        for rnd in (1, 2):
+            self.st.update(job.id, status="breaking")
+            br = run_pi("breaker", wt, prompts.build_break_prompt(job, gitops.diff_text(wt, base)),
+                        run_dir / f"break-{rnd}", REVIEW_LIMIT_S)
+            self.add_tokens(job.id, br)
+            if br.offline:
+                self.st.update(job.id, breaker="skipped", note="breaker unreachable; merged on the review alone")
+                self.log(f"{job.id}: breaker unreachable, skipped")
+                return True
+            verdict, notes = prompts.parse_break(br.final_text)
+            self.st.update(job.id, breaker=verdict)
+            self.log(f"{job.id}: breaker {rnd}: {verdict}")
+            if verdict == "UNCLEAR":
+                self.st.update(job.id, note="breaker reply unclear; merged on the review alone")
+                return True
+            if verdict == "SOUND":
+                return True
+            if rnd == 2:
+                self.finish(job, "needs-orchestrator", note=f"breaker still finds gaps:\n{notes}")
+                return False
+            if not self.author_fix(job, author, wt, base, run_dir, prompts.build_break_fix_prompt(notes),
+                                   "breaker", notes):
+                return False
+        return True
 
     def get_reviewer(self, author: str):
         """Returns (worker, borrowed). A worker that is only waiting for its own reviewer is idle,

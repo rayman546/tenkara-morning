@@ -89,7 +89,11 @@ class TestJobs(QueueCase):
             self.assertFalse(fits(j, "cloud"), j.id)
         self.assertTrue(WORKERS["cloud"].reviewer)
         self.assertNotEqual(WORKERS["cloud"].model, "qwen4-35b-a3b-iq3_xxs")
-        self.assertEqual(DEFAULT_WORKERS, ("tomato", "msi", "cloud"))
+        self.assertEqual(DEFAULT_WORKERS, ("tomato", "msi", "cloud", "breaker"))
+        for j in load_queue("m1", self.root):
+            self.assertFalse(fits(j, "breaker"), j.id)
+        self.assertFalse(WORKERS["breaker"].reviewer)
+        self.assertEqual(WORKERS["breaker"].model, WORKERS["cloud"].model)
 
 
 if __name__ == "__main__":

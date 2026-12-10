@@ -61,10 +61,14 @@ def ensure_integration(repo: Path, milestone: str, crew_root: Path = DEFAULT_CRE
     return path
 
 
+SCRATCH = ".crew-scratch"  # agents' scratch space: never counted, never committed, wiped with the worktree
+
+
 def changed_files(worktree: Path, base: str) -> list[str]:
     tracked = _git(worktree, "diff", "--name-only", base).stdout.split()
     untracked = _git(worktree, "ls-files", "--others", "--exclude-standard").stdout.split()
-    files = {f for f in set(tracked) | set(untracked) if "__pycache__/" not in f and not f.endswith(".pyc")}
+    files = {f for f in set(tracked) | set(untracked)
+             if "__pycache__/" not in f and not f.endswith(".pyc") and not f.startswith(SCRATCH + "/")}
     # Godot's import writes <script>.uid next to every script; keep one only if its script changed.
     return sorted(f for f in files if not f.endswith(".uid") or f[:-4] in files)
 
@@ -106,8 +110,15 @@ def merge_into_integration(repo: Path, milestone: str, job_branch: str, crew_roo
 
 
 def diff_text(worktree: Path, base: str, limit: int = 60000) -> str:
-    _git(worktree, "add", "-A", "-N")
-    d = _git(worktree, "diff", base).stdout
+    # Exactly the files the dispatcher counts as the job's changes: no scratch, stray .uid or pycache.
+    files = changed_files(worktree, base)
+    if not files:
+        return ""
+    untracked = set(_git(worktree, "ls-files", "--others", "--exclude-standard").stdout.split())
+    new = [f for f in files if f in untracked]
+    if new:
+        _git(worktree, "add", "-N", "--", *new)  # so brand-new files show up in the diff
+    d = _git(worktree, "diff", base, "--", *files).stdout
     return d if len(d) <= limit else d[:limit] + "\n[diff truncated]\n"
 
 

@@ -73,6 +73,38 @@ class TestRunPi(unittest.TestCase):
         self.fake.chmod(self.fake.stat().st_mode | stat.S_IEXEC)
         os.environ["CREW_PI_BIN"] = str(self.fake)
 
+    def fake_godot(self, body):
+        g = self.d / "real-godot"
+        g.write_text("#!/bin/sh\n" + body + "\n")
+        g.chmod(g.stat().st_mode | stat.S_IEXEC)
+        os.environ["CREW_GODOT_BIN"] = str(g)
+        self.addCleanup(os.environ.pop, "CREW_GODOT_BIN", None)
+
+    def test_agent_godot_hang_is_cut_off(self):
+        # a probe script with an error never reaches quit(): headless Godot hangs forever
+        self.fake_godot("sleep 60")
+        os.environ["CREW_AGENT_GODOT_TIMEOUT"] = "1"
+        self.addCleanup(os.environ.pop, "CREW_AGENT_GODOT_TIMEOUT", None)
+        self.fake_pi(f"godot --headless -s probe.gd > {self.d}/out 2>&1; echo $? > {self.d}/rc")
+        t = time.time()
+        pi_runner.run_pi("tomato", self.d, "hi", self.d / "run", limit_s=60)
+        self.assertLess(time.time() - t, 20)
+        self.assertEqual((self.d / "rc").read_text().strip(), "124")
+        self.assertIn("quit()", (self.d / "out").read_text())
+
+    def test_agent_godot_passes_args_and_exit_code(self):
+        self.fake_godot(f'echo "$@" > {self.d}/args; exit 3')
+        self.fake_pi(f"godot --headless --path . -s 'a b.gd'; echo $? > {self.d}/rc")
+        pi_runner.run_pi("tomato", self.d, "hi", self.d / "run", limit_s=60)
+        self.assertEqual((self.d / "args").read_text().strip(), "--headless --path . -s a b.gd")
+        self.assertEqual((self.d / "rc").read_text().strip(), "3")
+
+    def test_agent_godot_limit_covers_long_gshot(self):
+        self.fake_godot(f"echo $CREW_GODOT_LIMIT_S > {self.d}/limit")
+        self.fake_pi(f"GSHOT_TIMEOUT=1200 godot -x")
+        pi_runner.run_pi("tomato", self.d, "hi", self.d / "run", limit_s=60)
+        self.assertEqual((self.d / "limit").read_text().strip(), "1260")
+
     def test_timeout_kills(self):
         self.fake_pi(f"echo $$ > {self.d}/pid\nsleep 30 & wait")
         t = time.time()
@@ -114,6 +146,23 @@ class TestRunPi(unittest.TestCase):
         pi_runner.run_pi("cloud", self.d, "hi", self.d / "run", limit_s=10)
         args = (self.d / "args").read_text().splitlines()
         self.assertEqual(args[args.index("--model") + 1], "deepseek/deepseek-v4.1-flash-1017")
+
+    def test_parse_break(self):
+        self.assertEqual(prompts.parse_break("SOUND\nno gaps")[0], "SOUND")
+        v, notes = prompts.parse_break("I read the tests.\n**GAPS:**\n- only checks one lane")
+        self.assertEqual((v, notes), ("GAPS", "- only checks one lane"))
+        self.assertEqual(prompts.parse_break("hmm")[0], "UNCLEAR")
+        self.assertEqual(prompts.parse_review("SOUND")[0], "UNCLEAR")
+
+    def test_breaker_gets_key_and_no_edit_tools(self):
+        from unittest import mock
+        self.fake_pi(f'echo "$OPENROUTER_API_KEY" > {self.d}/key; printf "%s\\n" "$@" > {self.d}/args')
+        with mock.patch("crewlib.pi_runner.openrouter_key", return_value="sk-test-123"):
+            pi_runner.run_pi("breaker", self.d, "hi", self.d / "run", limit_s=10)
+        self.assertEqual((self.d / "key").read_text().strip(), "sk-test-123")
+        args = (self.d / "args").read_text().splitlines()
+        self.assertEqual(args[args.index("--tools") + 1], "read,bash")
+        self.assertEqual(args[args.index("--provider") + 1], "breaker")
 
     def test_cloud_gets_openrouter_key_in_env(self):
         from unittest import mock

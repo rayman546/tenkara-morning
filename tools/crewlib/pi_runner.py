@@ -3,16 +3,18 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import re
 import signal
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from .jobs import WORKERS
+from .jobs import WORKERS, CLOUD_WORKERS
 
 AGENT_DIR = Path(__file__).resolve().parent / "pi-agent"
 GUARD = AGENT_DIR / "guard.ts"
+AGENT_BIN = (AGENT_DIR / "bin").resolve()
 OFFLINE_RE = re.compile(r"ECONNREFUSED|ECONNRESET|EHOSTUNREACH|ETIMEDOUT|fetch failed|socket hang up|Connection error", re.I)
 
 
@@ -47,7 +49,7 @@ def pi_args(worker: str, prompt: str, session: Path) -> list[str]:
     return [os.environ.get("CREW_PI_BIN", "pi"), "-p", "--mode", "json",
             "--agent-dir", str(AGENT_DIR), "--provider", worker, "--model", WORKERS[worker].model,
             "--no-extensions", "-e", str(GUARD), "--no-skills", "--no-mcp", "--no-prompt-templates",
-            "--tools", "read,write,edit,bash", "--session", str(session), prompt]
+            "--tools", "read,bash" if worker == "breaker" else "read,write,edit,bash", "--session", str(session), prompt]
 
 
 def _parse(stdout: str):
@@ -83,7 +85,12 @@ def run_pi(worker: str, worktree: Path, prompt: str, run_dir: Path, limit_s: int
     n = len(list(run_dir.glob("pi-*.jsonl"))) + 1
     out_f, err_f = run_dir / f"pi-{n}.jsonl", run_dir / f"pi-{n}.err"
     env = dict(os.environ, CREW_GUARD_LOG=str(run_dir / "guard.log"), PI_SKIP_VERSION_CHECK="1")
-    if worker == "cloud":
+    # Agents' `godot` is a wrapper with a time limit (pi-agent/bin/godot): a hung probe must not eat the job.
+    real = shutil.which(os.environ.get("CREW_GODOT_BIN", "godot"))
+    if real and Path(real).resolve().parent != AGENT_BIN:
+        env["CREW_REAL_GODOT"] = real
+    env["PATH"] = str(AGENT_BIN) + os.pathsep + env.get("PATH", "")
+    if worker in CLOUD_WORKERS:
         key = openrouter_key()
         if key:
             env["OPENROUTER_API_KEY"] = key

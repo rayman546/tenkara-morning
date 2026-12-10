@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Callable
 
-from .jobs import WORKERS
+from .jobs import CLOUD_WORKERS, WORKERS
 from .state import is_paused, set_paused, state_dir
 
 LOCK_STALE = timedelta(hours=12)
@@ -225,7 +225,7 @@ def up(root: Path, workers, *, sh=default_sh, health=None, popen=subprocess.Pope
                 if w not in infra["started"]:
                     infra["started"].append(w)
             _tunnel(root, infra, w, popen)
-        elif w == "cloud":
+        elif w in CLOUD_WORKERS:
             if not openrouter_key():
                 result[w] = "offline: no OPENROUTER_API_KEY in ~/.hermes/.env"
                 continue

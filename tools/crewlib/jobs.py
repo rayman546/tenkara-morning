@@ -5,7 +5,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-STATUSES = ("queued", "running", "checking", "reviewing", "merged", "failed", "blocked", "needs-orchestrator")
+STATUSES = ("queued", "running", "checking", "reviewing", "breaking", "merged", "failed", "blocked", "needs-orchestrator")
 SIZES = ("S", "M", "L")
 
 
@@ -28,8 +28,13 @@ WORKERS: dict[str, WorkerSpec] = {
     # Cloud reviewer (OpenRouter, key read from ~/.hermes/.env at run time). Reviews only, never codes.
     "cloud": WorkerSpec("cloud", "https://openrouter.ai/api/v1", 131072, frozenset(), reviewer=True,
                         model="deepseek/deepseek-v4.1-flash-1017"),
+    # Breaker (same OpenRouter model): after a review approves, hunts for code that passes the checks by
+    # cheating and for cases the tests miss. Never codes or reviews; has read and bash only.
+    "breaker": WorkerSpec("breaker", "https://openrouter.ai/api/v1", 131072, frozenset(),
+                          model="deepseek/deepseek-v4.1-flash-1017"),
 }
-DEFAULT_WORKERS = ("tomato", "msi", "cloud")
+DEFAULT_WORKERS = ("tomato", "msi", "cloud", "breaker")
+CLOUD_WORKERS = ("cloud", "breaker")  # OpenRouter: no GPU to share, key injected from ~/.hermes/.env
 MODEL_ID = "qwen4-35b-a3b-iq3_xxs"
 LIMIT_S = {"S": 20 * 60, "M": 45 * 60, "L": 90 * 60}
 

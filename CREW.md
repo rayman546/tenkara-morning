@@ -19,9 +19,12 @@ So the cloud model plans, writes the queue, judges the results and polishes. Qwe
 | tomato | Tomato RX 6700 XT | 127.0.0.1:8083 | 256K (jobs use up to 128K) | ~55 tok/s | L, M, S |
 | msi | msilaptop RTX 3050 4 GB | ssh tunnel 127.0.0.1:18083 | 64K | ~28 tok/s | M, S |
 | cloud | OpenRouter `deepseek/deepseek-v4.1-flash-1017` | https (key from `~/.hermes/.env`) | 128K | fast | reviews only, never codes |
+| breaker | same OpenRouter model | https | 128K | fast | after a review approves: hunts for cheating and test gaps; read + bash only, never codes or reviews |
 | beelink | Beelink 680M iGPU | ssh tunnel 127.0.0.1:18087 | 128K | ~14 tok/s | S, and reviews (not in the default crew; `--workers tomato,msi,beelink`) |
 
-Default crew: tomato, msi, cloud [Topher 2026-12-09: Beelink too slow; a cheap cloud model reviews, Qwen4 still writes all the code].
+Default crew: tomato, msi, cloud, breaker [Topher 2026-12-09: Beelink too slow; a cheap cloud model reviews and breaks, Qwen4 still writes all the code].
+
+**The breaker** runs after the reviewer approves a job. It reads the diff, the brief and the tests the checks run, and asks one question: does this pass by cheating (hard-coded answers, skipped logic, tests that assert too little or call a path the game never uses), or does the brief ask for something no test covers? It replies `SOUND` or `GAPS:` with fixes. `GAPS` sends the job back to the author once; the checks must pass again, then the breaker looks again. A second `GAPS`, or a gap in a file the author does not own (usually a test written by an earlier job), goes to needs-orchestrator with the breaker's notes: write a fix-up job for the test. An unreachable or unclear breaker never blocks a merge (the job's note says so). It runs on OpenRouter, so it is never "busy" and can check several jobs at once. Leave it out with `--workers tomato,msi,cloud`. Its runs are in `crew/runs/<m>/<job>/<worker>-<time>/break-N/`.
 The dispatcher never lets a worker review its own job. The cloud reviewer is first choice, then Beelink, msi, tomato. Cloud review spend is OpenRouter credits, not Claude/Gemini limits.
 Tomato pauses itself while Topher plays (`tools/launch.sh` calls `crew pause tomato`; its job is re-queued, not failed). Beelink pauses above 95 °C and resumes below 85 °C. The laptop is kept awake for the run.
 
@@ -49,6 +52,14 @@ Rules:
 - **Tests must use the game's real call path.** The pilot's test called `FactSheet.build()` with invented question kinds; it passed, two reviewers approved, and the game (which always asks `"free"`) never showed the facts. Name the real caller in the brief.
 - **Test first as its own job.** "Write the failing test" (S) comes before "make it pass" (M/L), so the author of the code cannot bend the test. The test file belongs to the first job only.
 - **`owns` is the whole permission.** Changing any other file fails the job. Agents ask for outside changes with `NEEDS:` lines, and the job is then `blocked` for you to sort out. Godot `.uid` files for owned scripts are allowed automatically.
+- **Adding jobs mid-run works:** the dispatcher re-reads the queue folder every poll (2 s), so a job file you add (or a still-queued job you edit) during a run is picked up and handed to an idle worker. Jobs already started keep their brief.
+- **Godot has a time limit for agents:** when Pi runs, `godot` is a wrapper (`tools/crewlib/pi-agent/bin/godot`) that stops it after 10 min (or `GSHOT_TIMEOUT` + 1 min, whichever is longer) and says why. A probe script with an error never reaches `quit()` and would otherwise hang the job until its limit. The dispatcher's own checks don't go through it. Override with `CREW_AGENT_GODOT_TIMEOUT` (seconds).
+- **Scratch space:** agents may put throwaway files (API probes) in `.crew-scratch/` in their worktree; the ownership check ignores it and it is never committed. Don't forbid probing in a brief: it is how a weak model checks an API before coding.
+- **Scope unit-test checks to the job's own test files.** Test-first pairs leave a deliberately red test merged until its code job lands, so a check that demands the whole suite green (or no `SCRIPT ERROR` anywhere) fails innocent jobs running in parallel. `tests/run_tests.gd` takes `TEST_ONLY=a.gd,b.gd` and `TEST_SKIP=c.gd`; a name in `TEST_ONLY` that does not exist fails the run.
+  - Test job: `TEST_ONLY=test_x.gd godot --headless --path . -s tests/run_tests.gd` must FAIL on `test_x.gd` (and not with "could not load").
+  - Code job: the same `TEST_ONLY=test_x.gd` run must pass with no `SCRIPT ERROR`; then the whole suite with `TEST_SKIP=` the other pairs' still-red test files must show no `FAIL`.
+  - The milestone's last job (or the end-of-milestone pass) runs the whole suite with no filter.
+  - A milestone integration branch is cut from main when it starts: merge main into it to get later runner or tool changes.
 - **A check that writes files makes those files part of the job.** Example: `build_truth_suite.gd` regenerates `tests/npc/truth_suite.json`; list it in `owns` or the job fails its ownership check.
 - **Size for the weakest worker allowed to take it.** S: one file, under ~150 lines changed, 20 min. M: a few files, 45 min. L: tomato only, 90 min. If in doubt, split.
 - **Briefs are short; context is pointers.** Name the files and PROGRESS.md/PLAN.md sections to read; do not paste them. Qwen4 reads files itself.
