@@ -38,6 +38,7 @@ class PiResult:
     final_text: str
     tokens_in: int | None
     tokens_out: int | None
+    truncated: bool = False  # the last reply hit the model's output limit (no verdict can be trusted)
 
 
 def openrouter_key() -> str | None:
@@ -53,7 +54,7 @@ def pi_args(worker: str, prompt: str, session: Path) -> list[str]:
 
 
 def _parse(stdout: str):
-    texts, tin, tout, seen, errored = [], 0, 0, False, False
+    texts, tin, tout, seen, errored, stop = [], 0, 0, False, False, None
     for line in stdout.splitlines():
         try:
             ev = json.loads(line)
@@ -65,7 +66,8 @@ def _parse(stdout: str):
         if msg.get("role") != "assistant":
             continue
         seen = True
-        if msg.get("stopReason") == "error":
+        stop = msg.get("stopReason")
+        if stop == "error":
             errored = True
         u = msg.get("usage") or {}
         tin += int(u.get("input") or 0)
@@ -74,8 +76,8 @@ def _parse(stdout: str):
         if t.strip():
             texts.append(t)
     if not seen:
-        return "\n".join(stdout.splitlines()[-40:]), None, None, False
-    return (texts[-1] if texts else ""), tin, tout, errored
+        return "\n".join(stdout.splitlines()[-40:]), None, None, False, False
+    return (texts[-1] if texts else ""), tin, tout, errored, stop == "length"
 
 
 def run_pi(worker: str, worktree: Path, prompt: str, run_dir: Path, limit_s: int, resume: bool = False) -> PiResult:
@@ -110,13 +112,14 @@ def run_pi(worker: str, worktree: Path, prompt: str, run_dir: Path, limit_s: int
             with _ACTIVE_LOCK:
                 _ACTIVE.discard(p)
     stdout, stderr = out_f.read_text(errors="replace"), err_f.read_text(errors="replace")
-    final, tin, tout, errored = _parse(stdout)
+    final, tin, tout, errored, truncated = _parse(stdout)
     offline = bool(OFFLINE_RE.search(stderr + "\n" + stdout)) and not final.strip() if not timed_out else False
     if OFFLINE_RE.search(stderr) and p.returncode not in (0, None) and not timed_out:
         offline = True
     if errored and not final.strip() and not timed_out:  # API error (no credits, 5xx, auth): no answer at all
         offline = True
-    return PiResult(p.returncode if p.returncode is not None else -9, timed_out, offline, final, tin, tout)
+    return PiResult(p.returncode if p.returncode is not None else -9, timed_out, offline, final, tin, tout,
+                    truncated)
 
 
 def _kill(p: subprocess.Popen) -> None:

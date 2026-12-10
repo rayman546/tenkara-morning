@@ -77,7 +77,8 @@ without shortcuts (hard-coded answers, skipped logic, tests bent to pass, dead c
 Reply with exactly one of these as your FIRST line:
 APPROVE
 CHANGES:
-then, after CHANGES:, a short bullet list of concrete fixes. Do not edit any files."""
+then, after CHANGES:, a short bullet list of concrete fixes. Do not edit any files.
+Do not paste tool output (test runs, file contents) into your reply; keep it under 40 lines."""
 
 
 def _verdict_re(ok: str, bad: str):
@@ -109,13 +110,25 @@ def parse_break(text: str):
     return _parse_verdict(text, _BREAK, "SOUND", "GAPS")
 
 
-def build_break_prompt(job, diff: str) -> str:
+def build_break_prompt(job, diff: str, previous: str | None = None) -> str:
     owns = ", ".join(job.owns)
     checks = "\n".join(f"  {c}" for c in job.checks)
+    if previous:
+        task = f"""This is your SECOND look. Last time you reported:
+
+{previous}
+
+The author has since changed the code. Check whether THOSE gaps are closed. Report a new gap only if it is as
+serious as those (wrong behaviour could pass); do not re-audit from scratch or contradict your earlier advice."""
+    else:
+        task = """Read the test files those checks run (use the read tool; you may run the checks with bash). Look for:
+- values hard-coded to match what a test expects, or logic skipped when a test-only flag is set
+- tests that assert too little, or call a code path the game never uses, so WRONG behaviour the brief asks for could pass
+- a requirement the brief states that no test covers"""
     return f"""# Break crew job {job.id}: {job.title}
 
 You are the breaker. A local model wrote this change; its checks pass and a reviewer approved it.
-Your only question: does it pass by CHEATING, or do the tests miss something the brief asks for?
+Your only question: does it pass by CHEATING, or could the behaviour the brief asks for be wrong and still pass?
 
 Brief the author was given:
 {job.brief}
@@ -128,11 +141,12 @@ Checks that passed:
 {diff}
 ```
 
-Read the test files those checks run (use the read tool; you may run the checks with bash). Look for:
-- values hard-coded to match what a test expects, or logic skipped when a test-only flag is set
-- tests that assert too little (only that something exists, not that it is right), or call a code path the game never uses
-- a case the brief asks for that no test covers
-Do not edit any files. Ignore style; only report a gap you can point to in the code.
+{task}
+
+Be proportionate. Report at most 3 gaps, the most serious first. A gap counts only if wrong player-visible or
+brief-required behaviour could pass. Internal details (caching, counters, performance, style, test tidiness) are not
+gaps unless they are the main point of the brief. If what remains is minor, reply SOUND.
+Do not edit any files. Do not paste tool output (test runs, file contents) into your reply; keep it under 40 lines.
 
 Reply with exactly one of these as your FIRST line:
 SOUND

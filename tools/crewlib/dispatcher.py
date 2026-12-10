@@ -263,6 +263,10 @@ class Dispatcher:
                 finally:
                     if not borrowed:
                         self.release(reviewer)
+                if rr.truncated and not rr.offline:  # cut off at its output limit: not a verdict, ask again
+                    self.log(f"{job.id}: review by {reviewer} was cut off before a verdict; asking again")
+                    rr = None
+                    continue
                 if not rr.offline:
                     break
                 self.mark_offline(reviewer)
@@ -305,11 +309,19 @@ class Dispatcher:
     def break_round(self, job: Job, author: str, wt: Path, base: str, run_dir: Path) -> bool:
         """After the review approves, the breaker hunts for cheating and test gaps. It runs on OpenRouter (no GPU
         to share), so it is never acquired and can check several jobs at once. Unreachable = skipped, not a verdict."""
+        previous = None
         for rnd in (1, 2):
             self.st.update(job.id, status="breaking")
-            br = run_pi("breaker", wt, prompts.build_break_prompt(job, gitops.diff_text(wt, base)),
-                        run_dir / f"break-{rnd}", REVIEW_LIMIT_S)
-            self.add_tokens(job.id, br)
+            for _try in range(2):  # a reply cut off at the output limit is asked again once
+                br = run_pi("breaker", wt, prompts.build_break_prompt(job, gitops.diff_text(wt, base), previous),
+                            run_dir / (f"break-{rnd}" if _try == 0 else f"break-{rnd}-retry"), REVIEW_LIMIT_S)
+                self.add_tokens(job.id, br)
+                if not br.truncated:
+                    break
+                self.log(f"{job.id}: breaker reply cut off before a verdict; asking again")
+            if br.truncated:
+                self.st.update(job.id, breaker="skipped", note="breaker replies cut off twice; merged on the review alone")
+                return True
             if br.offline:
                 self.st.update(job.id, breaker="skipped", note="breaker unreachable; merged on the review alone")
                 self.log(f"{job.id}: breaker unreachable, skipped")
@@ -328,6 +340,7 @@ class Dispatcher:
             if not self.author_fix(job, author, wt, base, run_dir, prompts.build_break_fix_prompt(notes),
                                    "breaker", notes):
                 return False
+            previous = notes
         return True
 
     def get_reviewer(self, author: str):
