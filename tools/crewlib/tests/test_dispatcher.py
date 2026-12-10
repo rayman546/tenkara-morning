@@ -324,6 +324,42 @@ class TestDispatcher(DispatcherCase):
         p2 = next((self.repo / "crew" / "runs").rglob("break-2/prompt-1.md")).read_text()
         self.assertIn("the lane test checks a comment", p2)
 
+    def test_jobs_left_mid_flight_by_a_dead_run_are_requeued(self):
+        self.queue({"id": "j1", "review": True})
+        self.config(write={"a.gd": "agent"})
+        st = State.load("m1", self.repo)
+        st.sync_jobs(["j1"])
+        st.update("j1", status="reviewing", worker="tomato", reviewer="cloud")  # a run killed with SIGKILL
+        st.save()
+        st = self.run_m1(workers=("tomato", "cloud"))
+        self.assertEqual(st.jobs["j1"]["status"], "merged")
+
+    def test_sigterm_stops_pi_and_requeues(self):
+        import signal, textwrap, time as _t
+        self.queue({"id": "j1"})
+        self.config(write={"a.gd": "agent"}, sleep=60)
+        script = textwrap.dedent(f"""
+            import sys
+            sys.path.insert(0, {str(Path(dispatcher.__file__).resolve().parents[1])!r})
+            from pathlib import Path
+            from crewlib import dispatcher
+            dispatcher.run("m1", workers=["tomato"], root=Path({str(self.repo)!r}), crew_root=Path({str(self.crew_root)!r}),
+                           health=lambda w: True, paused=lambda w: False, poll_s=0.05, idle_wait_s=3, handle_signals=True)
+        """)
+        p = subprocess.Popen([sys.executable, "-c", script], env=os.environ.copy(),
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(100):
+            if self.counts_of("work"):
+                break
+            _t.sleep(0.1)
+        _t.sleep(0.5)
+        p.send_signal(signal.SIGTERM)
+        p.wait(timeout=20)
+        st = State.load("m1", self.repo)
+        self.assertEqual(st.jobs["j1"]["status"], "queued")
+        left = subprocess.run(["pgrep", "-f", "fake-pi"], capture_output=True, text=True).stdout.split()
+        self.assertEqual(left, [])
+
     def test_retried_job_gets_fresh_times(self):
         self.config(write={"a.gd": "agent"})
         self.queue({"id": "j1"})

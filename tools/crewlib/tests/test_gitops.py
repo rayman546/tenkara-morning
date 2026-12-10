@@ -80,6 +80,11 @@ class TestGitops(unittest.TestCase):
         status = git(self.wt, "status", "--short")
         self.assertNotIn("A .crew-scratch", status)  # never staged, not even as intent-to-add
 
+    def test_owning_a_script_owns_its_uid(self):
+        self.assertEqual(gitops.ownership_violations(["tests/t.gd", "tests/t.gd.uid"], ["tests/t.gd"]), [])
+        self.assertEqual(gitops.ownership_violations(["game/a.gd.uid"], ["game/b.gd"]), ["game/a.gd.uid"])
+        self.assertEqual(gitops.ownership_violations(["game/x/a.gd", "game/x/a.gd.uid"], ["game/x/**"]), [])
+
     def test_stray_uid_files_ignored(self):
         gitops.ensure_worktree(self.repo, self.wt, "crew/m1/j1", "main")
         (self.wt / "other.gd.uid").write_text("uid://x\n")

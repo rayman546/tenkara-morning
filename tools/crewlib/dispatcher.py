@@ -17,6 +17,7 @@ from .state import State, is_paused
 REPO = Path(__file__).resolve().parents[2]
 REVIEW_LIMIT_S = 20 * 60
 REVIEW_PREFERENCE = ("cloud", "beelink", "msi", "tomato")
+IN_FLIGHT = ("running", "checking", "reviewing", "breaking")
 _git_lock = threading.RLock()
 
 
@@ -41,6 +42,15 @@ class Dispatcher:
         self.order = list(self.jobs)
         self.st = State.load(milestone, self.root)
         self.st.sync_jobs(self.order)
+        # We hold the orchestrator lock, so nothing else is running: a job still mid-flight was left by a run
+        # that died without cleaning up (SIGKILL, crash). Put it back in the queue.
+        for jid, js in self.st.jobs.items():
+            if js["status"] in IN_FLIGHT:
+                self.st.update(jid, status="queued", worker=None, ended=None,
+                               note="previous run stopped without cleaning up; re-queued")
+        for w in list(self.st.workers):
+            if self.st.workers[w] == "busy":
+                self.st.set_worker(w, "idle")
         self.busy: set[str] = set()
         self.waiting_review: set[str] = set()  # busy workers that are only waiting for their own reviewer
         self.offline_since: dict[str, float] = {}
@@ -130,7 +140,7 @@ class Dispatcher:
             # Ctrl-C or a crash: stop every Pi, and put unfinished jobs back in the queue for the next run.
             kill_all()
             for jid, js in self.st.jobs.items():
-                if js["status"] in ("running", "checking", "reviewing", "breaking"):
+                if js["status"] in IN_FLIGHT:
                     self.st.update(jid, status="queued", worker=None, ended=None, note="run interrupted; re-queued")
             for w in self.workers:
                 if self.st.workers.get(w) == "busy":
@@ -374,9 +384,21 @@ class Dispatcher:
 def run(milestone: str, *, overnight: bool = False, deadline: datetime | None = None, workers=DEFAULT_WORKERS,
         once: bool = False, root: Path = REPO, crew_root: Path = gitops.DEFAULT_CREW_ROOT,
         health: Callable[[str], bool] = http_health, paused: Callable[[str], bool] | None = None,
-        poll_s: float = 2.0, probe_s: float = 60.0, idle_wait_s: float = 1800.0,
+        poll_s: float = 2.0, probe_s: float = 60.0, idle_wait_s: float = 1800.0, handle_signals: bool = False,
         log: Callable[[str], None] = lambda s: print(f"[{now()}] {s}", flush=True)) -> State:
     if paused is None:
         paused = lambda w: is_paused(root, w)  # noqa: E731
     d = Dispatcher(milestone, workers, root, crew_root, health, paused, poll_s, probe_s, idle_wait_s, deadline, log)
-    return d.loop()
+    if not handle_signals:
+        return d.loop()
+    # A plain kill (SIGTERM, what agent tools send) or a closed terminal (SIGHUP) cleans up like Ctrl-C.
+    import signal
+
+    def stop(signum, frame):
+        raise KeyboardInterrupt(f"signal {signum}")
+    old_h = {s: signal.signal(s, stop) for s in (signal.SIGTERM, signal.SIGHUP)}
+    try:
+        return d.loop()
+    finally:
+        for s, h in old_h.items():
+            signal.signal(s, h)
