@@ -2,7 +2,7 @@
   "id": "art3-fixups",
   "title": "Fix ART-3 HUD lane fallback, type guard, hot-path caching, and remove dead make_opaque_panel_style",
   "size": "S",
-  "worker": "msi",
+  "worker": "any",
   "deps": [
     "art3-fixups-test"
   ],
