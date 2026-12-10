@@ -128,7 +128,7 @@ def cmd_run(a):
                 return True
             return infra.up(ROOT, [w], wait_s=60, poll_s=5).get(w) == "ok"
 
-        st = dispatcher.run(a.milestone, overnight=a.overnight, deadline=deadline, workers=workers,
+        st = dispatcher.run(a.milestone, overnight=a.overnight, deadline=deadline, workers=workers, handle_signals=True,
                             health=health, paused=infra.make_paused(ROOT))
         p = report.write(st, ROOT)
         print(f"report: {p.relative_to(ROOT)}")
