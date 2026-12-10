@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import re
 import signal
 import subprocess
@@ -13,6 +14,7 @@ from .jobs import WORKERS, CLOUD_WORKERS
 
 AGENT_DIR = Path(__file__).resolve().parent / "pi-agent"
 GUARD = AGENT_DIR / "guard.ts"
+AGENT_BIN = (AGENT_DIR / "bin").resolve()
 OFFLINE_RE = re.compile(r"ECONNREFUSED|ECONNRESET|EHOSTUNREACH|ETIMEDOUT|fetch failed|socket hang up|Connection error", re.I)
 
 
@@ -83,6 +85,11 @@ def run_pi(worker: str, worktree: Path, prompt: str, run_dir: Path, limit_s: int
     n = len(list(run_dir.glob("pi-*.jsonl"))) + 1
     out_f, err_f = run_dir / f"pi-{n}.jsonl", run_dir / f"pi-{n}.err"
     env = dict(os.environ, CREW_GUARD_LOG=str(run_dir / "guard.log"), PI_SKIP_VERSION_CHECK="1")
+    # Agents' `godot` is a wrapper with a time limit (pi-agent/bin/godot): a hung probe must not eat the job.
+    real = shutil.which(os.environ.get("CREW_GODOT_BIN", "godot"))
+    if real and Path(real).resolve().parent != AGENT_BIN:
+        env["CREW_REAL_GODOT"] = real
+    env["PATH"] = str(AGENT_BIN) + os.pathsep + env.get("PATH", "")
     if worker in CLOUD_WORKERS:
         key = openrouter_key()
         if key:
