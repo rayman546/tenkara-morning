@@ -65,6 +65,21 @@ class TestGitops(unittest.TestCase):
         (self.wt / ".crew-scratch" / "apicheck.gd.uid").write_text("uid://z\n")
         self.assertEqual(gitops.changed_files(self.wt, "main"), ["a.gd"])
 
+    def test_review_diff_shows_only_the_jobs_changes(self):
+        gitops.ensure_worktree(self.repo, self.wt, "crew/m1/j1", "main")
+        (self.wt / "a.gd").write_text("changed\n")
+        (self.wt / "new.gd").write_text("brand new\n")
+        (self.wt / ".crew-scratch").mkdir()
+        (self.wt / ".crew-scratch" / "backup.gd").write_text("scratch copy\n")
+        (self.wt / "other.gd.uid").write_text("uid://x\n")
+        d = gitops.diff_text(self.wt, "main")
+        self.assertIn("changed", d)
+        self.assertIn("brand new", d)
+        self.assertNotIn("scratch copy", d)
+        self.assertNotIn("other.gd.uid", d)
+        status = git(self.wt, "status", "--short")
+        self.assertNotIn("A .crew-scratch", status)  # never staged, not even as intent-to-add
+
     def test_stray_uid_files_ignored(self):
         gitops.ensure_worktree(self.repo, self.wt, "crew/m1/j1", "main")
         (self.wt / "other.gd.uid").write_text("uid://x\n")
