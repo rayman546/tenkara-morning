@@ -1,0 +1,23 @@
+{
+  "id": "eco-bite-test",
+  "title": "Failing tests: natural bite rate follows the CURRENT area's fish populations",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_eco_bite_area.gd"
+  ],
+  "context": [
+    "game/scripts/fishing/fishing.gd#_schedule_natural_bite",
+    "game/scripts/world/ecology.gd",
+    "data/areas/pond.json#species_caps",
+    "tests/test_world_systems.gd"
+  ],
+  "brief": "Bug: Fishing._schedule_natural_bite() (fishing.gd ~L553) scales the bite wait by eco.bite_multiplier(area_id, \"fish_iwana_t1\") in EVERY area. The pond has no iwana, so depleting the pond's fish never slows its bites. Write tests/test_eco_bite_area.gd (same style as tests/test_world_systems.gd: extends RefCounted, _autoload helper, func test_x(t)). Tests:\n1. test_area_bite_multiplier_full_and_depleted: Ecology.reset(); Ecology.area_bite_multiplier(\"pond\") is near 1.0; then call Ecology.keep(\"pond\", sp) 60 times for every species id in data/areas/pond.json species_caps (read the ids with DataLoader.load_area(\"pond\")); now area_bite_multiplier(\"pond\") < 0.5.\n2. test_pond_bites_slow_when_pond_depleted (real call path): Ecology.reset(); Game.load_area(\"pond\"); Fishing.reset(); Fishing._rng.seed = 1234; Fishing._schedule_natural_bite(); a = Fishing._drift_bite_timer. Deplete every pond species as in test 1. Fishing._rng.seed = 1234; Fishing._schedule_natural_bite(); b = Fishing._drift_bite_timer. Assert b > a * 1.5.\n3. test_pond_bites_ignore_stream_iwana: Ecology.reset(); Game.load_area(\"pond\"); Fishing.reset(); seed 1234, schedule, a. Call Ecology.keep(\"stream\", \"fish_iwana_t1\") 60 times. Seed 1234, schedule, b. Assert abs(a - b) < 0.001.\nEvery test ends with Ecology.reset() and Game.load_area(\"stream\") so later tests see a clean world. Tests 1 and 2 must FAIL on the current code (area_bite_multiplier does not exist yet; the pond ignores its own fish). Do not edit game code.",
+  "checks": [
+    "grep -q 'area_bite_multiplier' tests/test_eco_bite_area.gd && grep -q '_schedule_natural_bite' tests/test_eco_bite_area.gd && grep -q 'fish_iwana_t1' tests/test_eco_bite_area.gd",
+    "out=$(TEST_ONLY=test_eco_bite_area.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_eco_bite_area.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

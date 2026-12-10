@@ -1,0 +1,27 @@
+{
+  "id": "eco-bite",
+  "title": "Natural bite rate uses the current area's average fish population",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "eco-bite-test"
+  ],
+  "owns": [
+    "game/scripts/world/ecology.gd",
+    "game/scripts/fishing/fishing.gd"
+  ],
+  "context": [
+    "tests/test_eco_bite_area.gd",
+    "game/scripts/world/ecology.gd",
+    "game/scripts/fishing/fishing.gd#_schedule_natural_bite",
+    "data/areas/pond.json#species_caps"
+  ],
+  "brief": "Make tests/test_eco_bite_area.gd pass. 1) Add Ecology.area_bite_multiplier(area_id: String) -> float: the mean of bite_multiplier(area_id, sp) over the species ids that area's species_caps lists (the same caps Ecology already loads for capacity(); trophy species included). Return 1.0 if the area lists none. 2) In Fishing._schedule_natural_bite() replace eco.bite_multiplier(area_id, \"fish_iwana_t1\") with eco.area_bite_multiplier(area_id). Change nothing else; do not edit the tests.",
+  "checks": [
+    "grep -q 'func area_bite_multiplier' game/scripts/world/ecology.gd && ! grep -q 'bite_multiplier(area_id, \"fish_iwana_t1\")' game/scripts/fishing/fishing.gd",
+    "out=$(TEST_ONLY=test_eco_bite_area.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'PASS test_eco_bite_area.gd::' && ! echo \"$out\" | grep -q 'FAIL ' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
+  ],
+  "review": true,
+  "max_attempts": 3
+}

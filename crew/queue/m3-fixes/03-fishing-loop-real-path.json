@@ -1,0 +1,25 @@
+{
+  "id": "fishing-loop-real-path",
+  "title": "test_fishing_loop.gd: cast with the player's real cast path (cast_to), not the legacy cast()",
+  "size": "M",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_fishing_loop.gd"
+  ],
+  "context": [
+    "tests/test_fishing_loop.gd",
+    "game/scripts/fishing/fishing.gd#cast_to",
+    "game/scripts/fishing/fishing.gd#cast",
+    "tests/test_r3_drift_drag.gd",
+    "data/areas/stream.json#lanes"
+  ],
+  "brief": "The core-loop tests drive Fishing.cast(lane_id, power), a legacy entry point the player never uses; the game casts through Fishing.cast_to(target_pos) (after lock_aim/release_swing). tests/test_r3_drift_drag.gd already shows the real pattern: Game.load_area(\"stream\"), Fishing.reset(), Fishing.cast_to(<a point inside the lane>), then Fishing.advance_time(dt). Rewrite every f.cast(...) call in tests/test_fishing_loop.gd to that pattern: cast_to a point inside the same lane (take the lane's pos from data/areas/stream.json lanes), then advance_time until the state is DRIFTING (loop with small dt, at most ~3 s) before the rest of the test. Keep f.trigger_rise(...) where a test needs a specific species: it is the documented test hook for forcing a rise, and everything after the rise (strike, fight, net) is the real path. Keep every test's intent and assertions; do not weaken a threshold. When done, tests/test_fishing_loop.gd must contain no call to f.cast( or Fishing.cast(. Do not edit game code; if a test cannot be ported without a game change, write a NEEDS: line.",
+  "checks": [
+    "! grep -qE '\\.cast\\(' tests/test_fishing_loop.gd && grep -q 'cast_to' tests/test_fishing_loop.gd",
+    "out=$(TEST_ONLY=test_fishing_loop.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'PASS test_fishing_loop.gd::' && ! echo \"$out\" | grep -q 'FAIL ' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "out=$(TEST_SKIP=test_eco_bite_area.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
+  ],
+  "review": true,
+  "max_attempts": 3
+}
