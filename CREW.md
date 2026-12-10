@@ -77,6 +77,9 @@ Results land on branch `crew/<milestone>/integration`; each job's own commit is 
 4. Run the full unit tests and a natural autoplay in `~/Games/vibes/tm-crew/_integration/` (first time: `godot --headless --path . --import`, or every texture fails to load). Open some frames.
 5. Report to Topher: what was built, what failed, frames to look at. Merge `crew/<milestone>/integration` into `main` only after his "continue".
 
+## History
+The crew was built and piloted on 2026-12-09 in a separate worktree, kept for reference until the game ships: `~/Games/vibes/tm-crewtool/` (branch `crew-tool`). Its `crew/runs/m0-pilot/` holds every prompt, model output, guard block and review from the pilot; `crew/reports/m0-pilot.md` is the summary. Lessons from it are the rules above.
+
 ## Rules for orchestrators
 - One orchestrator at a time. `crew run` takes the lock `crew/ORCHESTRATOR` (stale after 12 h). If it is held by someone else, stop and tell Topher.
 - Do not edit files a queued or running job owns while a run is going. The crew works on its own branches, so `main` is safe, but your edits will conflict at merge time.

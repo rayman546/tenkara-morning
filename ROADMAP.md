@@ -128,3 +128,8 @@ Phase 1 (B1-B9) is a complete, playable skeleton. Topher played it: "not great" 
 - [ ] Areas, seasons, hatches, species, insects stay pure data: adding one never edits .gd `[foundation]`
 - [x] Test runner never hangs (B5.1) *(2026-12-08, 63950cd)*
 - [ ] Performance check with the NPC model on the GPU beside the game
+
+## Release (when the game is done) [Topher 2026-12-09]
+- [ ] Export filters: ship only the game (exclude `tools/`, `tests/`, `crew/`, `art/`, `shots/`, `research/`, `docs/`, all `*.md`). The repo stays the workshop.
+- [ ] The game calls `tools/kokoro-say` (NPC voices) and needs `tools/npc-serve` (NPC chat model) at runtime: decide for release: bundle a small model + TTS, make NPC chat optional, or replace it with written lines.
+- [ ] Strip test-only autoloads and hooks from release builds (`GshotDriver`, autoplay/keybot, skip-title flag).

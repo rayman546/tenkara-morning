@@ -10,7 +10,10 @@
 
 Long-term backlog and open decisions: `ROADMAP.md` (tick boxes only, do not add/remove items).
 
-## State on 2026-12-08
+## State on 2026-12-09
+Fishing rework R1, R2, R2.1, R2.2 and art passes ART-1..3 are done (see the end of `PROGRESS.md`). The local crew is live (`CREW.md`); its pilot milestone m0-pilot is merged. Next on the fishing plan: R3 (`FISHING-REWORK.md` section 9).
+
+## State on 2026-12-08 (historical)
 Done and committed: toolchain (gshot screenshots, kokoro-say TTS, npc-serve + Raon-1 Nano NPC model, sprite-check, npc-sprite character builder), the real angler (8 animations, 3 views) at `game/assets/characters/angler/`, `CharacterSprite` node, look-dev scene `game/scenes/angler_preview.tscn` (shots in `shots/angler/`). NOT started: PLAN.md Part B (game code). Start at **Task B1, Checkpoint 1**.
 
 ## Rules that survive any model (do not relax)
