@@ -56,6 +56,7 @@ var _last_device: String = "keyboard"
 var _mouse_screen_pos: Vector2 = Vector2(640.0, 360.0)
 var _aim_desired: Vector3 = Vector3(0.0, -0.04, -2.5)
 var _area_data_cache: Dictionary = {}
+var _tip_hint_zone: String = "good"
 
 var _npcs: Dictionary = {}
 var _colliders: Array = []
@@ -204,14 +205,16 @@ func _process_aim_and_cast(delta: float) -> void:
 	elif st == "DRIFTING":
 		# Rod-tip height control (R3): keep the tip high for a clean dead drift.
 		# Keyboard: aim_up lifts the tip (rate scales with delta).
+		var tip_key_rate: float = float(Game.tuning.get("rod_tip_key_rate", 0.5))
+		var tip_mouse_per_px: float = float(Game.tuning.get("rod_tip_mouse_per_px", 0.001))
 		var tip_axis := Input.get_axis("aim_down", "aim_up")
 		if absf(tip_axis) > 0.01:
-			f.rod_tip_height = clampf(float(f.rod_tip_height) + tip_axis * delta * 0.8, 0.0, 1.0)
+			f.rod_tip_height = clampf(float(f.rod_tip_height) + tip_axis * delta * tip_key_rate, 0.0, 1.0)
 		# Mouse: pixel delta applied directly (frame-rate independent), mouse up lifts.
 		if _last_device == "mouse":
 			var md_y: float = _mouse_screen_pos.y - _mouse_prev_y
 			if absf(md_y) > 0.1:
-				f.rod_tip_height = clampf(float(f.rod_tip_height) - md_y * 0.003, 0.0, 1.0)
+				f.rod_tip_height = clampf(float(f.rod_tip_height) - md_y * tip_mouse_per_px, 0.0, 1.0)
 		if Input.is_action_just_pressed("cancel_cast"):
 			f.cancel_aim()
 	elif st == "FIGHTING":
@@ -296,6 +299,8 @@ func _update_context_hint(_delta: float) -> void:
 	var f := get_tree().root.get_node("Fishing") if get_tree().root.has_node("Fishing") else null
 	if f != null:
 		var st: String = f.get_state()
+		if st != "DRIFTING":
+			_tip_hint_zone = "good"
 		if st == "AIMING":
 			if f.is_relaxed_cast():
 				_hud.call("set_context_hint", "Relaxed Cast: hold/release %s · %s unlock" % [_action_label("cast"), _action_label("cancel")])
@@ -318,10 +323,32 @@ func _update_context_hint(_delta: float) -> void:
 			_hud.call("set_context_hint", "K keep · R release")
 			return
 		elif st == "DRIFTING":
-			if float(f.drift.drag_amount) >= 0.35:
-				_hud.call("set_context_hint", "Line dragging — lift rod tip! (%s sasoi · %s lift)" % [_action_label("sasoi"), _action_label("cancel")])
+			var band_low: float = float(Game.tuning.get("drag_tip_band_low", 0.55))
+			var band_high: float = float(Game.tuning.get("drag_tip_band_high", 0.85))
+			var tip: float = clampf(float(f.get_rod_tip_height()), 0.0, 1.0)
+			var margin: float = 0.02
+			var zone: String = _tip_hint_zone
+			if zone == "low":
+				if tip >= band_low + margin:
+					zone = "high" if tip >= band_high + margin else "good"
+			elif zone == "high":
+				if tip <= band_high - margin:
+					zone = "low" if tip <= band_low - margin else "good"
 			else:
-				_hud.call("set_context_hint", "Tip high for dead drift · %s sasoi · %s lift" % [_action_label("sasoi"), _action_label("cancel")])
+				if tip <= band_low - margin:
+					zone = "low"
+				elif tip >= band_high + margin:
+					zone = "high"
+			_tip_hint_zone = zone
+			var hint: String
+			match zone:
+				"low":
+					hint = "Tip too low: line dragging · %s sasoi · %s lift" % [_action_label("sasoi"), _action_label("cancel")]
+				"high":
+					hint = "Tip too high: fly skating · %s sasoi · %s lift" % [_action_label("sasoi"), _action_label("cancel")]
+				_:
+					hint = "Tip just right: dead drift · %s sasoi · %s lift" % [_action_label("sasoi"), _action_label("cancel")]
+			_hud.call("set_context_hint", hint)
 			return
 		elif st == "CASTING":
 			_hud.call("set_context_hint", "Watching drift... (%s lift)" % _action_label("cancel"))

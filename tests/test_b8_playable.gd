@@ -25,6 +25,8 @@ func test_natural_autoplay_3_seeds_differ(t) -> void:
 			signatures.append(sig)
 	t.assert_true(signatures.size() >= 2, "3 seeds should produce different natural runs, got %s" % str(signatures))
 	g.load_area("stream")
+	g.end_screen_reached = false
+	g.free_play = false
 
 
 func test_scripted_autoplay_labeled_scripted(t) -> void:
@@ -36,6 +38,8 @@ func test_scripted_autoplay_labeled_scripted(t) -> void:
 	t.assert_true(bool(verdict.get("finished", false)), "scripted campaign must finish")
 	t.assert_eq(str(verdict.get("mode", "")), "scripted", "campaign verdict mode must be scripted")
 	g.load_area("stream")
+	g.end_screen_reached = false
+	g.free_play = false
 
 
 func test_notebook_pauses_clock(t) -> void:
