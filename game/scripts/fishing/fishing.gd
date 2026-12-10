@@ -553,7 +553,7 @@ func _schedule_natural_bite() -> void:
 	var eco_mul := 1.0
 	if get_tree() != null and get_tree().root.has_node("Ecology"):
 		var eco := get_tree().root.get_node("Ecology")
-		eco_mul = eco.bite_multiplier(area_id, "fish_iwana_t1")
+		eco_mul = eco.area_bite_multiplier(area_id)
 	_drift_bite_timer = (base_wait * match_mul / maxf(0.15, spook_mul * eco_mul)) * _rng.randf_range(0.65, 1.35)
 
 
