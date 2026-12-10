@@ -310,8 +310,10 @@ static func _natural_fish_once(fsh: Node, rng: RandomNumberGenerator, area: Dict
 	if fsh.active_lane_id == "":
 		fsh.cancel_aim()
 		return "missed"
-	# R3: rod tip high so the drift stays dead (clean drift, no drag refusals).
-	fsh.set_rod_tip_height(0.95)
+	# Hold the rod tip at the drag band midpoint so the drift stays clean.
+	var tip_t: Dictionary = fsh._tuning()
+	var band_mid: float = (float(tip_t.get("drag_tip_band_low", 0.55)) + float(tip_t.get("drag_tip_band_high", 0.85))) * 0.5
+	fsh.set_rod_tip_height(band_mid)
 	var wait_steps := 0
 	var sasoi_done := false
 	while fsh.get_state() != "RISING" and wait_steps < 200:

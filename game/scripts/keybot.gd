@@ -252,12 +252,19 @@ func _cast_cycle(fight_shot: bool = false) -> String:
 	var shot_fight := false
 	var drift_start_ms: float = Time.get_ticks_msec()
 	var aim_up_on := false
+	var aim_down_on := false
 	var sasoi_done := false
+	var tun: Dictionary = Game.tuning
+	var band_mid: float = (float(tun.get("drag_tip_band_low", 0.55)) + float(tun.get("drag_tip_band_high", 0.85))) * 0.5
 	while _running:
 		var st := _state()
-		if aim_up_on and st != "DRIFTING":
-			Input.action_release("aim_up")
-			aim_up_on = false
+		if st != "DRIFTING":
+			if aim_up_on:
+				Input.action_release("aim_up")
+				aim_up_on = false
+			if aim_down_on:
+				Input.action_release("aim_down")
+				aim_down_on = false
 		if st == "RISING":
 			_log("rising detected")
 			await _key("Space", 0.05) # strike
@@ -302,17 +309,35 @@ func _cast_cycle(fight_shot: bool = false) -> String:
 			if Time.get_ticks_msec() - drift_start_ms > 35000.0:
 				if aim_up_on:
 					Input.action_release("aim_up")
-				aim_up_on = false
+					aim_up_on = false
+				if aim_down_on:
+					Input.action_release("aim_down")
+					aim_down_on = false
 				await _key("X", 0.06)
 				return "missed"
-			# R3: keep the rod tip high so the drift stays dead (no drag refusals).
-			if float(f.call("get_rod_tip_height")) < 0.90:
+			# Keep the rod tip near the drag band midpoint (drag = clean drift).
+			var tip_h: float = float(f.call("get_rod_tip_height"))
+			if tip_h < band_mid - 0.04:
 				if not aim_up_on:
 					Input.action_press("aim_up")
 					aim_up_on = true
+				if aim_down_on:
+					Input.action_release("aim_down")
+					aim_down_on = false
+			elif tip_h > band_mid + 0.04:
+				if not aim_down_on:
+					Input.action_press("aim_down")
+					aim_down_on = true
+				if aim_up_on:
+					Input.action_release("aim_up")
+					aim_up_on = false
 			else:
-				Input.action_release("aim_up")
-				aim_up_on = false
+				if aim_up_on:
+					Input.action_release("aim_up")
+					aim_up_on = false
+				if aim_down_on:
+					Input.action_release("aim_down")
+					aim_down_on = false
 			# One sasoi twitch in slow water to help the take. Real key event:
 			# Input.action_press never emits the event that sasoi_pulse listens for.
 			if not sasoi_done:
@@ -324,10 +349,14 @@ func _cast_cycle(fight_shot: bool = false) -> String:
 			_log("cycle timeout, state=%s" % _state())
 			if aim_up_on:
 				Input.action_release("aim_up")
+			if aim_down_on:
+				Input.action_release("aim_down")
 			return "timeout"
 		await get_tree().process_frame
 	if aim_up_on:
 		Input.action_release("aim_up")
+	if aim_down_on:
+		Input.action_release("aim_down")
 	return "timeout"
 
 
