@@ -32,7 +32,7 @@ func test_ranger_sheet_names_every_stream_lane(t) -> void:
 	var area := DataLoader.load_area("stream")
 	var lanes: Array = area.get("lanes", [])
 	t.assert_true(not lanes.is_empty(), "stream.json should have lanes")
-	var sheet: Dictionary = fs.build("old_ranger", "lanes")
+	var sheet: Dictionary = fs.build("old_ranger", "free")
 	var joined := _joined_facts(sheet)
 	for raw in lanes:
 		var name := str((raw as Dictionary).get("name", ""))
@@ -50,7 +50,7 @@ func test_ranger_sheet_names_stream_trophy_fish(t) -> void:
 	var trophy_name: String = str(names.get(str(trophy.get("species_id", "")), ""))
 	var season := str(trophy.get("season_id", ""))
 	t.assert_true(trophy_name != "" and season != "", "stream trophy must resolve to a species name and season")
-	var sheet: Dictionary = fs.build("old_ranger", "trophy")
+	var sheet: Dictionary = fs.build("old_ranger", "free")
 	var joined := _joined_facts(sheet)
 	t.assert_true(joined.find(trophy_name) >= 0, "ranger facts must name the stream trophy fish '%s'" % trophy_name)
 	t.assert_true(joined.find(season) >= 0, "ranger facts must name the trophy season '%s'" % season)
@@ -74,7 +74,7 @@ func test_ranger_sheet_names_hatch_hours_in_autumn(t) -> void:
 	t.assert_true(first_hour >= 0, "stream should have an autumn hatch window")
 	if first_hour < 0:
 		return
-	var sheet: Dictionary = fs.build("old_ranger", "hatch_hours")
+	var sheet: Dictionary = fs.build("old_ranger", "free")
 	var joined := _joined_facts(sheet)
 	var expected := "%d:00" % first_hour
 	t.assert_true(joined.find(expected) >= 0, "ranger facts must list the first autumn hatch hour as text like '%s'" % expected)
@@ -89,7 +89,7 @@ func test_ranger_sheet_names_mirror_pond_species(t) -> void:
 	var caps: Dictionary = pond.get("species_caps", {})
 	var names := _species_names_by_id()
 	t.assert_true(not caps.is_empty(), "pond.json should have species_caps")
-	var sheet: Dictionary = fs.build("old_ranger", "pond")
+	var sheet: Dictionary = fs.build("old_ranger", "free")
 	var joined := _joined_facts(sheet)
 	for id in caps.keys():
 		var name: String = str(names.get(str(id), ""))
@@ -108,7 +108,7 @@ func test_shopkeeper_sheet_lists_rods_weakest_to_strongest(t) -> void:
 	ordered.sort_custom(func(a: Variant, b: Variant) -> bool:
 		return int((a as Dictionary).get("tier", 0)) < int((b as Dictionary).get("tier", 0))
 	)
-	var sheet: Dictionary = fs.build("shopkeeper", "rods")
+	var sheet: Dictionary = fs.build("shopkeeper", "free")
 	var joined := _joined_facts(sheet)
 	var last_pos := -1
 	for raw in ordered:
