@@ -48,6 +48,17 @@ func bite_multiplier(area_id: String, species_id: String) -> float:
 	return clampf(pop / cap, min_mul, 1.0)
 
 
+func area_bite_multiplier(area_id: String) -> float:
+	_ensure_area(area_id)
+	var caps: Dictionary = _caps[area_id]
+	if caps.is_empty():
+		return 1.0
+	var total := 0.0
+	for sp_id in caps.keys():
+		total += bite_multiplier(area_id, str(sp_id))
+	return total / float(caps.size())
+
+
 func release(area_id: String, species_id: String) -> void:
 	_ensure_area(area_id)
 	var cap := capacity(area_id, species_id)
