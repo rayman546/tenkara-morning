@@ -147,6 +147,24 @@ class TestRunPi(unittest.TestCase):
         args = (self.d / "args").read_text().splitlines()
         self.assertEqual(args[args.index("--model") + 1], "deepseek/deepseek-v4.1-flash-1017")
 
+    def test_reply_cut_off_at_output_limit_is_flagged(self):
+        ev = {"type": "message_end", "message": {"role": "assistant", "stopReason": "length",
+              "content": [{"type": "text", "text": "Godot Engine v4.7.2 ..."}], "usage": {"input": 5, "output": 8192}}}
+        self.fake_pi("echo '" + json.dumps(ev) + "'")
+        r = pi_runner.run_pi("cloud", self.d, "hi", self.d / "run", limit_s=10)
+        self.assertTrue(r.truncated)
+        self.assertFalse(r.offline)
+
+    def test_breaker_prompt_is_proportionate(self):
+        from types import SimpleNamespace
+        job = SimpleNamespace(id="j", title="t", brief="b", owns=["a.gd"], checks=["true"])
+        p1 = prompts.build_break_prompt(job, "diff")
+        self.assertIn("at most 3", p1)
+        self.assertIn("Do not paste", p1)
+        p2 = prompts.build_break_prompt(job, "diff", previous="- gap one")
+        self.assertIn("- gap one", p2)
+        self.assertIn("Do not paste", prompts.build_review_prompt(job, "diff"))
+
     def test_parse_break(self):
         self.assertEqual(prompts.parse_break("SOUND\nno gaps")[0], "SOUND")
         v, notes = prompts.parse_break("I read the tests.\n**GAPS:**\n- only checks one lane")

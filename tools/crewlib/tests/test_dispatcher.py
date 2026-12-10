@@ -21,8 +21,8 @@ counts = json.load(open(counts_f)) if os.path.exists(counts_f) else {}
 args = sys.argv[1:]
 worker = args[args.index("--provider") + 1]
 prompt = args[-1]
-def say(text):
-    print(json.dumps({"type": "message_end", "message": {"role": "assistant",
+def say(text, stop="stop"):
+    print(json.dumps({"type": "message_end", "message": {"role": "assistant", "stopReason": stop,
           "content": [{"type": "text", "text": text}], "usage": {"input": 10, "output": 5}}}))
 def bump(k):
     counts[k] = counts.get(k, 0) + 1
@@ -35,11 +35,17 @@ if prompt.startswith("# Review crew job"):
     n = bump("review")
     open(os.environ["FAKE_PI_COUNTS"] + ".reviewers", "a").write(worker + "\n")
     seq = cfg.get("reviews", ["APPROVE"])
-    say(seq[min(n, len(seq)) - 1]); sys.exit(0)
+    r = seq[min(n, len(seq)) - 1]
+    if r == "CUT":  # reply cut off at the model's output limit before any verdict
+        say("Godot Engine v4.7.2\nFAIL test_x.gd::test_y\n" + "output " * 50, stop="length"); sys.exit(0)
+    say(r); sys.exit(0)
 if prompt.startswith("# Break crew job"):
     n = bump("break")
     seq = cfg.get("breaks", ["SOUND"])
-    say(seq[min(n, len(seq)) - 1]); sys.exit(0)
+    r = seq[min(n, len(seq)) - 1]
+    if r == "CUT":
+        say("running tests " * 50, stop="length"); sys.exit(0)
+    say(r); sys.exit(0)
 n = bump("work")
 if cfg.get("sleep"):
     import time; time.sleep(cfg["sleep"])
@@ -294,6 +300,29 @@ class TestDispatcher(DispatcherCase):
         st = self.run_m1()
         self.assertEqual(st.jobs["j1"]["status"], "merged")
         self.assertNotIn("j2", st.jobs)
+
+    def test_cut_off_review_is_retried_not_a_verdict(self):
+        self.queue({"id": "j1", "review": True})
+        self.config(write={"a.gd": "agent"}, reviews=["CUT", "APPROVE"])
+        st = self.run_m1(workers=("tomato", "cloud"))
+        self.assertEqual(st.jobs["j1"]["status"], "merged")
+        self.assertEqual(self.counts_of("review"), 2)
+        self.assertEqual(self.counts_of("work"), 1)  # no pointless fix round for the author
+
+    def test_cut_off_breaker_is_retried(self):
+        self.queue({"id": "j1", "review": True})
+        self.config(write={"a.gd": "agent"}, breaks=["CUT", "SOUND"])
+        st = self.run_m1(workers=("tomato", "cloud", "breaker"))
+        self.assertEqual(st.jobs["j1"]["status"], "merged")
+        self.assertEqual(st.jobs["j1"]["breaker"], "SOUND")
+        self.assertEqual(self.counts_of("break"), 2)
+
+    def test_breaker_round_two_sees_its_round_one_notes(self):
+        self.queue({"id": "j1", "review": True})
+        self.config(write={"a.gd": "agent"}, breaks=["GAPS:\n- the lane test checks a comment", "SOUND"])
+        self.run_m1(workers=("tomato", "cloud", "breaker"))
+        p2 = next((self.repo / "crew" / "runs").rglob("break-2/prompt-1.md")).read_text()
+        self.assertIn("the lane test checks a comment", p2)
 
     def test_retried_job_gets_fresh_times(self):
         self.config(write={"a.gd": "agent"})
