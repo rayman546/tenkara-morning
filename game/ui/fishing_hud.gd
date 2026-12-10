@@ -21,6 +21,10 @@ extends CanvasLayer
 @onready var _hint_label: Label = get_node_or_null("ContextHintPanel/HBox/Label") as Label
 @onready var _hatch_popup: PanelContainer = get_node_or_null("HatchPopup") as PanelContainer
 @onready var _hatch_row: HBoxContainer = get_node_or_null("HatchPopup/VBox/HatchRow") as HBoxContainer
+@onready var _tip_gauge: PanelContainer = get_node_or_null("RodTipGauge") as PanelContainer
+@onready var _tip_gauge_track: Control = get_node_or_null("RodTipGauge/Track") as Control
+@onready var _tip_gauge_zone: ColorRect = get_node_or_null("RodTipGauge/Track/SweetZone") as ColorRect
+@onready var _tip_gauge_marker: ColorRect = get_node_or_null("RodTipGauge/Track/TipMarker") as ColorRect
 
 # Cache counters for the hot-path caching in refresh() (observable by tests).
 var _status_writes: int = 0
@@ -263,6 +267,18 @@ func refresh() -> void:
 		_notice_panel.visible = (st == "IDLE" and esc_msg != "")
 		if _notice_panel.visible:
 			_notice_label.text = esc_msg
+
+	# Rod-tip gauge: only while drifting with a clean (non-end-screen) session.
+	if _tip_gauge != null:
+		_tip_gauge.visible = (st == "DRIFTING") and not end_up
+		if _tip_gauge.visible and _tip_gauge_track != null and _tip_gauge_zone != null and _tip_gauge_marker != null:
+			var track_h: float = maxf(_tip_gauge_track.size.y, 1.0)
+			var lo: float = float(Game.tuning.get("drag_tip_band_low", 0.55))
+			var hi: float = float(Game.tuning.get("drag_tip_band_high", 0.85))
+			_tip_gauge_zone.position = Vector2(0.0, track_h * (1.0 - hi))
+			_tip_gauge_zone.size = Vector2(maxf(_tip_gauge_track.size.x, 2.0), track_h * (hi - lo))
+			var tip_h: float = clampf(float(f.get_rod_tip_height()), 0.0, 1.0)
+			_tip_gauge_marker.position = Vector2(0.0, track_h * (1.0 - tip_h) - _tip_gauge_marker.size.y * 0.5)
 
 	if st == "FIGHTING":
 		var ten: float = f.get_tension()
