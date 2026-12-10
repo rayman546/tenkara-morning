@@ -115,6 +115,23 @@ class TestRunPi(unittest.TestCase):
         args = (self.d / "args").read_text().splitlines()
         self.assertEqual(args[args.index("--model") + 1], "deepseek/deepseek-v4.1-flash-1017")
 
+    def test_parse_break(self):
+        self.assertEqual(prompts.parse_break("SOUND\nno gaps")[0], "SOUND")
+        v, notes = prompts.parse_break("I read the tests.\n**GAPS:**\n- only checks one lane")
+        self.assertEqual((v, notes), ("GAPS", "- only checks one lane"))
+        self.assertEqual(prompts.parse_break("hmm")[0], "UNCLEAR")
+        self.assertEqual(prompts.parse_review("SOUND")[0], "UNCLEAR")
+
+    def test_breaker_gets_key_and_no_edit_tools(self):
+        from unittest import mock
+        self.fake_pi(f'echo "$OPENROUTER_API_KEY" > {self.d}/key; printf "%s\\n" "$@" > {self.d}/args')
+        with mock.patch("crewlib.pi_runner.openrouter_key", return_value="sk-test-123"):
+            pi_runner.run_pi("breaker", self.d, "hi", self.d / "run", limit_s=10)
+        self.assertEqual((self.d / "key").read_text().strip(), "sk-test-123")
+        args = (self.d / "args").read_text().splitlines()
+        self.assertEqual(args[args.index("--tools") + 1], "read,bash")
+        self.assertEqual(args[args.index("--provider") + 1], "breaker")
+
     def test_cloud_gets_openrouter_key_in_env(self):
         from unittest import mock
         self.fake_pi(f'echo "$OPENROUTER_API_KEY" > {self.d}/key')

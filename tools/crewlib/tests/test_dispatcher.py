@@ -36,6 +36,10 @@ if prompt.startswith("# Review crew job"):
     open(os.environ["FAKE_PI_COUNTS"] + ".reviewers", "a").write(worker + "\n")
     seq = cfg.get("reviews", ["APPROVE"])
     say(seq[min(n, len(seq)) - 1]); sys.exit(0)
+if prompt.startswith("# Break crew job"):
+    n = bump("break")
+    seq = cfg.get("breaks", ["SOUND"])
+    say(seq[min(n, len(seq)) - 1]); sys.exit(0)
 n = bump("work")
 if cfg.get("sleep"):
     import time; time.sleep(cfg["sleep"])
@@ -224,6 +228,46 @@ class TestDispatcher(DispatcherCase):
             self.assertEqual(st.jobs[j]["status"], "merged", j)
             self.assertIn(st.jobs[j]["worker"], ("tomato", "msi"), j)
         self.assertIn("cloud", Path(str(self.counts) + ".reviewers").read_text().split())
+
+    def counts_of(self, k):
+        return json.loads(self.counts.read_text()).get(k, 0) if self.counts.exists() else 0
+
+    def test_breaker_gaps_go_back_to_author_then_merge(self):
+        self.queue({"id": "j1", "review": True})
+        self.config(write={"a.gd": "agent"}, breaks=["GAPS:\n- returns a hard-coded value", "SOUND"])
+        st = self.run_m1(workers=("tomato", "cloud", "breaker"))
+        self.assertEqual(st.jobs["j1"]["status"], "merged")
+        self.assertEqual(st.jobs["j1"]["breaker"], "SOUND")
+        self.assertEqual(self.counts_of("break"), 2)
+        self.assertEqual(self.counts_of("work"), 2)  # the job, then the fix for the breaker's gaps
+        prompts = " ".join(p.read_text() for p in (self.repo / "crew" / "runs").rglob("prompt-*.md"))
+        self.assertIn("hard-coded value", prompts)
+
+    def test_breaker_gaps_twice_needs_orchestrator(self):
+        self.queue({"id": "j1", "review": True})
+        self.config(write={"a.gd": "agent"}, breaks=["GAPS:\n- x", "GAPS:\n- still x"])
+        st = self.run_m1(workers=("tomato", "cloud", "breaker"))
+        self.assertEqual(st.jobs["j1"]["status"], "needs-orchestrator")
+        self.assertIn("still x", st.jobs["j1"]["note"])
+
+    def test_unreachable_breaker_does_not_block(self):
+        self.queue({"id": "j1", "review": True})
+        self.config(write={"a.gd": "agent"}, offline=["breaker"])
+        st = self.run_m1(workers=("tomato", "cloud", "breaker"))
+        self.assertEqual(st.jobs["j1"]["status"], "merged")
+        self.assertIn("breaker", st.jobs["j1"]["note"])
+
+    def test_breaker_only_runs_when_in_crew_and_never_reviews_or_codes(self):
+        self.queue({"id": "j1", "review": True})
+        self.config(write={"a.gd": "agent"})
+        st = self.run_m1(workers=("tomato", "cloud"))
+        self.assertEqual(st.jobs["j1"]["status"], "merged")
+        self.assertEqual(self.counts_of("break"), 0)
+        self.queue({"id": "j2", "review": True, "owns": ["b.gd"]})
+        self.config(write={"b.gd": "agent"})
+        st = self.run_m1(workers=("tomato", "breaker"))
+        self.assertEqual(st.jobs["j2"]["status"], "needs-orchestrator")  # the breaker is not a reviewer
+        self.assertNotIn("breaker", Path(str(self.counts) + ".reviewers").read_text().split())
 
     def test_retried_job_gets_fresh_times(self):
         self.config(write={"a.gd": "agent"})
