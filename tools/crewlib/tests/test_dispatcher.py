@@ -41,7 +41,7 @@ if cfg.get("needs"):
     say("NEEDS: game/other.gd: add a signal"); sys.exit(0)
 import re
 jid = (re.search(r"# Crew job (\S+):", " ".join(args)) or [None, "?"])[1]
-for path, line in cfg.get("write", {}).items():
+for path, line in cfg.get("write_by_job", {}).get(jid, cfg.get("write", {})).items():
     with open(path, "a") as f:
         f.write(line + " " + jid + "\n")
 say("changed things")
@@ -188,6 +188,29 @@ class TestDispatcher(DispatcherCase):
         self.assertEqual(st.jobs["j1"]["status"], "merged")
         reviewers = Path(str(self.counts) + ".reviewers").read_text().split()
         self.assertEqual(reviewers, ["tomato"])
+
+    def test_reviews_do_not_deadlock(self):
+        # all three workers finish at once and each needs a reviewer: a worker that is only
+        # waiting for its own review must be able to review someone else's job
+        self.queue({"id": "j1", "review": True, "worker": "tomato"}, {"id": "j2", "review": True, "worker": "msi", "owns": ["b.gd"]},
+                   {"id": "j3", "review": True, "worker": "beelink", "owns": ["c.gd"]})
+        self.config(write_by_job={"j1": {"a.gd": "agent"}, "j2": {"b.gd": "agent"}, "j3": {"c.gd": "agent"}})
+        st = self.run_m1(workers=("tomato", "msi", "beelink"))
+        for j in ("j1", "j2", "j3"):
+            self.assertNotIn("no reviewer", st.jobs[j].get("note", ""), j)
+            self.assertIsNotNone(st.jobs[j]["reviewer"], j)
+            self.assertEqual(st.jobs[j]["status"], "merged", j)
+
+    def test_offline_reviewer_is_not_a_verdict(self):
+        # a reviewer whose model is unreachable must not count as "CHANGES": find another reviewer
+        self.config(write={"a.gd": "agent"}, offline=["beelink"])
+        self.health["beelink"] = False
+        self.queue({"id": "j1", "review": True, "worker": "tomato"})
+        st = self.run_m1(workers=("tomato", "msi", "beelink"))
+        self.assertEqual(st.jobs["j1"]["status"], "merged")
+        self.assertEqual(st.jobs["j1"]["review"], "APPROVE")
+        self.assertEqual(self.counts_get("work"), 1)
+        self.assertEqual(st.jobs["j1"]["reviewer"], "msi")
 
     def test_no_reviewer_available(self):
         self.config(write={"a.gd": "agent"})

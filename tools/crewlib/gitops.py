@@ -64,7 +64,7 @@ def ensure_integration(repo: Path, milestone: str, crew_root: Path = DEFAULT_CRE
 def changed_files(worktree: Path, base: str) -> list[str]:
     tracked = _git(worktree, "diff", "--name-only", base).stdout.split()
     untracked = _git(worktree, "ls-files", "--others", "--exclude-standard").stdout.split()
-    files = set(tracked) | set(untracked)
+    files = {f for f in set(tracked) | set(untracked) if "__pycache__/" not in f and not f.endswith(".pyc")}
     # Godot's import writes <script>.uid next to every script; keep one only if its script changed.
     return sorted(f for f in files if not f.endswith(".uid") or f[:-4] in files)
 

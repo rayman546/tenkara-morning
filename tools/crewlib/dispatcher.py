@@ -42,6 +42,7 @@ class Dispatcher:
         self.st = State.load(milestone, self.root)
         self.st.sync_jobs(self.order)
         self.busy: set[str] = set()
+        self.waiting_review: set[str] = set()  # busy workers that are only waiting for their own reviewer
         self.offline_since: dict[str, float] = {}
         self.lock = threading.RLock()
         self.threads: list[threading.Thread] = []
@@ -209,19 +210,33 @@ class Dispatcher:
 
     def review_round(self, job: Job, author: str, wt: Path, base: str, run_dir: Path) -> str:
         for rnd in (1, 2):
-            reviewer = self.get_reviewer(author)
-            if reviewer is None:
-                self.finish(job, "needs-orchestrator", note="no reviewer available (needs a second worker)")
-                return "NONE"
-            self.st.update(job.id, status="reviewing", reviewer=reviewer)
-            try:
-                diff = gitops.diff_text(wt, base)
-                rr = run_pi(reviewer, wt, prompts.build_review_prompt(job, diff), run_dir / f"review-{rnd}", REVIEW_LIMIT_S)
-                self.add_tokens(job.id, rr)
-            finally:
-                self.release(reviewer)
-            if rr.offline:
+            rr = None
+            for _try in range(3):  # an unreachable reviewer is not a verdict: try another one
+                with self.lock:
+                    self.waiting_review.add(author)
+                try:
+                    reviewer, borrowed = self.get_reviewer(author)
+                finally:
+                    with self.lock:
+                        self.waiting_review.discard(author)
+                if reviewer is None:
+                    break
+                self.st.update(job.id, status="reviewing", reviewer=reviewer)
+                try:
+                    diff = gitops.diff_text(wt, base)
+                    rr = run_pi(reviewer, wt, prompts.build_review_prompt(job, diff), run_dir / f"review-{rnd}-{reviewer}", REVIEW_LIMIT_S)
+                    self.add_tokens(job.id, rr)
+                finally:
+                    if not borrowed:
+                        self.release(reviewer)
+                if not rr.offline:
+                    break
                 self.mark_offline(reviewer)
+                self.log(f"{job.id}: reviewer {reviewer} unreachable; finding another")
+                rr = None
+            if rr is None:
+                self.finish(job, "needs-orchestrator", note="no reviewer available or reachable (needs a second worker)")
+                return "NONE"
             verdict, notes = prompts.parse_review(rr.final_text)
             self.st.update(job.id, review=verdict)
             self.log(f"{job.id}: review {rnd} by {reviewer}: {verdict}")
@@ -242,19 +257,23 @@ class Dispatcher:
                 return "FAILED"
         return "UNCLEAR"
 
-    def get_reviewer(self, author: str) -> str | None:
+    def get_reviewer(self, author: str):
+        """Returns (worker, borrowed). A worker that is only waiting for its own reviewer is idle,
+        so it may be borrowed (not acquired) to review someone else: this prevents a review deadlock."""
         candidates = [w for w in REVIEW_PREFERENCE if w in self.workers and w != author]
         if not candidates:
-            return None
+            return None, False
         waited = time.time()
         while True:
             for w in candidates:
                 if self.acquire(w):
-                    return w
-            if all(not self.online(w) for w in candidates) and time.time() - waited > self.idle_wait_s:
-                return None
-            if time.time() - waited > max(self.idle_wait_s, REVIEW_LIMIT_S * 2):
-                return None
+                    return w, False
+            with self.lock:
+                for w in candidates:
+                    if w in self.waiting_review and self.online(w) and not self.paused(w):
+                        return w, True
+            if time.time() - waited > self.idle_wait_s:
+                return None, False
             time.sleep(self.poll_s)
 
     def add_tokens(self, job_id: str, r) -> None:

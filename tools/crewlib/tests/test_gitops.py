@@ -66,6 +66,13 @@ class TestGitops(unittest.TestCase):
         gitops.commit_job(self.wt, self.job(), "tomato")
         self.assertNotIn("other.gd.uid", git(self.wt, "show", "--name-only", "--format=", "HEAD"))
 
+    def test_python_cache_ignored(self):
+        gitops.ensure_worktree(self.repo, self.wt, "crew/m1/j1", "main")
+        (self.wt / "tests" / "__pycache__").mkdir(parents=True)
+        (self.wt / "tests" / "__pycache__" / "t.cpython-314.pyc").write_bytes(b"x")
+        (self.wt / "a.gd").write_text("two\n")
+        self.assertEqual(gitops.changed_files(self.wt, "main"), ["a.gd"])
+
     def test_ownership_violation_detected(self):
         self.assertEqual(gitops.ownership_violations(["a.gd", "tests/x.gd"], ["a.gd"]), ["tests/x.gd"])
 
