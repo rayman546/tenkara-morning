@@ -251,8 +251,13 @@ func _cast_cycle(fight_shot: bool = false) -> String:
 		await get_tree().process_frame
 	var shot_fight := false
 	var drift_start_ms: float = Time.get_ticks_msec()
+	var aim_up_on := false
+	var sasoi_done := false
 	while _running:
 		var st := _state()
+		if aim_up_on and st != "DRIFTING":
+			Input.action_release("aim_up")
+			aim_up_on = false
 		if st == "RISING":
 			_log("rising detected")
 			await _key("Space", 0.05) # strike
@@ -293,13 +298,36 @@ func _cast_cycle(fight_shot: bool = false) -> String:
 			return "caught" if _state() == "CAUGHT" else "missed"
 		elif st == "IDLE":
 			return "missed"
-		elif st == "DRIFTING" and Time.get_ticks_msec() - drift_start_ms > 35000.0:
-			await _key("X", 0.06)
-			return "missed"
+		elif st == "DRIFTING":
+			if Time.get_ticks_msec() - drift_start_ms > 35000.0:
+				if aim_up_on:
+					Input.action_release("aim_up")
+				aim_up_on = false
+				await _key("X", 0.06)
+				return "missed"
+			# R3: keep the rod tip high so the drift stays dead (no drag refusals).
+			if float(f.call("get_rod_tip_height")) < 0.90:
+				if not aim_up_on:
+					Input.action_press("aim_up")
+					aim_up_on = true
+			else:
+				Input.action_release("aim_up")
+				aim_up_on = false
+			# One sasoi twitch in slow water to help the take. Real key event:
+			# Input.action_press never emits the event that sasoi_pulse listens for.
+			if not sasoi_done:
+				var d: Object = f.get("drift")
+				if d != null and float(d.get("current_speed")) <= 0.85 and float(d.get("elapsed")) >= 0.8:
+					await _key("Q", 0.04)
+					sasoi_done = true
 		if Time.get_ticks_msec() - t0 > 50000.0:
 			_log("cycle timeout, state=%s" % _state())
+			if aim_up_on:
+				Input.action_release("aim_up")
 			return "timeout"
 		await get_tree().process_frame
+	if aim_up_on:
+		Input.action_release("aim_up")
 	return "timeout"
 
 

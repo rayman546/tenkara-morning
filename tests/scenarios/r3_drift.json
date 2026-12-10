@@ -1,0 +1,28 @@
+{
+	"scene": "res://game/scenes/stream.tscn",
+	"steps": [
+		{"wait": 0.4},
+		{"eval": "Fishing.set('natural_bites_enabled', false)"},
+		{"action": "move_left", "hold": 1.1},
+		{"wait": 0.1},
+		{"eval": "Fishing.cast_to(Vector3(-4.8, -0.04, -2.0))"},
+		{"wait": 0.45},
+		{"eval": "Fishing.set_rod_tip_height(0.95)"},
+		{"wait": 1.2},
+		{"eval": "{\"clean_drag\": get_node('/root/Fishing').drift.drag_amount, \"clean_refused\": get_node('/root/Fishing').drift.drag_refused}"},
+		{"shot": "01_clean_dead_drift"},
+		{"eval": "Fishing.cast_to(Vector3(-2.2, -0.04, -2.3))"},
+		{"wait": 0.45},
+		{"eval": "Fishing.set_rod_tip_height(0.95)"},
+		{"wait": 0.4},
+		{"eval": "Fishing.sasoi_pulse()"},
+		{"wait": 0.08},
+		{"shot": "02_sasoi_slow_pocket"},
+		{"eval": "Fishing.cast_to(Vector3(-4.8, -0.04, -2.0))"},
+		{"wait": 0.45},
+		{"eval": "Fishing.set_rod_tip_height(0.05)"},
+		{"wait": 2.6},
+		{"shot": "03_dragged_wake"},
+		{"eval": "{\"drag_refused\": get_node('/root/Fishing').drift.drag_refused, \"drag_high\": get_node('/root/Fishing').drift.drag_amount >= 0.45, \"drag_tension_high\": get_node('/root/Fishing').drift.drag_tension >= 0.4}"}
+	]
+}

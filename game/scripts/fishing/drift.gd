@@ -6,7 +6,13 @@ var current_speed: float = 1.0
 var fly_speed: float = 1.0
 var elapsed: float = 0.0
 var drag_refused: bool = false
+var drag_amount: float = 0.0
+var drag_tension: float = 0.0
+var line_on_water: float = 0.0
+var flow_dir: Vector2 = Vector2(1.0, 0.0)
 var fly_pos: Vector3 = Vector3.ZERO
+var sasoi_bonus: float = 0.0
+var sasoi_twitch_timer: float = 0.0
 
 
 func start(lane: Dictionary, fly_speed_override: float = -1.0) -> void:
@@ -20,7 +26,12 @@ func start_at(target_pos: Vector3, lane: Dictionary, fly_speed_override: float =
 	fly_speed = fly_speed_override if fly_speed_override >= 0.0 else current_speed
 	elapsed = 0.0
 	drag_refused = false
+	drag_amount = 0.0
+	drag_tension = 0.0
+	line_on_water = 0.0
 	fly_pos = target_pos
+	sasoi_bonus = 0.0
+	sasoi_twitch_timer = 0.0
 
 
 func step(dt: float, drag_ratio_max: float = 1.4) -> void:
@@ -34,3 +45,40 @@ func step(dt: float, drag_ratio_max: float = 1.4) -> void:
 
 func is_drag_refused(fly_spd: float, current_spd: float, drag_ratio_max: float = 1.4) -> bool:
 	return fly_spd > current_spd * drag_ratio_max
+
+
+# R3: advect the fly with the sampled current and model line-on-water drag
+# from the rod-tip height (FISHING-REWORK.md R3). A high tip keeps the line
+# off the water (clean dead drift); a low tip in moving water builds drag
+# until the drift is refused.
+func step_drift(dt: float, current_vec: Vector2, mid_current_vec: Vector2, tip_height: float, line_length_m: float, drag_resistance: float, tuning: Dictionary) -> void:
+	if dt <= 0.0:
+		return
+	elapsed += dt
+	var advect := current_vec * float(tuning.get("drift_advect_scale", 0.22))
+	fly_pos.x += advect.x * dt
+	fly_pos.z += advect.y * dt
+	if current_vec.length_squared() > 0.0001:
+		flow_dir = current_vec.normalized()
+	var clean_base := float(tuning.get("drag_tip_clean_base", 0.72))
+	var threshold := float(tuning.get("drag_refusal_threshold", 0.45))
+	var build_rate := float(tuning.get("drag_build_rate", 0.55))
+	var decay_rate := float(tuning.get("drag_decay_rate", 0.85))
+	var len_factor := float(tuning.get("drag_line_length_factor", 0.16))
+	var flow_speed := current_vec.length()
+	var diff_len := (mid_current_vec - current_vec).length()
+	# Tip above the clean base keeps the whole line off the water: dead drift.
+	var line_wet := 0.0
+	if tip_height < clean_base:
+		var sag := maxf(0.0, line_length_m - 3.0) * len_factor
+		line_wet = ((1.0 - tip_height) + sag) / maxf(0.5, drag_resistance)
+	if line_wet > 0.0 and flow_speed > 0.0:
+		var gain := line_wet * (flow_speed + diff_len * 0.5) * build_rate * dt
+		drag_amount = minf(1.0, drag_amount + gain)
+	else:
+		drag_amount = maxf(0.0, drag_amount - decay_rate * dt)
+	line_on_water = line_wet
+	drag_tension = drag_amount
+	drag_refused = drag_amount >= threshold
+	if sasoi_twitch_timer > 0.0:
+		sasoi_twitch_timer = maxf(0.0, sasoi_twitch_timer - dt)

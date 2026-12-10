@@ -310,11 +310,19 @@ static func _natural_fish_once(fsh: Node, rng: RandomNumberGenerator, area: Dict
 	if fsh.active_lane_id == "":
 		fsh.cancel_aim()
 		return "missed"
+	# R3: rod tip high so the drift stays dead (clean drift, no drag refusals).
+	fsh.set_rod_tip_height(0.95)
 	var wait_steps := 0
+	var sasoi_done := false
 	while fsh.get_state() != "RISING" and wait_steps < 200:
 		fsh.advance_time(0.25)
 		elapsed_ref[0] += 0.25
 		wait_steps += 1
+		if not sasoi_done and wait_steps == 4:
+			var d: Object = fsh.get("drift")
+			if d != null and float(d.get("current_speed")) <= 0.85:
+				fsh.sasoi_pulse()
+				sasoi_done = true
 	if fsh.get_state() != "RISING":
 		fsh.reset()
 		return "no_rise"
