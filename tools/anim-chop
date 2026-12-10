@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Cut Nano Banana animation sheets into angler v2 frames.
+
+  tools/anim-chop ~/Downloads/run_side.jpeg [more sheets...]
+
+Each sheet is named <anim>_<view>.<ext> (casta_/castb_ are the two halves of
+the 12-frame cast: castb continues at frame 6). Per sheet: the original is
+copied to art/incoming/strip_<anim>_<view>_v1.<ext>, sheet-chop cuts it
+(--canvas trim, --pixel-width 6 like the idle/walk sheets, or 7-8 when
+a sheet was drawn finer and a frame would not fit the cell), and
+each frame is placed in a 128x128 cell with the feet on y=127 and the upper
+45% (head and torso) centred on x=64. Frames go to art/characters/angler_v2/
+<anim>_<view>_<i>.png and a looping review GIF to art/review/angler_v2_<anim>_<view>.gif.
+Prints one line per sheet: frame count and the art heights.
+"""
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "art/characters/angler_v2"
+REVIEW = ROOT / "art/review"
+C, BASE = 128, 127
+LOOPING = {"idle", "walk", "run", "wade", "fight"}
+
+
+def place(im: Image.Image) -> Image.Image:
+    im = im.crop(im.getbbox())
+    a = np.array(im)[..., 3] > 0
+    _, xs = np.nonzero(a[: max(1, int(im.height * 0.45))])
+    cx = xs.mean()
+    cell = Image.new("RGBA", (C, C), (0, 0, 0, 0))
+    cell.alpha_composite(im, (int(round(C / 2 - cx)), BASE - im.height))
+    return cell
+
+
+def chop(sheet: Path) -> str:
+    anim, view = sheet.stem.split("_", 1)
+    first = 6 if anim == "castb" else 0
+    name = "cast" if anim in ("casta", "castb") else anim
+    shutil.copy2(sheet, ROOT / f"art/incoming/strip_{anim}_{view}_v1{sheet.suffix}")
+    n = 4 if anim in ("idle", "hookset") else 6
+    for pw in (6, 7, 8):  # coarser art pixels until the tallest frame fits the cell
+        with tempfile.TemporaryDirectory() as tmp:
+            res = subprocess.run(
+                [str(ROOT / "tools/sheet-chop"), str(sheet), "--names", ",".join(f"f{i}" for i in range(n)),
+                 "--out", tmp, "--canvas", "trim", "--pixel-width", str(pw)],
+                check=True, capture_output=True, text=True)
+            got = len(json.loads(res.stdout)["sprites"])
+            ims = [Image.open(f"{tmp}/f{i}.png").convert("RGBA") for i in range(got)]
+            for im in ims:
+                im.load()
+        heights = [im.crop(im.getbbox()).height for im in ims]
+        if max(heights) <= BASE:
+            break
+    frames = []
+    for i, im in enumerate(ims):
+        cell = place(im)
+        cell.save(OUT / f"{name}_{view}_{first + i}.png")
+        frames.append(cell)
+    gif = []
+    for c in frames:
+        b = Image.new("RGBA", (C * 2, C * 2), (110, 150, 100, 255))
+        b.alpha_composite(c.resize((C * 2, C * 2), Image.NEAREST))
+        gif.append(b.convert("P", palette=Image.ADAPTIVE))
+    gif[0].save(REVIEW / f"angler_v2_{anim}_{view}.gif", save_all=True, append_images=gif[1:],
+                duration=110 if name in LOOPING else 160, loop=0)
+    warn = "" if got == n else f"  WARNING: expected {n} frames"
+    return f"{anim}_{view}: {got} frames, pixel width {pw}, heights {heights}{warn}"
+
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2:
+        sys.exit(__doc__)
+    OUT.mkdir(parents=True, exist_ok=True)
+    for s in sys.argv[1:]:
+        print(chop(Path(s).expanduser()))
