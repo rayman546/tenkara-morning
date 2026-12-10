@@ -5,6 +5,7 @@ Builder agent: log each milestone here (What changed / What I ran / Label per it
 ## Tool requests
 - DONE (Claude, 2026-12-09: prepare_godot copies the main checkout's *.import files; drop the test_ambience_loops exception from checks) `tools/crew` worktree `.import` loop mode (2026-12-09): `*.import` is gitignored, so fresh crew worktrees regenerate `game/assets/audio/amb_stream.wav.import` and `amb_pond.wav.import` with `edit/loop_mode=0` instead of `2`, causing `tests/test_sfx.gd::test_ambience_loops` to fail in every crew worktree. Either copy/preserve those `.import` settings in worktree setup or track those two `.import` files.
 - DONE (Claude, 2026-12-09: review diff = the job's counted files only) `tools/crew` `.crew-scratch/` leaked into reviewer diff (2026-12-09): during `m1-fixups/art3-fixups` (`crew/runs/m1-fixups/art3-fixups/tomato-1796871243`), `.crew-scratch/fishing_hud.gd` and `.crew-scratch/game.gd` appeared in the staged/review diff sent to `cloud`. The reviewer asked the author to unstage/delete them, which the guard blocks, deadlocking the job. Please exclude `.crew-scratch/` from staging and review diffs.
+- `tools/crew` `.uid` auto-allow (2026-12-09): `art3-fixups-test-v2` failed ownership check on `tests/test_art3_fixups.gd.uid` even though `tests/test_art3_fixups.gd` was in `owns`.
 
 ## Session handoff 2026-12-08 (end of night)
 DONE: toolchain A0-A5 (gshot, kokoro-say, npc-serve + gauntlet 20/20, sprite-check, GODOT-NOTES), design + plan, project folder. Pi NOT launched yet.
@@ -690,9 +691,15 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 - **TESTED**: `tenkara_theme.tres` project-wide 9-slice panels/buttons/tabs/bars/contrast, HUD icons, new title screen (`title_keyart`, `title_logo`, drawn line, skip flag, conditional `Continue`), camera pull-back tunables & before/after framing in Cedar Brook and Mirror Pond, character-scale 64px vs 128px plumbing (104/104 unit tests + 12 opened screenshots + `b9_full_loop` `done:true` + 3-seed natural autoplay + 48/48 NPC truth suite).
 - **CHANGED**: Physical gamepad & mouse navigation on TitleScreen (`_focus_step` and `pressed` handlers wired; tested via keyboard in `b9_full_loop`, not physical gamepad).
 
-## R3: Drift, Rod Tip, Drag, Sasoi & Readable Line/Rod (2026-12-09, built by Qwen4 crew on `crew/m1-r3/integration`, awaiting Topher "continue" to merge)
+## R3 + m1-fixups: Drift, Rod Tip, Drag, Sasoi, Readable Line/Rod & ART-3 HUD Fixups (2026-12-09, merged to `main`)
 
-### What changed
+### What changed (m1-fixups, merged cleanly alongside R3 with zero conflicts)
+- `game/ui/fishing_hud.gd`: replaced inline lane-array scan with `Game.lane_display_name(lane_id)` (fixing nameless-lane fallback and non-dict guard), added state/content-hash caching with observable `_status_writes` / `_hatch_resolves` counters and plain ASCII sentinels (zero per-frame allocations in steady state, zero Unicode parse warnings).
+- `game/scripts/game.gd`: removed dead `make_opaque_panel_style()` helper.
+- `tests/test_art3_fixups.gd`: added 7 unit tests covering lane fallback delegation, non-dict resilience without mutation, observable cache counters, in-place area-data mutation, per-input invalidation, and dead-helper removal.
+- `tests/test_fact_sheet_full.gd`: hardened trophy season isolation (`Clock.season_id = "spring"`), all autumn hatch hours, and reversed `Registry._items_list` rod-tier sorting.
+
+### What changed (R3 — m1-r3)
 - `FISHING-REWORK.md`: recorded Topher's R3 decisions (good dead drift = no ripples + slack line; dragged drift = boat-wake ripples + taut line + rod tip noses down).
 - `data/tuning.json`: added R3 drift/drag tunables (`drift_advect_scale`, `drag_refusal_threshold`, `drag_build_rate`, `drag_decay_rate`, `drag_line_length_factor`, `drag_tip_clean_base`, `default_line_drag_resistance`) and sasoi tunables (`spook_sasoi_spam_threshold`, `sasoi_window_s`, `sasoi_spam_wariness`, `sasoi_slow_current_max`, `sasoi_bite_boost_mul`, `sasoi_twitch_duration_s`).
 - `game/scripts/fishing/drift.gd`: added `drag_amount`, `drag_tension`, `line_on_water`, `flow_dir`, `sasoi_bonus`, `sasoi_twitch_timer`, and `step_drift()` (advects `fly_pos` along `sample_current`, models line-on-water sag from rod-tip height and equipped line length/drag resistance, builds/decays drag & tension, sets/clears `drag_refused`). Preserved legacy `step()` for `test_fishing_loop.gd`.
@@ -705,15 +712,15 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 - `game/scripts/keybot.gd` & `game/scripts/autoplay.gd`: updated `KeyBot` (holds `aim_up` to keep rod tip high, taps `Q` once in slow lanes) and `Autoplay._natural_fish_once` (high rod tip + slow-water sasoi) for R3.
 - `tests/test_r3_drift_drag.gd`, `tests/test_r3_sasoi.gd`, `tests/test_r3_visuals.gd`, `tests/scenarios/r3_drift.json`: added 12 R3 unit tests and 3-frame R3 gshot scenario.
 
-### What I ran (in `~/Games/vibes/tm-crew/_integration` on `crew/m1-r3/integration`)
-- `godot --headless --path . --import` -> exit 0.
-- `godot --headless --path . -s tests/run_tests.gd` -> **120 passed, 1 failed** (all 12 new R3 tests + 108 existing tests PASS; sole failure is the known worktree-only gitignored `.import` issue in `test_sfx.gd::test_ambience_loops`).
-- `GSHOT_FAST=1 tools/gshot tests/scenarios/r3_drift.json shots/r3_drift` -> exit 0 (`clean_drag: 0.0, clean_refused: false`; sasoi `ok: true, spooking: false`; dragged `drag_high: true, drag_refused: true, drag_tension_high: true`).
-- `tools/crew-check gshot tests/scenarios/b9_full_loop.json --fast --expect done:true` -> **PASS** (`{"done":true,"mode":"keys-only","money":24}` in 56s).
-- 3-seed natural autoplay (`tools/crew-check autoplay natural --seed 1|42|999 --expect finished:true`):
-  - Seed 1: `catches:47, seconds:711.8, trophy_landed:true, snaps:0, finished:true`
-  - Seed 42: `catches:32, seconds:482.9, trophy_landed:true, snaps:0, finished:true`
-  - Seed 999: `catches:31, seconds:479.5, trophy_landed:true, snaps:0, finished:true`
+### What I ran (final verification on `main` after merging `crew/m1-r3/integration` and `crew/m1-fixups/integration`)
+- `godot --headless --path . -s tests/run_tests.gd` (no filter) -> **128 passed, 0 failed**, zero `SCRIPT ERROR`, zero `Unicode parsing error`.
+- `tools/crew-check gshot tests/scenarios/b9_full_loop.json --fast --expect done:true` -> **PASS** (`{"done":true,"mode":"keys-only","money":170}` in 1m13s; `shots/14_end_screen.png` opened & verified: themed EndScreen "You landed Golden Pond Koi (58.1 cm)!" over Mirror Pond, 170 coins, 8/8 creel).
+- Earlier on `crew/m1-r3/integration`:
+  - `GSHOT_FAST=1 tools/gshot tests/scenarios/r3_drift.json shots/r3_drift` -> exit 0 (`clean_drag: 0.0, clean_refused: false`; sasoi `ok: true, spooking: false`; dragged `drag_high: true, drag_refused: true, drag_tension_high: true`).
+  - 3-seed natural autoplay (`tools/crew-check autoplay natural --seed 1|42|999 --expect finished:true`):
+    - Seed 1: `catches:47, seconds:711.8, trophy_landed:true, snaps:0, finished:true`
+    - Seed 42: `catches:32, seconds:482.9, trophy_landed:true, snaps:0, finished:true`
+    - Seed 999: `catches:31, seconds:479.5, trophy_landed:true, snaps:0, finished:true`
 
 ### Screenshots opened & seen (literal pixel descriptions)
 - `shots/r3_drift/01_clean_dead_drift.png`: Angler on Cedar Brook bank in `West Riffle`, tapered bamboo ribbon rod held high upright, bright hi-vis orange/gold ribbon line arching gently to the fly with a clean shadow on the water, **zero wake/ripples behind the fly**, bottom hint `"Tip high for dead drift · Q sasoi · X lift"`.
