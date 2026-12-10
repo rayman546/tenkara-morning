@@ -5,3 +5,6 @@
 - walk_front34 frames 4-5 were drawn facing the other way and are mirrored here; a reroll would be cleaner.
 - NOT wired into the game yet (needs a manifest with cell 128, anchor, ppu 64, hand_r points for the rod).
 - Review: art/review/angler_v2_views.png, art/review/angler_v2_<anim>_<view>.gif
+
+- net: only `back` so far (2026-12-10). The mesh came out as a bare hoop (strands too thin, lost with the magenta). Fine from behind; watch it in the other views.
+- STILL TO GENERATE (strips in art/outgoing/angler/): casta_* , castb_* , hookset_* (5 views each), net_front, net_front34, net_side, net_back34. Add the 'this is FISHING' line to cast/hookset prompts. Then wire the skin in (manifest: cell 128, anchor, ppu, new hand_r points).
