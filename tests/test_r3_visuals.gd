@@ -93,8 +93,8 @@ func test_clean_drift_zero_ripples_vs_dragged_wake_and_ribbons(t) -> void:
 	if wake == null:
 		_cleanup(area, f)
 		return
-	# Clean dead drift at a high tip: no boat-wake ripples at all.
-	f.set_rod_tip_height(0.95)
+	# Clean dead drift at a tip inside the sweet-spot band: no boat-wake ripples.
+	f.set_rod_tip_height(0.70)
 	for _i in range(5):
 		f.advance_time(0.2)
 	area.call("_update_fishing_visuals", 0.016)
