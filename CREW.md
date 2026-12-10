@@ -74,7 +74,7 @@ Results land on branch `crew/<milestone>/integration`; each job's own commit is 
 1. `tools/crew report <milestone>` and read it all: failures, blocked jobs, NEEDS lines, review notes.
 2. Spot-check a few merged diffs (`git log -p crew/<m>/integration`), especially the ones reviewers approved quickly.
 3. Write fix-up jobs into the same queue (or do a tiny fix yourself if describing it costs more), then run again.
-4. Run the full unit tests and a natural autoplay on the integration branch. Open some frames.
+4. Run the full unit tests and a natural autoplay in `~/Games/vibes/tm-crew/_integration/` (first time: `godot --headless --path . --import`, or every texture fails to load). Open some frames.
 5. Report to Topher: what was built, what failed, frames to look at. Merge `crew/<milestone>/integration` into `main` only after his "continue".
 
 ## Rules for orchestrators
