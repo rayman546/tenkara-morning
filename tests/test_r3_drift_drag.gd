@@ -135,6 +135,7 @@ func test_low_tip_scales_with_distance_and_refuses(t) -> void:
 	for _i in range(9):
 		f.advance_time(0.2) # 1.2 + 1.8 = 3.0 s total
 	t.assert_true(float(f.drift.drag_amount) >= 0.45, "low tip builds drag_amount >= 0.45, got %s" % str(f.drift.drag_amount))
+	t.assert_true(float(f.drift.drag_amount) <= 1.0, "drag_amount stays within the 1.0 cap at 3.0 s, got %s" % str(f.drift.drag_amount))
 	t.assert_true(bool(f.drift.drag_refused), "low tip in riffle_west refuses the fly")
 	f.trigger_rise("fish_iwana_t1", true)
 	t.assert_eq(f.get_state(), "DRIFTING", "refused drift stays DRIFTING (no rise)")
@@ -201,9 +202,8 @@ func test_longer_line_drags_sooner(t) -> void:
 	f.cast_to(Vector3(-4.8, -0.04, -2.0))
 	t.assert_true(float(f.drift.drag_amount) < 0.05, "3.0 m line starts from ~0 drag, got %s" % str(f.drift.drag_amount))
 	f.set_rod_tip_height(0.45) # below the band
-	for _i in range(12):
-		f.advance_time(0.2)
-	f.advance_time(0.1) # 12 x 0.2 + 0.1 = 2.5 s per run
+	for _i in range(4):
+		f.advance_time(0.2) # 4 x 0.2 = 0.8 s: sample before drag saturates at 1.0
 	var drag_short: float = float(f.drift.drag_amount)
 
 	g.active_loadout.line_id = "line_level_45" # 4.5 m
@@ -212,11 +212,12 @@ func test_longer_line_drags_sooner(t) -> void:
 	f.cast_to(Vector3(-4.8, -0.04, -2.0))
 	t.assert_true(float(f.drift.drag_amount) < 0.05, "4.5 m line starts from ~0 drag, got %s" % str(f.drift.drag_amount))
 	f.set_rod_tip_height(0.45)
-	for _i in range(12):
-		f.advance_time(0.2)
-	f.advance_time(0.1) # 12 x 0.2 + 0.1 = 2.5 s per run
+	for _i in range(4):
+		f.advance_time(0.2) # 4 x 0.2 = 0.8 s: sample before drag saturates at 1.0
 	var drag_long: float = float(f.drift.drag_amount)
 
+	t.assert_true(drag_short < 1.0, "3.0 m line has not saturated at 0.8 s, got %s" % str(drag_short))
+	t.assert_true(drag_long <= 1.0, "4.5 m line drag_amount stays within the 1.0 cap, got %s" % str(drag_long))
 	t.assert_true(drag_long > drag_short + 0.05, "4.5 m line drags sooner than 3.0 m: %s vs %s" % [str(drag_long), str(drag_short)])
 
 	g.active_loadout.line_id = "line_level_t1"
