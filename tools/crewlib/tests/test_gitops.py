@@ -43,6 +43,13 @@ class TestGitops(unittest.TestCase):
         self.assertEqual(git(self.wt, "branch", "--show-current"), "crew/m1/j2")
         self.assertFalse((self.wt / "junk.txt").exists())
 
+    def test_branch_moves_between_worktrees(self):
+        gitops.ensure_worktree(self.repo, self.wt, "crew/m1/j1", "main")
+        other = self.crew_root / "msi"
+        gitops.ensure_worktree(self.repo, other, "crew/m1/j1", "main")
+        self.assertEqual(git(other, "branch", "--show-current"), "crew/m1/j1")
+        self.assertEqual(git(self.wt, "branch", "--show-current"), "")
+
     def test_changed_files_includes_untracked(self):
         gitops.ensure_worktree(self.repo, self.wt, "crew/m1/j1", "main")
         (self.wt / "a.gd").write_text("two\n")

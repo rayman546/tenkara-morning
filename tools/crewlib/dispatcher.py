@@ -1,0 +1,277 @@
+"""The crew dispatcher: hands queued jobs to idle workers, checks, reviews and merges. No AI here."""
+from __future__ import annotations
+
+import threading
+import time
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+from typing import Callable
+
+from . import gitops, prompts
+from .checks import run_checks
+from .jobs import LIMIT_S, WORKERS, Job, fits, load_queue, ready_jobs
+from .pi_runner import run_pi
+from .state import State, is_paused
+
+REPO = Path(__file__).resolve().parents[2]
+REVIEW_LIMIT_S = 20 * 60
+REVIEW_PREFERENCE = ("beelink", "msi", "tomato")
+_git_lock = threading.RLock()
+
+
+def now() -> str:
+    return datetime.now().isoformat(timespec="milliseconds")
+
+
+def http_health(worker: str) -> bool:
+    try:
+        with urllib.request.urlopen(WORKERS[worker].base_url + "/models", timeout=5) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+class Dispatcher:
+    def __init__(self, milestone, workers, root, crew_root, health, paused, poll_s, probe_s, idle_wait_s, deadline, log):
+        self.m, self.workers, self.root, self.crew_root = milestone, list(workers), Path(root), Path(crew_root)
+        self.health, self.paused_fn, self.poll_s, self.probe_s = health, paused, poll_s, probe_s
+        self.idle_wait_s, self.deadline, self.log = idle_wait_s, deadline, log
+        self.jobs = {j.id: j for j in load_queue(milestone, self.root)}
+        self.order = list(self.jobs)
+        self.st = State.load(milestone, self.root)
+        self.st.sync_jobs(self.order)
+        self.busy: set[str] = set()
+        self.offline_since: dict[str, float] = {}
+        self.lock = threading.RLock()
+        self.threads: list[threading.Thread] = []
+
+    # ---------- worker bookkeeping ----------
+    def online(self, w: str) -> bool:
+        return self.st.workers.get(w) != "offline"
+
+    def paused(self, w: str) -> bool:
+        return bool(self.paused_fn(w))
+
+    def mark_offline(self, w: str) -> None:
+        self.offline_since[w] = time.time()
+        self.st.set_worker(w, "offline")
+        self.log(f"{w}: offline")
+
+    def probe_offline(self) -> None:
+        for w in self.workers:
+            if not self.online(w) and time.time() - self.offline_since.get(w, 0) >= self.probe_s:
+                self.offline_since[w] = time.time()
+                if self.health(w):
+                    self.st.set_worker(w, "idle")
+                    self.log(f"{w}: back online")
+
+    def acquire(self, w: str) -> bool:
+        with self.lock:
+            if w in self.busy or not self.online(w) or self.paused(w):
+                return False
+            self.busy.add(w)
+            self.st.set_worker(w, "busy")
+            return True
+
+    def release(self, w: str) -> None:
+        with self.lock:
+            self.busy.discard(w)
+            if self.online(w):
+                self.st.set_worker(w, "idle")
+
+    # ---------- main loop ----------
+    def past_deadline(self) -> bool:
+        return self.deadline is not None and datetime.now() >= self.deadline
+
+    def assign(self) -> bool:
+        started = False
+        statuses = self.st.statuses()
+        for job in ready_jobs([self.jobs[i] for i in self.order], statuses):
+            for w in self.workers:
+                if fits(job, w) and self.acquire(w):
+                    self.st.update(job.id, status="running", worker=w, started=now())
+                    t = threading.Thread(target=self.run_job_safe, args=(job, w), daemon=True)
+                    self.threads.append(t)
+                    t.start()
+                    started = True
+                    break
+        return started
+
+    def could_run_later(self) -> bool:
+        statuses = self.st.statuses()
+        for job in ready_jobs([self.jobs[i] for i in self.order], statuses):
+            if any(fits(job, w) for w in self.workers):
+                return True
+        return False
+
+    def loop(self) -> State:
+        self.st.started = self.st.started or now()
+        with _git_lock:
+            gitops.ensure_integration(self.root, self.m, self.crew_root)
+        idle_since = None
+        while True:
+            self.threads = [t for t in self.threads if t.is_alive()]
+            self.probe_offline()
+            if not self.past_deadline():
+                self.assign()
+            self.threads = [t for t in self.threads if t.is_alive()]
+            if not self.threads:
+                if self.past_deadline() or not self.could_run_later():
+                    break
+                idle_since = idle_since or time.time()
+                if time.time() - idle_since > self.idle_wait_s:
+                    self.log("ready jobs remain but no worker can take them; stopping")
+                    break
+            else:
+                idle_since = None
+            time.sleep(self.poll_s)
+        self.st.ended = now()
+        self.st.save()
+        return self.st
+
+    # ---------- one job ----------
+    def run_job_safe(self, job: Job, w: str) -> None:
+        try:
+            self.run_job(job, w)
+        except Exception as e:  # never let one job kill the run
+            self.st.update(job.id, status="needs-orchestrator", ended=now(), note=f"dispatcher error: {e!r}")
+            self.log(f"{job.id}: dispatcher error {e!r}")
+        finally:
+            self.release(w)
+
+    def run_job(self, job: Job, w: str) -> None:
+        js = self.st.jobs[job.id]
+        run_dir = self.root / "crew" / "runs" / self.m / job.id / f"{w}-{int(time.time())}"
+        wt = self.crew_root / w
+        integ = gitops.integration_branch(self.m)
+        with _git_lock:
+            gitops.ensure_worktree(self.root, wt, f"crew/{self.m}/{job.id}", integ)
+            base = gitops._git(wt, "rev-parse", "HEAD").stdout.strip()
+        gitops.prepare_godot(wt)
+        self.st.update(job.id, run_dir=str(run_dir), note="")
+        self.log(f"{job.id}: start on {w}")
+
+        prompt, resume = prompts.build_job_prompt(job, w), False
+        while True:
+            r = run_pi(w, wt, prompt, run_dir, LIMIT_S[job.size], resume=resume)
+            self.add_tokens(job.id, r)
+            if r.offline:
+                self.st.update(job.id, status="queued", worker=None, note=f"{w} went offline; re-queued")
+                self.mark_offline(w)
+                return
+            attempts = js["attempts"] + 1
+            self.st.update(job.id, attempts=attempts)
+            resume = True
+            needs = prompts.extract_needs(r.final_text)
+            if needs:
+                return self.finish(job, "blocked", needs=needs, note="agent asked for changes outside its files")
+            if r.timed_out:
+                feedback = f"You ran out of time ({LIMIT_S[job.size] // 60} min). Finish the job now, smaller steps."
+                if attempts >= job.max_attempts:
+                    return self.finish(job, "failed", note="timed out")
+                prompt = feedback
+                continue
+            changed = gitops.changed_files(wt, base)
+            problems = gitops.diff_problems(changed, job.owns)
+            if problems and problems != ["no changes"]:
+                return self.finish(job, "failed", note="; ".join(problems), files=changed)
+            if problems == ["no changes"]:
+                if attempts >= job.max_attempts:
+                    return self.finish(job, "failed", note="no changes")
+                prompt = "You changed no files. The job is not done until the files listed change and the checks pass."
+                continue
+            self.st.update(job.id, status="checking", files=changed)
+            cr = run_checks(wt, job.checks)
+            if cr.ok:
+                break
+            (run_dir / f"check-{attempts}.log").write_text(f"$ {cr.failed_cmd}\n{cr.tail}\n")
+            if attempts >= job.max_attempts:
+                return self.finish(job, "failed", note=f"check failed: {cr.failed_cmd}\n{cr.tail[-1500:]}")
+            prompt = prompts.build_fix_prompt(cr)
+            self.st.update(job.id, status="running")
+
+        if job.review:
+            verdict = self.review_round(job, w, wt, base, run_dir)
+            if verdict != "APPROVE":
+                return
+        with _git_lock:
+            gitops.commit_job(wt, job, w, base)
+            res = gitops.merge_into_integration(self.root, self.m, f"crew/{self.m}/{job.id}", self.crew_root)
+        if res == "merged":
+            return self.finish(job, "merged")
+        if js["requeues"] < 1:
+            self.st.update(job.id, status="queued", worker=None, requeues=js["requeues"] + 1,
+                           note="merge conflict; re-queued on the new integration head")
+            self.log(f"{job.id}: merge conflict, re-queued")
+            return
+        return self.finish(job, "needs-orchestrator", note="merge conflict twice")
+
+    def review_round(self, job: Job, author: str, wt: Path, base: str, run_dir: Path) -> str:
+        for rnd in (1, 2):
+            reviewer = self.get_reviewer(author)
+            if reviewer is None:
+                self.finish(job, "needs-orchestrator", note="no reviewer available (needs a second worker)")
+                return "NONE"
+            self.st.update(job.id, status="reviewing", reviewer=reviewer)
+            try:
+                diff = gitops.diff_text(wt, base)
+                rr = run_pi(reviewer, wt, prompts.build_review_prompt(job, diff), run_dir / f"review-{rnd}", REVIEW_LIMIT_S)
+                self.add_tokens(job.id, rr)
+            finally:
+                self.release(reviewer)
+            if rr.offline:
+                self.mark_offline(reviewer)
+            verdict, notes = prompts.parse_review(rr.final_text)
+            self.st.update(job.id, review=verdict)
+            self.log(f"{job.id}: review {rnd} by {reviewer}: {verdict}")
+            if verdict == "APPROVE":
+                return "APPROVE"
+            if rnd == 2:
+                self.finish(job, "needs-orchestrator", note=f"reviewer still wants changes:\n{notes or rr.final_text}")
+                return verdict
+            self.st.update(job.id, status="running")
+            r = run_pi(author, wt, prompts.build_needs_review_fix_prompt(notes or rr.final_text), run_dir, LIMIT_S[job.size], resume=True)
+            self.add_tokens(job.id, r)
+            changed = gitops.changed_files(wt, base)
+            problems = gitops.diff_problems(changed, job.owns)
+            cr = run_checks(wt, job.checks) if not problems else None
+            if r.offline or problems or not cr.ok:
+                why = "author offline" if r.offline else "; ".join(problems) if problems else f"check failed: {cr.failed_cmd}"
+                self.finish(job, "needs-orchestrator", note=f"after review fixes: {why}")
+                return "FAILED"
+        return "UNCLEAR"
+
+    def get_reviewer(self, author: str) -> str | None:
+        candidates = [w for w in REVIEW_PREFERENCE if w in self.workers and w != author]
+        if not candidates:
+            return None
+        waited = time.time()
+        while True:
+            for w in candidates:
+                if self.acquire(w):
+                    return w
+            if all(not self.online(w) for w in candidates) and time.time() - waited > self.idle_wait_s:
+                return None
+            if time.time() - waited > max(self.idle_wait_s, REVIEW_LIMIT_S * 2):
+                return None
+            time.sleep(self.poll_s)
+
+    def add_tokens(self, job_id: str, r) -> None:
+        js = self.st.jobs[job_id]
+        self.st.update(job_id, tokens_in=js["tokens_in"] + (r.tokens_in or 0), tokens_out=js["tokens_out"] + (r.tokens_out or 0))
+
+    def finish(self, job: Job, status: str, **kw) -> None:
+        self.st.update(job.id, status=status, ended=now(), **kw)
+        self.log(f"{job.id}: {status}" + (f" ({kw.get('note')})" if kw.get("note") else ""))
+
+
+def run(milestone: str, *, overnight: bool = False, deadline: datetime | None = None, workers=("tomato", "msi", "beelink"),
+        once: bool = False, root: Path = REPO, crew_root: Path = gitops.DEFAULT_CREW_ROOT,
+        health: Callable[[str], bool] = http_health, paused: Callable[[str], bool] | None = None,
+        poll_s: float = 2.0, probe_s: float = 60.0, idle_wait_s: float = 1800.0,
+        log: Callable[[str], None] = lambda s: print(f"[{now()}] {s}", flush=True)) -> State:
+    if paused is None:
+        paused = lambda w: is_paused(root, w)  # noqa: E731
+    d = Dispatcher(milestone, workers, root, crew_root, health, paused, poll_s, probe_s, idle_wait_s, deadline, log)
+    return d.loop()

@@ -26,9 +26,21 @@ def ensure_worktree(repo: Path, path: Path, branch: str, start: str) -> None:
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         _git(repo, "worktree", "add", "-q", "--detach", str(path), start)
+    _release_branch(repo, branch, keep=path)
     _git(path, "reset", "-q", "--hard")
     _git(path, "clean", "-qfd")
     _git(path, "checkout", "-q", "-B", branch, start)
+
+
+def _release_branch(repo: Path, branch: str, keep: Path) -> None:
+    """Detach any other worktree that has `branch` checked out (a job can move between workers)."""
+    out = _git(repo, "worktree", "list", "--porcelain").stdout
+    cur = None
+    for line in out.splitlines():
+        if line.startswith("worktree "):
+            cur = Path(line[9:])
+        elif line == f"branch refs/heads/{branch}" and cur and cur.resolve() != Path(keep).resolve():
+            _git(cur, "checkout", "-q", "--detach")
 
 
 def integration_branch(milestone: str) -> str:
