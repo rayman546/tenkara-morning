@@ -42,6 +42,7 @@ ALLOWED_BASH = [
     "mv a.gd b.gd", "tools/gshot tests/scenarios/b9_full_loop.json", "echo ok 2>/dev/null",
     "tools/crew-check gshot s.json --expect done:true", "mkdir -p game/x",
     "for f in a b; do echo $f; done", "if [ -f a ]; then cat a; fi",
+    "mkdir -p .crew-scratch && cat > .crew-scratch/probe.gd <<'EOF'\nextends SceneTree\nEOF",
 ]
 
 

@@ -42,12 +42,12 @@ function checkSegment(seg, cwd) {
     if (GIT_BANNED.has(sub)) return `'git ${sub}' is not allowed: the dispatcher handles git`;
     if (sub === "branch" && w.some((x) => /^-[dDmM]$|^--delete$|^--move$/.test(x))) return "deleting or moving branches is not allowed";
   }
-  if (cmd === "mktemp") return "make scratch files inside your worktree (e.g. tmp/), not with mktemp";
+  if (cmd === "mktemp") return "put scratch files in .crew-scratch/ inside your worktree, not mktemp";
   if (cmd === "cd" && w[1] && outside(w[1], cwd)) return "stay inside your worktree (no cd outside it)";
   if (["mv", "cp", "ln", "install", "tee", "touch", "mkdir", "truncate"].includes(cmd)) {
     const bad = w.slice(1).find((a) => !a.startsWith("-") && outside(a, cwd));
     if (bad && /[$`]/.test(bad)) return `'${cmd}' with a path built from a variable (${bad}) cannot be checked: write the path out in full, inside your worktree`;
-    if (bad) return `'${cmd}' may not touch ${bad}: stay inside your worktree`;
+    if (bad) return `'${cmd}' may not touch ${bad}: stay inside your worktree (scratch files go in .crew-scratch/)`;
   }
   return null;
 }
@@ -57,7 +57,7 @@ export function check(toolName, input, cwd) {
   if (toolName === "bash") {
     const command = String(input?.command ?? "");
     for (const m of command.matchAll(/\d?>>?\s*([^\s;&|<>()]+)/g)) {
-      if (!m[1].startsWith("&") && outside(m[1], cwd)) return { block: true, reason: `writing to ${m[1]} is outside your worktree` };
+      if (!m[1].startsWith("&") && outside(m[1], cwd)) return { block: true, reason: `writing to ${m[1]} is outside your worktree (scratch files go in .crew-scratch/)` };
     }
     for (const seg of command.split(/&&|\|\||[;|\n()`]|\$\(/)) {
       const reason = checkSegment(seg, cwd);

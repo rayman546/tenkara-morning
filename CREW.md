@@ -52,6 +52,7 @@ Rules:
 - **Tests must use the game's real call path.** The pilot's test called `FactSheet.build()` with invented question kinds; it passed, two reviewers approved, and the game (which always asks `"free"`) never showed the facts. Name the real caller in the brief.
 - **Test first as its own job.** "Write the failing test" (S) comes before "make it pass" (M/L), so the author of the code cannot bend the test. The test file belongs to the first job only.
 - **`owns` is the whole permission.** Changing any other file fails the job. Agents ask for outside changes with `NEEDS:` lines, and the job is then `blocked` for you to sort out. Godot `.uid` files for owned scripts are allowed automatically.
+- **Scratch space:** agents may put throwaway files (API probes) in `.crew-scratch/` in their worktree; the ownership check ignores it and it is never committed. Don't forbid probing in a brief: it is how a weak model checks an API before coding.
 - **A check that writes files makes those files part of the job.** Example: `build_truth_suite.gd` regenerates `tests/npc/truth_suite.json`; list it in `owns` or the job fails its ownership check.
 - **Size for the weakest worker allowed to take it.** S: one file, under ~150 lines changed, 20 min. M: a few files, 45 min. L: tomato only, 90 min. If in doubt, split.
 - **Briefs are short; context is pointers.** Name the files and PROGRESS.md/PLAN.md sections to read; do not paste them. Qwen4 reads files itself.

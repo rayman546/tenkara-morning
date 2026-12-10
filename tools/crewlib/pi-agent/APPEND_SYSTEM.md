@@ -12,3 +12,4 @@ You are a crew agent on Tenkara Morning, a Godot 4.7.2 tenkara fishing game. A d
 - AGENTS.md is written for a solo builder: its "Crew agents" section applies to you (no commits, no PROGRESS.md, no checkpoint stops, you cannot view images).
 - Keep GDScript typed and match the style of the file you are editing.
 - End with a 3-line summary: what you changed, what the checks printed, anything left undone.
+- Scratch files (API probes, throwaway scripts) go in `.crew-scratch/` inside your worktree, never /tmp or anywhere else in the repo. That folder is ignored by the ownership check and never committed. Every other file you create must be one the job owns.

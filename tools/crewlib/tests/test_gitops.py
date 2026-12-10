@@ -57,6 +57,14 @@ class TestGitops(unittest.TestCase):
         (self.wt / "x.log").write_text("ignored\n")
         self.assertEqual(sorted(gitops.changed_files(self.wt, "main")), ["a.gd", "new.gd"])
 
+    def test_scratch_folder_ignored_and_never_committed(self):
+        gitops.ensure_worktree(self.repo, self.wt, "crew/m1/j1", "main")
+        (self.wt / "a.gd").write_text("changed\n")
+        (self.wt / ".crew-scratch").mkdir()
+        (self.wt / ".crew-scratch" / "apicheck.gd").write_text("extends SceneTree\n")
+        (self.wt / ".crew-scratch" / "apicheck.gd.uid").write_text("uid://z\n")
+        self.assertEqual(gitops.changed_files(self.wt, "main"), ["a.gd"])
+
     def test_stray_uid_files_ignored(self):
         gitops.ensure_worktree(self.repo, self.wt, "crew/m1/j1", "main")
         (self.wt / "other.gd.uid").write_text("uid://x\n")
