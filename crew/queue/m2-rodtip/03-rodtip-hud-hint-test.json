@@ -1,0 +1,23 @@
+{
+  "id": "rodtip-hud-hint-test",
+  "title": "Failing tests: 3-state rod-tip hint with hysteresis, vertical HUD gauge, sensitivity tuning",
+  "size": "S",
+  "worker": "any",
+  "owns": [
+    "tests/test_rodtip_hud_hint.gd"
+  ],
+  "context": [
+    "game/scripts/area_base.gd",
+    "game/ui/fishing_hud.tscn",
+    "game/ui/fishing_hud.gd",
+    "tests/test_r3_visuals.gd",
+    "tests/test_art3_fixups.gd",
+    "tests/run_tests.gd"
+  ],
+  "brief": "Write tests/test_rodtip_hud_hint.gd (extends RefCounted, test_* methods taking t, autoloads via (Engine.get_main_loop() as SceneTree).root). Exercise the REAL AreaBase._update_context_hint() and FishingHUD.refresh() on instantiated stream.tscn / fishing_hud.tscn (always clean up with queue_free(), Fishing.natural_bites_enabled = true, Fishing.reset()):\n1. test_three_state_drift_hint_by_position: instantiate stream.tscn, add to root, set Fishing.natural_bites_enabled = false, cast_to(Vector3(-4.8, -0.04, -2.0)), advance 0.4s into DRIFTING (with drag_amount == 0.0). Set tip to 0.30, call area._update_context_hint(0.016): assert hint label contains \"Tip too low: line dragging\" and \"sasoi\" and \"lift\". Set tip to 0.70, call _update_context_hint(0.016): assert hint contains \"Tip just right: dead drift\". Set tip to 0.95, call _update_context_hint(0.016): assert hint contains \"Tip too high: fly skating\".\n2. test_drift_hint_hysteresis_edges: start in DRIFTING at 0.70 (\"Tip just right: dead drift\"). Test lower boundary (band_low = 0.55, margin 0.02): at 0.54 stays \"Tip just right: dead drift\"; at 0.52 switches to \"Tip too low: line dragging\"; at 0.56 stays \"Tip too low: line dragging\"; at 0.58 returns to \"Tip just right: dead drift\". Test upper boundary (band_high = 0.85, margin 0.02): at 0.86 stays \"Tip just right: dead drift\"; at 0.88 switches to \"Tip too high: fly skating\"; at 0.84 stays \"Tip too high: fly skating\"; at 0.82 returns to \"Tip just right: dead drift\".\n3. test_hud_rodtip_gauge_visibility_and_marker: instantiate fishing_hud.tscn, add to root. In IDLE, call hud.refresh(): assert node \"RodTipGauge\" exists and visible == false. Enter DRIFTING, call hud.refresh(): assert RodTipGauge.visible == true, child \"SweetZone\" and \"TipMarker\" exist (find_child). Compare TipMarker.position.y at rod_tip_height = 0.20 vs 0.85: assert marker_y(0.85) < marker_y(0.20) (higher tip moves marker up).\n4. test_area_base_uses_sensitivity_tuning_keys: read res://game/scripts/area_base.gd and assert it references \"rod_tip_mouse_per_px\" and \"rod_tip_key_rate\".\nDo not edit game/ or data/. Tests must load cleanly and FAIL on the current repo.",
+  "checks": [
+    "out=$(TEST_ONLY=test_rodtip_hud_hint.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q \"FAIL test_rodtip_hud_hint.gd::\" && ! echo \"$out\" | grep -q \"could not load\" && test $(echo \"$out\" | grep -c \"test_rodtip_hud_hint.gd::\") -ge 4"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

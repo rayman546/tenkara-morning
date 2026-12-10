@@ -1,0 +1,30 @@
+{
+  "id": "rodtip-bots",
+  "title": "Update KeyBot and Natural Autoplay to aim for rod-tip band midpoint",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "rodtip-band",
+    "rodtip-hud-hint"
+  ],
+  "owns": [
+    "game/scripts/keybot.gd",
+    "game/scripts/autoplay.gd"
+  ],
+  "context": [
+    "game/scripts/keybot.gd",
+    "game/scripts/autoplay.gd",
+    "data/tuning.json",
+    "game/scripts/fishing/fishing.gd"
+  ],
+  "brief": "Update KeyBot and Autoplay._run_natural so they hold the rod tip at the midpoint of [drag_tip_band_low, drag_tip_band_high] from tuning (instead of hardcoded 0.90/0.95, which is now above the band and causes skating drag):\n1. In game/scripts/autoplay.gd (_natural_fish_once): read drag_tip_band_low (0.55) and drag_tip_band_high (0.85) from fsh._tuning(), and call fsh.set_rod_tip_height((band_low + band_high) * 0.5).\n2. In game/scripts/keybot.gd (_cast_cycle): read drag_tip_band_low and drag_tip_band_high from Game.tuning, compute mid = (band_low + band_high) * 0.5. During DRIFTING, hold \"aim_up\" if tip < mid - 0.04 (releasing \"aim_down\"), hold \"aim_down\" if tip > mid + 0.04 (releasing \"aim_up\"), and release both once within +/- 0.04 of mid (and always release both when leaving DRIFTING or on timeout).\nTyped GDScript, tabs.",
+  "checks": [
+    "grep -q \"drag_tip_band_low\" game/scripts/keybot.gd && grep -q \"drag_tip_band_low\" game/scripts/autoplay.gd",
+    "tools/crew-check autoplay natural --seed 1 --expect finished:true",
+    "tools/crew-check autoplay natural --seed 42 --expect finished:true",
+    "tools/crew-check autoplay natural --seed 999 --expect finished:true",
+    "tools/crew-check gshot tests/scenarios/b9_full_loop.json --fast --expect done:true"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

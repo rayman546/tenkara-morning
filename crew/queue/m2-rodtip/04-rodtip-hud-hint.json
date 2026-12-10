@@ -1,0 +1,28 @@
+{
+  "id": "rodtip-hud-hint",
+  "title": "Add 3-state tip hint with hysteresis, vertical HUD rod-tip gauge, and sensitivity tuning",
+  "size": "M",
+  "worker": "any",
+  "deps": [
+    "rodtip-hud-hint-test"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "game/ui/fishing_hud.tscn",
+    "game/ui/fishing_hud.gd"
+  ],
+  "context": [
+    "tests/test_rodtip_hud_hint.gd",
+    "tests/test_art3_fixups.gd",
+    "game/scripts/area_base.gd",
+    "game/ui/fishing_hud.tscn",
+    "game/ui/fishing_hud.gd",
+    "data/tuning.json"
+  ],
+  "brief": "Make every test in tests/test_rodtip_hud_hint.gd, test_art3_fixups.gd, and test_art3_ui.gd pass:\n1. In game/scripts/area_base.gd:\n   - Read `rod_tip_key_rate` (default 0.5) and `rod_tip_mouse_per_px` (default 0.001) from `Game.tuning` in `_process_aim_and_cast()` during DRIFTING instead of hardcoded `0.8` and `0.003`.\n   - Drive the DRIFTING context hint from `Fishing.get_rod_tip_height()` with 0.02 hysteresis (store `var _tip_hint_zone: String = \"good\"`, reset to `\"good\"` whenever state != \"DRIFTING\"), reading `drag_tip_band_low` (0.55) and `drag_tip_band_high` (0.85) from `Game.tuning`:\n     - low -> good when tip >= band_low + 0.02 (or high when tip >= band_high + 0.02)\n     - high -> good when tip <= band_high - 0.02 (or low when tip <= band_low - 0.02)\n     - good -> low when tip <= band_low - 0.02; good -> high when tip >= band_high + 0.02\n     - Texts (keeping existing sasoi/lift labels): \"Tip too low: line dragging · %s sasoi · %s lift\", \"Tip just right: dead drift · %s sasoi · %s lift\", \"Tip too high: fly skating · %s sasoi · %s lift\".\n2. In game/ui/fishing_hud.tscn & game/ui/fishing_hud.gd:\n   - Add a small vertical PanelContainer named `RodTipGauge` (`theme_type_variation = &\"HudStripPanel\"`, `visible = false`), anchored right-center (`anchor_left = 1.0, anchor_right = 1.0, anchor_top = 0.5, anchor_bottom = 0.5, offset_left = -48.0, offset_top = -90.0, offset_right = -12.0, offset_bottom = 90.0`) so it stays clear of TopRightPanel, CatchPanel, FightPanel, RiseBanner, and ContextHintPanel.\n   - Inside `RodTipGauge`: a `Control` named `Track` (`custom_minimum_size = Vector2(20, 156)`) containing `TrackBg` (dark ColorRect filling Track), `SweetZone` (green ColorRect `Color(0.28, 0.78, 0.42, 0.85)` spanning `band_low..band_high` vertically with 0 at bottom and 1 at top), and `TipMarker` (bright 20x6 ColorRect positioned at `rod_tip_height`, 0 at bottom and 1 at top).\n   - In `fishing_hud.gd` `refresh()`: show `RodTipGauge` only when `st == \"DRIFTING\" and not end_up`, and update `SweetZone` and `TipMarker` positions cleanly (preserve all `test_art3_fixups.gd` caching & counter invariants!).\nTyped GDScript, tabs.",
+  "checks": [
+    "out=$(TEST_ONLY=test_rodtip_hud_hint.gd,test_art3_fixups.gd,test_art3_ui.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q \"PASS test_rodtip_hud_hint.gd::\" && ! echo \"$out\" | grep -q \"FAIL \" && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
+  ],
+  "review": true,
+  "max_attempts": 3
+}

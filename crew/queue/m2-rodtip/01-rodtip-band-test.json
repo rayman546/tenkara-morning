@@ -1,0 +1,25 @@
+{
+  "id": "rodtip-band-test",
+  "title": "Failing tests: rod-tip sweet-spot band [0.55, 0.85], scaled low/high drag, drag_cause",
+  "size": "S",
+  "worker": "any",
+  "owns": [
+    "tests/test_r3_drift_drag.gd",
+    "tests/test_r3_visuals.gd"
+  ],
+  "context": [
+    "tests/test_r3_drift_drag.gd",
+    "tests/test_r3_visuals.gd",
+    "data/tuning.json",
+    "game/scripts/fishing/drift.gd",
+    "game/scripts/fishing/fishing.gd",
+    "tests/run_tests.gd"
+  ],
+  "brief": "Update tests/test_r3_drift_drag.gd for the rod-tip sweet-spot band (and in tests/test_r3_visuals.gd change the clean-drift set_rod_tip_height(0.95) to 0.70 so it sits inside the new band). Every test must drive the real Fishing / drift.step_drift path with real tuning (Game.load_area(\"stream\"), Fishing.reset(), Fishing.natural_bites_enabled = false during drift, restored to true on cleanup):\n1. test_rodtip_tuning_keys: assert Game.tuning has drag_tip_band_low (0.55), drag_tip_band_high (0.85), drag_tip_high_rate (0.5), rod_tip_mouse_per_px (0.001), rod_tip_key_rate (0.5), and does NOT have drag_tip_clean_base.\n2. test_fly_advected_by_sample_current: use set_rod_tip_height(0.70) (middle of band) and keep existing advection assertions.\n3. test_sweet_spot_clean_dead_drift: at 0.70 in riffle_west for 3.0s, assert drag_amount < 0.15, drag_tension < 0.15, not drag_refused, drift.drag_cause == \"\", and trigger_rise enters RISING.\n4. test_low_tip_scales_with_distance_and_refuses: in riffle_west, compare tip 0.45 (slightly below 0.55) vs tip 0.10 (very low) over 1.2s — assert both set drift.drag_cause == \"low\" and drag at 0.10 > drag at 0.45 + 0.10. Continue 0.10 to 3.0s and assert drag_amount >= 0.45, drag_refused == true, and trigger_rise stays DRIFTING.\n5. test_high_tip_skates_with_high_cause: in riffle_west at tip 0.98 (above 0.85) for 3.0s, assert drag_amount > 0.15, drift.drag_cause == \"high\", and that high-side drag builds slower than equally far below the band (compare 0.98 vs 0.42 over 1.5s). Continue until drag_refused == true and assert trigger_rise stays DRIFTING.\n6. test_longer_line_drags_sooner: compare line_level_t1 (3.0m) vs line_level_45 (4.5m) at tip 0.45 (below band) for 2.5s; assert drag_long > drag_short + 0.05. Restore line_level_t1.\n7. test_returning_to_band_clears_drag_and_cause: build drag at 0.10 for 2.5s, then set_rod_tip_height(0.70) for 2.5s and assert drag_amount < 0.15, not drag_refused, and drag_cause == \"\".\nDo not edit data/ or game/. Tests must load cleanly and FAIL on the current repo.",
+  "checks": [
+    "grep -q \"drag_cause\" tests/test_r3_drift_drag.gd && grep -q \"drag_tip_band_low\" tests/test_r3_drift_drag.gd && grep -q \"0.70\" tests/test_r3_visuals.gd",
+    "out=$(TEST_ONLY=test_r3_drift_drag.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q \"FAIL test_r3_drift_drag.gd::\" && ! echo \"$out\" | grep -q \"could not load\""
+  ],
+  "review": true,
+  "max_attempts": 3
+}
