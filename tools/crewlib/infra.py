@@ -70,6 +70,15 @@ def save_infra(root: Path, d: dict) -> None:
     f.write_text(json.dumps(d, indent=2))
 
 
+def openrouter_key() -> str | None:
+    f = Path.home() / ".hermes" / ".env"
+    if f.exists():
+        for line in f.read_text().splitlines():
+            if line.startswith("OPENROUTER_API_KEY="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'") or None
+    return os.environ.get("OPENROUTER_API_KEY")
+
+
 # ---------- lock ----------
 def _lock_file(root: Path) -> Path:
     return Path(root) / "crew" / "ORCHESTRATOR"
@@ -216,6 +225,10 @@ def up(root: Path, workers, *, sh=default_sh, health=None, popen=subprocess.Pope
                 if w not in infra["started"]:
                     infra["started"].append(w)
             _tunnel(root, infra, w, popen)
+        elif w == "cloud":
+            if not openrouter_key():
+                result[w] = "offline: no OPENROUTER_API_KEY in ~/.hermes/.env"
+                continue
         else:
             result[w] = "offline: unknown worker"
             continue

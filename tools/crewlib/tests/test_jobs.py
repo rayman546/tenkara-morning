@@ -82,6 +82,15 @@ class TestJobs(QueueCase):
         self.assertTrue(fits(j["p"], "msi"))
         self.assertFalse(fits(j["p"], "tomato"))
 
+    def test_cloud_reviews_only(self):
+        from crewlib.jobs import DEFAULT_WORKERS, WORKERS
+        self.write(job("s", size="S"), job("m", size="M"))
+        for j in load_queue("m1", self.root):
+            self.assertFalse(fits(j, "cloud"), j.id)
+        self.assertTrue(WORKERS["cloud"].reviewer)
+        self.assertNotEqual(WORKERS["cloud"].model, "qwen4-35b-a3b-iq3_xxs")
+        self.assertEqual(DEFAULT_WORKERS, ("tomato", "msi", "cloud"))
+
 
 if __name__ == "__main__":
     unittest.main()

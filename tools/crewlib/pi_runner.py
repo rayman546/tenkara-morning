@@ -9,7 +9,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
-from .jobs import MODEL_ID
+from .jobs import WORKERS
 
 AGENT_DIR = Path(__file__).resolve().parent / "pi-agent"
 GUARD = AGENT_DIR / "guard.ts"
@@ -26,15 +26,20 @@ class PiResult:
     tokens_out: int | None
 
 
+def openrouter_key() -> str | None:
+    from .infra import openrouter_key as k
+    return k()
+
+
 def pi_args(worker: str, prompt: str, session: Path) -> list[str]:
     return [os.environ.get("CREW_PI_BIN", "pi"), "-p", "--mode", "json",
-            "--agent-dir", str(AGENT_DIR), "--provider", worker, "--model", MODEL_ID,
+            "--agent-dir", str(AGENT_DIR), "--provider", worker, "--model", WORKERS[worker].model,
             "--no-extensions", "-e", str(GUARD), "--no-skills", "--no-mcp", "--no-prompt-templates",
             "--tools", "read,write,edit,bash", "--session", str(session), prompt]
 
 
 def _parse(stdout: str):
-    texts, tin, tout, seen = [], 0, 0, False
+    texts, tin, tout, seen, errored = [], 0, 0, False, False
     for line in stdout.splitlines():
         try:
             ev = json.loads(line)
@@ -46,6 +51,8 @@ def _parse(stdout: str):
         if msg.get("role") != "assistant":
             continue
         seen = True
+        if msg.get("stopReason") == "error":
+            errored = True
         u = msg.get("usage") or {}
         tin += int(u.get("input") or 0)
         tout += int(u.get("output") or 0)
@@ -53,8 +60,8 @@ def _parse(stdout: str):
         if t.strip():
             texts.append(t)
     if not seen:
-        return "\n".join(stdout.splitlines()[-40:]), None, None
-    return (texts[-1] if texts else ""), tin, tout
+        return "\n".join(stdout.splitlines()[-40:]), None, None, False
+    return (texts[-1] if texts else ""), tin, tout, errored
 
 
 def run_pi(worker: str, worktree: Path, prompt: str, run_dir: Path, limit_s: int, resume: bool = False) -> PiResult:
@@ -64,6 +71,10 @@ def run_pi(worker: str, worktree: Path, prompt: str, run_dir: Path, limit_s: int
     n = len(list(run_dir.glob("pi-*.jsonl"))) + 1
     out_f, err_f = run_dir / f"pi-{n}.jsonl", run_dir / f"pi-{n}.err"
     env = dict(os.environ, CREW_GUARD_LOG=str(run_dir / "guard.log"), PI_SKIP_VERSION_CHECK="1")
+    if worker == "cloud":
+        key = openrouter_key()
+        if key:
+            env["OPENROUTER_API_KEY"] = key
     (run_dir / f"prompt-{n}.md").write_text(prompt)
     with open(out_f, "w") as so, open(err_f, "w") as se:
         p = subprocess.Popen(pi_args(worker, prompt, run_dir / "session.jsonl"), cwd=worktree, stdout=so,
@@ -75,9 +86,11 @@ def run_pi(worker: str, worktree: Path, prompt: str, run_dir: Path, limit_s: int
             timed_out = True
             _kill(p)
     stdout, stderr = out_f.read_text(errors="replace"), err_f.read_text(errors="replace")
-    final, tin, tout = _parse(stdout)
+    final, tin, tout, errored = _parse(stdout)
     offline = bool(OFFLINE_RE.search(stderr + "\n" + stdout)) and not final.strip() if not timed_out else False
     if OFFLINE_RE.search(stderr) and p.returncode not in (0, None) and not timed_out:
+        offline = True
+    if errored and not final.strip() and not timed_out:  # API error (no credits, 5xx, auth): no answer at all
         offline = True
     return PiResult(p.returncode if p.returncode is not None else -9, timed_out, offline, final, tin, tout)
 

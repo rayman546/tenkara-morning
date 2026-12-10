@@ -17,7 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from crewlib import dispatcher, infra, report  # noqa: E402
-from crewlib.jobs import WORKERS, QueueError, load_queue  # noqa: E402
+from crewlib.jobs import DEFAULT_WORKERS, WORKERS, QueueError, load_queue  # noqa: E402
 from crewlib.state import State, state_dir  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,7 +69,7 @@ def cmd_status(a):
 
 
 def cmd_up(a):
-    for w, r in infra.up(ROOT, a.workers or list(WORKERS)).items():
+    for w, r in infra.up(ROOT, a.workers or list(DEFAULT_WORKERS)).items():
         print(f"{w}: {r}")
 
 
@@ -109,7 +109,7 @@ def cmd_run(a):
     ok, holder = infra.acquire_lock(ROOT, who)
     if not ok:
         sys.exit(f"another orchestrator holds the lock: {holder['who']} since {holder['since']} (stale after 12 h)")
-    workers = a.workers.split(",") if a.workers else list(WORKERS)
+    workers = a.workers.split(",") if a.workers else list(DEFAULT_WORKERS)
     hours = a.hours or (10 if a.overnight else None)
     deadline = datetime.now() + timedelta(hours=hours) if hours else None
     try:
@@ -155,7 +155,7 @@ def main():
     p.add_argument("milestone")
     p.add_argument("--overnight", action="store_true", help="unattended: 10 h deadline unless --hours, crew down at the end")
     p.add_argument("--hours", type=float)
-    p.add_argument("--workers", help="comma list, default tomato,msi,beelink")
+    p.add_argument("--workers", help="comma list, default tomato,msi,cloud (beelink available)")
     p.add_argument("--who", help="orchestrator name for the lock (claude, gemini, topher)")
     p.set_defaults(fn=cmd_run)
     p = sub.add_parser("report"); p.add_argument("milestone"); p.set_defaults(fn=cmd_report)

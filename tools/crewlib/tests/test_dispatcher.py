@@ -212,6 +212,17 @@ class TestDispatcher(DispatcherCase):
         self.assertEqual(self.counts_get("work"), 1)
         self.assertEqual(st.jobs["j1"]["reviewer"], "msi")
 
+    def test_cloud_is_preferred_reviewer_and_never_codes(self):
+        self.config(write={"a.gd": "agent"})
+        self.queue({"id": "j1", "review": True}, {"id": "j2", "review": True, "owns": ["b.gd"]})
+        self.config(write_by_job={"j1": {"a.gd": "agent"}, "j2": {"b.gd": "agent"}})
+        self.health["cloud"] = True
+        st = self.run_m1(workers=("tomato", "msi", "cloud"))
+        for j in ("j1", "j2"):
+            self.assertEqual(st.jobs[j]["status"], "merged", j)
+            self.assertIn(st.jobs[j]["worker"], ("tomato", "msi"), j)
+        self.assertIn("cloud", Path(str(self.counts) + ".reviewers").read_text().split())
+
     def test_no_reviewer_available(self):
         self.config(write={"a.gd": "agent"})
         self.queue({"id": "j1", "review": True})

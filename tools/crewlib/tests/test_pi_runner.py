@@ -80,6 +80,26 @@ class TestRunPi(unittest.TestCase):
         r = pi_runner.run_pi("msi", self.d, "hi", self.d / "run", limit_s=10)
         self.assertTrue(r.offline)
 
+    def test_api_error_counts_as_offline(self):
+        ev = {"type": "message_end", "message": {"role": "assistant", "content": [], "stopReason": "error",
+                                                 "errorMessage": "402 Insufficient credits"}}
+        self.fake_pi("echo '" + json.dumps(ev) + "'")
+        r = pi_runner.run_pi("cloud", self.d, "hi", self.d / "run", limit_s=10)
+        self.assertTrue(r.offline)
+
+    def test_cloud_uses_its_own_model(self):
+        self.fake_pi(f'printf "%s\\n" "$@" > {self.d}/args')
+        pi_runner.run_pi("cloud", self.d, "hi", self.d / "run", limit_s=10)
+        args = (self.d / "args").read_text().splitlines()
+        self.assertEqual(args[args.index("--model") + 1], "deepseek/deepseek-v4.1-flash-1017")
+
+    def test_cloud_gets_openrouter_key_in_env(self):
+        from unittest import mock
+        self.fake_pi(f'echo "$OPENROUTER_API_KEY" > {self.d}/key')
+        with mock.patch("crewlib.pi_runner.openrouter_key", return_value="sk-test-123"):
+            pi_runner.run_pi("cloud", self.d, "hi", self.d / "run", limit_s=10)
+        self.assertEqual((self.d / "key").read_text().strip(), "sk-test-123")
+
     def test_json_final_text_and_tokens(self):
         ev = [{"type": "message_end", "message": {"role": "assistant", "content": [{"type": "text", "text": "first"}],
                                                   "usage": {"input": 100, "output": 10}}},

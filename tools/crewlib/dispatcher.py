@@ -10,13 +10,13 @@ from typing import Callable
 
 from . import gitops, prompts
 from .checks import run_checks
-from .jobs import LIMIT_S, WORKERS, Job, fits, load_queue, ready_jobs
+from .jobs import DEFAULT_WORKERS, LIMIT_S, WORKERS, Job, fits, load_queue, ready_jobs
 from .pi_runner import run_pi
 from .state import State, is_paused
 
 REPO = Path(__file__).resolve().parents[2]
 REVIEW_LIMIT_S = 20 * 60
-REVIEW_PREFERENCE = ("beelink", "msi", "tomato")
+REVIEW_PREFERENCE = ("cloud", "beelink", "msi", "tomato")
 _git_lock = threading.RLock()
 
 
@@ -285,7 +285,7 @@ class Dispatcher:
         self.log(f"{job.id}: {status}" + (f" ({kw.get('note')})" if kw.get("note") else ""))
 
 
-def run(milestone: str, *, overnight: bool = False, deadline: datetime | None = None, workers=("tomato", "msi", "beelink"),
+def run(milestone: str, *, overnight: bool = False, deadline: datetime | None = None, workers=DEFAULT_WORKERS,
         once: bool = False, root: Path = REPO, crew_root: Path = gitops.DEFAULT_CREW_ROOT,
         health: Callable[[str], bool] = http_health, paused: Callable[[str], bool] | None = None,
         poll_s: float = 2.0, probe_s: float = 60.0, idle_wait_s: float = 1800.0,

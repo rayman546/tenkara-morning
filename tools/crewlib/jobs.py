@@ -17,6 +17,7 @@ class WorkerSpec:
     sizes: frozenset
     tunnel: tuple | None = None  # (ssh_target, local_port, remote_port)
     reviewer: bool = False
+    model: str = "qwen4-35b-a3b-iq3_xxs"
 
 
 WORKERS: dict[str, WorkerSpec] = {
@@ -24,7 +25,11 @@ WORKERS: dict[str, WorkerSpec] = {
     "msi": WorkerSpec("msi", "http://127.0.0.1:18083/v1", 65536, frozenset("MS"), ("msilaptop", 18083, 8083)),
     "beelink": WorkerSpec("beelink", "http://127.0.0.1:18087/v1", 131072, frozenset("S"),
                           ("toph@192.168.1.235", 18087, 8087), reviewer=True),
+    # Cloud reviewer (OpenRouter, key read from ~/.hermes/.env at run time). Reviews only, never codes.
+    "cloud": WorkerSpec("cloud", "https://openrouter.ai/api/v1", 131072, frozenset(), reviewer=True,
+                        model="deepseek/deepseek-v4.1-flash-1017"),
 }
+DEFAULT_WORKERS = ("tomato", "msi", "cloud")
 MODEL_ID = "qwen4-35b-a3b-iq3_xxs"
 LIMIT_S = {"S": 20 * 60, "M": 45 * 60, "L": 90 * 60}
 

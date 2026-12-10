@@ -18,9 +18,11 @@ So the cloud model plans, writes the queue, judges the results and polishes. Qwe
 |---|---|---|---|---|---|
 | tomato | Tomato RX 6700 XT | 127.0.0.1:8083 | 256K (jobs use up to 128K) | ~55 tok/s | L, M, S |
 | msi | msilaptop RTX 3050 4 GB | ssh tunnel 127.0.0.1:18083 | 64K | ~28 tok/s | M, S |
-| beelink | Beelink 680M iGPU | ssh tunnel 127.0.0.1:18087 | 128K | ~14 tok/s | S, and reviews |
+| cloud | OpenRouter `deepseek/deepseek-v4.1-flash-1017` | https (key from `~/.hermes/.env`) | 128K | fast | reviews only, never codes |
+| beelink | Beelink 680M iGPU | ssh tunnel 127.0.0.1:18087 | 128K | ~14 tok/s | S, and reviews (not in the default crew; `--workers tomato,msi,beelink`) |
 
-The dispatcher never lets a worker review its own job. Beelink is the preferred reviewer.
+Default crew: tomato, msi, cloud [Topher 2026-12-09: Beelink too slow; a cheap cloud model reviews, Qwen4 still writes all the code].
+The dispatcher never lets a worker review its own job. The cloud reviewer is first choice, then Beelink, msi, tomato. Cloud review spend is OpenRouter credits, not Claude/Gemini limits.
 Tomato pauses itself while Topher plays (`tools/launch.sh` calls `crew pause tomato`; its job is re-queued, not failed). Beelink pauses above 95 °C and resumes below 85 °C. The laptop is kept awake for the run.
 
 ## Writing a queue
@@ -44,6 +46,7 @@ One folder per milestone, one JSON file per job, run in file-name order (deps pe
 
 Rules:
 - **Every job has a check that fails if the work is skipped.** A check that passes on an untouched repo is worthless. The dispatcher also fails any job that changed nothing.
+- **Tests must use the game's real call path.** The pilot's test called `FactSheet.build()` with invented question kinds; it passed, two reviewers approved, and the game (which always asks `"free"`) never showed the facts. Name the real caller in the brief.
 - **Test first as its own job.** "Write the failing test" (S) comes before "make it pass" (M/L), so the author of the code cannot bend the test. The test file belongs to the first job only.
 - **`owns` is the whole permission.** Changing any other file fails the job. Agents ask for outside changes with `NEEDS:` lines, and the job is then `blocked` for you to sort out. Godot `.uid` files for owned scripts are allowed automatically.
 - **Size for the weakest worker allowed to take it.** S: one file, under ~150 lines changed, 20 min. M: a few files, 45 min. L: tomato only, 90 min. If in doubt, split.
