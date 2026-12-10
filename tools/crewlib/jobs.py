@@ -33,7 +33,7 @@ WORKERS: dict[str, WorkerSpec] = {
     "breaker": WorkerSpec("breaker", "https://openrouter.ai/api/v1", 131072, frozenset(),
                           model="deepseek/deepseek-v4.1-flash-1017"),
 }
-DEFAULT_WORKERS = ("tomato", "msi", "cloud", "breaker")
+DEFAULT_WORKERS = ("tomato", "msi", "cloud")  # add "breaker" with --workers when stuck (costs OpenRouter credits)
 CLOUD_WORKERS = ("cloud", "breaker")  # OpenRouter: no GPU to share, key injected from ~/.hermes/.env
 MODEL_ID = "qwen4-35b-a3b-iq3_xxs"
 LIMIT_S = {"S": 20 * 60, "M": 45 * 60, "L": 90 * 60}

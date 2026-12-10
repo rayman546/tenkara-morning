@@ -155,7 +155,7 @@ def main():
     p.add_argument("milestone")
     p.add_argument("--overnight", action="store_true", help="unattended: 10 h deadline unless --hours, crew down at the end")
     p.add_argument("--hours", type=float)
-    p.add_argument("--workers", help="comma list, default tomato,msi,cloud,breaker (beelink available)")
+    p.add_argument("--workers", help="comma list, default tomato,msi,cloud; add breaker when stuck (beelink available)")
     p.add_argument("--who", help="orchestrator name for the lock (claude, gemini, topher)")
     p.set_defaults(fn=cmd_run)
     p = sub.add_parser("report"); p.add_argument("milestone"); p.set_defaults(fn=cmd_report)
