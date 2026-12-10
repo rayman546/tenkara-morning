@@ -34,7 +34,7 @@ var rod_angle_input: float = 0.0
 var _hook_origin: Vector3 = Vector3.ZERO
 var _last_cast_result: Dictionary = {}
 var _sasoi_times: Array[float] = []
-var rod_tip_height: float = 0.85
+var rod_tip_height: float = 0.70
 
 
 func set_seed(seed_val: int) -> void:
@@ -104,7 +104,10 @@ func reset() -> void:
 	_cast_timer = 0.0
 	_net_timer = 0.0
 	_drift_bite_timer = -1.0
-	rod_tip_height = 0.85
+	var t := _tuning()
+	var band_low := float(t.get("drag_tip_band_low", 0.55))
+	var band_high := float(t.get("drag_tip_band_high", 0.85))
+	rod_tip_height = (band_low + band_high) * 0.5
 	_reset_rhythm()
 	_last_cast_result = {}
 	_sasoi_times.clear()

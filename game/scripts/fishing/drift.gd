@@ -9,6 +9,7 @@ var drag_refused: bool = false
 var drag_amount: float = 0.0
 var drag_tension: float = 0.0
 var line_on_water: float = 0.0
+var drag_cause: String = ""
 var flow_dir: Vector2 = Vector2(1.0, 0.0)
 var fly_pos: Vector3 = Vector3.ZERO
 var sasoi_bonus: float = 0.0
@@ -29,6 +30,7 @@ func start_at(target_pos: Vector3, lane: Dictionary, fly_speed_override: float =
 	drag_amount = 0.0
 	drag_tension = 0.0
 	line_on_water = 0.0
+	drag_cause = ""
 	fly_pos = target_pos
 	sasoi_bonus = 0.0
 	sasoi_twitch_timer = 0.0
@@ -60,23 +62,37 @@ func step_drift(dt: float, current_vec: Vector2, mid_current_vec: Vector2, tip_h
 	fly_pos.z += advect.y * dt
 	if current_vec.length_squared() > 0.0001:
 		flow_dir = current_vec.normalized()
-	var clean_base := float(tuning.get("drag_tip_clean_base", 0.72))
+	var band_low := float(tuning.get("drag_tip_band_low", 0.55))
+	var band_high := float(tuning.get("drag_tip_band_high", 0.85))
+	var high_rate := float(tuning.get("drag_tip_high_rate", 0.5))
 	var threshold := float(tuning.get("drag_refusal_threshold", 0.45))
 	var build_rate := float(tuning.get("drag_build_rate", 0.55))
 	var decay_rate := float(tuning.get("drag_decay_rate", 0.85))
 	var len_factor := float(tuning.get("drag_line_length_factor", 0.16))
 	var flow_speed := current_vec.length()
 	var diff_len := (mid_current_vec - current_vec).length()
-	# Tip above the clean base keeps the whole line off the water: dead drift.
 	var line_wet := 0.0
-	if tip_height < clean_base:
-		var sag := maxf(0.0, line_length_m - 3.0) * len_factor
-		line_wet = ((1.0 - tip_height) + sag) / maxf(0.5, drag_resistance)
-	if line_wet > 0.0 and flow_speed > 0.0:
-		var gain := line_wet * (flow_speed + diff_len * 0.5) * build_rate * dt
-		drag_amount = minf(1.0, drag_amount + gain)
-	else:
+	if tip_height >= band_low and tip_height <= band_high:
+		# Sweet spot: clean dead drift, any drag decays away.
+		line_wet = 0.0
 		drag_amount = maxf(0.0, drag_amount - decay_rate * dt)
+		if drag_amount < 0.05:
+			drag_cause = ""
+	elif tip_height < band_low:
+		# Tip drags the line on the water; drag scales with distance below the band.
+		var depth := (band_low - tip_height) / maxf(0.01, band_low)
+		var sag := maxf(0.0, line_length_m - 3.0) * len_factor
+		line_wet = (depth + sag) / maxf(0.5, drag_resistance)
+		drag_amount = minf(1.0, drag_amount + line_wet * (flow_speed + diff_len * 0.5) * build_rate * dt)
+		drag_cause = "low"
+	else:
+		# Tip above the band skates the line unnaturally. The distance above the
+		# band is normalised by the same scale as the low side (band_low), so
+		# drag_tip_high_rate is the only asymmetry: the high side builds slower.
+		var lift := (tip_height - band_high) / maxf(0.01, band_low)
+		line_wet = 0.0
+		drag_amount = minf(1.0, drag_amount + lift * (flow_speed + diff_len * 0.5) * build_rate * high_rate * dt)
+		drag_cause = "high"
 	line_on_water = line_wet
 	drag_tension = drag_amount
 	drag_refused = drag_amount >= threshold
