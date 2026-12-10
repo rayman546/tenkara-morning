@@ -22,6 +22,28 @@ extends CanvasLayer
 @onready var _hatch_popup: PanelContainer = get_node_or_null("HatchPopup") as PanelContainer
 @onready var _hatch_row: HBoxContainer = get_node_or_null("HatchPopup/VBox/HatchRow") as HBoxContainer
 
+# Cache counters for the hot-path caching in refresh() (observable by tests).
+var _status_writes: int = 0
+var _hatch_resolves: int = 0
+
+# Cached inputs for the status label (no per-frame string work while unchanged).
+var _status_cache_ready: bool = false
+var _status_cache_state: String = ""
+var _status_cache_lane: String = ""
+var _status_cache_fly: String = ""
+var _status_cache_area: int = 0
+# Cached coins, clock time/season, creel and hatch label inputs.
+var _coin_cache: int = -1
+var _season_cache: String = ""
+var _time_cache_minute: int = -1
+var _time_icon_ready: bool = false
+var _time_is_day_cache: bool = false
+var _creel_cache_count: int = -1
+var _creel_cache_cap: int = -1
+var _hatch_cache_area: String = ""
+var _hatch_cache_season: String = ""
+var _hatch_cache_minute: int = -1
+
 var _hatch_popup_timer: float = 0.0
 var _tex_spring: Texture2D = null
 var _tex_autumn: Texture2D = null
@@ -113,6 +135,7 @@ func _process(delta: float) -> void:
 
 
 func get_hatch_text() -> String:
+	_hatch_resolves += 1
 	if not get_tree().root.has_node("Hatch"):
 		return "none"
 	var h := get_tree().root.get_node("Hatch")
@@ -136,44 +159,93 @@ func refresh() -> void:
 		return
 	var f := get_tree().root.get_node("Fishing")
 	var st: String = f.get_state()
-	var st_display: String = st.capitalize()
 	var lane_id: String = f.active_lane_id
-	var lane_display := "-"
-	var fly_display := "Sakasa Kebari"
 	var coins := 0
+	var fly_id := ""
+	var area_hash := 0
 
 	if get_tree().root.has_node("Game"):
 		var g := get_tree().root.get_node("Game")
 		coins = g.money
-		for raw_lane in g.current_area_data.get("lanes", []):
-			var ld := raw_lane as Dictionary
-			if str(ld.get("id", "")) == lane_id:
-				lane_display = str(ld.get("name", lane_display))
-				break
-		var fly_id: String = g.active_loadout.fly_or_bait_id
-		if get_tree().root.has_node("Registry"):
-			var item: Dictionary = get_tree().root.get_node("Registry").get_item(fly_id)
-			fly_display = str(item.get("name", fly_display))
+		fly_id = g.active_loadout.fly_or_bait_id
+		area_hash = g.current_area_data.hash()
 
-	_status_label.text = "%s · %s · %s" % [st_display, lane_display, fly_display]
-	if _coin_label != null:
+	# Status label: recompute only when one of its inputs changed. The area is
+	# content-hashed so in-place mutations to Game.current_area_data invalidate.
+	if _status_cache_ready and _status_cache_state == st and _status_cache_lane == lane_id \
+			and _status_cache_fly == fly_id and _status_cache_area == area_hash:
+		pass
+	else:
+		var st_display: String = st.capitalize()
+		var lane_display := "-"
+		var fly_display := "Sakasa Kebari"
+		if get_tree().root.has_node("Game"):
+			var g := get_tree().root.get_node("Game")
+			lane_display = g.lane_display_name(lane_id)
+			if get_tree().root.has_node("Registry"):
+				var item: Dictionary = get_tree().root.get_node("Registry").get_item(fly_id)
+				fly_display = str(item.get("name", fly_display))
+		_status_label.text = "%s · %s · %s" % [st_display, lane_display, fly_display]
+		_status_writes += 1
+		_status_cache_ready = true
+		_status_cache_state = st
+		_status_cache_lane = lane_id
+		_status_cache_fly = fly_id
+		_status_cache_area = area_hash
+
+	if _coin_label != null and coins != _coin_cache:
 		_coin_label.text = "%d" % coins
+		_coin_cache = coins
 
 	if get_tree().root.has_node("Clock"):
 		var clk := get_tree().root.get_node("Clock")
-		if _season_icon != null:
-			_season_icon.texture = _tex_autumn if clk.season_id == "autumn" else _tex_spring
-		if _time_icon != null:
-			_time_icon.texture = _tex_sunrise if (clk.hour >= 5.0 and clk.hour < 18.5) else _tex_moon
-		if _time_label != null:
-			var hr := int(floorf(clk.hour))
-			var mn := int(floorf((clk.hour - float(hr)) * 60.0))
-			_time_label.text = "%02d:%02d" % [hr, mn]
+		if _season_cache != clk.season_id:
+			_season_cache = clk.season_id
+			if _season_icon != null:
+				_season_icon.texture = _tex_autumn if clk.season_id == "autumn" else _tex_spring
+		if _time_cache_minute != int(floorf(clk.hour * 60.0)):
+			# Quantise to the in-game minute: hour advances every frame, but the
+			# displayed time only changes once per minute.
+			var minute_of_day: int = int(floorf(clk.hour * 60.0))
+			_time_cache_minute = minute_of_day
+			var is_day: bool = clk.hour >= 5.0 and clk.hour < 18.5
+			if not _time_icon_ready or is_day != _time_is_day_cache:
+				_time_icon_ready = true
+				_time_is_day_cache = is_day
+				if _time_icon != null:
+					_time_icon.texture = _tex_sunrise if is_day else _tex_moon
+			if _time_label != null:
+				var hr: int = minute_of_day / 60
+				var mn: int = minute_of_day - hr * 60
+				_time_label.text = "%02d:%02d" % [hr, mn]
 	if _creel_label != null and get_tree().root.has_node("Creel"):
 		var cr := get_tree().root.get_node("Creel")
-		_creel_label.text = "%d/%d" % [cr.count(), cr.capacity()]
+		var cnt: int = cr.count()
+		var cap: int = cr.capacity()
+		if cnt != _creel_cache_count or cap != _creel_cache_cap:
+			_creel_label.text = "%d/%d" % [cnt, cap]
+			_creel_cache_count = cnt
+			_creel_cache_cap = cap
 	if _world_label != null:
-		_world_label.text = get_hatch_text()
+		var area_id := "stream"
+		var season_id := "spring"
+		var hr := 6.5
+		if get_tree().root.has_node("Game"):
+			var aid: String = get_tree().root.get_node("Game").current_area_id
+			if aid != "":
+				area_id = aid
+		if get_tree().root.has_node("Clock"):
+			var clk := get_tree().root.get_node("Clock")
+			season_id = clk.season_id
+			hr = clk.hour
+		# Quantise to the in-game minute so a continuously advancing hour does not
+		# re-resolve the hatch text every frame (hatch windows are hour-granular).
+		var hatch_minute: int = int(floorf(hr * 60.0))
+		if area_id != _hatch_cache_area or season_id != _hatch_cache_season or hatch_minute != _hatch_cache_minute:
+			_world_label.text = get_hatch_text()
+			_hatch_cache_area = area_id
+			_hatch_cache_season = season_id
+			_hatch_cache_minute = hatch_minute
 
 	var end_up := false
 	var show_meter := true
