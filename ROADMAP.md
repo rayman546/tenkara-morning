@@ -11,7 +11,14 @@ Started 2026-12-08 from DESIGN.md, PLAN.md, GEMINI-IDEAS.md, PROGRESS.md and the
 ## 0. Open decisions (need Topher)
 - [x] **Area gating: SOFT only** (Topher, 2026-12-08). Every area is walkable; no gate item. Gear tier decides what you can land: most species and anything above a size cap are out of reach with low-tier gear. Exploring is never punished, but a high area with low gear is a clear reality check.
 - [x] **Hub NPCs P1: one shopkeeper in the hub + one angler at the stream** (Topher, 2026-12-08). More NPCs later.
-- [ ] End condition: "land area 2's trophy, then free play" `[Claude]` — Claude recommends keep (autoplay needs a finish line; can become a soft "chapter complete" later). Awaiting Topher.
+- [x] **End condition: the pond koi is a temporary truncation, not the ending** (Topher, 2026-12-10). The game stops there only until the base is built; areas 3-10 (P3) continue past it. Keep it as the autoplay finish line for now.
+- [x] **Cozy AND skill** (Topher, 2026-12-10): they coexist. Calm by default, real skill rewarded; a lost fish is possible but never feels arbitrary.
+- [x] **Look: real HD-2D, heavy lean into Octopath** (Topher, 2026-12-10). Target and what it changes: `docs/art/hd2d-look-target.md` (overrides ENVIRONMENT.md's "restrained post-processing").
+- [x] **NPCs are a major mechanic** (Topher, 2026-12-10): their conversational ability is a key draw. Invest in more NPCs, richer personas, fuller fact sheets.
+- [ ] Pond gate hardness: not final; revisit when more areas exist (Topher, 2026-12-10).
+- [x] **Ayu: keep, but move it to a future middle-river area** (Topher, 2026-12-10). Ayu live in mid/lower-river sunny riffles grazing algae, not mountain headwaters; there is a real ayu kebari (fly) tradition (e.g. Banshu kebari), so it stays a fly target. Until that area exists it stays in the stream data; take it out of the stream when the middle-river area is built (P3).
+- [x] **The crew may attempt look work (shaders, lighting, grade) using Qwen4 vision** (Topher, 2026-12-10), with Topher judging the frames before merge. Rules: `docs/art/hd2d-look-target.md` "Who builds it".
+- [x] **msi takes only small (S) jobs** (Topher, 2026-12-10): it slows runs down; tomato takes M and L.
 - [x] **Save migration: keep** the v0->v1 migration code and test Gemini already built in B1 (Topher approved, 2026-12-08).
 - [x] **All 16 GEMINI-IDEAS items approved** (Topher, 2026-12-08). Phasing: modular clothing P5 (Claude's pipeline work); cast-aim affordances, ambience/SFX, sasoi, Sit & Watch, field notebook in P1 polish where possible; idle gear bonuses P2; weather P3; standalone bundle at the end.
 - [x] **Notebook pauses the game clock while open** (Topher, 2026-12-08). Later: a player setting to choose pause or keep running (see UI).
