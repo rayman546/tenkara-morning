@@ -35,6 +35,15 @@ func _process(delta: float) -> bool:
 	return false
 
 
+func _env_list(var_name: String) -> Array[String]:
+	var out: Array[String] = []
+	for part in OS.get_environment(var_name).split(",", false):
+		var p := part.strip_edges().get_file()  # accept "tests/test_x.gd" or "test_x.gd"
+		if p != "":
+			out.append(p)
+	return out
+
+
 func _run_all() -> void:
 	var dir := DirAccess.open("res://tests")
 	if dir == null:
@@ -55,6 +64,18 @@ func _run_all() -> void:
 
 	var passed := 0
 	var failed := 0
+
+	# TEST_ONLY=a.gd,b.gd runs just those files; TEST_SKIP=c.gd leaves files out. Crew checks use them so a
+	# job is not failed by another job's deliberately red test (test-first pairs running in parallel).
+	var only := _env_list("TEST_ONLY")
+	var skip := _env_list("TEST_SKIP")
+	for name in only:
+		if not files.has(name):
+			printerr("FAIL %s: TEST_ONLY names a test file that does not exist" % name)
+			failed += 1
+	if not only.is_empty():
+		files = files.filter(func(f: String) -> bool: return only.has(f))
+	files = files.filter(func(f: String) -> bool: return not skip.has(f))
 
 	for f in files:
 		var path := "res://tests/" + f
