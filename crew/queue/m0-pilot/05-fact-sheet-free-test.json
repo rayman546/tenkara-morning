@@ -1,0 +1,22 @@
+{
+  "id": "fact-sheet-free-test",
+  "title": "Fact-sheet tests must use the game's real call: build(npc, \"free\")",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "fact-sheet"
+  ],
+  "owns": [
+    "tests/test_fact_sheet_full.gd"
+  ],
+  "context": [
+    "game/scripts/npc/npc_client.gd (line 79: the game always calls FactSheet.build(npc_id, \"free\"))",
+    "tests/test_fact_sheet_full.gd",
+    "game/scripts/npc/factsheet.gd"
+  ],
+  "brief": "The game only ever calls FactSheet.build(npc_id, \"free\") (see npc_client.gd line 79). The five tests in tests/test_fact_sheet_full.gd call build() with invented question kinds (\"lanes\", \"trophy\", \"hatch_hours\", \"pond\", \"rods\"), so they pass while players never see these facts. Change every build() call in that file to use \"free\" and keep the same assertions. Do not edit factsheet.gd. The tests must now FAIL (the facts are gated behind the invented kinds).",
+  "checks": [
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q \"FAIL test_fact_sheet_full.gd::\" && ! grep -qE \"build\\(\\\"[a-z_]+\\\", \\\"(lanes|trophy|hatch_hours|pond|rods)\\\"\\)\" tests/test_fact_sheet_full.gd && test $(grep -c \"\\\"free\\\")\" tests/test_fact_sheet_full.gd) -ge 5"
+  ],
+  "review": true
+}
