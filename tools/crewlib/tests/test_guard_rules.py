@@ -29,12 +29,19 @@ BLOCKED_BASH = [
     "pacman -S x", "pip install x", "npm install", "curl http://x", "wget http://x",
     "cd .. && mv a /tmp", "mv a /tmp/a", "cp a ../b", "echo x > /etc/passwd", "echo x > ../out",
     "cd /home", "ls; rm a", "echo hi && git push",
+    # a path built from a variable cannot be checked, so it counts as outside (the breaker did this once)
+    'D=/tmp/brk-$(date +%s); mkdir -p $D && cp -a /x/_integration $D/repo', "mkdir -p $D", "cp -a . $D/repo",
+    "cd $D", "echo x > $OUT", "touch ${F}", "mktemp -d", "D=$(mktemp -d)",
+    # commands after shell keywords are still commands
+    "for f in a b; do rm $f; done", "if true; then git push; fi", "while true; do cp a /tmp/b; done",
+    "true || { rm a; }", "! rm a", "time rm a", "for f in a; do cp $f game/x/; done",
 ]
 ALLOWED_BASH = [
     "godot --headless --path . -s tests/run_tests.gd", "python3 tools/x.py", "git diff", "git status",
     "git log --oneline", "ls", "cat game/a.gd", "grep -rn foo game/", "echo x > out.txt",
     "mv a.gd b.gd", "tools/gshot tests/scenarios/b9_full_loop.json", "echo ok 2>/dev/null",
     "tools/crew-check gshot s.json --expect done:true", "mkdir -p game/x",
+    "for f in a b; do echo $f; done", "if [ -f a ]; then cat a; fi",
 ]
 
 

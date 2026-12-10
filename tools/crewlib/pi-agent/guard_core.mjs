@@ -16,6 +16,7 @@ function outside(p, cwd) {
   if (!p) return false;
   p = p.replace(/^["']|["']$/g, "");
   if (p.startsWith("~") || p.startsWith("$HOME")) return true;
+  if (/[$`]/.test(p)) return true; // built from a variable: cannot be checked, so it counts as outside
   if (p === "/dev/null" || p === "/dev/stderr" || p === "/dev/stdout") return false;
   const abs = path.resolve(cwd, p);
   return !(abs === cwd || abs.startsWith(cwd + path.sep));
@@ -27,7 +28,9 @@ function words(segment) {
 
 function checkSegment(seg, cwd) {
   let w = words(seg);
-  while (w.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0])) w = w.slice(1); // FOO=bar cmd
+  const KEYWORDS = new Set(["do", "then", "else", "elif", "if", "while", "until", "!", "{", "}", "time", "exec", "command", "builtin", "nohup", "env"]);
+  // FOO=bar cmd, and shell keywords/wrappers in front of the real command (for ...; do rm x; done)
+  while (w.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(w[0]) || KEYWORDS.has(w[0]))) w = w.slice(1);
   if (!w.length) return null;
   const cmd = path.basename(w[0]);
   if (BANNED.has(cmd)) return `'${cmd}' is not allowed for crew agents`;
@@ -39,9 +42,11 @@ function checkSegment(seg, cwd) {
     if (GIT_BANNED.has(sub)) return `'git ${sub}' is not allowed: the dispatcher handles git`;
     if (sub === "branch" && w.some((x) => /^-[dDmM]$|^--delete$|^--move$/.test(x))) return "deleting or moving branches is not allowed";
   }
+  if (cmd === "mktemp") return "make scratch files inside your worktree (e.g. tmp/), not with mktemp";
   if (cmd === "cd" && w[1] && outside(w[1], cwd)) return "stay inside your worktree (no cd outside it)";
   if (["mv", "cp", "ln", "install", "tee", "touch", "mkdir", "truncate"].includes(cmd)) {
     const bad = w.slice(1).find((a) => !a.startsWith("-") && outside(a, cwd));
+    if (bad && /[$`]/.test(bad)) return `'${cmd}' with a path built from a variable (${bad}) cannot be checked: write the path out in full, inside your worktree`;
     if (bad) return `'${cmd}' may not touch ${bad}: stay inside your worktree`;
   }
   return null;

@@ -19,9 +19,12 @@ So the cloud model plans, writes the queue, judges the results and polishes. Qwe
 | tomato | Tomato RX 6700 XT | 127.0.0.1:8083 | 256K (jobs use up to 128K) | ~55 tok/s | L, M, S |
 | msi | msilaptop RTX 3050 4 GB | ssh tunnel 127.0.0.1:18083 | 64K | ~28 tok/s | M, S |
 | cloud | OpenRouter `deepseek/deepseek-v4.1-flash-1017` | https (key from `~/.hermes/.env`) | 128K | fast | reviews only, never codes |
+| breaker | same OpenRouter model | https | 128K | fast | after a review approves: hunts for cheating and test gaps; read + bash only, never codes or reviews |
 | beelink | Beelink 680M iGPU | ssh tunnel 127.0.0.1:18087 | 128K | ~14 tok/s | S, and reviews (not in the default crew; `--workers tomato,msi,beelink`) |
 
-Default crew: tomato, msi, cloud [Topher 2026-12-09: Beelink too slow; a cheap cloud model reviews, Qwen4 still writes all the code].
+Default crew: tomato, msi, cloud, breaker [Topher 2026-12-09: Beelink too slow; a cheap cloud model reviews and breaks, Qwen4 still writes all the code].
+
+**The breaker** runs after the reviewer approves a job. It reads the diff, the brief and the tests the checks run, and asks one question: does this pass by cheating (hard-coded answers, skipped logic, tests that assert too little or call a path the game never uses), or does the brief ask for something no test covers? It replies `SOUND` or `GAPS:` with fixes. `GAPS` sends the job back to the author once; the checks must pass again, then the breaker looks again. A second `GAPS`, or a gap in a file the author does not own (usually a test written by an earlier job), goes to needs-orchestrator with the breaker's notes: write a fix-up job for the test. An unreachable or unclear breaker never blocks a merge (the job's note says so). It runs on OpenRouter, so it is never "busy" and can check several jobs at once. Leave it out with `--workers tomato,msi,cloud`. Its runs are in `crew/runs/<m>/<job>/<worker>-<time>/break-N/`.
 The dispatcher never lets a worker review its own job. The cloud reviewer is first choice, then Beelink, msi, tomato. Cloud review spend is OpenRouter credits, not Claude/Gemini limits.
 Tomato pauses itself while Topher plays (`tools/launch.sh` calls `crew pause tomato`; its job is re-queued, not failed). Beelink pauses above 95 °C and resumes below 85 °C. The laptop is kept awake for the run.
 

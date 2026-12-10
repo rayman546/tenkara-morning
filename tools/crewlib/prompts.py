@@ -51,6 +51,15 @@ def build_needs_review_fix_prompt(notes: str) -> str:
 Make those changes in the files you own, run the job's checks again, and finish with your 3-line summary."""
 
 
+def build_break_fix_prompt(notes: str) -> str:
+    return f"""The breaker (a second checker) says your change passes its checks without fully doing the job:
+
+{notes}
+
+Close those gaps in the files you own, run the job's checks again, and finish with your 3-line summary.
+If a gap is in a file you do not own (for example a test written by another job), write `NEEDS: <file>: <what>` and stop."""
+
+
 def build_review_prompt(job, diff: str) -> str:
     owns = ", ".join(job.owns)
     return f"""# Review crew job {job.id}: {job.title}
@@ -71,21 +80,64 @@ CHANGES:
 then, after CHANGES:, a short bullet list of concrete fixes. Do not edit any files."""
 
 
-_VERDICT = re.compile(r"^[\s*_#>`]*(?:(APPROVE)[\s*_`.!]*$|(CHANGES)\b\s*:?)", re.I)
+def _verdict_re(ok: str, bad: str):
+    return re.compile(rf"^[\s*_#>`]*(?:({ok})[\s*_`.!]*$|({bad})\b[\s*_`]*:?)", re.I)
 
 
-def parse_review(text: str):
+_VERDICT = _verdict_re("APPROVE", "CHANGES")
+_BREAK = _verdict_re("SOUND", "GAPS")
+
+
+def _parse_verdict(text: str, rx, ok: str, bad: str):
     """The verdict is the first line, or else the last line that is only a verdict (models often conclude with it)."""
     lines = [l for l in (text or "").splitlines() if l.strip()]
     if not lines:
         return "UNCLEAR", ""
-    hits = [i for i, l in enumerate(lines) if _VERDICT.match(l)]
+    hits = [i for i, l in enumerate(lines) if rx.match(l)]
     if not hits:
         return "UNCLEAR", text.strip()
     i = 0 if 0 in hits else hits[-1]
-    m = _VERDICT.match(lines[i])
-    verdict = "APPROVE" if m.group(1) else "CHANGES"
-    return verdict, "\n".join(lines[i + 1:]).strip()
+    m = rx.match(lines[i])
+    return (ok if m.group(1) else bad), "\n".join(lines[i + 1:]).strip()
+
+
+def parse_review(text: str):
+    return _parse_verdict(text, _VERDICT, "APPROVE", "CHANGES")
+
+
+def parse_break(text: str):
+    return _parse_verdict(text, _BREAK, "SOUND", "GAPS")
+
+
+def build_break_prompt(job, diff: str) -> str:
+    owns = ", ".join(job.owns)
+    checks = "\n".join(f"  {c}" for c in job.checks)
+    return f"""# Break crew job {job.id}: {job.title}
+
+You are the breaker. A local model wrote this change; its checks pass and a reviewer approved it.
+Your only question: does it pass by CHEATING, or do the tests miss something the brief asks for?
+
+Brief the author was given:
+{job.brief}
+
+Files it owns: {owns}
+Checks that passed:
+{checks}
+
+```diff
+{diff}
+```
+
+Read the test files those checks run (use the read tool; you may run the checks with bash). Look for:
+- values hard-coded to match what a test expects, or logic skipped when a test-only flag is set
+- tests that assert too little (only that something exists, not that it is right), or call a code path the game never uses
+- a case the brief asks for that no test covers
+Do not edit any files. Ignore style; only report a gap you can point to in the code.
+
+Reply with exactly one of these as your FIRST line:
+SOUND
+GAPS:
+then, after GAPS:, a short bullet list: each gap and the concrete fix (code or test) that closes it."""
 
 
 def extract_needs(text: str) -> list[str]:
