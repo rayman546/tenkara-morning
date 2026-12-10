@@ -50,7 +50,17 @@ func test_ranger_sheet_names_stream_trophy_fish(t) -> void:
 	var trophy_name: String = str(names.get(str(trophy.get("species_id", "")), ""))
 	var season := str(trophy.get("season_id", ""))
 	t.assert_true(trophy_name != "" and season != "", "stream trophy must resolve to a species name and season")
+	# Pin the season explicitly so this test never relies on a previous test's
+	# Clock state; the trophy fact must be listed regardless of season.
+	var clk := _autoload("Clock")
+	t.assert_true(clk != null, "Clock autoload missing")
+	var prev_season := "spring"
+	if clk != null:
+		prev_season = str(clk.season_id)
+		clk.season_id = "spring"
 	var sheet: Dictionary = fs.build("old_ranger", "free")
+	if clk != null:
+		clk.season_id = prev_season
 	var joined := _joined_facts(sheet)
 	t.assert_true(joined.find(trophy_name) >= 0, "ranger facts must name the stream trophy fish '%s'" % trophy_name)
 	t.assert_true(joined.find(season) >= 0, "ranger facts must name the trophy season '%s'" % season)
@@ -64,20 +74,26 @@ func test_ranger_sheet_names_hatch_hours_in_autumn(t) -> void:
 	t.assert_true(fs != null and clk != null and h != null, "FactSheet/Clock/Hatch autoload missing")
 	if fs == null or clk == null or h == null:
 		return
+	var prev_season := str(clk.season_id)
 	clk.season_id = "autumn"
-	var first_hour := -1
+	var active_hours: Array[int] = []
 	for hour_i in range(0, 24):
 		var active: Array = h.active("stream", "autumn", float(hour_i))
 		if not active.is_empty():
-			first_hour = hour_i
-			break
-	t.assert_true(first_hour >= 0, "stream should have an autumn hatch window")
-	if first_hour < 0:
+			active_hours.append(hour_i)
+	if active_hours.is_empty():
+		clk.season_id = prev_season
+	t.assert_true(not active_hours.is_empty(), "stream should have an autumn hatch window")
+	t.assert_true(active_hours.size() >= 2, "stream should have several autumn hatch hours, not just one")
+	if active_hours.is_empty():
 		return
 	var sheet: Dictionary = fs.build("old_ranger", "free")
+	if clk != null:
+		clk.season_id = prev_season
 	var joined := _joined_facts(sheet)
-	var expected := "%d:00" % first_hour
-	t.assert_true(joined.find(expected) >= 0, "ranger facts must list the first autumn hatch hour as text like '%s'" % expected)
+	for hour_i in active_hours:
+		var expected := "%d:00" % hour_i
+		t.assert_true(joined.find(expected) >= 0, "ranger facts must list every autumn hatch hour as text like '%s'" % expected)
 
 
 func test_ranger_sheet_names_mirror_pond_species(t) -> void:
@@ -108,7 +124,13 @@ func test_shopkeeper_sheet_lists_rods_weakest_to_strongest(t) -> void:
 	ordered.sort_custom(func(a: Variant, b: Variant) -> bool:
 		return int((a as Dictionary).get("tier", 0)) < int((b as Dictionary).get("tier", 0))
 	)
+	# items.json is already tier-sorted, so a factsheet that just echoes the
+	# registry order would pass. Force the registry to hand out rods from
+	# strongest to weakest and require the facts to re-sort them.
+	var saved_items: Array = reg._items_list.duplicate()
+	reg._items_list.reverse()
 	var sheet: Dictionary = fs.build("shopkeeper", "free")
+	reg._items_list = saved_items
 	var joined := _joined_facts(sheet)
 	var last_pos := -1
 	for raw in ordered:
