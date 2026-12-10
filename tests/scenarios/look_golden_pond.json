@@ -1,0 +1,5 @@
+{"scene": "res://game/scenes/pond.tscn", "steps": [
+	{"eval": "Fishing.set('natural_bites_enabled', false)"},
+	{"wait": 0.6},
+	{"shot": "golden_pond_idle"}
+]}

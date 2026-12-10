@@ -1,0 +1,34 @@
+{
+  "id": "render-split",
+  "title": "Move environment, sun, camera DOF and water material out of area_base.gd into SceneLook + data/look.json (pixel-identical)",
+  "size": "M",
+  "worker": "any",
+  "deps": [
+    "scene-look-test"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "data/tuning.json"
+  ],
+  "context": [
+    "tests/test_scene_look.gd",
+    "game/scripts/area_base.gd#_build_environment",
+    "game/scripts/area_base.gd#_build_camera",
+    "game/scripts/area_base.gd#apply_season_palette",
+    "game/scripts/area_base.gd#_build_terrain",
+    "game/scripts/area_base.gd#_build_pond_details",
+    "tests/scenarios/look_golden_stream.json",
+    "tools/frame-diff"
+  ],
+  "brief": "PURE REFACTOR: the game must look exactly the same; a pixel check compares screenshots against tests/golden/look/. 1) Create data/look.json with keys tonemap, ambient_energy, glow_intensity, glow_bloom, sun_energy, sun_rotation_deg, dof_far_distance, dof_far_transition, dof_amount, dof_near_distance, dof_near_transition, water_roughness_stream, water_roughness_pond holding TODAY's values from area_base.gd (tonemap \"filmic\", ambient_energy 0.8, glow_intensity 0.5, glow_bloom 0.1, sun_energy 1.7, sun_rotation_deg [-48, 32, 0], dof_far_distance 22.0 (move it from tuning.json key cam_dof_blur_far_distance and delete that key there), dof_far_transition 6.0, dof_amount 0.12, dof_near_distance 4.0, dof_near_transition 2.0, water_roughness_stream 0.18, water_roughness_pond 0.16). 2) Create game/scripts/world/scene_look.gd (class_name SceneLook, extends RefCounted) with: static func load_look() -> Dictionary; func build_environment(parent: Node, season: Dictionary) -> void that creates the same WorldEnvironment (node name \"WorldEnvironment\") and DirectionalLight3D (name \"Sun\") as today and keeps them in vars env and sun; func make_camera_attributes() -> CameraAttributesPractical; func apply_season(season: Dictionary) -> void for the env/sun colour part of apply_season_palette; static func water_material(color: Color, kind: String) -> StandardMaterial3D for kind \"stream\"/\"pond\" (roughness from look.json). 3) area_base.gd uses SceneLook for all of that: keep its _env and _sun vars pointing at SceneLook's env/sun so nothing else changes; the stream Water box and the pond water use SceneLook.water_material; bank/foliage colours stay in area_base.gd. Do not change anything else in area_base.gd. Run the golden check yourself before finishing (the second check command below).",
+  "checks": [
+    "test -f data/look.json && test -f game/scripts/world/scene_look.gd && ! grep -q 'Environment.new()' game/scripts/area_base.gd && ! grep -q 'cam_dof_blur_far_distance' data/tuning.json",
+    "out=$(TEST_ONLY=test_scene_look.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'PASS test_scene_look.gd::' && ! echo \"$out\" | grep -q 'FAIL ' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "rm -rf .crew-scratch/golden && tools/gshot tests/scenarios/look_golden_stream.json .crew-scratch/golden && tools/gshot tests/scenarios/look_golden_pond.json .crew-scratch/golden && tools/frame-diff tests/golden/look .crew-scratch/golden",
+    "out=$(TEST_SKIP=test_fight_log.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
+  ],
+  "review": true,
+  "max_attempts": 3
+}

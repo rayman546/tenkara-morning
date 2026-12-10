@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""frame-diff <golden_dir> <new_dir> [--max-mean 0.05] [--max-px 500]
+
+Fails (exit 1) unless every PNG in golden_dir has a same-named, same-size PNG in new_dir
+that matches it: mean per-channel difference <= --max-mean (0-255 scale) and at most
+--max-px pixels differing by more than 16 in any channel. Two gshot runs of the same
+build differ by ~0.002 mean / <30 px, so a refactor that changes the picture fails.
+"""
+import argparse
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageChops, ImageStat
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("golden")
+    ap.add_argument("new")
+    ap.add_argument("--max-mean", type=float, default=0.05)
+    ap.add_argument("--max-px", type=int, default=500)
+    a = ap.parse_args()
+    golden = sorted(Path(a.golden).glob("*.png"))
+    if not golden:
+        print(f"FRAME-DIFF FAIL: no golden frames in {a.golden}")
+        return 1
+    bad = 0
+    for g in golden:
+        n = Path(a.new) / g.name
+        if not n.exists():
+            print(f"FRAME-DIFF FAIL {g.name}: missing in {a.new}")
+            bad += 1
+            continue
+        gi, ni = Image.open(g).convert("RGB"), Image.open(n).convert("RGB")
+        if gi.size != ni.size:
+            print(f"FRAME-DIFF FAIL {g.name}: size {ni.size} != golden {gi.size}")
+            bad += 1
+            continue
+        d = ImageChops.difference(gi, ni)
+        mean = max(ImageStat.Stat(d).mean)
+        px = sum(1 for p in d.get_flattened_data() if max(p) > 16) if hasattr(d, "get_flattened_data") \
+            else sum(1 for p in d.getdata() if max(p) > 16)
+        ok = mean <= a.max_mean and px <= a.max_px
+        print(f"FRAME-DIFF {'OK  ' if ok else 'FAIL'} {g.name}: mean {mean:.3f} (max {a.max_mean}), "
+              f"changed px {px} (max {a.max_px})")
+        bad += 0 if ok else 1
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

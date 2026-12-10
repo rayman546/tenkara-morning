@@ -1,0 +1,24 @@
+{
+  "id": "scene-look-test",
+  "title": "Failing tests: look settings come from data/look.json via a SceneLook module",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_scene_look.gd"
+  ],
+  "context": [
+    "game/scripts/area_base.gd#_build_environment",
+    "game/scripts/area_base.gd#_build_camera",
+    "game/scripts/area_base.gd#_build_terrain",
+    "tests/test_r3_visuals.gd",
+    "docs/art/hd2d-look-target.md"
+  ],
+  "brief": "We are moving the scene's look (environment, sun, camera DOF, water material) out of area_base.gd into game/scripts/world/scene_look.gd, with every number in a new data/look.json, so later jobs can restyle the game in data without touching area_base.gd. Write tests/test_scene_look.gd (style: tests/test_r3_visuals.gd, which instantiates res://game/scenes/stream.tscn and adds it to the tree). Tests:\n1. test_look_json_has_all_keys: res://data/look.json parses to a Dictionary containing every key: tonemap, ambient_energy, glow_intensity, glow_bloom, sun_energy, sun_rotation_deg, dof_far_distance, dof_far_transition, dof_amount, dof_near_distance, dof_near_transition, water_roughness_stream, water_roughness_pond.\n2. test_stream_scene_uses_look_json: instantiate stream.tscn and add it to the tree; find its WorldEnvironment node and its Camera3D (search children by type) and the DirectionalLight3D named Sun; assert environment.glow_intensity == look.glow_intensity, environment.glow_bloom == look.glow_bloom, environment.ambient_light_energy == look.ambient_energy, Sun.light_energy == look.sun_energy, Sun.rotation_degrees == Vector3 from look.sun_rotation_deg, camera.attributes.dof_blur_amount == look.dof_amount, dof_blur_far_distance == look.dof_far_distance, dof_blur_near_distance == look.dof_near_distance (use near-equality 0.0001). Free the scene at the end.\n3. test_area_base_no_longer_builds_look: read res://game/scripts/area_base.gd as text; assert it does NOT contain 'Environment.new()', 'CameraAttributesPractical.new()' or 'glow_intensity'; and res://game/scripts/world/scene_look.gd exists.\nAll three must FAIL now (look.json and scene_look.gd do not exist yet). Do not edit game code or data.",
+  "checks": [
+    "grep -q 'look.json' tests/test_scene_look.gd && grep -q 'scene_look.gd' tests/test_scene_look.gd && grep -q 'dof_amount' tests/test_scene_look.gd",
+    "out=$(TEST_ONLY=test_scene_look.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_scene_look.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

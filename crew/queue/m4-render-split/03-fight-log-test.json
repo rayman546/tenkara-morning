@@ -1,0 +1,22 @@
+{
+  "id": "fight-log-test",
+  "title": "Failing tests: every finished fight appends one JSON line to a fight log",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_fight_log.gd"
+  ],
+  "context": [
+    "game/scripts/fishing/fishing.gd#step_fight",
+    "game/scripts/fishing/fight.gd",
+    "tests/test_fishing_loop.gd"
+  ],
+  "brief": "Topher loses fish to the line running out (fight.outcome \"line_out\") but our bots only count snaps, so we need a log of real fights. Write tests/test_fight_log.gd (style: tests/test_fishing_loop.gd, which drives the real path: Game.load_area, Fishing.reset, cast_to, advance_time, trigger_rise, strike, then step the fight). New Fishing API the tests use: var fight_log_path: String (default \"user://fight_log.jsonl\") and var fight_log_force: bool (default false; logging is normally OFF in headless runs, gshot runs and autoplay, so tests set it true). Tests (each sets Fishing.fight_log_path = \"user://test_fight_log.jsonl\", deletes that file first, sets fight_log_force = true, and resets both at the end):\n1. test_line_out_is_logged: hook a fish (trigger_rise fish_iwana_t1 then strike in the window), then call Fishing.step_fight(0.05, 0.0) in a loop with NO rod input until the state leaves FIGHTING (cap 60 s of steps); if the outcome was line_out, the log has exactly one line whose JSON has outcome == \"line_out\". If the fish was landed instead, set Fishing.fight.max_line_out = 0.5 before stepping so the line runs out.\n2. test_log_line_fields: after one finished fight, the line's JSON has keys: time, area_id, species_id, tier, outcome, duration_s (> 0), line_out_max_m (>= 0), line_out_limit_m, max_tension, rod_id, tippet_id.\n3. test_no_log_without_force: same fight with fight_log_force = false in headless -> the file is not created.\nTests 1 and 2 must FAIL now. Do not edit game code.",
+  "checks": [
+    "grep -q 'fight_log_force' tests/test_fight_log.gd && grep -q 'line_out' tests/test_fight_log.gd",
+    "out=$(TEST_ONLY=test_fight_log.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fight_log.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

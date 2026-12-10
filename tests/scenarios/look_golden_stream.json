@@ -1,0 +1,10 @@
+{"scene": "res://game/scenes/stream.tscn", "steps": [
+	{"eval": "Fishing.set('natural_bites_enabled', false)"},
+	{"wait": 0.6},
+	{"shot": "golden_stream_idle"},
+	{"eval": "Fishing.cast_to(Vector3(-4.8, -0.04, -2.0))"},
+	{"wait": 0.6},
+	{"eval": "Fishing.set_rod_tip_height(0.70)"},
+	{"wait": 0.6},
+	{"shot": "golden_stream_drift"}
+]}

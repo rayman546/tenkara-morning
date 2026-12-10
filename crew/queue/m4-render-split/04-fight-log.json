@@ -1,0 +1,26 @@
+{
+  "id": "fight-log",
+  "title": "Fishing appends one JSON line per finished fight to user://fight_log.jsonl (real play only)",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "fight-log-test"
+  ],
+  "owns": [
+    "game/scripts/fishing/fishing.gd",
+    "game/scripts/fishing/fight.gd"
+  ],
+  "context": [
+    "tests/test_fight_log.gd",
+    "game/scripts/fishing/fishing.gd#step_fight",
+    "game/scripts/fishing/fight.gd"
+  ],
+  "brief": "Make tests/test_fight_log.gd pass. In fishing.gd add var fight_log_path := \"user://fight_log.jsonl\" and var fight_log_force := false. When a fight ends (step_fight's line_out / snapped / landed branches), append ONE JSON line (FileAccess, READ_WRITE + seek_end, create if missing) with: time (Time.get_datetime_string_from_system()), area_id, species_id (current_fish_id), tier, outcome (fight.outcome), duration_s, line_out_max_m (the most line out during this fight; track it in fight.gd), line_out_limit_m (fight.max_line_out), max_tension (track the peak in fight.gd), rod_id and tippet_id (Game.active_loadout). Log only when fight_log_force is true OR it is real play: DisplayServer.get_name() != \"headless\" and OS.get_cmdline_user_args() is empty (gshot and autoplay runs pass user args). Never let a logging error break the fight. Change nothing else.",
+  "checks": [
+    "grep -q 'fight_log_path' game/scripts/fishing/fishing.gd",
+    "out=$(TEST_ONLY=test_fight_log.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'PASS test_fight_log.gd::' && ! echo \"$out\" | grep -q 'FAIL ' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "out=$(TEST_SKIP=test_scene_look.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
+  ],
+  "review": true,
+  "max_attempts": 3
+}
