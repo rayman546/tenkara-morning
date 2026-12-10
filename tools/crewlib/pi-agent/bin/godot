@@ -1,0 +1,16 @@
+#!/bin/sh
+# Crew agents' `godot`: the real Godot under a time limit, so agents can run unattended.
+# A script that hits an error never reaches quit(), and headless Godot then waits forever.
+# run_pi puts this folder first on PATH and sets CREW_REAL_GODOT. The dispatcher's own checks don't use it.
+limit=${CREW_AGENT_GODOT_TIMEOUT:-600}
+case "$GSHOT_TIMEOUT" in
+  ''|*[!0-9]*) ;;
+  *) [ "$GSHOT_TIMEOUT" -gt $((limit - 60)) ] && limit=$((GSHOT_TIMEOUT + 60)) ;;  # gshot has its own watchdog
+esac
+export CREW_GODOT_LIMIT_S=$limit
+timeout -k 10 "$limit" "${CREW_REAL_GODOT:-/usr/bin/godot}" "$@"
+rc=$?
+if [ $rc -eq 124 ]; then
+  echo "crew: godot was stopped after ${limit}s. A script that hits an error never reaches quit(), so headless Godot waits forever. Look for SCRIPT ERROR above, fix it, and make probe scripts call quit() on every path." >&2
+fi
+exit $rc
