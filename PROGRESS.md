@@ -3,7 +3,8 @@
 Builder agent: log each milestone here (What changed / What I ran / Label per item / Could not verify). Add "Tool requests" for anything missing in tools/.
 
 ## Tool requests
-(none yet)
+- `tools/crew` worktree `.import` loop mode (2026-12-09): `*.import` is gitignored, so fresh crew worktrees regenerate `game/assets/audio/amb_stream.wav.import` and `amb_pond.wav.import` with `edit/loop_mode=0` instead of `2`, causing `tests/test_sfx.gd::test_ambience_loops` to fail in every crew worktree. Either copy/preserve those `.import` settings in worktree setup or track those two `.import` files.
+- `tools/crew` `.crew-scratch/` leaked into reviewer diff (2026-12-09): during `m1-fixups/art3-fixups` (`crew/runs/m1-fixups/art3-fixups/tomato-1796871243`), `.crew-scratch/fishing_hud.gd` and `.crew-scratch/game.gd` appeared in the staged/review diff sent to `cloud`. The reviewer asked the author to unstage/delete them, which the guard blocks, deadlocking the job. Please exclude `.crew-scratch/` from staging and review diffs.
 
 ## Session handoff 2026-12-08 (end of night)
 DONE: toolchain A0-A5 (gshot, kokoro-say, npc-serve + gauntlet 20/20, sprite-check, GODOT-NOTES), design + plan, project folder. Pi NOT launched yet.
@@ -688,3 +689,41 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 ### Label per item
 - **TESTED**: `tenkara_theme.tres` project-wide 9-slice panels/buttons/tabs/bars/contrast, HUD icons, new title screen (`title_keyart`, `title_logo`, drawn line, skip flag, conditional `Continue`), camera pull-back tunables & before/after framing in Cedar Brook and Mirror Pond, character-scale 64px vs 128px plumbing (104/104 unit tests + 12 opened screenshots + `b9_full_loop` `done:true` + 3-seed natural autoplay + 48/48 NPC truth suite).
 - **CHANGED**: Physical gamepad & mouse navigation on TitleScreen (`_focus_step` and `pressed` handlers wired; tested via keyboard in `b9_full_loop`, not physical gamepad).
+
+## R3: Drift, Rod Tip, Drag, Sasoi & Readable Line/Rod (2026-12-09, built by Qwen4 crew on `crew/m1-r3/integration`, awaiting Topher "continue" to merge)
+
+### What changed
+- `FISHING-REWORK.md`: recorded Topher's R3 decisions (good dead drift = no ripples + slack line; dragged drift = boat-wake ripples + taut line + rod tip noses down).
+- `data/tuning.json`: added R3 drift/drag tunables (`drift_advect_scale`, `drag_refusal_threshold`, `drag_build_rate`, `drag_decay_rate`, `drag_line_length_factor`, `drag_tip_clean_base`, `default_line_drag_resistance`) and sasoi tunables (`spook_sasoi_spam_threshold`, `sasoi_window_s`, `sasoi_spam_wariness`, `sasoi_slow_current_max`, `sasoi_bite_boost_mul`, `sasoi_twitch_duration_s`).
+- `game/scripts/fishing/drift.gd`: added `drag_amount`, `drag_tension`, `line_on_water`, `flow_dir`, `sasoi_bonus`, `sasoi_twitch_timer`, and `step_drift()` (advects `fly_pos` along `sample_current`, models line-on-water sag from rod-tip height and equipped line length/drag resistance, builds/decays drag & tension, sets/clears `drag_refused`). Preserved legacy `step()` for `test_fishing_loop.gd`.
+- `game/scripts/fishing/fishing.gd`: added `rod_tip_height`, `set_rod_tip_height()`, `get_rod_tip_height()`, `_equipped_line_stats()`, `sasoi_pulsed` signal, and `sasoi_pulse()` (1–2 pulses in slow water boost bite timer/bonus; 4+ pulses in 5 s spook the lane via `cast_tracker`). Wired `drift.step_drift()` and live `active_lane_id` updates into `advance_time()` during `DRIFTING`.
+- `project.godot`: added `sasoi` input action (`Q`, Right Mouse Button, Gamepad `RB`).
+- `game/scripts/area_base.gd`:
+  - Added drift controls (`aim_up`/`aim_down` and mouse Y for `rod_tip_height`, `sasoi` action -> `Fishing.sasoi_pulse()`, device-aware drift & `"Line dragging — lift rod tip!"` context hints).
+  - Upgraded `ProceduralRod` and `FishingLine` from 1px `PRIMITIVE_LINE_STRIP` to camera-facing tapered `PRIMITIVE_TRIANGLE_STRIP` ribbons (`RibbonMesh`): warm bamboo tapered rod responding to `rod_tip_height` and nosing down under `drag_tension`; hi-vis blaze-orange line with relaxed catenary sag on clean drift and taut/darkened look when dragging.
+  - Added `DragWake` (`MeshInstance3D` + `ImmediateMesh`) drawing twin diverging white/cyan boat-wake V-ripples behind the fly when `drag_amount >= 0.15` and zero ripples on a clean dead drift.
+- `game/scripts/keybot.gd` & `game/scripts/autoplay.gd`: updated `KeyBot` (holds `aim_up` to keep rod tip high, taps `Q` once in slow lanes) and `Autoplay._natural_fish_once` (high rod tip + slow-water sasoi) for R3.
+- `tests/test_r3_drift_drag.gd`, `tests/test_r3_sasoi.gd`, `tests/test_r3_visuals.gd`, `tests/scenarios/r3_drift.json`: added 12 R3 unit tests and 3-frame R3 gshot scenario.
+
+### What I ran (in `~/Games/vibes/tm-crew/_integration` on `crew/m1-r3/integration`)
+- `godot --headless --path . --import` -> exit 0.
+- `godot --headless --path . -s tests/run_tests.gd` -> **120 passed, 1 failed** (all 12 new R3 tests + 108 existing tests PASS; sole failure is the known worktree-only gitignored `.import` issue in `test_sfx.gd::test_ambience_loops`).
+- `GSHOT_FAST=1 tools/gshot tests/scenarios/r3_drift.json shots/r3_drift` -> exit 0 (`clean_drag: 0.0, clean_refused: false`; sasoi `ok: true, spooking: false`; dragged `drag_high: true, drag_refused: true, drag_tension_high: true`).
+- `tools/crew-check gshot tests/scenarios/b9_full_loop.json --fast --expect done:true` -> **PASS** (`{"done":true,"mode":"keys-only","money":24}` in 56s).
+- 3-seed natural autoplay (`tools/crew-check autoplay natural --seed 1|42|999 --expect finished:true`):
+  - Seed 1: `catches:47, seconds:711.8, trophy_landed:true, snaps:0, finished:true`
+  - Seed 42: `catches:32, seconds:482.9, trophy_landed:true, snaps:0, finished:true`
+  - Seed 999: `catches:31, seconds:479.5, trophy_landed:true, snaps:0, finished:true`
+
+### Screenshots opened & seen (literal pixel descriptions)
+- `shots/r3_drift/01_clean_dead_drift.png`: Angler on Cedar Brook bank in `West Riffle`, tapered bamboo ribbon rod held high upright, bright hi-vis orange/gold ribbon line arching gently to the fly with a clean shadow on the water, **zero wake/ripples behind the fly**, bottom hint `"Tip high for dead drift · Q sasoi · X lift"`.
+- `shots/r3_drift/02_sasoi_slow_pocket.png`: Angler drifting in `Boulder Pocket` right of the boulder, high tapered rod and hi-vis ribbon line reaching cleanly to the fly, zero drag wake.
+- `shots/r3_drift/03_dragged_wake.png`: Angler in `West Riffle` with rod tip dropped low and nosed down, line pulled low/taut, **crisp twin white/cyan boat-wake V-ripples** fanning upstream behind the fly, bottom hint `"Line dragging — lift rod tip! (Q sasoi · X lift)"`.
+- `~/Games/vibes/tm-crew/_integration/shots/14_end_screen.png`: Themed `EndScreen` ("You landed Golden Pond Koi (58.1 cm)!") cleanly over Mirror Pond with reach ring and HUD intact.
+
+### Label per item
+- **TESTED**: Current advection along `sample_current`, high-tip clean dead drift vs low-tip fast-seam drag & refusal, longer line (4.5 m vs 3.0 m) dragging sooner, lifting tip clearing drag, sasoi input action + slow-water bite boost + 4-pulse spam spooking, tapered ribbon rod + nose-down drag tip + hi-vis ribbon line + boat-wake V-ripples, `KeyBot` (`b9_full_loop` `done:true`) and 3-seed natural `Autoplay` (120/121 unit tests in worktree + 4 opened screenshots).
+- **CHANGED**: Physical mouse-Y rod-tip adjustment and physical gamepad `Right Stick` / `RB` sasoi during `DRIFTING` (`area_base.gd`; compiled, not driven by hardware mouse/gamepad in `gshot`).
+
+### Could not verify (for Topher to try by hand)
+- Live feel of raising/lowering the rod tip with Up/Down Arrows, mouse Y, and Right Stick during a drift; visual readability of the hi-vis orange line color and low-tip rod angle in motion; timing and feel of `Q` / RMB / `RB` sasoi taps in slow pockets vs spamming.

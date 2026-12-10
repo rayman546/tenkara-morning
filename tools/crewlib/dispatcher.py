@@ -10,7 +10,7 @@ from typing import Callable
 
 from . import gitops, prompts
 from .checks import run_checks
-from .jobs import DEFAULT_WORKERS, LIMIT_S, WORKERS, Job, fits, load_queue, ready_jobs
+from .jobs import DEFAULT_WORKERS, LIMIT_S, WORKERS, Job, QueueError, fits, load_queue, ready_jobs
 from .pi_runner import kill_all, run_pi
 from .state import State, is_paused
 
@@ -81,6 +81,23 @@ class Dispatcher:
             if self.online(w):
                 self.st.set_worker(w, "idle")
 
+    def reload_queue(self) -> None:
+        """Pick up jobs the orchestrator adds (or edits while still queued) during a run. A file that does not
+        parse yet (half written) is ignored until the next poll; jobs already started keep their brief."""
+        try:
+            fresh = {j.id: j for j in load_queue(self.m, self.root)}
+        except (QueueError, ValueError, OSError):
+            return
+        with self.lock:
+            statuses = self.st.statuses()
+            for jid, job in fresh.items():
+                if jid not in self.jobs:
+                    self.order.append(jid)
+                    self.log(f"{jid}: new job picked up")
+                if statuses.get(jid, "queued") == "queued":
+                    self.jobs[jid] = job
+            self.st.sync_jobs(self.order)
+
     # ---------- main loop ----------
     def past_deadline(self) -> bool:
         return self.deadline is not None and datetime.now() >= self.deadline
@@ -127,6 +144,7 @@ class Dispatcher:
         idle_since = None
         while True:
             self.threads = [t for t in self.threads if t.is_alive()]
+            self.reload_queue()
             self.probe_offline()
             if not self.past_deadline():
                 self.assign()
