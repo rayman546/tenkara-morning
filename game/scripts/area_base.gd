@@ -70,6 +70,7 @@ var _shop_panel: CanvasLayer = null
 var _notebook_panel: CanvasLayer = null
 var _pause_menu: CanvasLayer = null
 
+var _look := SceneLook.new()
 var _env: Environment = null
 var _sun: DirectionalLight3D = null
 var _bank_mat: StandardMaterial3D = null
@@ -552,7 +553,7 @@ func _build_signposts(data: Dictionary) -> void:
 func _build_pond_details(data: Dictionary) -> void:
 	if str(data.get("water_shape", "")) != "pond":
 		return
-	var pond_mat := _mat(_arr_color(data.get("water", {}).get("color", [0.16, 0.40, 0.56])), 0.16)
+	var pond_mat := SceneLook.water_material(_arr_color(data.get("water", {}).get("color", [0.16, 0.40, 0.56])), "pond")
 	for i in range((data.get("pond_lobes", []) as Array).size()):
 		var lobe: Dictionary = data["pond_lobes"][i]
 		var mi := MeshInstance3D.new()
@@ -1139,13 +1140,7 @@ func apply_season_palette() -> void:
 			break
 	if season.is_empty():
 		season = clk.get_season_data()
-	if _env != null:
-		_env.background_color = _arr_color(season.get("sky_color", [0.62, 0.78, 0.86]))
-		_env.ambient_light_color = _arr_color(season.get("ambient_color", [0.72, 0.78, 0.90]))
-		_env.fog_light_color = _arr_color(season.get("fog_color", [0.75, 0.85, 0.90]))
-		_env.fog_density = float(season.get("fog_density", 0.004))
-	if _sun != null:
-		_sun.light_color = _arr_color(season.get("sun_color", [1.0, 0.92, 0.78]))
+	_look.apply_season(season)
 	if _bank_mat != null and season.has("bank_color"):
 		_bank_mat.albedo_color = _arr_color(season["bank_color"])
 	if _far_bank_mat != null and season.has("bank_color"):
@@ -1193,38 +1188,11 @@ func _build_camp_chair(data: Dictionary) -> void:
 
 
 func _build_environment() -> void:
-	var season := Clock.get_season_data()
-	var sky_arr: Array = season.get("sky_color", [0.62, 0.78, 0.86])
-	var amb_arr: Array = season.get("ambient_color", [0.72, 0.78, 0.90])
-	var sun_arr: Array = season.get("sun_color", [1.0, 0.92, 0.78])
-	var fog_arr: Array = season.get("fog_color", [0.75, 0.85, 0.90])
-
-	_env = Environment.new()
-	_env.background_mode = Environment.BG_COLOR
-	_env.background_color = Color(float(sky_arr[0]), float(sky_arr[1]), float(sky_arr[2]))
-	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = Color(float(amb_arr[0]), float(amb_arr[1]), float(amb_arr[2]))
-	_env.ambient_light_energy = 0.8
-	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	_env.glow_enabled = true
-	_env.glow_intensity = 0.5
-	_env.glow_bloom = 0.1
-	_env.fog_enabled = true
-	_env.fog_light_color = Color(float(fog_arr[0]), float(fog_arr[1]), float(fog_arr[2]))
-	_env.fog_density = float(season.get("fog_density", 0.004))
-
-	var we := WorldEnvironment.new()
-	we.name = "WorldEnvironment"
-	we.environment = _env
-	add_child(we)
-
-	_sun = DirectionalLight3D.new()
-	_sun.name = "Sun"
-	_sun.light_color = Color(float(sun_arr[0]), float(sun_arr[1]), float(sun_arr[2]))
-	_sun.light_energy = 1.7
-	_sun.shadow_enabled = true
-	_sun.rotation_degrees = Vector3(-48.0, 32.0, 0.0)
-	add_child(_sun)
+	# The look itself (environment, sun, DOF, water) lives in SceneLook + data/look.json.
+	_look = SceneLook.new()
+	_look.build_environment(self, Clock.get_season_data())
+	_env = _look.env
+	_sun = _look.sun
 
 
 func _mat(col: Color, rough: float = 0.95) -> StandardMaterial3D:
@@ -1260,7 +1228,7 @@ func _build_terrain(data: Dictionary) -> void:
 		_add_box("Bank", _arr_vec3(b["pos"]), _arr_vec3(b["size"]), _bank_mat)
 	if data.has("water") and not (data["water"] as Dictionary).is_empty() and str(data.get("water_shape", "")) != "pond":
 		var w: Dictionary = data["water"]
-		_add_box("Water", _arr_vec3(w["pos"]), _arr_vec3(w["size"]), _mat(_arr_color(w["color"]), 0.18))
+		_add_box("Water", _arr_vec3(w["pos"]), _arr_vec3(w["size"]), SceneLook.water_material(_arr_color(w["color"]), "stream"))
 	if data.has("far_bank"):
 		var fb: Dictionary = data["far_bank"]
 		_far_bank_mat = _mat(_arr_color(fb["color"]), 0.95)
@@ -1326,15 +1294,7 @@ func _build_camera() -> void:
 	_camera = Camera3D.new()
 	_camera.name = "Camera3D"
 	_camera.fov = float(Game.tuning.get("cam_fov", 32.0))
-	var attr := CameraAttributesPractical.new()
-	attr.dof_blur_far_enabled = true
-	attr.dof_blur_far_distance = float(Game.tuning.get("cam_dof_blur_far_distance", 22.0))
-	attr.dof_blur_far_transition = 6.0
-	attr.dof_blur_amount = 0.12
-	attr.dof_blur_near_enabled = true
-	attr.dof_blur_near_distance = 4.0
-	attr.dof_blur_near_transition = 2.0
-	_camera.attributes = attr
+	_camera.attributes = _look.make_camera_attributes()
 	add_child(_camera)
 	_camera.global_position = _angler.global_position + _cam_offset
 	_camera.look_at(_angler.global_position + Vector3(0.0, _cam_look_y, 0.0))
