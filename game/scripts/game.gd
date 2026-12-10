@@ -118,25 +118,6 @@ func get_item_texture(item_id: String) -> Texture2D:
 	return tex
 
 
-func make_opaque_panel_style() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.11, 0.13, 0.11, 0.97)
-	sb.border_color = Color(0.62, 0.50, 0.34, 1.0)
-	sb.border_width_left = 2
-	sb.border_width_top = 2
-	sb.border_width_right = 2
-	sb.border_width_bottom = 2
-	sb.corner_radius_top_left = 6
-	sb.corner_radius_top_right = 6
-	sb.corner_radius_bottom_right = 6
-	sb.corner_radius_bottom_left = 6
-	sb.content_margin_left = 12
-	sb.content_margin_top = 12
-	sb.content_margin_right = 12
-	sb.content_margin_bottom = 12
-	return sb
-
-
 func load_area(area_id: String) -> Dictionary:
 	current_area_id = area_id
 	current_area_data = DataLoader.load_area(area_id)
