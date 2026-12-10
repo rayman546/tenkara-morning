@@ -1,6 +1,23 @@
 class_name AreaBase
 extends Node3D
 
+
+## Camera-facing ribbon mesh. This engine build does NOT bind
+## ImmediateMesh.surface_get_primitive_type() to GDScript (verified at
+## runtime: "Nonexistent function 'surface_get_primitive_type' in base
+## 'ImmediateMesh'"), so this subclass records the primitive type in
+## begin_strip() and exposes it under that name. Safe from staleness: the
+## rod and line meshes only ever begin surfaces through begin_strip().
+class RibbonMesh extends ImmediateMesh:
+	var _prim_type: int = Mesh.PRIMITIVE_TRIANGLES
+
+	func begin_strip() -> void:
+		_prim_type = Mesh.PRIMITIVE_TRIANGLE_STRIP
+		surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+
+	func surface_get_primitive_type(_surface_index: int) -> Mesh.PrimitiveType:
+		return _prim_type
+
 @export var area_id: String = "stream"
 
 var _angler: Angler = null
@@ -12,6 +29,11 @@ var _rod_mesh: ImmediateMesh = null
 var _rod_node: MeshInstance3D = null
 var _line_mesh: ImmediateMesh = null
 var _line_node: MeshInstance3D = null
+var _drag_wake_mesh: ImmediateMesh = null
+var _drag_wake_node: MeshInstance3D = null
+var _last_rod_tip_world: Vector3 = Vector3.ZERO
+var _sasoi_bob: float = 0.0
+var _mouse_prev_y: float = 360.0
 var _fly_marker: MeshInstance3D = null
 var _rise_ring: MeshInstance3D = null
 var _rise_pulse: float = 0.0
@@ -104,6 +126,7 @@ func _process(delta: float) -> void:
 	if _angler == null or _camera == null:
 		return
 	_process_aim_and_cast(delta)
+	_mouse_prev_y = _mouse_screen_pos.y
 	var look_target: Vector3 = _angler.global_position + Vector3(0.0, _cam_look_y, 0.0)
 	var desired_offset: Vector3 = _cam_offset
 	var f := get_tree().root.get_node("Fishing") if get_tree().root.has_node("Fishing") else null
@@ -178,8 +201,19 @@ func _process_aim_and_cast(delta: float) -> void:
 			f.start_swing()
 		elif cast_just_released and bool(f.get_cast_phase().get("swinging", false)):
 			f.release_swing(_angler.global_position)
-	elif st == "DRIFTING" and Input.is_action_just_pressed("cancel_cast"):
-		f.cancel_aim()
+	elif st == "DRIFTING":
+		# Rod-tip height control (R3): keep the tip high for a clean dead drift.
+		# Keyboard: aim_up lifts the tip (rate scales with delta).
+		var tip_axis := Input.get_axis("aim_down", "aim_up")
+		if absf(tip_axis) > 0.01:
+			f.rod_tip_height = clampf(float(f.rod_tip_height) + tip_axis * delta * 0.8, 0.0, 1.0)
+		# Mouse: pixel delta applied directly (frame-rate independent), mouse up lifts.
+		if _last_device == "mouse":
+			var md_y: float = _mouse_screen_pos.y - _mouse_prev_y
+			if absf(md_y) > 0.1:
+				f.rod_tip_height = clampf(float(f.rod_tip_height) - md_y * 0.003, 0.0, 1.0)
+		if Input.is_action_just_pressed("cancel_cast"):
+			f.cancel_aim()
 	elif st == "FIGHTING":
 		var ax := Input.get_axis("aim_left", "aim_right")
 		if absf(ax) > 0.05:
@@ -244,6 +278,8 @@ func _action_label(kind: String) -> String:
 		return "B" if _last_device == "gamepad" else "X"
 	if kind == "steer":
 		return "mouse" if _last_device == "mouse" else ("Right Stick" if _last_device == "gamepad" else "Left/Right Arrows")
+	if kind == "sasoi":
+		return "RMB" if _last_device == "mouse" else ("RB" if _last_device == "gamepad" else "Q")
 	return ""
 
 
@@ -281,7 +317,13 @@ func _update_context_hint(_delta: float) -> void:
 		elif st == "CAUGHT":
 			_hud.call("set_context_hint", "K keep · R release")
 			return
-		elif st == "DRIFTING" or st == "CASTING":
+		elif st == "DRIFTING":
+			if float(f.drift.drag_amount) >= 0.35:
+				_hud.call("set_context_hint", "Line dragging — lift rod tip! (%s sasoi · %s lift)" % [_action_label("sasoi"), _action_label("cancel")])
+			else:
+				_hud.call("set_context_hint", "Tip high for dead drift · %s sasoi · %s lift" % [_action_label("sasoi"), _action_label("cancel")])
+			return
+		elif st == "CASTING":
 			_hud.call("set_context_hint", "Watching drift... (%s lift)" % _action_label("cancel"))
 			return
 	var sp := _nearest_signpost(2.0)
@@ -361,6 +403,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("release_fish") and st == "CAUGHT":
 		f.resolve_catch(false)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("sasoi") and st == "DRIFTING":
+		f.sasoi_pulse()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("cancel_cast") and (st == "AIMING" or st == "DRIFTING"):
@@ -607,25 +653,46 @@ func _spawn_npcs(data: Dictionary) -> void:
 
 
 func _build_fishing_visuals() -> void:
-	_rod_mesh = ImmediateMesh.new()
+	# Tapered camera-facing ribbon rod (R3): unshaded, double-sided, vertex colors.
+	_rod_mesh = RibbonMesh.new()
 	_rod_node = MeshInstance3D.new()
 	_rod_node.name = "ProceduralRod"
 	_rod_node.mesh = _rod_mesh
 	var rod_mat := StandardMaterial3D.new()
 	rod_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rod_mat.albedo_color = Color(0.45, 0.27, 0.12)
+	rod_mat.albedo_color = Color.WHITE
+	rod_mat.vertex_color_use_as_albedo = true
+	rod_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_rod_node.material_override = rod_mat
 	add_child(_rod_node)
 
-	_line_mesh = ImmediateMesh.new()
+	# Hi-vis blaze-orange camera-facing ribbon line (R3).
+	_line_mesh = RibbonMesh.new()
 	_line_node = MeshInstance3D.new()
 	_line_node.name = "FishingLine"
 	_line_node.mesh = _line_mesh
 	var line_mat := StandardMaterial3D.new()
 	line_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	line_mat.albedo_color = Color(0.98, 0.95, 0.82)
+	line_mat.albedo_color = Color.WHITE
+	line_mat.vertex_color_use_as_albedo = true
+	line_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_line_node.material_override = line_mat
 	add_child(_line_node)
+
+	# Boat-wake drag ripples (R3): hidden and empty on a clean dead drift.
+	_drag_wake_mesh = ImmediateMesh.new()
+	_drag_wake_node = MeshInstance3D.new()
+	_drag_wake_node.name = "DragWake"
+	_drag_wake_node.mesh = _drag_wake_mesh
+	var wake_mat := StandardMaterial3D.new()
+	wake_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	wake_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wake_mat.albedo_color = Color.WHITE
+	wake_mat.vertex_color_use_as_albedo = true
+	wake_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_drag_wake_node.material_override = wake_mat
+	_drag_wake_node.visible = false
+	add_child(_drag_wake_node)
 
 	_fly_marker = MeshInstance3D.new()
 	_fly_marker.name = "FlyMarker"
@@ -879,10 +946,15 @@ func _update_fishing_visuals(delta: float) -> void:
 	var show_line := (st == "CASTING" or st == "DRIFTING" or st == "RISING" or st == "FIGHTING")
 	if show_line or st == "NETTING":
 		_face_toward_fly()
+	# Sasoi twitch: the fly (and the line end) bob together.
+	var fly_bob := Vector3.ZERO
+	if st == "DRIFTING" and float(f.drift.sasoi_twitch_timer) > 0.0:
+		_sasoi_bob += delta * 26.0
+		fly_bob = Vector3(0.0, 0.022 * sin(_sasoi_bob), 0.0)
 	if _fly_marker != null:
 		_fly_marker.visible = (st == "CASTING" or st == "DRIFTING" or st == "RISING")
 		if _fly_marker.visible:
-			_fly_marker.position = f.drift.fly_pos + Vector3(0.0, 0.03, 0.0)
+			_fly_marker.position = f.drift.fly_pos + fly_bob + Vector3(0.0, 0.03, 0.0)
 
 	if _fish_shadow != null:
 		_fish_shadow.visible = (st == "FIGHTING")
@@ -918,28 +990,114 @@ func _update_fishing_visuals(delta: float) -> void:
 		var tension: float = clampf(f.get_tension() if st == "FIGHTING" else 0.12, 0.0, 1.2)
 		var side_vec := Vector3(f.get_rod_angle() * 0.85, 0.0, 0.0) if st == "FIGHTING" else Vector3.ZERO
 
-		# Rod tip stays inside viewport and bends toward the fly + side pressure
-		var rod_tip: Vector3 = hand + fwd * (0.95 + tension * 0.45) + side_vec + Vector3(0.0, 0.95 - tension * 0.55, 0.0)
-		var rod_ctrl: Vector3 = hand + fwd * 0.4 + side_vec * 0.45 + Vector3(0.0, 1.1 - tension * 0.15, 0.0)
+		# Rod tip: stays inside viewport, bends toward the fly + side pressure.
+		# While DRIFTING the tip height follows rod_tip_height and drag_tension
+		# noses the tip down (R3, Topher's decision).
+		var rod_tip: Vector3
+		var rod_ctrl: Vector3
+		if st == "DRIFTING":
+			var tip_height: float = clampf(float(f.get_rod_tip_height()), 0.0, 1.0)
+			var tip_y: float = lerpf(0.30, 1.55, tip_height) - float(f.drift.drag_tension) * 0.28
+			rod_tip = hand + fwd * (0.95 + tension * 0.45) + side_vec + Vector3(0.0, tip_y, 0.0)
+			rod_ctrl = hand + fwd * 0.4 + side_vec * 0.45 + Vector3(0.0, lerpf(0.55, 1.35, tip_height) - tension * 0.15, 0.0)
+		else:
+			rod_tip = hand + fwd * (0.95 + tension * 0.45) + side_vec + Vector3(0.0, 0.95 - tension * 0.55, 0.0)
+			rod_ctrl = hand + fwd * 0.4 + side_vec * 0.45 + Vector3(0.0, 1.1 - tension * 0.15, 0.0)
+		_last_rod_tip_world = rod_tip
 
-		_rod_mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
-		for i in range(9):
-			var u: float = float(i) / 8.0
-			var one_u: float = 1.0 - u
-			var pt: Vector3 = one_u * one_u * hand + 2.0 * one_u * u * rod_ctrl + u * u * rod_tip
-			_rod_mesh.surface_add_vertex(pt)
-		_rod_mesh.surface_end()
+		# Tapered bamboo ribbon: ~3 cm half-width at the grip, ~1 cm at the tip.
+		_draw_bezier_ribbon(_rod_mesh, hand, rod_ctrl, rod_tip, 0.030, 0.010, Color(0.55, 0.36, 0.16), Color(0.76, 0.56, 0.30), 10)
 
-		# Exactly ONE line from rod_tip to fly_p
+		# Hi-vis blaze-orange ribbon line, relaxed catenary sag on a clean drift,
+		# taut and darkened toward the fly while dragging (R3).
+		var fly_draw: Vector3 = fly_p + fly_bob
+		var drag_amt: float = 0.0
 		var sag: float = 0.28 * (1.0 - minf(1.0, tension * 1.1))
-		var line_mid: Vector3 = (rod_tip + fly_p) * 0.5 + Vector3(0.0, -sag, 0.0)
-		_line_mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
-		for j in range(9):
-			var v: float = float(j) / 8.0
-			var one_v: float = 1.0 - v
-			var lpt: Vector3 = one_v * one_v * rod_tip + 2.0 * one_v * v * line_mid + v * v * fly_p
-			_line_mesh.surface_add_vertex(lpt)
-		_line_mesh.surface_end()
+		var line_col_end := Color(1.0, 0.42, 0.08)
+		if st == "DRIFTING":
+			drag_amt = clampf(float(f.drift.drag_amount), 0.0, 1.0)
+			sag = 0.22 * (1.0 - drag_amt)
+			if drag_amt > 0.15:
+				line_col_end = Color(1.0, 0.42, 0.08).lerp(Color(0.65, 0.24, 0.08), minf(1.0, (drag_amt - 0.15) * 2.0))
+		var line_mid: Vector3 = (rod_tip + fly_draw) * 0.5 + Vector3(0.0, -sag, 0.0)
+		_draw_bezier_ribbon(_line_mesh, rod_tip, line_mid, fly_draw, 0.016, 0.008, Color(1.0, 0.42, 0.08), line_col_end, 10)
+
+	_update_drag_wake(f, st)
+
+
+func get_rod_tip_world_pos() -> Vector3:
+	return _last_rod_tip_world
+
+
+## Camera-facing tapered triangle-strip ribbon along a quadratic bezier.
+func _draw_bezier_ribbon(im: RibbonMesh, p0: Vector3, ctrl: Vector3, p1: Vector3, hw0: float, hw1: float, col0: Color, col1: Color, segs: int) -> void:
+	if im == null:
+		return
+	var cam_pos: Vector3 = _camera.global_position if _camera != null else Vector3.ZERO
+	im.begin_strip()
+	for i in range(segs + 1):
+		var u: float = float(i) / float(segs)
+		var one_u: float = 1.0 - u
+		var pt: Vector3 = one_u * one_u * p0 + 2.0 * one_u * u * ctrl + u * u * p1
+		var tan: Vector3 = 2.0 * one_u * (ctrl - p0) + 2.0 * u * (p1 - ctrl)
+		if tan.length_squared() < 0.0001:
+			tan = p1 - p0
+		var view_dir: Vector3 = cam_pos - pt
+		if view_dir.length_squared() < 0.0001:
+			view_dir = Vector3(0.0, 0.0, -1.0)
+		var side: Vector3 = tan.cross(view_dir)
+		if side.length_squared() < 0.0001:
+			side = tan.cross(Vector3.UP)
+		if side.length_squared() < 0.0001:
+			side = Vector3.RIGHT
+		side = side.normalized()
+		var hw: float = lerpf(hw0, hw1, u)
+		var col: Color = col0.lerp(col1, u)
+		im.surface_set_color(col)
+		im.surface_add_vertex(pt - side * hw)
+		im.surface_set_color(col)
+		im.surface_add_vertex(pt + side * hw)
+	im.surface_end()
+
+
+## Boat-wake drag ripples (R3): twin diverging V-arms behind the fly while the
+## line drags; ZERO ripples on a clean dead drift.
+func _update_drag_wake(f: Node, st: String) -> void:
+	if _drag_wake_mesh == null or _drag_wake_node == null:
+		return
+	var drag_amt: float = float(f.drift.drag_amount) if st == "DRIFTING" else 0.0
+	if st != "DRIFTING" or drag_amt < 0.15:
+		_drag_wake_node.visible = false
+		_drag_wake_mesh.clear_surfaces()
+		return
+	_drag_wake_node.visible = true
+	_drag_wake_mesh.clear_surfaces()
+	var fly_p: Vector3 = f.drift.fly_pos
+	var flow: Vector2 = f.drift.flow_dir
+	var back := -Vector3(flow.x, 0.0, flow.y)
+	if back.length_squared() < 0.0001:
+		back = Vector3(1.0, 0.0, 0.0)
+	back = back.normalized()
+	var side := Vector3(back.z, 0.0, -back.x)
+	var arm_len: float = lerpf(0.45, 0.65, clampf(drag_amt, 0.0, 1.0))
+	var spread: float = lerpf(0.12, 0.30, clampf(drag_amt, 0.0, 1.0))
+	var apex := Vector3(fly_p.x, -0.02, fly_p.z)
+	var col_bright := Color(1.0, 1.0, 1.0, 0.85)
+	var col_faint := Color(0.6, 0.95, 1.0, 0.0)
+	var segs := 6
+	for sgn: float in [-1.0, 1.0]:
+		var tip_pt := apex + back * arm_len + side * (spread * sgn)
+		_drag_wake_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+		for i in range(segs + 1):
+			var u: float = float(i) / float(segs)
+			var pt: Vector3 = apex.lerp(tip_pt, u)
+			var hw: float = lerpf(0.035, 0.008, u)
+			var col: Color = col_bright.lerp(col_faint, u)
+			_drag_wake_mesh.surface_set_color(col)
+			_drag_wake_mesh.surface_add_vertex(pt - side * hw)
+			_drag_wake_mesh.surface_set_color(col)
+			_drag_wake_mesh.surface_add_vertex(pt + side * hw)
+		_drag_wake_mesh.surface_end()
 
 
 func apply_season_palette() -> void:
