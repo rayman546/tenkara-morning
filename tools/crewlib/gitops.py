@@ -122,10 +122,32 @@ def diff_text(worktree: Path, base: str, limit: int = 60000) -> str:
     return d if len(d) <= limit else d[:limit] + "\n[diff truncated]\n"
 
 
-def prepare_godot(worktree: Path, timeout_s: int = 900) -> None:
-    """Build the .godot import cache once per worktree (gitignored, survives `git clean -fd`)."""
+def sync_import_settings(worktree: Path, root: Path) -> int:
+    """Copy the main checkout's *.import files into the worktree. They are gitignored, so a fresh worktree
+    would regenerate them with defaults (e.g. the ambience .wav files lost loop_mode=2). Returns how many changed."""
+    import shutil
+    worktree, root = Path(worktree), Path(root)
+    changed = 0
+    for src in root.rglob("*.import"):
+        rel = src.relative_to(root)
+        if rel.parts[0] in (".godot", ".git") or "tm-crew" in rel.parts:
+            continue
+        dst = worktree / rel
+        if not dst.parent.is_dir():
+            continue  # the asset is not in this worktree's branch
+        if dst.exists() and dst.read_bytes() == src.read_bytes():
+            continue
+        shutil.copy2(src, dst)
+        changed += 1
+    return changed
+
+
+def prepare_godot(worktree: Path, root: Path | None = None, timeout_s: int = 900) -> None:
+    """Build the .godot import cache once per worktree (gitignored, survives `git clean -fd`), using the
+    main checkout's import settings; re-import when those settings changed."""
     import os
-    if (Path(worktree) / ".godot" / "imported").is_dir():
+    changed = sync_import_settings(worktree, root) if root is not None else 0
+    if (Path(worktree) / ".godot" / "imported").is_dir() and not changed:
         return
     godot = os.environ.get("CREW_GODOT_BIN", "godot")
     subprocess.run([godot, "--headless", "--path", ".", "--import"], cwd=worktree,
