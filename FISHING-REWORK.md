@@ -266,3 +266,9 @@ Merges sections 0-8. Section 0 still overrides everything. Gemini's 8.1 readabil
 
 ### Cut from V1 (from 8.4)
 Line-wrap snags (replaced by cover zones), leaf/bubble fake-outs, crouch, the "grab the tippet" landing step.
+
+### R3 decisions (Topher, 2026-12-09)
+- **R2.2 baseline:** Lock-and-hold swing cast and side-pressure fight feel much better as-is; keep the bare bones and tweak later.
+- **Good dead drift:** No ripples coming from the fly as it sits on the surface, and no tension in the line (light/slack off the water).
+- **Dragged drift:** Visible ripples fanning out like a boat wake behind the fly, tension builds in the line so it feels/looks taut, and the rod tip noses down slightly under the drag tension.
+- **Rest of R3 spec (section 9):** Approved as written.

@@ -1,0 +1,30 @@
+{
+  "id": "r3-drift-drag",
+  "title": "Implement R3 current advection, rod-tip height, line-length drag & refusal",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "r3-drift-drag-test"
+  ],
+  "owns": [
+    "data/tuning.json",
+    "game/scripts/fishing/drift.gd",
+    "game/scripts/fishing/fishing.gd"
+  ],
+  "context": [
+    "tests/test_r3_drift_drag.gd",
+    "tests/test_r1_reach_aim.gd",
+    "tests/test_fishing_loop.gd",
+    "FISHING-REWORK.md",
+    "data/tuning.json",
+    "data/items.json",
+    "game/scripts/fishing/drift.gd",
+    "game/scripts/fishing/fishing.gd"
+  ],
+  "brief": "Make every test in tests/test_r3_drift_drag.gd pass while keeping ALL existing tests (including test_fishing_loop.gd and test_r1_reach_aim.gd) green:\n1. Add R3 drift/drag tunables to data/tuning.json (e.g. drift_advect_scale: 0.22, drag_refusal_threshold: 0.45, drag_build_rate: 0.55, drag_decay_rate: 0.85, drag_line_length_factor: 0.16, drag_tip_clean_base: 0.72).\n2. In game/scripts/fishing/drift.gd: add fields drag_amount: float = 0.0, drag_tension: float = 0.0, flow_dir: Vector2 = Vector2(1.0, 0.0), line_on_water: float = 0.0. Keep backward-compatible step(dt, drag_ratio_max) for test_fishing_loop.gd, and add step_drift(dt, current_vec: Vector2, mid_current_vec: Vector2, tip_height: float, line_length_m: float, drag_resistance: float, tuning: Dictionary) that:\n   - Advects fly_pos.x and fly_pos.z by current_vec * drift_advect_scale * dt and updates flow_dir.\n   - Computes line_on_water from (1.0 - tip_height) plus extra sag for longer lines ((line_length_m - 3.0) * drag_line_length_factor), scaled by 1.0 / maxf(0.5, drag_resistance). High tip (>= clean threshold) gives line_on_water = 0 (good dead drift: drag_amount decays to 0, drag_tension = 0, drag_refused = false).\n   - Low tip in moving water builds drag_amount and drag_tension (scaled by current speed + mid/fly current differential), and sets drag_refused = (drag_amount >= drag_refusal_threshold). Lifting the tip decays drag_amount & drag_tension and clears drag_refused once below threshold.\n3. In game/scripts/fishing/fishing.gd: add rod_tip_height: float = 0.85, set_rod_tip_height(h: float), get_rod_tip_height() -> float, and call drift.step_drift(...) inside advance_time() during DRIFTING using sample_current(drift.fly_pos), midpoint sample_current, equipped line length_m & drag_resistance, and tuning. Keep active_lane_id updated via lane_at(drift.fly_pos) when non-empty, and do NOT terminate empty-water drifts while still in_water (test_r1_reach_aim.gd expects 15s open-water drift to remain DRIFTING). Reset rod_tip_height to 0.85 in reset().\nTyped GDScript, tabs.",
+  "checks": [
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q \"PASS test_r3_drift_drag.gd::\" && echo \"$out\" | tail -3 | grep -q \" 0 failed\" && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
+  ],
+  "review": true,
+  "max_attempts": 3
+}

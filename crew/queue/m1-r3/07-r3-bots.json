@@ -1,0 +1,30 @@
+{
+  "id": "r3-bots",
+  "title": "Update KeyBot and Natural Autoplay for R3 rod-tip height and sasoi",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "r3-visuals-input"
+  ],
+  "owns": [
+    "game/scripts/keybot.gd",
+    "game/scripts/autoplay.gd"
+  ],
+  "context": [
+    "FISHING-REWORK.md",
+    "game/scripts/keybot.gd",
+    "game/scripts/autoplay.gd",
+    "game/scripts/fishing/fishing.gd",
+    "game/scripts/area_base.gd"
+  ],
+  "brief": "Update KeyBot and Autoplay._run_natural for R3 (per FISHING-REWORK.md section 9 rule 1):\n1. In game/scripts/keybot.gd (keys/actions only — never mutate Fishing directly): during DRIFTING in _cast_cycle(), hold \"aim_up\" while float(f.call(\"get_rod_tip_height\")) < 0.90 (and release \"aim_up\" as soon as tip >= 0.90 or leaving DRIFTING) so KeyBot maintains a clean dead drift without drag refusals; also tap \"sasoi\" once in slow lanes (when drift.current_speed <= 0.85 and drift.elapsed >= 0.8).\n2. In game/scripts/autoplay.gd: in _natural_fish_once(), call fsh.set_rod_tip_height(0.95) before/during the drift wait loop, and pulse fsh.sasoi_pulse() once when drifting in slow water (fsh.drift.current_speed <= 0.85 and wait_steps == 4) so natural autoplay uses the R3 drift loop cleanly.\nEnsure b9_full_loop.json reaches done:true and 3-seed natural autoplay (seeds 1, 42, 999) all finish with finished:true. Typed GDScript, tabs.",
+  "checks": [
+    "grep -q \"get_rod_tip_height\" game/scripts/keybot.gd && grep -q \"set_rod_tip_height\" game/scripts/autoplay.gd",
+    "tools/crew-check autoplay natural --seed 1 --expect finished:true",
+    "tools/crew-check autoplay natural --seed 42 --expect finished:true",
+    "tools/crew-check autoplay natural --seed 999 --expect finished:true",
+    "tools/crew-check gshot tests/scenarios/b9_full_loop.json --fast --expect done:true"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

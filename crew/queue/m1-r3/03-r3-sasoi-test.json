@@ -1,0 +1,27 @@
+{
+  "id": "r3-sasoi-test",
+  "title": "Failing tests: R3 sasoi input action, slow-water boost, and spam spooking",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "r3-drift-drag"
+  ],
+  "owns": [
+    "tests/test_r3_sasoi.gd"
+  ],
+  "context": [
+    "FISHING-REWORK.md",
+    "game/scripts/fishing/fishing.gd",
+    "game/scripts/fishing/drift.gd",
+    "game/scripts/fishing/cast.gd",
+    "project.godot",
+    "data/areas/stream.json",
+    "tests/run_tests.gd"
+  ],
+  "brief": "Write tests/test_r3_sasoi.gd (extends RefCounted, test_* methods taking t, autoloads via (Engine.get_main_loop() as SceneTree).root). Every test MUST call the game's REAL Fishing.sasoi_pulse() and InputMap:\n1. test_sasoi_input_action_defined: assert InputMap.has_action(\"sasoi\") and InputMap.action_get_events(\"sasoi\").size() >= 3 (Q key, right mouse button, RB joypad button).\n2. test_sasoi_1_to_2_pulses_boost_slow_pocket: Game.load_area(\"stream\"), Fishing.reset(), Fishing.set_seed(1), cast_to(Vector3(-2.2, -0.04, -2.3)) (boulder_pocket, current_speed 0.7), advance 0.4s into DRIFTING. Record before_timer = Fishing._drift_bite_timer. Call r1 = Fishing.sasoi_pulse(), advance 0.5s, call r2 = Fishing.sasoi_pulse(). Assert r1.get(\"ok\") == true, r1.get(\"spooking\") == false, r2.get(\"ok\") == true, r2.get(\"spooking\") == false, Fishing.cast_tracker.get_wariness(\"boulder_pocket\", Fishing._clock_s) == 0.0, Fishing.drift.sasoi_bonus > 0.0, and Fishing._drift_bite_timer < before_timer - 0.5.\n3. test_sasoi_spam_4_pulses_spooks_lane: in boulder_pocket DRIFTING, call Fishing.sasoi_pulse() 4 times spaced 0.3s apart. Assert the 4th pulse returns spooking == true and Fishing.cast_tracker.get_wariness(\"boulder_pocket\", Fishing._clock_s) > 0.0.\n4. test_sasoi_ignored_when_not_drifting: in IDLE, call Fishing.sasoi_pulse(); assert ok == false and wariness == 0.0.\nDo not edit game/, data/, or project.godot. Tests must load cleanly and FAIL on the current repo.",
+  "checks": [
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q \"FAIL test_r3_sasoi.gd::\" && ! echo \"$out\" | grep -q \"could not load\" && test $(echo \"$out\" | grep -c \"test_r3_sasoi.gd::\") -ge 4"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

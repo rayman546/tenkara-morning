@@ -1,0 +1,30 @@
+{
+  "id": "r3-sasoi",
+  "title": "Implement R3 sasoi input action, slow-water entice boost, and spam spooking",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "r3-sasoi-test"
+  ],
+  "owns": [
+    "project.godot",
+    "data/tuning.json",
+    "game/scripts/fishing/drift.gd",
+    "game/scripts/fishing/fishing.gd"
+  ],
+  "context": [
+    "tests/test_r3_sasoi.gd",
+    "FISHING-REWORK.md",
+    "project.godot",
+    "data/tuning.json",
+    "game/scripts/fishing/drift.gd",
+    "game/scripts/fishing/fishing.gd",
+    "game/scripts/fishing/cast.gd"
+  ],
+  "brief": "Make every test in tests/test_r3_sasoi.gd pass while keeping all existing tests green:\n1. In project.godot [input]: add `sasoi` action bound to Key Q (physical_keycode 81, unicode 113), MouseButton Right (button_index 2), and JoypadButton RB (button_index 10). Do NOT touch any [autoload] lines.\n2. In data/tuning.json: add spook_sasoi_spam_threshold (3), sasoi_window_s (5.0), sasoi_spam_wariness (0.20), sasoi_slow_current_max (0.85), sasoi_bite_boost_mul (0.72), sasoi_twitch_duration_s (0.25).\n3. In game/scripts/fishing/drift.gd: add sasoi_bonus: float = 0.0 and sasoi_twitch_timer: float = 0.0 (reset in start_at, decrement sasoi_twitch_timer in step_drift).\n4. In game/scripts/fishing/fishing.gd: add signal sasoi_pulsed(count_in_window: int, spooking: bool), track recent pulse timestamps in _sasoi_times: Array[float] (cleared in reset() and cast_to()), and implement sasoi_pulse() -> Dictionary:\n   - If state != \"DRIFTING\", return {\"ok\": false, \"spooking\": false, \"count\": 0}.\n   - Prune timestamps older than sasoi_window_s, append _clock_s, trigger drift.sasoi_twitch_timer.\n   - If count > spook_sasoi_spam_threshold: add sasoi_spam_wariness to active_lane_id via cast_tracker, reset drift.sasoi_bonus = 0.0, emit sasoi_pulsed(count, true), return {\"ok\": true, \"spooking\": true, \"count\": count}.\n   - Else if current speed at fly <= sasoi_slow_current_max: boost drift.sasoi_bonus (e.g. +0.25 capped at 0.5) and shorten _drift_bite_timer by sasoi_bite_boost_mul (if > 0), emit sasoi_pulsed(count, false), return {\"ok\": true, \"spooking\": false, \"count\": count}.\n   - Else (fast water, not spamming): emit sasoi_pulsed(count, false), return {\"ok\": true, \"spooking\": false, \"count\": count}.\nTyped GDScript, tabs.",
+  "checks": [
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q \"PASS test_r3_sasoi.gd::\" && echo \"$out\" | tail -3 | grep -q \" 0 failed\" && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
+  ],
+  "review": true,
+  "max_attempts": 3
+}

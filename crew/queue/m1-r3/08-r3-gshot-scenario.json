@@ -1,0 +1,24 @@
+{
+  "id": "r3-gshot-scenario",
+  "title": "Add R3 visual gshot scenario (clean dead drift vs dragged wake vs sasoi)",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "r3-bots"
+  ],
+  "owns": [
+    "tests/scenarios/r3_drift.json"
+  ],
+  "context": [
+    "tests/scenarios/r2_2.json",
+    "game/scripts/fishing/fishing.gd",
+    "game/scripts/area_base.gd",
+    "data/areas/stream.json"
+  ],
+  "brief": "Create tests/scenarios/r3_drift.json (same JSON format as tests/scenarios/r2_2.json) on scene res://game/scenes/stream.tscn to capture visual frames for human/orchestrator review:\n1. Wait 0.4s, eval `Fishing.natural_bites_enabled = false`, walk left toward riffle_west bank (move_left hold 1.1s), wait 0.1s.\n2. Cast into riffle_west: eval `Fishing.cast_to(Vector3(-4.8, -0.04, -2.0))`, wait 0.45s to enter DRIFTING.\n3. Clean dead drift frame: eval `Fishing.set_rod_tip_height(0.95)`, wait 1.2s, eval `{\"clean_drag\": Fishing.drift.drag_amount, \"clean_refused\": Fishing.drift.drag_refused}`, shot `01_clean_dead_drift`.\n4. Sasoi in slow pocket frame: eval `Fishing.cast_to(Vector3(-2.2, -0.04, -2.3))`, wait 0.45s, eval `Fishing.set_rod_tip_height(0.95)`, wait 0.4s, eval `Fishing.sasoi_pulse()`, wait 0.08s, shot `02_sasoi_slow_pocket`.\n5. Dragged drift wake frame: eval `Fishing.cast_to(Vector3(-4.8, -0.04, -2.0))`, wait 0.45s, eval `Fishing.set_rod_tip_height(0.05)`, wait 2.6s, shot `03_dragged_wake`, final eval `{\"drag_refused\": Fishing.drift.drag_refused, \"drag_high\": Fishing.drift.drag_amount >= 0.45, \"drag_tension_high\": Fishing.drift.drag_tension >= 0.4}`.\nEnsure the final eval JSON satisfies drag_refused:true, drag_high:true, drag_tension_high:true.",
+  "checks": [
+    "tools/crew-check gshot tests/scenarios/r3_drift.json --fast --expect drag_refused:true --expect drag_high:true --expect drag_tension_high:true"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

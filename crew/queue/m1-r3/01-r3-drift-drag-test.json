@@ -1,0 +1,24 @@
+{
+  "id": "r3-drift-drag-test",
+  "title": "Failing tests: R3 current advection, rod-tip height, line-length drag & refusal",
+  "size": "S",
+  "worker": "any",
+  "owns": [
+    "tests/test_r3_drift_drag.gd"
+  ],
+  "context": [
+    "FISHING-REWORK.md",
+    "game/scripts/fishing/fishing.gd",
+    "game/scripts/fishing/drift.gd",
+    "data/areas/stream.json",
+    "data/items.json",
+    "tests/test_r2_rhythm_cast.gd",
+    "tests/run_tests.gd"
+  ],
+  "brief": "Write tests/test_r3_drift_drag.gd (extends RefCounted, test_* methods taking t, autoloads via (Engine.get_main_loop() as SceneTree).root). Every test MUST call the game's REAL Fishing code path (Game.load_area(\"stream\"), Fishing.reset(), Fishing.natural_bites_enabled = false during deterministic drift steps and restored to true at end, Fishing.cast_to(...), Fishing.set_rod_tip_height(...), Fishing.advance_time(dt), Fishing.trigger_rise(...)):\n1. test_fly_advected_by_sample_current: cast_to Vector3(-4.8, -0.04, -2.0) (riffle_west, flow_dir [0.98, 0.15], current_speed 1.3), advance 0.4s into DRIFTING, record p0 = Fishing.drift.fly_pos, set_rod_tip_height(0.95), advance 2.0s in 0.2s steps. Assert fly_pos.x > p0.x + 0.3 and fly_pos.z > p0.z + 0.03.\n2. test_high_tip_clean_dead_drift: cast_to Vector3(-4.8, -0.04, -2.0), set_rod_tip_height(0.95), advance 3.0s in 0.2s steps. Assert Fishing.drift.drag_amount < 0.15, Fishing.drift.drag_tension < 0.15, not Fishing.drift.drag_refused, and Fishing.trigger_rise(\"fish_iwana_t1\", true) enters RISING.\n3. test_low_tip_fast_seam_builds_drag_and_refuses: cast_to Vector3(-4.8, -0.04, -2.0), set_rod_tip_height(0.1), advance 3.0s in 0.2s steps. Assert Fishing.drift.drag_amount >= 0.45, Fishing.drift.drag_tension >= 0.4, Fishing.drift.drag_refused == true, and Fishing.trigger_rise(\"fish_iwana_t1\", true) stays DRIFTING (refused).\n4. test_longer_line_drags_sooner: compare Game.active_loadout.line_id = \"line_level_t1\" (3.0m) vs \"line_level_45\" (4.5m) (calling Game.sync_loadout_modifiers()) at intermediate tip height 0.65 in riffle_west for 2.5s; assert drag_amount with line_level_45 > drag_amount with line_level_t1 + 0.05. Restore line_level_t1 at end.\n5. test_lifting_tip_clears_drag: build drag with set_rod_tip_height(0.1) for 2.5s in riffle_west, then set_rod_tip_height(1.0) and advance 2.5s; assert drag_amount < 0.15, drag_tension < 0.15, and not drag_refused.\nDo not edit game/ or data/. Tests must load cleanly and FAIL on the untouched repo.",
+  "checks": [
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q \"FAIL test_r3_drift_drag.gd::\" && ! echo \"$out\" | grep -q \"could not load\" && test $(echo \"$out\" | grep -c \"test_r3_drift_drag.gd::\") -ge 5"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

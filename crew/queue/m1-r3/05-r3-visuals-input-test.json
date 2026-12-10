@@ -1,0 +1,25 @@
+{
+  "id": "r3-visuals-input-test",
+  "title": "Failing tests: R3 hi-vis ribbon line, tapered ribbon rod, boat-wake ripples & nose-down tip",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "r3-sasoi"
+  ],
+  "owns": [
+    "tests/test_r3_visuals.gd"
+  ],
+  "context": [
+    "FISHING-REWORK.md",
+    "game/scripts/area_base.gd",
+    "game/scripts/fishing/fishing.gd",
+    "tests/test_art3_ui.gd",
+    "tests/run_tests.gd"
+  ],
+  "brief": "Write tests/test_r3_visuals.gd (extends RefCounted, test_* methods taking t, autoloads via (Engine.get_main_loop() as SceneTree).root). Instantiate res://game/scenes/stream.tscn, add to root, set Fishing.natural_bites_enabled = false during drift tests, and ALWAYS clean up with area.queue_free(), Fishing.natural_bites_enabled = true, and Fishing.reset():\n1. test_stream_has_drag_wake_and_ribbon_materials: instantiate stream.tscn. Assert node \"DragWake\" (MeshInstance3D) exists; assert \"FishingLine\" material_override has vertex_color_use_as_albedo == true and cull_mode == BaseMaterial3D.CULL_DISABLED; assert \"ProceduralRod\" material_override has cull_mode == BaseMaterial3D.CULL_DISABLED.\n2. test_clean_drift_zero_ripples_vs_dragged_wake_and_ribbons: cast_to(Vector3(-4.8, -0.04, -2.0)) (riffle_west), advance 0.4s into DRIFTING. Set Fishing.set_rod_tip_height(0.95), advance 1.0s, call area._update_fishing_visuals(0.016): assert DragWake has visible == false or mesh.get_surface_count() == 0 (good dead drift = no ripples!), and FishingLine & ProceduralRod meshes have get_surface_count() > 0 with triangle-strip geometry. Then set Fishing.set_rod_tip_height(0.05), advance 3.0s in 0.2s steps so drag builds, call area._update_fishing_visuals(0.016): assert DragWake.visible == true and DragWake.mesh.get_surface_count() > 0.\n3. test_dragged_drift_noses_rod_tip_down: in DRIFTING at riffle_west, at the SAME rod_tip_height (0.60), record tip_clean = area.get_rod_tip_world_pos() when drag_tension == 0.0, then set Fishing.drift.drag_tension = 0.85, call area._update_fishing_visuals(0.016), record tip_drag = area.get_rod_tip_world_pos(). Assert tip_drag.y < tip_clean.y - 0.05 (rod tip noses down under drag tension).\nDo not edit area_base.gd. Tests must load cleanly and FAIL on the current repo.",
+  "checks": [
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q \"FAIL test_r3_visuals.gd::\" && ! echo \"$out\" | grep -q \"could not load\" && test $(echo \"$out\" | grep -c \"test_r3_visuals.gd::\") -ge 3"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
