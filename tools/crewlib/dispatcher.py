@@ -115,8 +115,15 @@ class Dispatcher:
     def assign(self) -> bool:
         started = False
         statuses = self.st.statuses()
-        for job in ready_jobs([self.jobs[i] for i in self.order], statuses):
-            for w in self.workers:
+        # Biggest jobs first (only the big workers can take them), and each job tries the
+        # smallest worker that fits first, so S jobs land on msi and tomato stays free for M/L.
+        # Queue order still breaks ties (sorted is stable).
+        size_rank = {"L": 0, "M": 1, "S": 2}
+        ready = sorted(ready_jobs([self.jobs[i] for i in self.order], statuses),
+                       key=lambda j: size_rank.get(j.size, 3))
+        by_smallest = sorted(self.workers, key=lambda w: len(WORKERS[w].sizes) if w in WORKERS else 99)
+        for job in ready:
+            for w in by_smallest:
                 if fits(job, w) and self.acquire(w):
                     self.st.update(job.id, status="running", worker=w, started=now(), ended=None)
                     t = threading.Thread(target=self.run_job_safe, args=(job, w), daemon=True)

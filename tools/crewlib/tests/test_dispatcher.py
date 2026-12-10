@@ -293,6 +293,21 @@ class TestDispatcher(DispatcherCase):
         self.assertEqual({st.jobs["j1"]["worker"], st.jobs["j2"]["worker"]}, {"tomato", "msi"})
         self.assertLess(__import__("time").time() - t0, 6.5)  # ran side by side, not one after the other
 
+    def test_small_job_goes_to_small_worker_big_job_to_tomato(self):
+        # Topher 2026-12-10: msi sat idle because tomato grabbed the first-listed S job,
+        # leaving an M job that only tomato may take.
+        self.config(write_by_job={"s1": {"a.gd": "agent"}, "m1": {"b.gd": "agent"}}, sleep=1)
+        self.queue({"id": "s1", "size": "S"}, {"id": "m1", "size": "M", "owns": ["b.gd"]})
+        st = self.run_m1(workers=("tomato", "msi"))
+        self.assertEqual(st.jobs["s1"]["worker"], "msi")
+        self.assertEqual(st.jobs["m1"]["worker"], "tomato")
+
+    def test_tomato_still_takes_small_jobs_when_msi_is_busy(self):
+        self.config(write_by_job={"s1": {"a.gd": "agent"}, "s2": {"b.gd": "agent"}}, sleep=1)
+        self.queue({"id": "s1", "size": "S"}, {"id": "s2", "size": "S", "owns": ["b.gd"]})
+        st = self.run_m1(workers=("tomato", "msi"))
+        self.assertEqual({st.jobs["s1"]["worker"], st.jobs["s2"]["worker"]}, {"tomato", "msi"})
+
     def test_half_written_job_file_does_not_crash_the_run(self):
         self.queue({"id": "j1"})
         self.config(write={"a.gd": "agent"}, sleep=2)
