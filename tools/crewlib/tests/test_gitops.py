@@ -145,6 +145,35 @@ class TestGitops(unittest.TestCase):
             del os.environ["CREW_GODOT_BIN"]
         self.assertEqual(log.read_text().count("--import"), 1)
 
+    def test_prepare_godot_copies_main_import_settings(self):
+        # *.import is gitignored, so a fresh worktree would regenerate defaults (amb_*.wav lost loop_mode=2)
+        import os, stat
+        fake = Path(self.tmp.name) / "fake-godot"
+        log = Path(self.tmp.name) / "calls"
+        fake.write_text(f"#!/bin/sh\necho \"$@\" >> {log}\nmkdir -p .godot/imported\n")
+        fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+        (self.repo / "audio").mkdir()
+        (self.repo / "audio" / "amb.wav").write_text("RIFF\n")
+        git(self.repo, "add", "audio/amb.wav")
+        git(self.repo, "commit", "-qm", "sound")
+        (self.repo / "audio" / "amb.wav.import").write_text("edit/loop_mode=2\n")  # untracked, like *.import
+        (self.repo / ".godot").mkdir()
+        (self.repo / ".godot" / "x.import").write_text("cache, not settings\n")
+        os.environ["CREW_GODOT_BIN"] = str(fake)
+        try:
+            gitops.ensure_worktree(self.repo, self.wt, "crew/m1/j1", "main")
+            gitops.prepare_godot(self.wt, self.repo)
+            self.assertEqual((self.wt / "audio" / "amb.wav.import").read_text(), "edit/loop_mode=2\n")
+            self.assertFalse((self.wt / ".godot" / "x.import").exists())
+            gitops.prepare_godot(self.wt, self.repo)  # nothing changed: no second import
+            self.assertEqual(log.read_text().count("--import"), 1)
+            (self.wt / "audio" / "amb.wav.import").write_text("edit/loop_mode=0\n")  # an old worktree's defaults
+            gitops.prepare_godot(self.wt, self.repo)
+        finally:
+            del os.environ["CREW_GODOT_BIN"]
+        self.assertEqual((self.wt / "audio" / "amb.wav.import").read_text(), "edit/loop_mode=2\n")
+        self.assertEqual(log.read_text().count("--import"), 2)  # settings changed: re-import
+
 
 if __name__ == "__main__":
     unittest.main()

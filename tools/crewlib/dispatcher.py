@@ -181,7 +181,7 @@ class Dispatcher:
         with _git_lock:
             gitops.ensure_worktree(self.root, wt, f"crew/{self.m}/{job.id}", integ)
             base = gitops._git(wt, "rev-parse", "HEAD").stdout.strip()
-        gitops.prepare_godot(wt)
+        gitops.prepare_godot(wt, self.root)
         self.st.update(job.id, run_dir=str(run_dir), note="")
         self.log(f"{job.id}: start on {w}")
 
