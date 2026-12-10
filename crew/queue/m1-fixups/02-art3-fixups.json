@@ -4,7 +4,8 @@
   "size": "S",
   "worker": "any",
   "deps": [
-    "art3-fixups-test"
+    "art3-fixups-test",
+    "art3-fixups-test-v2"
   ],
   "owns": [
     "game/ui/fishing_hud.gd",
@@ -16,9 +17,10 @@
     "game/ui/fishing_hud.gd",
     "game/scripts/game.gd"
   ],
-  "brief": "Make every test in tests/test_art3_fixups.gd pass while keeping all other tests passing (ignore the pre-existing worktree-only test_sfx.gd::test_ambience_loops failure; do not emit a NEEDS line for it):\n1. In game/ui/fishing_hud.gd: replace the inline `for raw_lane in g.current_area_data.get(\"lanes\", []):` loop in refresh() with `g.lane_display_name(lane_id)` (which has the typeof(raw) == TYPE_DICTIONARY guard and capitalized-id fallback). Cache the last rendered values in member vars so steady-state refresh() does ZERO string/array allocations per frame:\n   - Move `st.capitalize()`, `g.lane_display_name(lane_id)`, `Registry.get_item(fly_id)`, and `get_hatch_text()` INSIDE their changed-value branches (only recompute when raw state/lane_id/fly_id/current_area_data reference or lanes hash/size changes, or when area_id/season_id/hour-minute changes for hatch text, or coins/creel count/capacity changes).\n   - Note: tests mutate `Game.current_area_data` in place (e.g. assigning a new Dictionary to `current_area_data`), so track the `current_area_data` Dictionary reference (or `current_area_data != _last_area_data`) in addition to `area_id` so `_status_label` never goes stale.\n2. In game/scripts/game.gd: remove the dead `make_opaque_panel_style()` method.\nTyped GDScript, tabs.",
+  "brief": "Make every test in tests/test_art3_fixups.gd pass while keeping all other tests passing:\n1. In game/ui/fishing_hud.gd: replace the inline `for raw_lane in g.current_area_data.get(\"lanes\", []):` loop in refresh() with `g.lane_display_name(lane_id)` (do not reference `\"lanes\"` in refresh()).\n   - Cache rendered values in member vars so steady-state refresh() does ZERO string/array allocations per frame. Use plain ASCII sentinels (`\"__unset__\"` or `_initialized: bool = false` — NEVER `\"\\u0000\"`, which emits Unicode parsing errors!).\n   - Add observable counters `var _status_writes: int = 0` (incremented only when `_status_label.text` is recomputed/written) and `var _hatch_resolves: int = 0` (incremented only when `get_hatch_text()` is called).\n   - Detect in-place mutations to `Game.current_area_data` using content hashing (`g.current_area_data.hash()` compared to `_last_area_hash`) rather than Dictionary reference equality.\n   - Separately cache coins (`_coin_label`), clock time/season (`_time_label`, `_time_icon`, `_season_icon`), creel count/cap (`_creel_label`), and hatch text (`_world_label`, keyed on area_id/season/hour) so changing e.g. `Game.money` does NOT increment `_status_writes` or `_hatch_resolves`.\n2. In game/scripts/game.gd: remove the dead `make_opaque_panel_style()` method.\nTyped GDScript, tabs.",
   "checks": [
-    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q \"PASS test_art3_fixups.gd::\" && ! echo \"$out\" | grep -v \"FAIL test_sfx.gd::test_ambience_loops\" | grep -q \"^FAIL \" && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
+    "out=$(TEST_ONLY=test_art3_fixups.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q \"PASS test_art3_fixups.gd::\" && ! echo \"$out\" | grep -q \"FAIL \" && ! echo \"$out\" | grep -q \"SCRIPT ERROR\" && ! echo \"$out\" | grep -q \"Unicode parsing error\"",
+    "out=$(TEST_SKIP=test_sfx.gd godot --headless --path . -s tests/run_tests.gd 2>&1); ! echo \"$out\" | grep -q \"^FAIL \""
   ],
   "review": true,
   "max_attempts": 3
