@@ -127,3 +127,5 @@ func test_autoplay_full_campaign(t) -> void:
 	t.assert_true(bool(verdict.get("end_screen_reached", false)), "campaign autoplay must reach end screen")
 	t.assert_eq((verdict.get("stuck", ["err"]) as Array).size(), 0, "campaign autoplay must have no stuck states")
 	g.load_area("stream")
+	g.end_screen_reached = false
+	g.free_play = false
