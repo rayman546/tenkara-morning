@@ -4,7 +4,8 @@
   "size": "S",
   "worker": "any",
   "deps": [
-    "rodtip-bots"
+    "rodtip-bots",
+    "autoplay-audit-reset"
   ],
   "owns": [
     "tests/scenarios/r3_drift.json"
