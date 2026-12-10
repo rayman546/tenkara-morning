@@ -269,6 +269,32 @@ class TestDispatcher(DispatcherCase):
         self.assertEqual(st.jobs["j2"]["status"], "needs-orchestrator")  # the breaker is not a reviewer
         self.assertNotIn("breaker", Path(str(self.counts) + ".reviewers").read_text().split())
 
+    def add_job_later(self, delay, name, body):
+        import threading
+        p = self.repo / "crew" / "queue" / "m1" / name
+        t = threading.Timer(delay, lambda: p.write_text(body))
+        t.start()
+        self.addCleanup(t.cancel)
+
+    def test_job_added_mid_run_starts_in_parallel(self):
+        self.queue({"id": "j1"})
+        self.config(write_by_job={"j1": {"a.gd": "agent"}, "j2": {"b.gd": "agent"}}, sleep=3)
+        j2 = {"id": "j2", "title": "j2", "size": "S", "owns": ["b.gd"], "brief": "do", "checks": ["true"], "review": False}
+        self.add_job_later(0.5, "01-j2.json", json.dumps(j2))
+        t0 = __import__("time").time()
+        st = self.run_m1(workers=("tomato", "msi"))
+        self.assertEqual(st.jobs["j2"]["status"], "merged")
+        self.assertEqual({st.jobs["j1"]["worker"], st.jobs["j2"]["worker"]}, {"tomato", "msi"})
+        self.assertLess(__import__("time").time() - t0, 6.5)  # ran side by side, not one after the other
+
+    def test_half_written_job_file_does_not_crash_the_run(self):
+        self.queue({"id": "j1"})
+        self.config(write={"a.gd": "agent"}, sleep=2)
+        self.add_job_later(0.3, "01-j2.json", '{"id": "j2", "tit')
+        st = self.run_m1()
+        self.assertEqual(st.jobs["j1"]["status"], "merged")
+        self.assertNotIn("j2", st.jobs)
+
     def test_retried_job_gets_fresh_times(self):
         self.config(write={"a.gd": "agent"})
         self.queue({"id": "j1"})
