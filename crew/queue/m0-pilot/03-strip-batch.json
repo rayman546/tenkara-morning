@@ -1,0 +1,22 @@
+{
+  "id": "strip-batch",
+  "title": "tools/strip-batch: Nano Banana input strips for the remaining angler animations",
+  "size": "M",
+  "worker": "msi",
+  "owns": [
+    "tools/strip-batch",
+    "tests/tools/test_strip_batch.py"
+  ],
+  "context": [
+    "art/outgoing/angler/idle_front.png (an example output: open it with PIL to measure)",
+    "game/assets/characters/angler/ (64x64 RGBA frames named <anim>_<view>_<i>.png)",
+    "art/README.md"
+  ],
+  "brief": "Write tools/strip-batch (Python 3, executable, Pillow + stdlib only) that rebuilds the reference strips we send to the image model. For each <anim>_<view> found in the source folder: take frames <anim>_<view>_0..N-1.png (sorted by number), scale each 8x with NEAREST (64 -> 512), paste them row-major into a grid with 2 columns (more rows as needed; a 12-frame anim is 2x6 = 1024x3072), on an opaque RGB background of exactly (255,0,255), alpha-composited, and save <out>/<anim>_<view>.png. CLI: tools/strip-batch --anims cast,hookset,fight,net [--views front,front34,side,back34,back] [--src game/assets/characters/angler] [--out art/outgoing/angler] [--scale 8] [--cols 2]; prints one line per file written; exits 1 with a clear message if an anim/view has no frames. Also write tests/tools/test_strip_batch.py (unittest, runnable as python3 -m unittest tests/tools/test_strip_batch.py) with 2 fixtures built in a temp dir: 4 frames -> 1024x1024 with the frame pixels at the right cells and magenta elsewhere; 3 frames -> 1024x1024 with the 4th cell all magenta; plus a missing-anim test (exit 1). Do not run it on the real art folder.",
+  "checks": [
+    "python3 -m unittest tests/tools/test_strip_batch.py",
+    "test -x tools/strip-batch && tools/strip-batch --help >/dev/null"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

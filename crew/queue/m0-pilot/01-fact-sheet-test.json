@@ -1,0 +1,25 @@
+{
+  "id": "fact-sheet-test",
+  "title": "Failing test: richer NPC fact sheets",
+  "size": "S",
+  "worker": "any",
+  "owns": [
+    "tests/test_fact_sheet_full.gd"
+  ],
+  "context": [
+    "game/scripts/npc/factsheet.gd",
+    "tests/test_npc_systems.gd",
+    "tests/run_tests.gd",
+    "data/areas/stream.json",
+    "data/areas/pond.json",
+    "data/species.json",
+    "data/npc/old_ranger.json",
+    "data/npc/shopkeeper.json"
+  ],
+  "brief": "Write tests/test_fact_sheet_full.gd (same style as tests/test_npc_systems.gd: extends RefCounted, test_* methods taking t, autoloads via the root). NPC answers are thin because FactSheet.build() leaves out facts the game already knows. Add one test per fact; each test looks for the fact in the joined sheet[\"facts\"] strings (case-sensitive display names, never internal ids):\n1. Wren (old_ranger, stream): every lane display name from data/areas/stream.json (e.g. Boulder Pocket, East Tailout).\n2. Wren: the stream trophy fish display name (from data/species.json, id in stream.json trophy.species_id) plus its season and hour window, e.g. contains the species name and \"autumn\".\n3. Wren: with Clock.season_id = \"autumn\", a line naming the hours with an active hatch this season (compute expected hours yourself from Hatch.active(\"stream\", season, h) for whole hours 0-23; assert at least the first such hour appears as text like \"5:00\").\n4. Wren: Mirror Pond species display names (every key of pond.json species_caps, as names).\n5. Dot (shopkeeper, hub): rods ordered weakest to strongest by tier, so the sheet says which rod is better than the bamboo rod: assert every rod name from Registry.items_of_type(\"rod\") appears and their order in the string follows tier.\nThe tests MUST fail now (FactSheet does not produce these yet) and must load without script errors. Do not edit factsheet.gd.",
+  "checks": [
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q \"FAIL test_fact_sheet_full.gd::\" && ! echo \"$out\" | grep -q \"could not load\" && test $(echo \"$out\" | grep -c \"test_fact_sheet_full.gd::\") -ge 5"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

@@ -26,6 +26,7 @@ Started 2026-12-08 from DESIGN.md, PLAN.md, GEMINI-IDEAS.md, PROGRESS.md and the
 - [x] One launcher starts game + NPC model + Kokoro, stops Qwen units, clear error if a sidecar fails `[Topher]` *(tools/launch.sh, A5)*
 
 ## 1b. Phase 1.5: refine the skeleton (the breakpoint; do BEFORE Phase 2) [Topher 2026-12-08]
+Builder of the meat-and-bones from here: the local crew (CREW.md).
 Phase 1 (B1-B9) is a complete, playable skeleton. Topher played it: "not great" but expected; refine the foundations before adding Phase 2 content.
 - [ ] **Fishing mechanic rework** [Topher: "needs to be reworked for sure"]. Plan APPROVED: `FISHING-REWORK.md` section 9, checkpoints R1-R8 then an animation pass.
   - Playtest R1 (Topher, 2026-12-09): aiming OK, cancel OK; **wading looks like walking ON the water** (no sink, no ripples). Fix in R7 / animation pass: lower the sprite or clip the legs below the water line, add boot ripples and water footsteps. Method chosen: `ENVIRONMENT.md` item 4 (alpha-scissor sprite + water_y shader + ripple collar). Design first with Topher (what should a cast, drift, strike and fight FEEL like; his real tenkara experience), then a builder implements. Do not let a builder redesign it alone.

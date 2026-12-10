@@ -3,3 +3,8 @@ shots/
 *.import
 assets-src/sprites/daytest/raw/
 assets-src/sprites/daytest/blender_raw/
+.superpowers/
+crew/state/
+crew/runs/
+__pycache__/
+crew/ORCHESTRATOR

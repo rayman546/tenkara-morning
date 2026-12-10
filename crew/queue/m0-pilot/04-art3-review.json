@@ -1,0 +1,20 @@
+{
+  "id": "art3-review",
+  "title": "Read-only review of the ART-3 commit",
+  "size": "S",
+  "worker": "beelink",
+  "review": false,
+  "owns": [
+    "crew/reviews/art3.md"
+  ],
+  "context": [
+    "git show --stat aca35b8",
+    "git show aca35b8 -- game/scripts (the code part)",
+    "PROGRESS.md (the ART-3 entry near the end)"
+  ],
+  "brief": "Review commit aca35b8 (ART-3: UI 9-slice theme, title screen, camera pull-back, character-scale plumbing), code only, no images. Write crew/reviews/art3.md: a one-line verdict, then bullets under three headings: Bugs (with file:line and why), Risks (things likely to break later), Nits. Only report what you can point to in the diff; say 'none found' rather than inventing. Change no other file.",
+  "checks": [
+    "test -f crew/reviews/art3.md && test $(grep -c '^\\s*[-*] ' crew/reviews/art3.md) -ge 3"
+  ],
+  "max_attempts": 2
+}

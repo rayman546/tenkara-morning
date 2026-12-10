@@ -1,0 +1,120 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "tomato": {
+      "name": "Crew tomato (Qwen4, Tomato)",
+      "baseUrl": "http://127.0.0.1:8083/v1",
+      "api": "openai-completions",
+      "apiKey": "dummy-local-key",
+      "compat": {
+        "supportsReasoningEffort": false,
+        "supportsDeveloperRole": false,
+        "maxTokensField": "max_tokens"
+      },
+      "models": [
+        {
+          "id": "qwen4-35b-a3b-iq3_xxs",
+          "name": "Qwen4 35B-A3B IQ3_XXS",
+          "reasoning": false,
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 131072,
+          "maxTokens": 16384
+        }
+      ]
+    },
+    "msi": {
+      "name": "Crew msi (Qwen4, msilaptop via tunnel)",
+      "baseUrl": "http://127.0.0.1:18083/v1",
+      "api": "openai-completions",
+      "apiKey": "dummy-local-key",
+      "compat": {
+        "supportsReasoningEffort": false,
+        "supportsDeveloperRole": false,
+        "maxTokensField": "max_tokens"
+      },
+      "models": [
+        {
+          "id": "qwen4-35b-a3b-iq3_xxs",
+          "name": "Qwen4 35B-A3B IQ3_XXS",
+          "reasoning": false,
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 65536,
+          "maxTokens": 16384
+        }
+      ]
+    },
+    "beelink": {
+      "name": "Crew beelink (Qwen4, Beelink via tunnel)",
+      "baseUrl": "http://127.0.0.1:18087/v1",
+      "api": "openai-completions",
+      "apiKey": "dummy-local-key",
+      "compat": {
+        "supportsReasoningEffort": false,
+        "supportsDeveloperRole": false,
+        "maxTokensField": "max_tokens"
+      },
+      "models": [
+        {
+          "id": "qwen4-35b-a3b-iq3_xxs",
+          "name": "Qwen4 35B-A3B IQ3_XXS",
+          "reasoning": false,
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 131072,
+          "maxTokens": 16384
+        }
+      ]
+    },
+    "cloud": {
+      "name": "Crew cloud reviewer (OpenRouter)",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "api": "openai-completions",
+      "apiKey": "$OPENROUTER_API_KEY",
+      "compat": {
+        "supportsDeveloperRole": false,
+        "maxTokensField": "max_tokens"
+      },
+      "models": [
+        {
+          "id": "deepseek/deepseek-v4.1-flash-1017",
+          "name": "DeepSeek V4.1 Flash (review only)",
+          "reasoning": false,
+          "input": [
+            "text"
+          ],
+          "cost": {
+            "input": 0,
+            "output": 0,
+            "cacheRead": 0,
+            "cacheWrite": 0
+          },
+          "contextWindow": 131072,
+          "maxTokens": 8192
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "fact-sheet",
+  "title": "Fill FactSheet.build() with lanes, trophy, hatch hours, pond species, rod ladder",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "fact-sheet-test"
+  ],
+  "owns": [
+    "game/scripts/npc/factsheet.gd"
+  ],
+  "context": [
+    "tests/test_fact_sheet_full.gd",
+    "tests/test_npc_systems.gd",
+    "tests/test_b5_1_fixes.gd",
+    "game/scripts/npc/factsheet.gd",
+    "data/species.json",
+    "data/areas/stream.json",
+    "data/areas/pond.json",
+    "tests/npc/build_truth_suite.gd"
+  ],
+  "brief": "Make every test in tests/test_fact_sheet_full.gd pass by adding facts to FactSheet.build() (game/scripts/npc/factsheet.gd), computed from the real data (area JSON via DataLoader, data/species.json names, Hatch, Registry, Economy). No hard-coded answers: if data changes the facts must follow. Keep display names only (tests/test_b5_1_fixes.gd fails on snake_case ids). Keep the existing facts and the other NPC tests passing. Typed GDScript, tabs.",
+  "checks": [
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q \"PASS test_fact_sheet_full.gd::\" && ! echo \"$out\" | grep -qE \"FAIL test_(fact_sheet_full|npc_systems|b5_1_fixes|b8_playable)\\.gd\" && ! echo \"$out\" | grep -q \"SCRIPT ERROR\"",
+    "godot --headless --path . -s tests/npc/build_truth_suite.gd >/dev/null 2>&1"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
