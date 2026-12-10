@@ -22,7 +22,7 @@ class WorkerSpec:
 
 WORKERS: dict[str, WorkerSpec] = {
     "tomato": WorkerSpec("tomato", "http://127.0.0.1:8083/v1", 262144, frozenset("LMS")),
-    "msi": WorkerSpec("msi", "http://127.0.0.1:18083/v1", 65536, frozenset("MS"), ("msilaptop", 18083, 8083)),
+    "msi": WorkerSpec("msi", "http://127.0.0.1:18083/v1", 65536, frozenset("S"), ("msilaptop", 18083, 8083)),  # S only: slow (Topher 2026-12-10)
     "beelink": WorkerSpec("beelink", "http://127.0.0.1:18087/v1", 131072, frozenset("S"),
                           ("toph@192.168.1.235", 18087, 8087), reviewer=True),
     # Cloud reviewer (OpenRouter, key read from ~/.hermes/.env at run time). Reviews only, never codes.
