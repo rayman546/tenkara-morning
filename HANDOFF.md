@@ -6,6 +6,8 @@
 - **Builder** (Gemini in Antigravity, or any model): does one task at a time, following AGENTS.md.
 - **Claude** (when present): owns `tools/`, DESIGN.md, PLAN.md and the main angler art. If a tool is missing or broken the builder writes it under "Tool requests" in PROGRESS.md and stops that task.
 
+- **The crew** (local Qwen4 on Tomato, msilaptop, Beelink via `tools/crew`): builds the meat and bones from a job queue. If you are asked to orchestrate the local crew, read `CREW.md`.
+
 Long-term backlog and open decisions: `ROADMAP.md` (tick boxes only, do not add/remove items).
 
 ## State on 2026-12-08

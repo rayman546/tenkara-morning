@@ -3,6 +3,9 @@
 You are building a cozy third-person HD-2D tenkara fishing game in Godot 4 (GDScript). Read `DESIGN.md` (the what and why) and `PLAN.md` (the tasks, Part B is yours) first.
 You work on Tomato (Omarchy Linux, project folder `~/Games/vibes/tenkara-morning/`) and may be ANY model (Gemini/Antigravity, Claude, a local Qwen via Pi...). Nothing here assumes a specific model. Metric units. Topher approves each milestone: **stop at every checkpoint and wait for "continue".** Roles and handoff rules: `HANDOFF.md`. Where we are: end of `PROGRESS.md`.
 
+## Crew agents (local Qwen4 run by `tools/crew`)
+If your prompt says you are a crew agent, these override the rest of this file: the job's file list is your whole permission (it replaces "may / may not edit"); do not commit, do not update PROGRESS.md, do not stop for checkpoints (the dispatcher and orchestrator do those); you cannot view images, so do not claim you looked at frames. Orchestrators: read `CREW.md`.
+
 ## What you may and may not touch
 - You MAY edit: `game/`, `data/`, `assets-src/`, `tests/`, `PROGRESS.md`.
 - You may NOT edit: `tools/`, `DESIGN.md`, `PLAN.md`, `AGENTS.md`, `project.godot` autoload lines for `GshotDriver` and `Game` removal. If a tool is missing something, write it in `PROGRESS.md` under "Tool requests" and stop.
