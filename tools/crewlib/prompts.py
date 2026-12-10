@@ -71,18 +71,21 @@ CHANGES:
 then, after CHANGES:, a short bullet list of concrete fixes. Do not edit any files."""
 
 
-_FIRST = re.compile(r"^[\s*_#>`]*(APPROVE|CHANGES)\b:?", re.I)
+_VERDICT = re.compile(r"^[\s*_#>`]*(?:(APPROVE)[\s*_`.!]*$|(CHANGES)\b\s*:?)", re.I)
 
 
 def parse_review(text: str):
+    """The verdict is the first line, or else the last line that is only a verdict (models often conclude with it)."""
     lines = [l for l in (text or "").splitlines() if l.strip()]
     if not lines:
         return "UNCLEAR", ""
-    m = _FIRST.match(lines[0])
-    if not m:
+    hits = [i for i, l in enumerate(lines) if _VERDICT.match(l)]
+    if not hits:
         return "UNCLEAR", text.strip()
-    verdict = m.group(1).upper()
-    return verdict, "\n".join(lines[1:]).strip()
+    i = 0 if 0 in hits else hits[-1]
+    m = _VERDICT.match(lines[i])
+    verdict = "APPROVE" if m.group(1) else "CHANGES"
+    return verdict, "\n".join(lines[i + 1:]).strip()
 
 
 def extract_needs(text: str) -> list[str]:

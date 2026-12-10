@@ -46,6 +46,13 @@ class TestPrompts(unittest.TestCase):
         self.assertEqual(prompts.parse_review("looks fine to me")[0], "UNCLEAR")
         self.assertEqual(prompts.parse_review("\n\n**APPROVE**")[0], "APPROVE")
 
+    def test_parse_review_verdict_at_end(self):
+        self.assertEqual(prompts.parse_review("The diff matches.\nTests fail as required.\n\nAPPROVE")[0], "APPROVE")
+        v, notes = prompts.parse_review("Looked at it.\n\nCHANGES:\n- rename x\n- add y")
+        self.assertEqual(v, "CHANGES")
+        self.assertIn("rename x", notes)
+        self.assertEqual(prompts.parse_review("I would APPROVE this if x were fixed")[0], "UNCLEAR")
+
     def test_extract_needs(self):
         t = "did stuff\nNEEDS: game/x.gd: add signal foo\n  NEEDS: tests/y.gd: fixture\nok"
         self.assertEqual(prompts.extract_needs(t), ["game/x.gd: add signal foo", "tests/y.gd: fixture"])
@@ -72,6 +79,21 @@ class TestRunPi(unittest.TestCase):
         r = pi_runner.run_pi("tomato", self.d, "hi", self.d / "run", limit_s=1)
         self.assertTrue(r.timed_out)
         self.assertLess(time.time() - t, 15)
+        pid = int((self.d / "pid").read_text())
+        self.assertFalse(Path(f"/proc/{pid}").exists())
+
+    def test_kill_all_stops_running_pi(self):
+        import threading
+        self.fake_pi(f"echo $$ > {self.d}/pid\nsleep 30 & wait")
+        t = threading.Thread(target=pi_runner.run_pi, args=("tomato", self.d, "hi", self.d / "run", 60))
+        t.start()
+        for _ in range(50):
+            if (self.d / "pid").exists():
+                break
+            time.sleep(0.1)
+        pi_runner.kill_all()
+        t.join(timeout=20)
+        self.assertFalse(t.is_alive())
         pid = int((self.d / "pid").read_text())
         self.assertFalse(Path(f"/proc/{pid}").exists())
 

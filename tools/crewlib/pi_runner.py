@@ -16,6 +16,18 @@ GUARD = AGENT_DIR / "guard.ts"
 OFFLINE_RE = re.compile(r"ECONNREFUSED|ECONNRESET|EHOSTUNREACH|ETIMEDOUT|fetch failed|socket hang up|Connection error", re.I)
 
 
+_ACTIVE: set = set()
+_ACTIVE_LOCK = __import__("threading").Lock()
+
+
+def kill_all() -> None:
+    """Stop every Pi this process started (they run in their own process groups, so Ctrl-C alone leaves them)."""
+    with _ACTIVE_LOCK:
+        procs = list(_ACTIVE)
+    for p in procs:
+        _kill(p)
+
+
 @dataclass
 class PiResult:
     exit: int
@@ -79,12 +91,17 @@ def run_pi(worker: str, worktree: Path, prompt: str, run_dir: Path, limit_s: int
     with open(out_f, "w") as so, open(err_f, "w") as se:
         p = subprocess.Popen(pi_args(worker, prompt, run_dir / "session.jsonl"), cwd=worktree, stdout=so,
                              stderr=se, stdin=subprocess.DEVNULL, env=env, start_new_session=True)
+        with _ACTIVE_LOCK:
+            _ACTIVE.add(p)
         timed_out = False
         try:
             p.wait(timeout=limit_s)
         except subprocess.TimeoutExpired:
             timed_out = True
             _kill(p)
+        finally:
+            with _ACTIVE_LOCK:
+                _ACTIVE.discard(p)
     stdout, stderr = out_f.read_text(errors="replace"), err_f.read_text(errors="replace")
     final, tin, tout, errored = _parse(stdout)
     offline = bool(OFFLINE_RE.search(stderr + "\n" + stdout)) and not final.strip() if not timed_out else False

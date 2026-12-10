@@ -11,7 +11,7 @@ from typing import Callable
 from . import gitops, prompts
 from .checks import run_checks
 from .jobs import DEFAULT_WORKERS, LIMIT_S, WORKERS, Job, fits, load_queue, ready_jobs
-from .pi_runner import run_pi
+from .pi_runner import kill_all, run_pi
 from .state import State, is_paused
 
 REPO = Path(__file__).resolve().parents[2]
@@ -91,7 +91,7 @@ class Dispatcher:
         for job in ready_jobs([self.jobs[i] for i in self.order], statuses):
             for w in self.workers:
                 if fits(job, w) and self.acquire(w):
-                    self.st.update(job.id, status="running", worker=w, started=now())
+                    self.st.update(job.id, status="running", worker=w, started=now(), ended=None)
                     t = threading.Thread(target=self.run_job_safe, args=(job, w), daemon=True)
                     self.threads.append(t)
                     t.start()
@@ -107,6 +107,20 @@ class Dispatcher:
         return False
 
     def loop(self) -> State:
+        try:
+            return self._loop()
+        except BaseException:
+            # Ctrl-C or a crash: stop every Pi, and put unfinished jobs back in the queue for the next run.
+            kill_all()
+            for jid, js in self.st.jobs.items():
+                if js["status"] in ("running", "checking", "reviewing"):
+                    self.st.update(jid, status="queued", worker=None, ended=None, note="run interrupted; re-queued")
+            for w in self.workers:
+                if self.st.workers.get(w) == "busy":
+                    self.st.set_worker(w, "idle")
+            raise
+
+    def _loop(self) -> State:
         self.st.started = self.st.started or now()
         with _git_lock:
             gitops.ensure_integration(self.root, self.m, self.crew_root)

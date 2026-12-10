@@ -93,7 +93,7 @@ def cmd_retry(a):
     if len(ms) != 1:
         sys.exit(f"job {a.job} found in {ms or 'no milestone'}; pass -m <milestone>")
     st = load_state(ms[0])
-    st.update(a.job, status="queued", attempts=0, requeues=0, note="", worker=None, needs=[], review=None)
+    st.update(a.job, status="queued", attempts=0, requeues=0, note="", worker=None, needs=[], review=None, started=None, ended=None)
     print(f"{ms[0]}/{a.job} queued")
 
 

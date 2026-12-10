@@ -37,6 +37,8 @@ if prompt.startswith("# Review crew job"):
     seq = cfg.get("reviews", ["APPROVE"])
     say(seq[min(n, len(seq)) - 1]); sys.exit(0)
 n = bump("work")
+if cfg.get("sleep"):
+    import time; time.sleep(cfg["sleep"])
 if cfg.get("needs"):
     say("NEEDS: game/other.gd: add a signal"); sys.exit(0)
 import re
@@ -222,6 +224,40 @@ class TestDispatcher(DispatcherCase):
             self.assertEqual(st.jobs[j]["status"], "merged", j)
             self.assertIn(st.jobs[j]["worker"], ("tomato", "msi"), j)
         self.assertIn("cloud", Path(str(self.counts) + ".reviewers").read_text().split())
+
+    def test_retried_job_gets_fresh_times(self):
+        self.config(write={"a.gd": "agent"})
+        self.queue({"id": "j1"})
+        st = State.load("m1", self.repo)
+        st.sync_jobs(["j1"])
+        st.update("j1", started="2000-01-01T00:00:00.000", ended="2000-01-01T00:05:00.000")
+        d = dispatcher.Dispatcher("m1", ["tomato"], self.repo, self.crew_root, lambda w: True, lambda w: False,
+                                  0.05, 0.1, 3, None, lambda s: None)
+        d.run_job_safe = lambda job, w: None  # only the hand-out step
+        d.assign()
+        for t in d.threads:
+            t.join()
+        self.assertIsNone(d.st.jobs["j1"]["ended"])
+        self.assertGreater(d.st.jobs["j1"]["started"], "2001")
+
+    def test_interrupt_requeues_and_stops_pi(self):
+        self.config(write={"a.gd": "agent"}, sleep=30)
+        self.queue({"id": "j1"}, {"id": "j2", "owns": ["b.gd"]})
+        calls = {"n": 0}
+
+        def paused(w):
+            calls["n"] += 1
+            if calls["n"] >= 2:
+                import time; time.sleep(0.5)
+                raise KeyboardInterrupt
+            return False
+        t0 = __import__("time").time()
+        with self.assertRaises(KeyboardInterrupt):
+            self.run_m1(workers=("tomato", "msi"), paused=paused)
+        self.assertLess(__import__("time").time() - t0, 20)
+        st = State.load("m1", self.repo)
+        self.assertEqual(st.jobs["j1"]["status"], "queued")
+        self.assertIn("interrupted", st.jobs["j1"]["note"])
 
     def test_no_reviewer_available(self):
         self.config(write={"a.gd": "agent"})
