@@ -6,6 +6,32 @@ func load_npc(npc_id: String) -> Dictionary:
 	return DataLoader.load_dict(path, ["id", "name", "persona"])
 
 
+func _species_name_by_id(species_id: String) -> String:
+	var data := DataLoader.load_json("res://data/species.json") as Dictionary
+	if data == null:
+		return ""
+	for raw in data.get("species", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var sp := raw as Dictionary
+		if str(sp.get("id", "")) == species_id:
+			return str(sp.get("name", ""))
+	return ""
+
+
+func _pond_area() -> Dictionary:
+	var dir := DirAccess.open("res://data/areas")
+	if dir == null:
+		return {}
+	for f in dir.get_files():
+		if not f.ends_with(".json"):
+			continue
+		var area := DataLoader.load_area(f.get_basename())
+		if str(area.get("water_shape", "")) == "pond":
+			return area
+	return {}
+
+
 func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 	var npc := load_npc(npc_id)
 	var area_id: String = str(npc.get("area_id", "stream"))
@@ -75,6 +101,68 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 	var shop_dir := str(npc.get("shop_directions", ""))
 	if shop_dir != "":
 		facts.append("Shop directions: " + shop_dir)
+
+	match question_kind:
+		"lanes":
+			var lane_names: Array[String] = []
+			for raw in area_data.get("lanes", []):
+				var lane_name := str((raw as Dictionary).get("name", ""))
+				if lane_name != "":
+					lane_names.append(lane_name)
+			if not lane_names.is_empty():
+				facts.append("Casting lanes in %s: %s." % [area_name, ", ".join(lane_names)])
+		"trophy":
+			var trophy: Dictionary = area_data.get("trophy", {})
+			if not trophy.is_empty():
+				var trophy_name := _species_name_by_id(str(trophy.get("species_id", "")))
+				var trophy_season := str(trophy.get("season_id", ""))
+				var start_hr := int(float(trophy.get("start_hour", 0.0)))
+				var end_hr := int(float(trophy.get("end_hour", 24.0)))
+				if trophy_name != "" and trophy_season != "":
+					facts.append("Trophy fish here: %s, only in %s, best window %d:00 to %d:00." % [
+						trophy_name, trophy_season, start_hr, end_hr
+					])
+		"hatch_hours":
+			if get_tree() != null and get_tree().root.has_node("Hatch"):
+				var hh := get_tree().root.get_node("Hatch")
+				var hour_labels: Array[String] = []
+				for hour_i in range(0, 24):
+					var active_now: Array = hh.active(area_id, season_id, float(hour_i))
+					if not active_now.is_empty():
+						hour_labels.append("%d:00" % hour_i)
+				if not hour_labels.is_empty():
+					facts.append("In %s the %s hatch rises at %s." % [
+						area_name, season_id, ", ".join(hour_labels)
+					])
+		"pond":
+			var pond_area := _pond_area()
+			if not pond_area.is_empty():
+				var pond_names: Array[String] = []
+				var caps: Dictionary = pond_area.get("species_caps", {})
+				for species_key in caps.keys():
+					var pond_species_name := _species_name_by_id(str(species_key))
+					if pond_species_name != "":
+						pond_names.append(pond_species_name)
+				if not pond_names.is_empty():
+					facts.append("Species living in %s: %s." % [
+						str(pond_area.get("name", "the pond")), ", ".join(pond_names)
+					])
+		"rods":
+			if get_tree() != null and get_tree().root.has_node("Registry"):
+				var rod_reg := get_tree().root.get_node("Registry")
+				var rods: Array = rod_reg.items_of_type("rod")
+				rods.sort_custom(func(a: Variant, b: Variant) -> bool:
+					return int((a as Dictionary).get("tier", 0)) < int((b as Dictionary).get("tier", 0))
+				)
+				var rod_strs: Array[String] = []
+				for raw in rods:
+					var rod := raw as Dictionary
+					rod_strs.append("%s (Tier %d, %d coins)" % [
+						str(rod.get("name", "rod")), int(rod.get("tier", 0)), int(rod.get("price", 0))
+					])
+				if not rod_strs.is_empty():
+					# Insert first so the tier order of this fact is the first place any rod name appears.
+					facts.insert(0, "Rods on my shelves, weakest to strongest: " + "; ".join(rod_strs) + ".")
 
 	return {
 		"npc": npc,
