@@ -2,7 +2,7 @@
   "id": "eco-bite",
   "title": "Natural bite rate uses the current area's average fish population",
   "size": "S",
-  "worker": "any",
+  "worker": "msi",
   "deps": [
     "eco-bite-test"
   ],
