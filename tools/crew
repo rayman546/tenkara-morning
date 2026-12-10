@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""crew: run queued jobs on the local Qwen4 crew (tomato, msi, beelink). Read CREW.md first.
+
+  crew list                                   milestones and job counts
+  crew status [milestone]                     one line per job
+  crew up [worker ...] / crew down            model servers + tunnels (down stops only what up started)
+  crew run <milestone> [--overnight] [--hours N] [--workers tomato,msi,beelink] [--who NAME]
+  crew report <milestone>                     write + print crew/reports/<milestone>.md
+  crew pause|resume <worker>                  e.g. launch.sh pauses tomato while you play
+  crew retry <job-id> [-m milestone]          back to queued, attempts reset
+"""
+import argparse
+import os
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from crewlib import dispatcher, infra, report  # noqa: E402
+from crewlib.jobs import WORKERS, QueueError, load_queue  # noqa: E402
+from crewlib.state import State, state_dir  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def milestones():
+    q = ROOT / "crew" / "queue"
+    return sorted(p.name for p in q.iterdir() if p.is_dir()) if q.is_dir() else []
+
+
+def load_state(m):
+    st = State.load(m, ROOT)
+    try:
+        st.sync_jobs([j.id for j in load_queue(m, ROOT)])
+    except QueueError as e:
+        print(e, file=sys.stderr)
+    return st
+
+
+def minutes(js):
+    try:
+        end = datetime.fromisoformat(js["ended"]) if js.get("ended") else datetime.now()
+        return f"{int((end - datetime.fromisoformat(js['started'])).total_seconds() // 60)}m"
+    except (TypeError, ValueError, KeyError):
+        return "-"
+
+
+def cmd_list(a):
+    for m in milestones():
+        st = load_state(m)
+        counts = {}
+        for js in st.jobs.values():
+            counts[js["status"]] = counts.get(js["status"], 0) + 1
+        print(f"{m}: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items())))
+
+
+def cmd_status(a):
+    ms = [a.milestone] if a.milestone else milestones()
+    lock = infra.read_lock(ROOT)
+    print(f"orchestrator lock: {lock['who']} since {lock['since']}" if lock else "orchestrator lock: free")
+    for m in ms:
+        st = load_state(m)
+        print(f"== {m} ==  workers: " + (", ".join(f"{w} {s}" for w, s in st.workers.items()) or "-"))
+        for jid, js in st.jobs.items():
+            print(f"  {jid:28} {js['status']:19} {js.get('worker') or '-':8} att {js.get('attempts', 0)}  {minutes(js)}")
+    for w in WORKERS:
+        if (state_dir(ROOT) / f"paused-{w}").exists():
+            print(f"paused: {w}")
+
+
+def cmd_up(a):
+    for w, r in infra.up(ROOT, a.workers or list(WORKERS)).items():
+        print(f"{w}: {r}")
+
+
+def cmd_down(a):
+    infra.down(ROOT)
+    print("crew down: tunnels closed; models started by `crew up` stopped")
+
+
+def cmd_pause(a):
+    infra.pause(ROOT, a.worker)
+    print(f"{a.worker} paused")
+
+
+def cmd_resume(a):
+    infra.resume(ROOT, a.worker)
+    print(f"{a.worker} resumed")
+
+
+def cmd_retry(a):
+    ms = [a.milestone] if a.milestone else [m for m in milestones() if a.job in load_state(m).jobs]
+    if len(ms) != 1:
+        sys.exit(f"job {a.job} found in {ms or 'no milestone'}; pass -m <milestone>")
+    st = load_state(ms[0])
+    st.update(a.job, status="queued", attempts=0, requeues=0, note="", worker=None, needs=[], review=None)
+    print(f"{ms[0]}/{a.job} queued")
+
+
+def cmd_report(a):
+    p = report.write(load_state(a.milestone), ROOT)
+    print(p.read_text())
+    print(f"(written to {p.relative_to(ROOT)})")
+
+
+def cmd_run(a):
+    who = a.who or os.environ.get("CREW_WHO") or "unknown"
+    load_queue(a.milestone, ROOT)  # validate before touching anything
+    ok, holder = infra.acquire_lock(ROOT, who)
+    if not ok:
+        sys.exit(f"another orchestrator holds the lock: {holder['who']} since {holder['since']} (stale after 12 h)")
+    workers = a.workers.split(",") if a.workers else list(WORKERS)
+    hours = a.hours or (10 if a.overnight else None)
+    deadline = datetime.now() + timedelta(hours=hours) if hours else None
+    try:
+        up = infra.up(ROOT, workers)
+        for w, r in up.items():
+            print(f"{w}: {r}")
+        st = State.load(a.milestone, ROOT)
+        for w, r in up.items():
+            st.workers[w] = "idle" if r == "ok" else "offline"
+        st.save()
+        if "msi" in workers:
+            infra.keep_laptop_awake(ROOT, int((hours or 12) * 3600))
+
+        def health(w):
+            if dispatcher.http_health(w):
+                return True
+            return infra.up(ROOT, [w], wait_s=60, poll_s=5).get(w) == "ok"
+
+        st = dispatcher.run(a.milestone, overnight=a.overnight, deadline=deadline, workers=workers,
+                            health=health, paused=infra.make_paused(ROOT))
+        p = report.write(st, ROOT)
+        print(f"report: {p.relative_to(ROOT)}")
+    finally:
+        if a.overnight:
+            infra.down(ROOT)
+        else:
+            inf = infra.load_infra(ROOT)
+            if inf.get("inhibit"):
+                infra.default_kill(inf["inhibit"])
+                inf["inhibit"] = None
+                infra.save_infra(ROOT, inf)
+        infra.release_lock(ROOT, who)
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="crew", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("list").set_defaults(fn=cmd_list)
+    p = sub.add_parser("status"); p.add_argument("milestone", nargs="?"); p.set_defaults(fn=cmd_status)
+    p = sub.add_parser("up"); p.add_argument("workers", nargs="*"); p.set_defaults(fn=cmd_up)
+    sub.add_parser("down").set_defaults(fn=cmd_down)
+    p = sub.add_parser("run")
+    p.add_argument("milestone")
+    p.add_argument("--overnight", action="store_true", help="unattended: 10 h deadline unless --hours, crew down at the end")
+    p.add_argument("--hours", type=float)
+    p.add_argument("--workers", help="comma list, default tomato,msi,beelink")
+    p.add_argument("--who", help="orchestrator name for the lock (claude, gemini, topher)")
+    p.set_defaults(fn=cmd_run)
+    p = sub.add_parser("report"); p.add_argument("milestone"); p.set_defaults(fn=cmd_report)
+    for name, fn in (("pause", cmd_pause), ("resume", cmd_resume)):
+        p = sub.add_parser(name); p.add_argument("worker", choices=list(WORKERS)); p.set_defaults(fn=fn)
+    p = sub.add_parser("retry"); p.add_argument("job"); p.add_argument("-m", "--milestone"); p.set_defaults(fn=cmd_retry)
+    a = ap.parse_args()
+    a.fn(a)
+
+
+if __name__ == "__main__":
+    main()
