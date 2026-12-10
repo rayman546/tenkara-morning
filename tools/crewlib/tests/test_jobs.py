@@ -78,6 +78,8 @@ class TestJobs(QueueCase):
         self.assertFalse(fits(j["m"], "beelink"))
         self.assertTrue(fits(j["s"], "beelink"))
         self.assertFalse(fits(j["l"], "msi"))
+        self.assertFalse(fits(j["m"], "msi"))  # Topher 2026-12-10: msi is slow, S jobs only
+        self.assertTrue(fits(j["s"], "msi"))
         self.assertTrue(fits(j["l"], "tomato"))
         self.assertTrue(fits(j["p"], "msi"))
         self.assertFalse(fits(j["p"], "tomato"))

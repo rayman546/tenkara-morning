@@ -17,7 +17,7 @@ So the cloud model plans, writes the queue, judges the results and polishes. Qwe
 | Worker | Model runs on | Reached at | Context | Speed (decode) | Gets |
 |---|---|---|---|---|---|
 | tomato | Tomato RX 6700 XT | 127.0.0.1:8083 | 256K (jobs use up to 128K) | ~55 tok/s | L, M, S |
-| msi | msilaptop RTX 3050 4 GB | ssh tunnel 127.0.0.1:18083 | 64K | ~28 tok/s | M, S |
+| msi | msilaptop RTX 3050 4 GB | ssh tunnel 127.0.0.1:18083 | 64K | ~28 tok/s | S only (Topher 2026-12-10: it slows runs; tomato takes M and L) |
 | cloud | OpenRouter `deepseek/deepseek-v4.1-flash-1017` | https (key from `~/.hermes/.env`) | 128K | fast | reviews only, never codes |
 | breaker | same OpenRouter model | https | 128K | fast | after a review approves: hunts for cheating and test gaps; read + bash only, never codes or reviews |
 | beelink | Beelink 680M iGPU | ssh tunnel 127.0.0.1:18087 | 128K | ~14 tok/s | S, and reviews (not in the default crew; `--workers tomato,msi,beelink`) |
