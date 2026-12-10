@@ -19,7 +19,7 @@
   "brief": "Update tests/scenarios/r3_drift.json so we capture all 3 rod-tip states + the new RodTipGauge on the right edge:\n1. 01_clean_dead_drift: use Fishing.set_rod_tip_height(0.70) (sweet-spot midpoint) in riffle_west, wait 1.2s, eval clean_drag and clean_refused, shot 01_clean_dead_drift.\n2. 02_sasoi_slow_pocket: use Fishing.set_rod_tip_height(0.70) in boulder_pocket, sasoi_pulse(), shot 02_sasoi_slow_pocket.\n3. 03_dragged_wake: use Fishing.set_rod_tip_height(0.05) in riffle_west, wait 2.6s, shot 03_dragged_wake.\n4. 04_tip_too_high: cast_to riffle_west, wait 0.45s, Fishing.set_rod_tip_height(0.98), wait 2.8s, shot 04_tip_too_high, final eval {\"high_cause\": get_node('/root/Fishing').drift.drag_cause, \"high_drag\": get_node('/root/Fishing').drift.drag_amount > 0.15}.",
   "checks": [
     "tools/crew-check gshot tests/scenarios/r3_drift.json --fast --expect high_cause:high --expect high_drag:true",
-    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | tail -3 | grep -q \" 0 failed\" && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
   ],
   "review": true,
   "max_attempts": 3
