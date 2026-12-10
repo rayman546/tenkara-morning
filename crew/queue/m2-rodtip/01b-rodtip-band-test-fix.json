@@ -1,0 +1,24 @@
+{
+  "id": "rodtip-band-test-fix",
+  "title": "Fix test_longer_line_drags_sooner to sample at 0.8s before 1.0 drag_amount saturation cap",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "rodtip-band-test"
+  ],
+  "owns": [
+    "tests/test_r3_drift_drag.gd"
+  ],
+  "context": [
+    "tests/test_r3_drift_drag.gd",
+    "game/scripts/fishing/drift.gd",
+    "tests/run_tests.gd"
+  ],
+  "brief": "Fix test_longer_line_drags_sooner in tests/test_r3_drift_drag.gd: sampling after 2.5s lets both line lengths saturate at the 1.0 cap on drag_amount.\n1. Change test_longer_line_drags_sooner to compare line_level_t1 (3.0m) vs line_level_45 (4.5m) at tip 0.45 after 0.8s (4 x 0.2s steps, before saturation), asserting `drag_short < 1.0`, `drag_long <= 1.0`, and `drag_long > drag_short + 0.05`.\n2. In test_low_tip_scales_with_distance_and_refuses, also assert `float(f.drift.drag_amount) <= 1.0` after 3.0s at tip 0.10 so the 1.0 cap on drag_amount is enforced.\nDo not edit data/ or game/. Tests must load cleanly and FAIL on the current branch (use TEST_ONLY=test_r3_drift_drag.gd).",
+  "checks": [
+    "grep -q \"drag_short < 1.0\" tests/test_r3_drift_drag.gd",
+    "out=$(TEST_ONLY=test_r3_drift_drag.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q \"FAIL test_r3_drift_drag.gd::\" && ! echo \"$out\" | grep -q \"could not load\""
+  ],
+  "review": true,
+  "max_attempts": 3
+}
