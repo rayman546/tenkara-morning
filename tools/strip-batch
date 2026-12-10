@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Rebuild reference strips for Nano Banana from per-frame character sprites.
+
+For each <anim>_<view> in the source folder, frames <anim>_<view>_0..N-1.png are
+scaled by --scale with NEAREST, pasted row-major into a grid of --cols columns
+on an opaque (255, 0, 255) background (alpha-composited) and saved as
+<out>/<anim>_<view>.png. One line per file written; exit 1 if a requested
+anim/view has no frames.
+"""
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+MAGENTA = (255, 0, 255)
+
+
+def build_strip(src: Path, anim: str, view: str, out_dir: Path, scale: int, cols: int) -> Path:
+    frame_paths = sorted(
+        src.glob(f"{anim}_{view}_*.png"),
+        key=lambda p: int(re.search(r"_(\d+)\.png$", p.name).group(1)),
+    )
+    if not frame_paths:
+        raise FileNotFoundError(f"no frames found for {anim}_{view} in {src}")
+
+    with Image.open(frame_paths[0]) as first:
+        frame_size = first.size
+    scaled_size = (frame_size[0] * scale, frame_size[1] * scale)
+    rows = -(-len(frame_paths) // cols)  # ceil division
+    sheet = Image.new("RGB", (scaled_size[0] * cols, scaled_size[1] * rows), MAGENTA)
+
+    for i, path in enumerate(frame_paths):
+        with Image.open(path) as im:
+            cell = Image.new("RGB", frame_size, MAGENTA)
+            cell.paste(im, (0, 0), im)  # alpha-composite onto magenta
+            cell = cell.resize(scaled_size, Image.NEAREST)
+        sheet.paste(cell, ((i % cols) * scaled_size[0], (i // cols) * scaled_size[1]))
+
+    out_path = out_dir / f"{anim}_{view}.png"
+    sheet.save(out_path)
+    return out_path
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--anims", required=True, help="comma-separated animation names, e.g. cast,hookset")
+    parser.add_argument("--views", required=True, help="comma-separated view names, e.g. front,side")
+    parser.add_argument("--src", default="game/assets/characters/angler", type=Path)
+    parser.add_argument("--out", default="art/outgoing/angler", type=Path)
+    parser.add_argument("--scale", default=8, type=int)
+    parser.add_argument("--cols", default=2, type=int)
+    args = parser.parse_args(argv)
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    try:
+        for anim in args.anims.split(","):
+            for view in args.views.split(","):
+                out_path = build_strip(args.src, anim, view, args.out, args.scale, args.cols)
+                print(out_path)
+    except FileNotFoundError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
