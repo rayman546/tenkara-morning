@@ -80,7 +80,10 @@ def _match(path: str, pattern: str) -> bool:
 
 
 def ownership_violations(changed: list[str], owns: list[str]) -> list[str]:
-    return [c for c in changed if not any(_match(c, o) for o in owns)]
+    def owned(path: str) -> bool:
+        return any(_match(path, o) for o in owns)
+    # Godot writes <script>.uid next to each script: owning the script owns its .uid.
+    return [c for c in changed if not owned(c) and not (c.endswith(".uid") and owned(c[:-4]))]
 
 
 def diff_problems(changed: list[str], owns: list[str]) -> list[str]:
