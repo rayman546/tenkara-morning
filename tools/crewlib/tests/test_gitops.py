@@ -50,6 +50,15 @@ class TestGitops(unittest.TestCase):
         (self.wt / "x.log").write_text("ignored\n")
         self.assertEqual(sorted(gitops.changed_files(self.wt, "main")), ["a.gd", "new.gd"])
 
+    def test_stray_uid_files_ignored(self):
+        gitops.ensure_worktree(self.repo, self.wt, "crew/m1/j1", "main")
+        (self.wt / "other.gd.uid").write_text("uid://x\n")
+        (self.wt / "a.gd").write_text("two\n")
+        (self.wt / "a.gd.uid").write_text("uid://y\n")
+        self.assertEqual(gitops.changed_files(self.wt, "main"), ["a.gd", "a.gd.uid"])
+        gitops.commit_job(self.wt, self.job(), "tomato")
+        self.assertNotIn("other.gd.uid", git(self.wt, "show", "--name-only", "--format=", "HEAD"))
+
     def test_ownership_violation_detected(self):
         self.assertEqual(gitops.ownership_violations(["a.gd", "tests/x.gd"], ["a.gd"]), ["tests/x.gd"])
 
@@ -83,6 +92,21 @@ class TestGitops(unittest.TestCase):
         git(integ, "commit", "-qam", "other")
         self.assertEqual(gitops.merge_into_integration(self.repo, "m1", "crew/m1/j1", self.crew_root), "conflict")
         self.assertEqual(git(integ, "status", "--porcelain"), "")
+
+    def test_prepare_godot_imports_once(self):
+        import os, stat
+        fake = Path(self.tmp.name) / "fake-godot"
+        log = Path(self.tmp.name) / "calls"
+        fake.write_text(f"#!/bin/sh\necho \"$@\" >> {log}\nmkdir -p .godot/imported\n")
+        fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
+        os.environ["CREW_GODOT_BIN"] = str(fake)
+        try:
+            gitops.ensure_worktree(self.repo, self.wt, "crew/m1/j1", "main")
+            gitops.prepare_godot(self.wt)
+            gitops.prepare_godot(self.wt)
+        finally:
+            del os.environ["CREW_GODOT_BIN"]
+        self.assertEqual(log.read_text().count("--import"), 1)
 
 
 if __name__ == "__main__":

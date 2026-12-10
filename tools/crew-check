@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""crew-check: turn a gshot scenario or an autoplay run into a pass/fail exit code.
+
+  tools/crew-check gshot <scenario.json> [--fast] [--expect key:value ...]
+  tools/crew-check autoplay <area> [--seed N] [--expect key:value ...]
+
+--expect forms: key:true, key:false, key:12, key:>=10, key:<=3, key:text
+Fails when gshot exits non-zero, prints no JSON verdict, any line contains
+"SCRIPT ERROR" or "ERROR:", or an expectation does not hold.
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def verdict(out: str):
+    for line in reversed(out.splitlines()):
+        s = line.strip()
+        if s.startswith("EVAL "):
+            s = s[5:].strip()
+        if s.startswith("{") and s.endswith("}"):
+            try:
+                return json.loads(s)
+            except json.JSONDecodeError:
+                continue
+    return None
+
+
+def holds(actual, want: str) -> bool:
+    for op in (">=", "<="):
+        if want.startswith(op):
+            try:
+                a, w = float(actual), float(want[2:])
+            except (TypeError, ValueError):
+                return False
+            return a >= w if op == ">=" else a <= w
+    if want in ("true", "false"):
+        return actual is (want == "true")
+    try:
+        return float(actual) == float(want)
+    except (TypeError, ValueError):
+        return str(actual) == want
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("mode", choices=["gshot", "autoplay"])
+    ap.add_argument("target", help="scenario JSON (gshot) or area id (autoplay)")
+    ap.add_argument("--seed", type=int)
+    ap.add_argument("--fast", action="store_true", help="GSHOT_FAST=1")
+    ap.add_argument("--expect", action="append", default=[], metavar="KEY:VALUE")
+    a = ap.parse_args()
+
+    gshot = os.environ.get("CREW_GSHOT_BIN", str(ROOT / "tools" / "gshot"))
+    cmd = [gshot, a.target] if a.mode == "gshot" else [gshot, "--autoplay", a.target]
+    if a.seed is not None:
+        cmd += ["--seed", str(a.seed)]
+    env = dict(os.environ)
+    if a.fast:
+        env["GSHOT_FAST"] = "1"
+    p = subprocess.run(cmd, capture_output=True, text=True, env=env)
+    out = p.stdout + p.stderr
+    problems = []
+    if p.returncode != 0:
+        problems.append(f"gshot exited {p.returncode}")
+    errs = [l for l in out.splitlines() if "SCRIPT ERROR" in l or "ERROR:" in l]
+    problems += [f"error line: {e.strip()}" for e in errs[:5]]
+    v = verdict(out)
+    if v is None:
+        problems.append("no JSON verdict in output")
+    else:
+        for e in a.expect:
+            key, _, want = e.partition(":")
+            if key not in v:
+                problems.append(f"{key}: missing from verdict")
+            elif not holds(v[key], want):
+                problems.append(f"{key}: expected {want}, got {v[key]!r}")
+    print("\n".join(out.splitlines()[-30:]))
+    if problems:
+        print("CREW-CHECK FAIL:\n  " + "\n  ".join(problems))
+        return 1
+    print("CREW-CHECK PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

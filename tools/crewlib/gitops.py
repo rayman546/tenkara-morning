@@ -52,7 +52,9 @@ def ensure_integration(repo: Path, milestone: str, crew_root: Path = DEFAULT_CRE
 def changed_files(worktree: Path, base: str) -> list[str]:
     tracked = _git(worktree, "diff", "--name-only", base).stdout.split()
     untracked = _git(worktree, "ls-files", "--others", "--exclude-standard").stdout.split()
-    return sorted(set(tracked) | set(untracked))
+    files = set(tracked) | set(untracked)
+    # Godot's import writes <script>.uid next to every script; keep one only if its script changed.
+    return sorted(f for f in files if not f.endswith(".uid") or f[:-4] in files)
 
 
 def _match(path: str, pattern: str) -> bool:
@@ -72,8 +74,10 @@ def diff_problems(changed: list[str], owns: list[str]) -> list[str]:
     return [f"changed a file it does not own: {b}" for b in bad]
 
 
-def commit_job(worktree: Path, job, worker: str) -> str:
-    _git(worktree, "add", "-A")
+def commit_job(worktree: Path, job, worker: str, base: str = "HEAD") -> str:
+    files = changed_files(worktree, base)
+    if files:
+        _git(worktree, "add", "-A", "--", *files)
     msg = f"crew({worker}): {job.title}\n\nCrew-Job: {job.id}\n{COAUTHOR.format(worker=worker)}"
     _git(worktree, "commit", "-q", "-m", msg)
     return _git(worktree, "rev-parse", "HEAD").stdout.strip()
@@ -93,3 +97,13 @@ def diff_text(worktree: Path, base: str, limit: int = 60000) -> str:
     _git(worktree, "add", "-A", "-N")
     d = _git(worktree, "diff", base).stdout
     return d if len(d) <= limit else d[:limit] + "\n[diff truncated]\n"
+
+
+def prepare_godot(worktree: Path, timeout_s: int = 900) -> None:
+    """Build the .godot import cache once per worktree (gitignored, survives `git clean -fd`)."""
+    import os
+    if (Path(worktree) / ".godot" / "imported").is_dir():
+        return
+    godot = os.environ.get("CREW_GODOT_BIN", "godot")
+    subprocess.run([godot, "--headless", "--path", ".", "--import"], cwd=worktree,
+                   capture_output=True, text=True, timeout=timeout_s)

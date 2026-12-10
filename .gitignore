@@ -6,3 +6,4 @@ assets-src/sprites/daytest/blender_raw/
 .superpowers/
 crew/state/
 crew/runs/
+__pycache__/
