@@ -6,12 +6,46 @@ func _autoload(node_name: String) -> Node:
 	return r.get_node(node_name) if r.has_node(node_name) else null
 
 
+# Real player path: load the stream area, reset Fishing, cast_to() a point
+# inside the lane, then advance_time() until the state is DRIFTING (the cast
+# timer is 0.35 s, so at most ~3 s of stepping is enough).
+func _begin(t, f: Node) -> bool:
+	t.assert_true(f != null, "Fishing autoload missing")
+	if f == null:
+		return false
+	var g := _autoload("Game")
+	t.assert_true(g != null, "Game autoload missing")
+	if g == null:
+		return false
+	g.load_area("stream")
+	f.natural_bites_enabled = false # tests force rises via trigger_rise()
+	f.reset()
+	return true
+
+
+func _end(f: Node) -> void:
+	f.natural_bites_enabled = true
+	f.reset()
+
+
+# boulder_pocket lane position from data/areas/stream.json.
+func _cast_to_boulder_pocket(f: Node, t) -> bool:
+	f.cast_to(Vector3(-2.2, -0.04, -2.3))
+	for _i in range(60): # at most ~3 s at dt 0.05
+		f.advance_time(0.05)
+		if f.get_state() == "DRIFTING":
+			return true
+	t.assert_true(false, "cast_to should reach DRIFTING, state is %s" % str(f.get_state()))
+	return false
+
+
 func test_late_strike_misses(t) -> void:
 	var f := _autoload("Fishing")
 	t.assert_true(f != null, "Fishing autoload missing")
 	if f == null:
 		return
-	f.reset()
+	if not _begin(t, f):
+		return
 	var escaped_reasons: Array[String] = []
 	var hooked_ids: Array[String] = []
 	var on_esc := func(r: String) -> void: escaped_reasons.append(r)
@@ -19,7 +53,8 @@ func test_late_strike_misses(t) -> void:
 	f.escaped.connect(on_esc)
 	f.hooked.connect(on_hook)
 
-	f.cast("boulder_pocket", 0.7)
+	if not _cast_to_boulder_pocket(f, t):
+		return
 	f.trigger_rise("fish_iwana_t1", false)
 	f.advance_time(0.75)
 	var did_hook: bool = f.strike()
@@ -29,6 +64,7 @@ func test_late_strike_misses(t) -> void:
 	t.assert_true(not did_hook, "late strike should not hook")
 	t.assert_true(hooked_ids.is_empty(), "hooked signal should not fire on late strike")
 	t.assert_true(escaped_reasons.has("late"), "escaped('late') should fire")
+	_end(f)
 
 
 func test_strike_in_window_hooks(t) -> void:
@@ -36,12 +72,14 @@ func test_strike_in_window_hooks(t) -> void:
 	t.assert_true(f != null, "Fishing autoload missing")
 	if f == null:
 		return
-	f.reset()
 	var hooked_ids: Array[String] = []
 	var on_hook := func(id: String) -> void: hooked_ids.append(id)
 	f.hooked.connect(on_hook)
+	if not _begin(t, f):
+		return
 
-	f.cast("boulder_pocket", 0.7)
+	if not _cast_to_boulder_pocket(f, t):
+		return
 	f.trigger_rise("fish_iwana_t1", false)
 	f.advance_time(0.3)
 	var ok1: bool = f.strike()
@@ -49,7 +87,8 @@ func test_strike_in_window_hooks(t) -> void:
 
 	# Matched fly extends window to 0.6 * 1.5 = 0.9s -> 0.75s should hook
 	f.reset()
-	f.cast("boulder_pocket", 0.7)
+	if not _cast_to_boulder_pocket(f, t):
+		return
 	f.trigger_rise("fish_yamame_t2", true)
 	f.advance_time(0.75)
 	var ok2: bool = f.strike()
@@ -57,6 +96,7 @@ func test_strike_in_window_hooks(t) -> void:
 
 	f.hooked.disconnect(on_hook)
 	t.assert_eq(hooked_ids.size(), 2, "both in-window strikes should emit hooked")
+	_end(f)
 
 
 func test_tension_snaps_tippet(t) -> void:
