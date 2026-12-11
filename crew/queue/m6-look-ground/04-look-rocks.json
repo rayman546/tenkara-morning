@@ -5,7 +5,8 @@
   "worker": "tomato",
   "vision": true,
   "deps": [
-    "look-ground"
+    "look-ground",
+    "look-ground-fix"
   ],
   "owns": [
     "game/shaders/rock.gdshader",

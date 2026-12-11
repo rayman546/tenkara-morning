@@ -1,0 +1,35 @@
+{
+  "id": "look-ground-fix",
+  "title": "Ground texture, round 2: sprite-sized texels, grass strokes instead of a tile mosaic",
+  "size": "M",
+  "worker": "tomato",
+  "owns": [
+    "game/shaders/ground.gdshader",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "docs/art/look-notes/look-ground.md"
+  ],
+  "context": [
+    "game/shaders/ground.gdshader",
+    "game/scripts/world/scene_look.gd#ground_material",
+    "data/look.json",
+    "tools/look_stats.py",
+    "docs/art/hd2d-look-target.md",
+    "docs/art/look-notes/look-tone.md",
+    "game/shaders/water.gdshader"
+  ],
+  "brief": "You are continuing look-ground: your earlier shader, look.json keys and notes are already in this worktree. Read them first.\n\nOrchestrator's read of your frames (2026-12-11): the ground has texture now (detail 4-5, good), but it reads as a mosaic of big random squares, not grass. Side by side: /home/tomato/Games/vibes/tenkara-reference/compare/m6_ground_zoom_r1.png (left ours, right Octopath ot2_102, same pixel scale). Fix, in this order:\n1) Texel size: the angler sprite is 32 px per metre (ppu 32). Set ground_texel_density to 32 so ground texels and sprite pixels are the same size on screen; never coarser than the sprite.\n2) The visible unit is a grass STROKE, not a square: short blades 1 texel wide and 2-4 texels long, leaning one way (a look.json key for the direction), packed densely, with a lit tip and a darker base. Pick tone bands and moss/dirt membership from the tuft/stroke id or low-frequency noise, never from an independent per-texel hash (that is the 'noise static' the brief forbids).\n3) The cloud reviewer's points, all valid: smoothstep(0.34, 0.18, x) has edge0 > edge1 (undefined in GLSL): use 1.0 - smoothstep(0.18, 0.34, x); light within a tuft must vary: project the texel's offset inside its tuft on the sun's horizontal direction, brighter on the sunward side, darker on the other, instead of one multiplier for the whole tuft.\n4) Contrast: your last frames fell to std 43-44.5 (floor 45) because the ground got darker overall. Keep the bank's mean brightness where it was before m6 and get contrast from lit tips vs dark bases. Your note said the agent frames measured lower than the check's: that was a tooling bug (your gshot window was 936x501), fixed now: your frames are 1600x900, the same as the check's, so the numbers you see are the check's.\n\nLOOP (at most 4 rounds): `rm -rf shots/m6/ground && tools/gshot tests/scenarios/look_golden_stream.json shots/m6/ground && tools/gshot tests/scenarios/look_golden_pond.json shots/m6/ground && tools/gshot tests/scenarios/look_golden_hub.json shots/m6/ground`, then `python3 tools/look_stats.py shots/m6/ground/golden_stream_idle.png --detail-box 450,450,620,560 --detail-box 1130,440,1260,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/ground/golden_pond_idle.png --detail-box 450,450,600,560 --detail-box 900,440,1250,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/ground/golden_hub_idle.png --detail-box 400,450,600,560 --detail-box 1080,500,1280,580 --min-detail 3` (detail = fine texture in open ground; flat colour reads ~0, Octopath 3-10), then READ (you can see images: the read tool on a .png shows it to you) shots/m6/ground/golden_stream_idle.png, golden_pond_idle.png, golden_hub_idle.png and /home/tomato/Games/vibes/tenkara-reference/octopath/zoom_106.png, /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg, /home/tomato/Games/vibes/tenkara-reference/octopath/ot1_02.jpg. The ground must look like pixel-art texture at this distance, not noise static or a carpet pattern; the angler, NPCs, fly, line, rise rings and aim ring must stay clearly readable on it. Write docs/art/look-notes/look-ground.md: a table per round (keys changed, detail numbers, what you SEE), then 'Still differs'.",
+  "checks": [
+    "test -f docs/art/look-notes/look-ground.md && grep -q 'Still differs' docs/art/look-notes/look-ground.md",
+    "out=$(TEST_ONLY=test_look_ground.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'PASS test_look_ground.gd::' && ! echo \"$out\" | grep -q 'FAIL ' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "rm -rf shots/m6/ground && tools/gshot tests/scenarios/look_golden_stream.json shots/m6/ground && tools/gshot tests/scenarios/look_golden_pond.json shots/m6/ground && tools/gshot tests/scenarios/look_golden_hub.json shots/m6/ground && python3 tools/look_stats.py shots/m6/ground/golden_stream_idle.png --detail-box 450,450,620,560 --detail-box 1130,440,1260,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/ground/golden_pond_idle.png --detail-box 450,450,600,560 --detail-box 900,440,1250,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/ground/golden_hub_idle.png --detail-box 400,450,600,560 --detail-box 1080,500,1280,580 --min-detail 3 && python3 tools/look_stats.py shots/m6/ground/golden_stream_idle.png shots/m6/ground/golden_stream_drift.png shots/m6/ground/golden_pond_idle.png shots/m6/ground/golden_hub_idle.png --min-std 45 --min-dark 15 --min-sat 100",
+    "out=$(TEST_SKIP=test_look_foreground.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 2,
+  "deps": [
+    "look-ground-hooks"
+  ],
+  "base_branch": "crew/m6-look-ground/look-ground",
+  "vision": true
+}
