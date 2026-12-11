@@ -5,7 +5,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-STATUSES = ("queued", "running", "checking", "reviewing", "breaking", "merged", "failed", "blocked", "needs-orchestrator")
+STATUSES = ("queued", "running", "checking", "waiting-review", "reviewing", "breaking", "merged", "failed", "blocked", "needs-orchestrator")
 SIZES = ("S", "M", "L")
 
 
