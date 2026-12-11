@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""model-install: put a FINALISED blendkit model into the game. Crew tool.
+
+    tools/model-install assets-src/models/<name>            # model dir made by bk-start
+
+Copies <dir>/out/final/<name>.glb to game/assets/models/<name>.glb after checking the bk-final stamp
+(<name>.final.json): it must exist, must not say "overridden", and its glb_sha must match the file (so the glb is
+exactly the one that went through the review loop). Prints one line per check and "MODEL-INSTALL {json}".
+Then load it in the game from res://game/assets/models/<name>.glb and look at it with tools/model-shot.
+"""
+import hashlib
+import json
+import shutil
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def main() -> int:
+    if len(sys.argv) != 2 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__)
+        return 0 if len(sys.argv) == 2 else 1
+    d = Path(sys.argv[1]).resolve()
+    name = d.name
+    final = d / "out" / "final"
+    glb, stamp_p = final / f"{name}.glb", final / f"{name}.final.json"
+    if not stamp_p.exists() or not glb.exists():
+        print(f"FAIL {d}: no out/final/{name}.glb + .final.json. Finish the blendkit loop: bk-status, then bk-final.")
+        return 1
+    stamp = json.loads(stamp_p.read_text())
+    if stamp.get("overridden"):
+        print(f"FAIL {name}: the final stamp says overridden (review loop bypassed). Only Topher installs those.")
+        return 1
+    sha = hashlib.sha256(glb.read_bytes()).hexdigest()
+    if stamp.get("glb_sha") != sha:
+        print(f"FAIL {name}: out/final/{name}.glb changed after bk-final (sha mismatch). Run bk-final again.")
+        return 1
+    print(f"ok   stamp: {stamp.get('reviews')} review(s), mode {stamp.get('review_mode')}, {stamp.get('tris')} tris, "
+          f"{stamp.get('kb')} KB")
+    dest = ROOT / "game" / "assets" / "models" / f"{name}.glb"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(glb, dest)
+    rel = dest.relative_to(ROOT)
+    print(f"ok   installed {rel}  (res://{rel})")
+    print(f"next tools/model-shot {rel} --area stream   and READ the frame")
+    print("MODEL-INSTALL " + json.dumps({"ok": True, "name": name, "glb": str(rel), "reviews": stamp.get("reviews"),
+                                         "review_mode": stamp.get("review_mode"), "tris": stamp.get("tris")}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -9,3 +9,7 @@ crew/runs/
 __pycache__/
 crew/ORCHESTRATOR
 .crew-scratch/
+
+# blendkit model loop: only the per-run temp dirs. out/draft holds runs.jsonl (the loop's review history) and must be
+# committed, or a crew fix-up job that starts from a snapshot loses its review gates.
+assets-src/models/*/.run.*/
