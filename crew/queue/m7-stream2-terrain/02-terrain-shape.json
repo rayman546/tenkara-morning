@@ -1,0 +1,31 @@
+{
+ "id": "terrain-shape",
+ "title": "m7 stream2 terrain 2/3: faceted cliff, stepped tiers, broken edges; reviews 3-4 -> READY",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "review": true,
+ "max_attempts": 2,
+ "deps": [
+  "terrain-blockout"
+ ],
+ "owns": [
+  "assets-src/models/stream_area_01_terrain/**",
+  "docs/models/stream_area_01_terrain/NOTES.md"
+ ],
+ "context": [
+  "docs/models/stream_area_01_terrain/SPEC.md",
+  "docs/models/stream_area_01_terrain/checks.json",
+  "AGENTS.md",
+  "assets-src/models/stream_area_01_terrain/stream_area_01_terrain.py",
+  "docs/models/stream_area_01_terrain/NOTES.md"
+ ],
+ "brief": "Shape the exact blockout from job 1 (assets-src/models/stream_area_01_terrain/stream_area_01_terrain.py) into an Octopath-style diorama. READ the reference /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg: chunky rock faces with a grass lip on top, nothing ruler-straight, flat-shaded facets. RULE: after EVERY step below, `$BK/bk-run` then `tools/terrain-check assets-src/models/stream_area_01_terrain/out/draft/stream_area_01_terrain.glb docs/models/stream_area_01_terrain/checks.json` must be all PASS again before the next step (BK=~/Games/blender-assets/blendkit). Keep the slab() helper and the rock-plus-cap rule from job 1.\n\nSTEP A. Cut cliff: replace the single cliff slab with 6-8 overlapping rock parts across x (each 4-8 m wide, overlapping its neighbour by 0.3 m). Each is an axis=\"x\" prism with (y, z) outline [(y0,-1.5),(8.6,-1.5),(8.6,top),(y0+0.5,top),(y0,top-0.8)], length = its width, at=(its centre x, 0, 0): a face that leans back. Choose top in 1.8-2.4 with neighbours at least 0.15 apart, and y0 in 4.4-5.0 so the front jogs.\nSTEP B. Tier 2: split into 4-6 slabs along x (rock + grass cap each, overlapping 0.2 m), tops stepping between 4.2 and 4.8, front edge y between 10.9 and 11.4 per slab. Tier 1 stays 2.40 flat; give its front edge 4-6 jogs between y 8.4 and 8.9.\nSTEP C. Edges: add 6-12 extra outline points to the trail's water-side edge and to the spit outline, each moved at most 0.5 m TOWARD the water. Never move the trail edge toward the camera between x -3 and 11 (it must stay at y -8.5 or further from the camera there), never touch the ramp, and keep the cap outlines equal to their rock outlines.\nSTEP D. Riffle: break each of the 3 shelves into 2-3 overlapping slabs with tops within 0.05 of the shelf height and outline corners moved up to 0.3 m, so the drop reads as broken rock shelves.\nSTEP E. Toe ledges: 3-5 low rock slabs (top between -0.1 and 0.4, 1.5-4 m long) along the foot of the cliff (y 4.2-5.0) so the far water edge is not one straight line.\n\nBudget: 1800-3500 triangles (the report's tris). Below 1800 is too blocky: add facets (more outline points on cliff and tier fronts), not tiny details.\n\nREVIEWS 3 and 4: after step C and after step E, READ the sheet and `$BK/bk-review assets-src/models/stream_area_01_terrain --flaws \"<every visible geometry flaw>\" --fixes \"<the change you make next>\"`; each review must follow a real script change. bk-status must say READY. Do NOT run bk-final.\n\nIn the game: `tools/model-shot assets-src/models/stream_area_01_terrain/out/draft/stream_area_01_terrain.glb --terrain`, READ the frame. Add a 'job 2' section to NOTES.md: the run table continued, the review flaws, what the frame shows, and what still looks wrong.\n\nFORBIDDEN: editing docs/models/stream_area_01_terrain/checks.json, SPEC.md or layout.png, or anything in tools/ or game/; moving or reshaping a MEASURED area (trail shelf, spit, ramp, tier tops, pool/run beds) to dodge a check (fix the geometry that is wrong); bk-tex (the textures exist); BK_ALLOW_UNREVIEWED; smooth shading, subdivision, or more than the 4 materials.",
+ "checks": [
+  "python3 -c \"import json; r=json.load(open('assets-src/models/stream_area_01_terrain/out/draft/stream_area_01_terrain_report.json')); assert r['pass'], r['checks']\"",
+  "tools/terrain-check assets-src/models/stream_area_01_terrain/out/draft/stream_area_01_terrain.glb docs/models/stream_area_01_terrain/checks.json",
+  "python3 -c \"import json; t=json.load(open('assets-src/models/stream_area_01_terrain/out/draft/stream_area_01_terrain_report.json'))['checks']['tris']['value']; assert 1800 <= t <= 3500, t\"",
+  "s=$(~/Games/blender-assets/blendkit/bk-status assets-src/models/stream_area_01_terrain); echo \"$s\"; echo \"$s\" | grep -Eq '^READY' && ! echo \"$s\" | grep -Eq 'changed since|does not match|VERIFY failed'",
+  "grep -qi 'job 2' docs/models/stream_area_01_terrain/NOTES.md"
+ ]
+}

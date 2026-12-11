@@ -7,6 +7,10 @@
   --area      which area scene to load (default stream). The camera, sun, tone and tilt-shift are the game's own.
   --material  rock / ground: put the game's rock.gdshader / ground.gdshader on every mesh (how a Blender rock or
               bank piece will really look); gltf (default): keep the materials from the .glb.
+  --terrain [SOCKET]  preview a terrain piece: hide the area's own ground, water, rocks, trees and foreground, and place
+              ONE copy so the piece's spawn socket (from <name>.kit.json next to the glb: SOCKET, else the first socket
+              whose name starts with "spawn", else the piece origin) sits under the angler's feet. Ignores --at.
+              The area's water box is hidden too: the frame shows the bare shell (no water plane is in the glb).
   --at        where to put copies, in metres relative to the angler's feet: +x right, -z away from the camera
               (toward the water), +z toward the camera. Default "1.6,0.2". Several copies: "1.6,0.2;-2,-0.8,40,0.7".
 Writes <out>/<name>_<area>.png (1600x900, same framing as the golden look frames) and prints its path.
@@ -25,6 +29,22 @@ AREAS = {"stream": "res://game/scenes/stream.tscn", "pond": "res://game/scenes/p
          "hub": "res://game/scenes/hub.tscn"}
 
 
+def spawn_socket(glb: Path, name: str):
+    """(x, y, z) of the spawn socket in blendkit axes, from <name>.kit.json beside the glb."""
+    kit = glb.with_suffix(".kit.json")
+    if not kit.is_file():
+        return (0.0, 0.0, 0.0), None if not name else f"--terrain {name}: no {kit.name} next to the glb"
+    socks = json.loads(kit.read_text()).get("sockets", {})
+    if name:
+        if name not in socks:
+            return None, f"--terrain: no socket '{name}' in {kit.name} (has: {', '.join(sorted(socks)) or 'none'})"
+        return tuple(float(v) for v in socks[name]["at"]), None
+    for k in sorted(socks):
+        if k.startswith("spawn"):
+            return tuple(float(v) for v in socks[k]["at"]), None
+    return (0.0, 0.0, 0.0), None
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("glb")
@@ -32,6 +52,7 @@ def main() -> int:
     ap.add_argument("--material", default="gltf", choices=["gltf", "rock", "ground"])
     ap.add_argument("--at", default="1.6,0.2")
     ap.add_argument("--out", default="shots/models")
+    ap.add_argument("--terrain", nargs="?", const="", default=None, metavar="SOCKET")
     a = ap.parse_args()
     glb = Path(a.glb).resolve()
     if not glb.is_file():
@@ -42,11 +63,22 @@ def main() -> int:
         print("FAIL --at entries need at least dx,dz")
         return 1
     shot = f"{glb.stem}_{a.area}"
-    scenario = {"scene": AREAS[a.area], "steps": [
-        {"wait": 0.4},
-        {"model": str(glb), "at": at, "material": a.material},
-        {"wait": 0.4},
-        {"shot": shot}]}
+    model = {"model": str(glb), "at": at, "material": a.material}
+    steps = [{"wait": 0.4}]
+    if a.terrain is not None:
+        sock, err = spawn_socket(glb, a.terrain)
+        if err:
+            print(f"FAIL {err}")
+            return 1
+        # blendkit/Blender (x right, y away from camera, z up) -> Godot (x, y up, z toward camera): (x, z, -y).
+        # Put the socket at the angler: offset = -socket in Godot axes.
+        sx, sy, sz = sock
+        model.update(at=[[-sx, sy]], dy=-sz)
+        shot = f"{glb.stem}_{a.area}_terrain"
+        steps.append({"hide_area": True})
+        print(f"terrain preview: socket at blender ({sx}, {sy}, {sz}) placed under the angler")
+    steps += [model, {"wait": 0.8}, {"shot": shot}]
+    scenario = {"scene": AREAS[a.area], "steps": steps}
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
         json.dump(scenario, f)
     out = (ROOT / a.out).resolve()
@@ -57,7 +89,8 @@ def main() -> int:
     if p.returncode != 0 or not png.exists():
         print(f"FAIL model-shot (gshot exit {p.returncode})")
         return 1
-    print(f"MODEL-SHOT {png.relative_to(ROOT)}  <- READ it")
+    shown = png.relative_to(ROOT) if png.is_relative_to(ROOT) else png
+    print(f"MODEL-SHOT {shown}  <- READ it")
     return 0
 
 

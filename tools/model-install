@@ -43,6 +43,10 @@ def main() -> int:
     shutil.copy2(glb, dest)
     rel = dest.relative_to(ROOT)
     print(f"ok   installed {rel}  (res://{rel})")
+    kit = glb.with_suffix(".kit.json")
+    if kit.is_file():  # sockets, colliders, tags: the game reads these for terrain pieces
+        shutil.copy2(kit, dest.with_suffix(".kit.json"))
+        print(f"ok   installed {dest.with_suffix('.kit.json').relative_to(ROOT)}")
     print(f"next tools/model-shot {rel} --area stream   and READ the frame")
     print("MODEL-INSTALL " + json.dumps({"ok": True, "name": name, "glb": str(rel), "reviews": stamp.get("reviews"),
                                          "review_mode": stamp.get("review_mode"), "tris": stamp.get("tris")}))

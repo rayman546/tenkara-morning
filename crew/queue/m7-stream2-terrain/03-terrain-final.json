@@ -1,0 +1,31 @@
+{
+ "id": "terrain-final",
+ "title": "m7 stream2 terrain 3/3: bk-final, install into game/assets, in-game frame",
+ "size": "S",
+ "worker": "tomato",
+ "vision": true,
+ "review": true,
+ "max_attempts": 2,
+ "deps": [
+  "terrain-shape"
+ ],
+ "owns": [
+  "assets-src/models/stream_area_01_terrain/**",
+  "docs/models/stream_area_01_terrain/NOTES.md",
+  "game/assets/models/stream_area_01_terrain.*"
+ ],
+ "context": [
+  "docs/models/stream_area_01_terrain/SPEC.md",
+  "docs/models/stream_area_01_terrain/checks.json",
+  "AGENTS.md",
+  "docs/models/stream_area_01_terrain/NOTES.md"
+ ],
+ "brief": "Finalise and install the stream2 terrain. Do NOT change the model script unless a step below fails (then: fix, bk-run, terrain-check, and a new bk-review before bk-final). BK=~/Games/blender-assets/blendkit\nSTEP 1. `$BK/bk-status assets-src/models/stream_area_01_terrain` must say READY. `$BK/bk-final assets-src/models/stream_area_01_terrain`.\nSTEP 2. `tools/terrain-check assets-src/models/stream_area_01_terrain/out/final/stream_area_01_terrain.glb docs/models/stream_area_01_terrain/checks.json` (bk-final also writes out/final/stream_area_01_terrain.kit.json, which the socket checks read). All PASS.\nSTEP 3. `tools/model-install assets-src/models/stream_area_01_terrain` (copies the glb + kit.json to game/assets/models/).\nSTEP 4. `tools/model-shot game/assets/models/stream_area_01_terrain.glb --terrain` and READ the frame. Also `python3 tools/look_compare.py shots/models/terrain_cmp.png --stats shots/models/stream_area_01_terrain_stream_terrain.png=terrain /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg=OT2` and READ it.\nSTEP 5. NOTES.md 'job 3' section: final tris, the MODEL-INSTALL line, and an honest list of how the in-game frame differs from OT2 (colour, texture, shape). The look (textures vs the game's shaders) is decided in m8: describe, do not fix.\nFORBIDDEN: BK_ALLOW_UNREVIEWED; editing tools/, checks.json, SPEC.md; any other file in game/.",
+ "checks": [
+  "python3 -c \"import json; s=json.load(open('assets-src/models/stream_area_01_terrain/out/final/stream_area_01_terrain.final.json')); assert not s.get('overridden'), s\"",
+  "tools/terrain-check assets-src/models/stream_area_01_terrain/out/final/stream_area_01_terrain.glb docs/models/stream_area_01_terrain/checks.json",
+  "test -f game/assets/models/stream_area_01_terrain.glb && test -f game/assets/models/stream_area_01_terrain.kit.json && cmp -s game/assets/models/stream_area_01_terrain.glb assets-src/models/stream_area_01_terrain/out/final/stream_area_01_terrain.glb",
+  "grep -qi 'job 3' docs/models/stream_area_01_terrain/NOTES.md",
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ]
+}

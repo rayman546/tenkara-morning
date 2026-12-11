@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""terrain-check: measure a terrain .glb against exact numbers (heights, depths, slopes). Crew tool; no Blender needed.
+
+    tools/terrain-check <model.glb> <checks.json>
+
+All coordinates are blendkit/Blender metres: x right (downstream), y away from the camera, z up (the glb's glTF
+axes are converted). "Height at (x, y)" = the TOP surface there: the highest point a ray straight down hits.
+
+checks.json:
+  {"points": [ {"name": "trail shelf", "at": [-15, -10], "z": 1.10, "tol": 0.05},      exact height (+- tol, default 0.05)
+               {"name": "pool thalweg", "at": [8, 0], "min": -1.0, "max": -0.8},        a range (either bound optional)
+               {"name": "gap", "at": [0, 20], "none": true} ],                          nothing there (no geometry)
+   "slopes": [ {"name": "ramp", "from": [5, -8.5], "to": [5, -5.5], "max_deg": 20} ],   steepest step along the line,
+                                                                                        sampled every 0.1 m ("step")
+   "sockets": [ {"name": "spawn_angler_spit", "at": [2.5, -5.0, 0.25], "tol": 0.05,      b.socket() declared with this
+                 "on_surface": true} ]}                                                 name at this point (+- tol); with
+                                                                                        on_surface, the surface under it
+                                                                                        must be at its z (+- tol)
+  Sockets come from <model>.kit.json next to the glb (blendkit writes it).
+Prints one line per check (PASS/FAIL with the measured value), then
+  TERRAIN-CHECK {"ok": bool, "failed": [names], "checked": N}
+Exit 0 only when every check passes. A point with no geometry under it FAILS (a hole) unless it says "none".
+"""
+import json
+import math
+import struct
+import sys
+from pathlib import Path
+
+import numpy as np
+
+COMP = {5121: np.uint8, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
+NCOMP = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+
+
+def load_glb(path: Path) -> np.ndarray:
+    """All triangles of the glb as an (N, 3, 3) array in Blender axes (x, y forward, z up). Node transforms applied."""
+    b = path.read_bytes()
+    if b[:4] != b"glTF":
+        raise SystemExit(f"FAIL {path}: not a .glb")
+    jlen = struct.unpack("<I", b[12:16])[0]
+    gj = json.loads(b[20:20 + jlen])
+    off = 20 + jlen
+    blen = struct.unpack("<I", b[off:off + 4])[0]
+    binc = b[off + 8: off + 8 + blen]
+
+    def acc(i):
+        a = gj["accessors"][i]
+        bv = gj["bufferViews"][a["bufferView"]]
+        n, k, dt = a["count"], NCOMP[a["type"]], COMP[a["componentType"]]
+        start = bv.get("byteOffset", 0) + a.get("byteOffset", 0)
+        stride = bv.get("byteStride", 0)
+        item = np.dtype(dt).itemsize * k
+        if stride and stride != item:
+            raw = np.frombuffer(binc, np.uint8, count=stride * (n - 1) + item, offset=start)
+            rows = np.lib.stride_tricks.as_strided(raw, (n, item), (stride, 1))
+            return np.frombuffer(rows.copy().tobytes(), dt).reshape(n, k)
+        return np.frombuffer(binc, dt, count=n * k, offset=start).reshape(n, k)
+
+    def mat(node):
+        if "matrix" in node:
+            return np.array(node["matrix"], float).reshape(4, 4).T
+        t = np.array(node.get("translation", [0, 0, 0]), float)
+        x, y, z, w = node.get("rotation", [0, 0, 0, 1])
+        r = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                      [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                      [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+        m = np.eye(4)
+        m[:3, :3] = r * np.array(node.get("scale", [1, 1, 1]), float)
+        m[:3, 3] = t
+        return m
+
+    tris = []
+
+    def walk(ni, parent):
+        node = gj["nodes"][ni]
+        m = parent @ mat(node)
+        if "mesh" in node:
+            for prim in gj["meshes"][node["mesh"]]["primitives"]:
+                if prim.get("mode", 4) != 4:
+                    continue
+                p = acc(prim["attributes"]["POSITION"]).astype(float)
+                p = (np.c_[p, np.ones(len(p))] @ m.T)[:, :3]
+                idx = acc(prim["indices"]).reshape(-1) if "indices" in prim else np.arange(len(p))
+                tris.append(p[idx.reshape(-1, 3)])
+        for c in node.get("children", []):
+            walk(c, m)
+
+    scene = gj["scenes"][gj.get("scene", 0)]
+    for ni in scene["nodes"]:
+        walk(ni, np.eye(4))
+    if not tris:
+        raise SystemExit(f"FAIL {path}: no triangles")
+    t = np.concatenate(tris)
+    return np.stack([t[..., 0], -t[..., 2], t[..., 1]], axis=-1)  # glTF (x, y up, z toward viewer) -> Blender
+
+
+def top_z(tris: np.ndarray, x: float, y: float):
+    """Highest surface z at (x, y), or None when nothing is under/over it."""
+    a, b, c = tris[:, 0], tris[:, 1], tris[:, 2]
+    v0, v1 = b[:, :2] - a[:, :2], c[:, :2] - a[:, :2]
+    v2 = np.array([x, y]) - a[:, :2]
+    den = v0[:, 0] * v1[:, 1] - v1[:, 0] * v0[:, 1]
+    ok = np.abs(den) > 1e-12  # vertical faces have no area seen from above
+    den = np.where(ok, den, 1.0)
+    u = (v2[:, 0] * v1[:, 1] - v1[:, 0] * v2[:, 1]) / den
+    v = (v0[:, 0] * v2[:, 1] - v2[:, 0] * v0[:, 1]) / den
+    e = 1e-7
+    hit = ok & (u >= -e) & (v >= -e) & (u + v <= 1 + e)
+    if not hit.any():
+        return None
+    z = a[:, 2] + u * (b[:, 2] - a[:, 2]) + v * (c[:, 2] - a[:, 2])
+    return float(z[hit].max())
+
+
+def main() -> int:
+    if len(sys.argv) != 3 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__)
+        return 2
+    tris = load_glb(Path(sys.argv[1]))
+    spec = json.loads(Path(sys.argv[2]).read_text())
+    failed, n = [], 0
+    for p in spec.get("points", []):
+        n += 1
+        name, (x, y) = p["name"], p["at"]
+        z = top_z(tris, x, y)
+        if p.get("none"):
+            ok, want = z is None, "no geometry"
+        elif z is None:
+            ok, want = False, "a surface (found a HOLE: nothing under this point)"
+        elif "z" in p:
+            tol = p.get("tol", 0.05)
+            ok, want = abs(z - p["z"]) <= tol, f"z {p['z']:+.2f} +-{tol}"
+        else:
+            lo, hi = p.get("min", -math.inf), p.get("max", math.inf)
+            ok, want = lo <= z <= hi, f"z in [{lo:+.2f}, {hi:+.2f}]"
+        got = "none" if z is None else f"{z:+.3f}"
+        print(f"{'PASS' if ok else 'FAIL'} point {name} at ({x:+.2f}, {y:+.2f}): {got}  want {want}")
+        if not ok:
+            failed.append(name)
+    for s in spec.get("slopes", []):
+        n += 1
+        name, f, t = s["name"], np.array(s["from"], float), np.array(s["to"], float)
+        step = s.get("step", 0.1)
+        k = max(2, int(math.ceil(np.linalg.norm(t - f) / step)) + 1)
+        pts = [f + (t - f) * i / (k - 1) for i in range(k)]
+        zs = [top_z(tris, *q) for q in pts]
+        if any(z is None for z in zs):
+            hole = pts[[i for i, z in enumerate(zs) if z is None][0]]
+            print(f"FAIL slope {name}: HOLE at ({hole[0]:+.2f}, {hole[1]:+.2f})")
+            failed.append(name)
+            continue
+        d = np.linalg.norm(t - f) / (k - 1)
+        steep = max(math.degrees(math.atan2(abs(zs[i + 1] - zs[i]), d)) for i in range(k - 1))
+        ok = steep <= s["max_deg"]
+        print(f"{'PASS' if ok else 'FAIL'} slope {name}: steepest {steep:.1f} deg (z {zs[0]:+.2f} -> {zs[-1]:+.2f})  "
+              f"want <= {s['max_deg']} deg")
+        if not ok:
+            failed.append(name)
+    socks_want = spec.get("sockets", [])
+    if socks_want:
+        kit = Path(sys.argv[1]).with_suffix(".kit.json")
+        have = json.loads(kit.read_text()).get("sockets", {}) if kit.is_file() else {}
+        for w in socks_want:
+            n += 1
+            name, want, tol = w["name"], w["at"], w.get("tol", 0.05)
+            if name not in have:
+                print(f"FAIL socket {name}: not declared (have: {', '.join(sorted(have)) or 'none'})")
+                failed.append(name)
+                continue
+            at = have[name]["at"]
+            ok = all(abs(a - b) <= tol for a, b in zip(at, want))
+            msg = f"at ({at[0]:+.2f}, {at[1]:+.2f}, {at[2]:+.2f}) want ({want[0]:+.2f}, {want[1]:+.2f}, {want[2]:+.2f}) +-{tol}"
+            if ok and w.get("on_surface"):
+                z = top_z(tris, at[0], at[1])
+                ok = z is not None and abs(z - at[2]) <= tol
+                msg += f", surface under it {'none' if z is None else f'{z:+.3f}'}"
+            print(f"{'PASS' if ok else 'FAIL'} socket {name}: {msg}")
+            if not ok:
+                failed.append(name)
+    print("TERRAIN-CHECK " + json.dumps({"ok": not failed, "failed": failed, "checked": n}))
+    return 0 if not failed else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

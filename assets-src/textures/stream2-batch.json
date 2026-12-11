@@ -1,0 +1,6 @@
+[
+ {"name": "tex_stream_grass_bank", "seed": 4101, "desc": "short mossy mountain meadow grass turf, muted olive green and sage green, chunky pixel art clusters, crisp pixels, no blur"},
+ {"name": "tex_stream_gravel_bar", "seed": 4102, "desc": "dry river gravel and coarse creek sand, muted tan and grey-brown small pebbles, chunky pixel art clusters, crisp pixels, no blur"},
+ {"name": "tex_stream_cliff_rock", "seed": 4103, "desc": "layered grey-brown shale riverbank rock face with thin moss in the cracks, chunky angular pixel art facets, crisp pixels, no blur"},
+ {"name": "tex_stream_bed_cobble", "seed": 4104, "desc": "wet submerged river cobbles and dark silt, cool slate blue-grey and dark brown stones, chunky pixel art clusters, crisp pixels, no blur"}
+]

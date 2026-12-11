@@ -43,6 +43,9 @@ func _run(path: String) -> void:
 			print("SHOT ", p)
 		elif step.has("eval"):
 			print("EVAL ", JSON.stringify(_eval(str(step["eval"]))))
+		elif step.has("hide_area"):
+			_hide_area()
+			await get_tree().process_frame
 		elif step.has("model"):
 			var err := _place_model(step)
 			if err != "": return _fail(err)
@@ -74,7 +77,7 @@ func _place_model(step: Dictionary) -> String:
 		var inst := doc.generate_scene(st) as Node3D
 		if inst == null: return "model step: empty scene in " + path
 		var a: Array = at
-		inst.position = origin + Vector3(float(a[0]), 0.0, float(a[1]))
+		inst.position = origin + Vector3(float(a[0]), float(step.get("dy", 0.0)), float(a[1]))
 		if a.size() > 2: inst.rotation_degrees.y = float(a[2])
 		if a.size() > 3: inst.scale = Vector3.ONE * float(a[3])
 		holder.add_child(inst)
@@ -82,6 +85,25 @@ func _place_model(step: Dictionary) -> String:
 			for mi in inst.find_children("*", "MeshInstance3D", true, false):
 				(mi as MeshInstance3D).material_override = mat
 	return ""
+
+## Hide the area's own world geometry (bank/water/far-bank boxes, rocks, trees, seams, mist, foreground, NPCs) so a
+## terrain model can be previewed alone. Keeps the angler, the camera, lights, sky and anything already placed.
+func _hide_area() -> void:
+	var scene := get_tree().current_scene
+	if scene == null: return
+	var keep: Array[Node] = []
+	var angler = scene.get("_angler")
+	if angler is Node: keep.append(angler)
+	var preview := scene.get_node_or_null("ModelPreview")
+	if preview != null: keep.append(preview)
+	for nm in ["ProceduralRod", "FishingLine"]:
+		var k := scene.get_node_or_null(nm)
+		if k != null: keep.append(k)
+	for n in scene.find_children("*", "GeometryInstance3D", true, false):
+		var kept := false
+		for k in keep:
+			if n == k or k.is_ancestor_of(n): kept = true; break
+		if not kept: (n as GeometryInstance3D).visible = false
 
 func _press(step: Dictionary) -> void:
 	var hold := float(step.get("hold", 0.1))

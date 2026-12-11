@@ -1,0 +1,510 @@
+{
+ "points": [
+  {
+   "name": "trail shelf (-15,-8)",
+   "at": [
+    -15,
+    -8
+   ],
+   "z": 1.1
+  },
+  {
+   "name": "trail shelf (-10,-5)",
+   "at": [
+    -10,
+    -5
+   ],
+   "z": 1.1
+  },
+  {
+   "name": "trail shelf (0,-10)",
+   "at": [
+    0,
+    -10
+   ],
+   "z": 1.1
+  },
+  {
+   "name": "trail shelf (5,-10)",
+   "at": [
+    5,
+    -10
+   ],
+   "z": 1.1
+  },
+  {
+   "name": "trail shelf (15,-8)",
+   "at": [
+    15,
+    -8
+   ],
+   "z": 1.1
+  },
+  {
+   "name": "trail shelf (15,-10)",
+   "at": [
+    15,
+    -10
+   ],
+   "z": 1.1
+  },
+  {
+   "name": "foreground lip (-12,-13)",
+   "at": [
+    -12,
+    -13
+   ],
+   "min": 0.85,
+   "max": 1.15
+  },
+  {
+   "name": "foreground lip (0,-13)",
+   "at": [
+    0,
+    -13
+   ],
+   "min": 0.85,
+   "max": 1.15
+  },
+  {
+   "name": "foreground lip (12,-13)",
+   "at": [
+    12,
+    -13
+   ],
+   "min": 0.85,
+   "max": 1.15
+  },
+  {
+   "name": "gravel spit (-1.5,-4)",
+   "at": [
+    -1.5,
+    -4
+   ],
+   "z": 0.25
+  },
+  {
+   "name": "gravel spit (2.5,-5)",
+   "at": [
+    2.5,
+    -5
+   ],
+   "z": 0.25
+  },
+  {
+   "name": "gravel spit (9.5,-4)",
+   "at": [
+    9.5,
+    -4
+   ],
+   "z": 0.25
+  },
+  {
+   "name": "gravel spit (9.5,-7.5)",
+   "at": [
+    9.5,
+    -7.5
+   ],
+   "z": 0.25
+  },
+  {
+   "name": "gravel spit (0,-7.5)",
+   "at": [
+    0,
+    -7.5
+   ],
+   "z": 0.25
+  },
+  {
+   "name": "ramp middle (5.5,-7)",
+   "at": [
+    5.5,
+    -7
+   ],
+   "min": 0.5,
+   "max": 0.85
+  },
+  {
+   "name": "upper run bed (-15,0.5)",
+   "at": [
+    -15,
+    0.5
+   ],
+   "min": 0.1,
+   "max": 0.4
+  },
+  {
+   "name": "upper run bed (-11.5,1)",
+   "at": [
+    -11.5,
+    1
+   ],
+   "min": 0.1,
+   "max": 0.4
+  },
+  {
+   "name": "upper run bed (-8,3)",
+   "at": [
+    -8,
+    3
+   ],
+   "min": 0.1,
+   "max": 0.4
+  },
+  {
+   "name": "riffle (-3.4,0.5)",
+   "at": [
+    -3.4,
+    0.5
+   ],
+   "min": -0.25,
+   "max": 0.4
+  },
+  {
+   "name": "lower pool thalweg (3,0)",
+   "at": [
+    3,
+    0
+   ],
+   "min": -1.0,
+   "max": -0.8
+  },
+  {
+   "name": "lower pool thalweg (8,0)",
+   "at": [
+    8,
+    0
+   ],
+   "min": -1.0,
+   "max": -0.8
+  },
+  {
+   "name": "lower pool thalweg (14,0)",
+   "at": [
+    14,
+    0
+   ],
+   "min": -1.0,
+   "max": -0.8
+  },
+  {
+   "name": "lower pool under water (8,3.5)",
+   "at": [
+    8,
+    3.5
+   ],
+   "min": -1.0,
+   "max": -0.12
+  },
+  {
+   "name": "lower pool under water (15,-4)",
+   "at": [
+    15,
+    -4
+   ],
+   "min": -1.0,
+   "max": -0.12
+  },
+  {
+   "name": "lower pool under water (0,3.8)",
+   "at": [
+    0,
+    3.8
+   ],
+   "min": -1.0,
+   "max": -0.12
+  },
+  {
+   "name": "cliff top (-12,7)",
+   "at": [
+    -12,
+    7
+   ],
+   "min": 1.75,
+   "max": 2.45
+  },
+  {
+   "name": "cliff top (0,7)",
+   "at": [
+    0,
+    7
+   ],
+   "min": 1.75,
+   "max": 2.45
+  },
+  {
+   "name": "cliff top (12,7)",
+   "at": [
+    12,
+    7
+   ],
+   "min": 1.75,
+   "max": 2.45
+  },
+  {
+   "name": "tier 1 (-12,9.7)",
+   "at": [
+    -12,
+    9.7
+   ],
+   "z": 2.4
+  },
+  {
+   "name": "tier 1 (0,9.7)",
+   "at": [
+    0,
+    9.7
+   ],
+   "z": 2.4
+  },
+  {
+   "name": "tier 1 (12,9.7)",
+   "at": [
+    12,
+    9.7
+   ],
+   "z": 2.4
+  },
+  {
+   "name": "tier 2 (-12,12.6)",
+   "at": [
+    -12,
+    12.6
+   ],
+   "min": 4.15,
+   "max": 4.85
+  },
+  {
+   "name": "tier 2 (0,12.6)",
+   "at": [
+    0,
+    12.6
+   ],
+   "min": 4.15,
+   "max": 4.85
+  },
+  {
+   "name": "tier 2 (12,12.6)",
+   "at": [
+    12,
+    12.6
+   ],
+   "min": 4.15,
+   "max": 4.85
+  },
+  {
+   "name": "outside footprint (0,14.6)",
+   "at": [
+    0,
+    14.6
+   ],
+   "none": true
+  },
+  {
+   "name": "outside footprint (0,-14.6)",
+   "at": [
+    0,
+    -14.6
+   ],
+   "none": true
+  },
+  {
+   "name": "outside footprint (18.6,0)",
+   "at": [
+    18.6,
+    0
+   ],
+   "none": true
+  },
+  {
+   "name": "outside footprint (-18.6,0)",
+   "at": [
+    -18.6,
+    0
+   ],
+   "none": true
+  }
+ ],
+ "slopes": [
+  {
+   "name": "trail corridor y=-9.0 (walkable full width)",
+   "from": [
+    -17.5,
+    -9.0
+   ],
+   "to": [
+    17.5,
+    -9.0
+   ],
+   "max_deg": 3
+  },
+  {
+   "name": "trail corridor y=-10.0 (walkable full width)",
+   "from": [
+    -17.5,
+    -10.0
+   ],
+   "to": [
+    17.5,
+    -10.0
+   ],
+   "max_deg": 3
+  },
+  {
+   "name": "trail corridor y=-11.0 (walkable full width)",
+   "from": [
+    -17.5,
+    -11.0
+   ],
+   "to": [
+    17.5,
+    -11.0
+   ],
+   "max_deg": 3
+  },
+  {
+   "name": "ramp x=4.5",
+   "from": [
+    4.5,
+    -8.7
+   ],
+   "to": [
+    4.5,
+    -5.3
+   ],
+   "max_deg": 20
+  },
+  {
+   "name": "ramp x=5.5",
+   "from": [
+    5.5,
+    -8.7
+   ],
+   "to": [
+    5.5,
+    -5.3
+   ],
+   "max_deg": 20
+  },
+  {
+   "name": "ramp x=6.5",
+   "from": [
+    6.5,
+    -8.7
+   ],
+   "to": [
+    6.5,
+    -5.3
+   ],
+   "max_deg": 20
+  },
+  {
+   "name": "spit flat y=-3",
+   "from": [
+    -2.5,
+    -3
+   ],
+   "to": [
+    10.5,
+    -3
+   ],
+   "max_deg": 5
+  },
+  {
+   "name": "spit flat y=-4 (left of ramp)",
+   "from": [
+    -2.5,
+    -4
+   ],
+   "to": [
+    3.5,
+    -4
+   ],
+   "max_deg": 5
+  },
+  {
+   "name": "foreground lip x=0",
+   "from": [
+    0,
+    -11.6
+   ],
+   "to": [
+    0,
+    -13.9
+   ],
+   "max_deg": 15
+  }
+ ],
+ "sockets": [
+  {
+   "name": "water_upper_plane",
+   "at": [
+    -11.5,
+    1.0,
+    0.55
+   ],
+   "tol": 0.05,
+   "on_surface": false
+  },
+  {
+   "name": "water_riffle_cascade",
+   "at": [
+    -3.4,
+    0.5,
+    0.28
+   ],
+   "tol": 0.05,
+   "on_surface": false
+  },
+  {
+   "name": "water_lower_plane",
+   "at": [
+    8.0,
+    0.0,
+    0.0
+   ],
+   "tol": 0.05,
+   "on_surface": false
+  },
+  {
+   "name": "spawn_angler_spit",
+   "at": [
+    2.5,
+    -5.0,
+    0.25
+   ],
+   "tol": 0.05,
+   "on_surface": true
+  },
+  {
+   "name": "prop_zone_bench_sign",
+   "at": [
+    -6.0,
+    -8.5,
+    1.1
+   ],
+   "tol": 0.05,
+   "on_surface": true
+  },
+  {
+   "name": "exit_upstream",
+   "at": [
+    -17.0,
+    -8.5,
+    1.1
+   ],
+   "tol": 0.05,
+   "on_surface": true
+  },
+  {
+   "name": "exit_downstream",
+   "at": [
+    17.0,
+    -8.5,
+    1.1
+   ],
+   "tol": 0.05,
+   "on_surface": true
+  }
+ ]
+}
