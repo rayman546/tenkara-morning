@@ -8,6 +8,7 @@ extends RefCounted
 ## in their own script.
 
 const LOOK_PATH := "res://data/look.json"
+const WATER_SHADER := preload("res://game/shaders/water.gdshader")
 
 var _look: Dictionary = {}
 var env: Environment = null
@@ -95,17 +96,49 @@ func apply_season(season: Dictionary) -> void:
 		sun.light_color = _arr_color(season, "sun_color", [1.0, 0.92, 0.78])
 
 
-## Water material for kind "stream" or "pond"; roughness from data/look.json.
-static func water_material(color: Color, kind: String) -> StandardMaterial3D:
+## Water material for kind "stream" or "pond": a real spatial shader
+## (res://game/shaders/water.gdshader) with every tunable from data/look.json.
+## `color` (the area's water colour) tints the shallow end; the pond gets
+## flow_speed 0 so its surface stays still; the glitter highlight is aimed at
+## the same sun the scene's DirectionalLight3D uses (sun_rotation_deg).
+static func water_material(color: Color, kind: String) -> ShaderMaterial:
 	var look := load_look()
-	var rough: float = float(look.get(
-		"water_roughness_pond" if kind == "pond" else "water_roughness_stream",
-		0.16 if kind == "pond" else 0.18
-	))
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = rough
-	return m
+	var sm := ShaderMaterial.new()
+	sm.shader = WATER_SHADER
+	var deep: Color = _arr_color(look, "water_deep_color", [0.018, 0.075, 0.095])
+	var shallow: Color = _arr_color(look, "water_shallow_color", [0.05, 0.21, 0.23])
+	sm.set_shader_parameter("deep_color", deep)
+	sm.set_shader_parameter("shallow_color", shallow.lerp(color, 0.2))
+	sm.set_shader_parameter("sky_color", _arr_color(look, "water_sky_color", [0.62, 0.78, 0.86]))
+	sm.set_shader_parameter("sun_color", _arr_color(look, "water_sun_color", [1.0, 0.92, 0.78]))
+	sm.set_shader_parameter("sun_direction", _sun_direction(look))
+	sm.set_shader_parameter("glitter_strength", float(look.get("water_glitter_strength", 1.2)))
+	sm.set_shader_parameter("glitter_scale", float(look.get("water_glitter_scale", 42.0)))
+	sm.set_shader_parameter("glitter_threshold", float(look.get("water_glitter_threshold", 0.982)))
+	sm.set_shader_parameter("glitter_bands", float(look.get("water_glitter_bands", 0.8)))
+	sm.set_shader_parameter("glitter_aspect", float(look.get("water_glitter_aspect", 2.5)))
+	sm.set_shader_parameter("shimmer_speed", float(look.get("water_shimmer_speed", 2.2)))
+	sm.set_shader_parameter("sun_glint_exponent", float(look.get("water_sun_glint_exponent", 8.0)))
+	sm.set_shader_parameter("specular_amount", float(look.get("water_specular", 0.5)))
+	sm.set_shader_parameter("reflect_strength", float(look.get("water_reflect_strength", 0.35)))
+	sm.set_shader_parameter(
+		"surface_roughness",
+		float(look.get("water_roughness_pond" if kind == "pond" else "water_roughness_stream", 0.1))
+	)
+	sm.set_shader_parameter(
+		"flow_speed",
+		0.0 if kind == "pond" else float(look.get("water_flow_speed", 0.3))
+	)
+	return sm
+
+
+## Direction from the water toward the sun: the DirectionalLight3D shines
+## along its local -Z, so the sun sits along the rotated +Z of the Euler
+## rotation in look.json (same value the scene's "Sun" node uses).
+static func _sun_direction(look: Dictionary) -> Vector3:
+	var rot := _sun_rotation_deg(look)
+	var basis := Basis.from_euler(Vector3(deg_to_rad(rot.x), deg_to_rad(rot.y), deg_to_rad(rot.z)))
+	return (basis * Vector3(0.0, 0.0, 1.0)).normalized()
 
 
 func _tonemap_mode(name: String) -> Environment.ToneMapper:
@@ -123,7 +156,11 @@ func _tonemap_mode(name: String) -> Environment.ToneMapper:
 
 
 func _rotation_deg() -> Vector3:
-	var raw: Variant = _look.get("sun_rotation_deg", [-48.0, 32.0, 0.0])
+	return _sun_rotation_deg(_look)
+
+
+static func _sun_rotation_deg(look: Dictionary) -> Vector3:
+	var raw: Variant = look.get("sun_rotation_deg", [-48.0, 32.0, 0.0])
 	if raw is Array and (raw as Array).size() == 3:
 		var a: Array = raw
 		return Vector3(float(a[0]), float(a[1]), float(a[2]))
