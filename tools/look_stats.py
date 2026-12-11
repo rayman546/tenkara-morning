@@ -27,7 +27,18 @@ Sprite halo (bloom bleeding around a character):
   the box's height. No bloom ~0. golden_stream_idle angler box 767,330,833,543: main 6.6, m5 tone pass 33.2.
   CAUTION (2026-12-11): a sprite's own shadow or a lighting ramp beside it also reads as 'halo' (a
   glow-free frame measured 13.5 once the angler's shadow fell into the far-left strip). Confirm by eye,
-  or measure against a render with the sprite hidden.
+  or measure against a render with the sprite hidden. --halo-box is repeatable (e.g. one per rock: a rock
+  that blooms into the dark water beside it reads high; m5 water rocks -2.4/-0.4, m6 first pass 9.1/7.3).
+
+Large soft patches (does the ground vary at the metre scale, or is it one even carpet?):
+    python3 tools/look_stats.py frame.png --patch-box x0,y0,x1,y1 [--patch-box ...] --min-patch 10
+  patch = std of luminance after a 25 px box blur (kills the texel grain), minus the best-fit plane (kills the
+  vignette / light ramp), inside the box. Even carpet ~4-5 (m5 flat ground 3.5-5, m6 first pass 4.5-8.7);
+  OT2 grass shelf 11.3, zoom_106 sand bank 25.8. Pick boxes of open ground with no sprite, shadow or prop.
+
+Tone inside a box (is a rock bleached?):
+    python3 tools/look_stats.py frame.png --tone-box x0,y0,x1,y1 [--tone-box ...] --max-p90 215
+  prints mean and 90th-percentile luminance inside the box; --max-p90 fails a box whose p90 is above it.
 """
 import argparse
 import sys
@@ -68,19 +79,53 @@ def detail(path: str, box) -> float:
     return ImageStat.Stat(ImageChops.difference(lum, lum.filter(ImageFilter.BoxBlur(3)))).mean[0]
 
 
+def patch(path: str, box, r: int = 12) -> float:
+    """Low-frequency variation inside box: std of a (2r+1) px box blur after removing the best-fit plane."""
+    import numpy as np
+    a = np.asarray(Image.open(path).convert("L").crop(tuple(box)).filter(ImageFilter.BoxBlur(r)), float)
+    a = a[r:-r, r:-r]
+    h, w = a.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    m = np.c_[xx.ravel(), yy.ravel(), np.ones(h * w)]
+    c, *_ = np.linalg.lstsq(m, a.ravel(), rcond=None)
+    return float((a.ravel() - m @ c).std())
+
+
+def tone(path: str, box) -> tuple:
+    """(mean, p90) luminance inside box."""
+    hist = Image.open(path).convert("L").crop(tuple(box)).histogram()
+    n = sum(hist)
+    mean = sum(i * c for i, c in enumerate(hist)) / n
+    acc = 0
+    for i, c in enumerate(hist):
+        acc += c
+        if acc >= 0.9 * n:
+            return mean, i
+    return mean, 255
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("frames", nargs="+")
     for k in ("std", "bright", "dark", "sat"):
         ap.add_argument(f"--min-{k}", type=float, default=None)
-    ap.add_argument("--halo-box", default=None, help="x0,y0,x1,y1 of a sprite: report the bloom halo around it")
+    ap.add_argument("--halo-box", action="append", default=[],
+                    help="x0,y0,x1,y1 of a sprite or rock: report the bloom halo around it (repeatable)")
     ap.add_argument("--max-halo", type=float, default=None)
     ap.add_argument("--detail-box", action="append", default=[],
                     help="x0,y0,x1,y1 of a ground/rock area: report its fine texture detail (repeatable)")
     ap.add_argument("--min-detail", type=float, default=None)
+    ap.add_argument("--patch-box", action="append", default=[],
+                    help="x0,y0,x1,y1 of open ground: report its large soft patch variation (repeatable)")
+    ap.add_argument("--min-patch", type=float, default=None)
+    ap.add_argument("--tone-box", action="append", default=[],
+                    help="x0,y0,x1,y1: report mean and p90 luminance inside it (repeatable)")
+    ap.add_argument("--max-p90", type=float, default=None)
     a = ap.parse_args()
     dboxes = [tuple(int(v) for v in d.split(",")) for d in a.detail_box]
-    box = tuple(int(v) for v in a.halo_box.split(",")) if a.halo_box else None
+    hboxes = [tuple(int(v) for v in d.split(",")) for d in a.halo_box]
+    pboxes = [tuple(int(v) for v in d.split(",")) for d in a.patch_box]
+    tboxes = [tuple(int(v) for v in d.split(",")) for d in a.tone_box]
     ok = True
     for f in a.frames:
         s = stats(f)
@@ -88,11 +133,21 @@ def main() -> int:
                   if getattr(a, "min_" + k) is not None and s[k] < getattr(a, "min_" + k)]
         print(f"{f}: std={s['std']:.1f} bright={s['bright']:.1f}% dark={s['dark']:.1f}% sat={s['sat']:.1f} "
               f"mean={s['mean']:.1f}" + (f"  MISS: {'; '.join(misses)}" if misses else "  ok"))
-        if box:
-            hv = halo(f, box)
+        for hb in hboxes:
+            hv = halo(f, hb)
             bad = a.max_halo is not None and hv > a.max_halo
-            print(f"  halo around {a.halo_box}: {hv:.1f}" + (f"  MISS: > {a.max_halo}" if bad else ""))
+            print(f"  halo around {','.join(map(str, hb))}: {hv:.1f}" + (f"  MISS: > {a.max_halo}" if bad else ""))
             misses = misses + (["halo"] if bad else [])
+        for pb in pboxes:
+            pv = patch(f, pb)
+            bad = a.min_patch is not None and pv < a.min_patch
+            print(f"  patch in {','.join(map(str, pb))}: {pv:.2f}" + (f"  MISS: < {a.min_patch}" if bad else ""))
+            misses = misses + (["patch"] if bad else [])
+        for tb in tboxes:
+            mv, p90 = tone(f, tb)
+            bad = a.max_p90 is not None and p90 > a.max_p90
+            print(f"  tone in {','.join(map(str, tb))}: mean {mv:.0f} p90 {p90}" + (f"  MISS: p90 > {a.max_p90}" if bad else ""))
+            misses = misses + (["tone"] if bad else [])
         for db in dboxes:
             dv = detail(f, db)
             bad = a.min_detail is not None and dv < a.min_detail
