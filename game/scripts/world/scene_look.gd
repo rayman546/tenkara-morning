@@ -9,6 +9,8 @@ extends RefCounted
 
 const LOOK_PATH := "res://data/look.json"
 const WATER_SHADER := preload("res://game/shaders/water.gdshader")
+const GROUND_SHADER := preload("res://game/shaders/ground.gdshader")
+const ROCK_SHADER := preload("res://game/shaders/rock.gdshader")
 const VIGNETTE_SHADER := preload("res://game/shaders/vignette.gdshader")
 
 var _look: Dictionary = {}
@@ -282,6 +284,31 @@ static func water_material(color: Color, kind: String) -> ShaderMaterial:
 		"flow_speed",
 		0.0 if kind == "pond" else float(look.get("water_flow_speed", 0.3))
 	)
+	return sm
+
+
+## Ground material for the Bank/FarBank boxes (game/shaders/ground.gdshader):
+## a plain lit surface; `color` is the season's bank tint, roughness and
+## texel_density come from data/look.json.
+static func ground_material(color: Color) -> ShaderMaterial:
+	var look := load_look()
+	var sm := ShaderMaterial.new()
+	sm.shader = GROUND_SHADER
+	sm.set_shader_parameter("base_color", color)
+	sm.set_shader_parameter("roughness", float(look.get("ground_roughness", 0.95)))
+	sm.set_shader_parameter("texel_density", float(look.get("ground_texel_density", 16.0)))
+	return sm
+
+
+## Rock material for the Boulder_/Stone_ props (game/shaders/rock.gdshader):
+## a plain lit surface; `color` is the rock tint, roughness from look.json.
+## One instance may be shared by all rocks in an area.
+static func rock_material(color: Color) -> ShaderMaterial:
+	var look := load_look()
+	var sm := ShaderMaterial.new()
+	sm.shader = ROCK_SHADER
+	sm.set_shader_parameter("base_color", color)
+	sm.set_shader_parameter("roughness", float(look.get("rock_roughness", 0.9)))
 	return sm
 
 
