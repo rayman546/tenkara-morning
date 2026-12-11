@@ -22,6 +22,8 @@ var is_surging: bool = false
 var surge_timer: float = 0.0
 var surge_cooldown: float = 3.0
 var line_out: float = 0.0
+var line_out_max: float = 0.0
+var max_tension: float = 0.0
 var max_line_out: float = 4.5
 var rod_angle: float = 0.0
 
@@ -72,6 +74,8 @@ func start(p_fish_id: String, p_fish_tier: int, p_gear_max_tier: int, p_tuning: 
 	fail_reason = ""
 	fish_x = 0.0
 	line_out = 0.0
+	line_out_max = 0.0
+	max_tension = 0.0
 	rod_angle = 0.0
 	run_dir = 1 if _rng.randf() >= 0.5 else -1
 	run_timer = _rng.randf_range(_run_min_s, _run_max_s)
@@ -137,6 +141,9 @@ func step(dt: float, rod_input: float) -> bool:
 	elif run_timer <= 0.0:
 		run_dir = -run_dir
 		run_timer = _rng.randf_range(_run_min_s, _run_max_s)
+
+	line_out_max = maxf(line_out_max, line_out)
+	max_tension = maxf(max_tension, tension)
 
 	if line_out >= max_line_out:
 		outcome = "line_out"

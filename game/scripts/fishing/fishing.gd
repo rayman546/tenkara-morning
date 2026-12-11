@@ -35,6 +35,8 @@ var _hook_origin: Vector3 = Vector3.ZERO
 var _last_cast_result: Dictionary = {}
 var _sasoi_times: Array[float] = []
 var rod_tip_height: float = 0.70
+var fight_log_path: String = "user://fight_log.jsonl"
+var fight_log_force: bool = false
 
 
 func set_seed(seed_val: int) -> void:
@@ -669,10 +671,12 @@ func step_fight(dt: float, rod_input: float) -> void:
 	if fight.step(dt, rod_input):
 		surge_started.emit(current_fish_id)
 	if fight.outcome == "line_out":
+		_log_fight("line_out")
 		last_escape_message = "It ran past the end of your line."
 		_set_state("IDLE")
 		escaped.emit("line_out")
 	elif fight.outcome == "snapped":
+		_log_fight("snapped")
 		if fight.fail_reason == "over_tier":
 			last_escape_message = "Your %s is too light for a fish this size! Upgrade your rod and tippet at the trading post." % _tippet_display_name()
 		elif fight.fail_reason == "surge":
@@ -682,8 +686,47 @@ func step_fight(dt: float, rod_input: float) -> void:
 		_set_state("IDLE")
 		escaped.emit("snapped")
 	elif fight.outcome == "landed":
+		_log_fight("landed")
 		_net_timer = 0.6
 		_set_state("NETTING")
+
+
+# One JSONL line per finished fight; real play only unless fight_log_force.
+# Never breaks the fight: any I/O failure is ignored.
+func _log_fight(outcome: String) -> void:
+	var real_play: bool = DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().is_empty()
+	if not fight_log_force and not real_play:
+		return
+	var area_id := ""
+	var rod_id := ""
+	var tippet_id := ""
+	if get_tree() != null and get_tree().root.has_node("Game"):
+		var g := get_tree().root.get_node("Game")
+		area_id = str(g.current_area_id)
+		rod_id = str(g.active_loadout.rod_id)
+		tippet_id = str(g.active_loadout.tippet_id)
+	var rec := {
+		"time": Time.get_datetime_string_from_system(),
+		"area_id": area_id,
+		"species_id": current_fish_id,
+		"tier": fight.fish_tier,
+		"outcome": outcome,
+		"duration_s": fight.elapsed,
+		"line_out_max_m": fight.line_out_max,
+		"line_out_limit_m": fight.max_line_out,
+		"max_tension": fight.max_tension,
+		"rod_id": rod_id,
+		"tippet_id": tippet_id,
+	}
+	var line_text := JSON.stringify(rec)
+	var fa := FileAccess.open(fight_log_path, FileAccess.READ_WRITE)
+	if fa == null:
+		fa = FileAccess.open(fight_log_path, FileAccess.WRITE)
+	if fa == null:
+		return
+	fa.seek_end()
+	fa.store_line(line_text)
+	fa.close()
 
 
 func complete_net() -> void:
