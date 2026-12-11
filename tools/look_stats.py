@@ -36,6 +36,12 @@ Large soft patches (does the ground vary at the metre scale, or is it one even c
   vignette / light ramp), inside the box. Even carpet ~4-5 (m5 flat ground 3.5-5, m6 first pass 4.5-8.7);
   OT2 grass shelf 11.3, zoom_106 sand bank 25.8. Pick boxes of open ground with no sprite, shadow or prop.
 
+Patches over a whole strip of open ground (preferred over --patch-box; seed luck cannot move it):
+    python3 tools/look_stats.py frame.png --strip-box 360,560,1260,690 --min-strip 9
+  strip = like patch, but the 25 px blur is detrended with a QUADRATIC surface, which removes the vignette's
+  curved falloff over a wide box. Calibrated 2026-12-11 on 360,560,1260,690: m5 flat ground 3.3, m6 even
+  carpet 5-6, m6 polish WIP 8-9 (faint zones), OT2 grass shelf 14.5.
+
 Tone inside a box (is a rock bleached?):
     python3 tools/look_stats.py frame.png --tone-box x0,y0,x1,y1 [--tone-box ...] --max-p90 215
   prints mean and 90th-percentile luminance inside the box; --max-p90 fails a box whose p90 is above it.
@@ -91,6 +97,19 @@ def patch(path: str, box, r: int = 12) -> float:
     return float((a.ravel() - m @ c).std())
 
 
+def strip(path: str, box, r: int = 12) -> float:
+    """Metre-scale variation over a wide box: std of a (2r+1) px box blur after removing a quadratic surface."""
+    import numpy as np
+    a = np.asarray(Image.open(path).convert("L").crop(tuple(box)).filter(ImageFilter.BoxBlur(r)), float)
+    a = a[r:-r, r:-r]
+    h, w = a.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    x, y = xx.ravel() / w, yy.ravel() / h
+    m = np.c_[np.ones_like(x), x, y, x * x, y * y, x * y]
+    c, *_ = np.linalg.lstsq(m, a.ravel(), rcond=None)
+    return float((a.ravel() - m @ c).std())
+
+
 def tone(path: str, box) -> tuple:
     """(mean, p90) luminance inside box."""
     hist = Image.open(path).convert("L").crop(tuple(box)).histogram()
@@ -118,6 +137,10 @@ def main() -> int:
     ap.add_argument("--patch-box", action="append", default=[],
                     help="x0,y0,x1,y1 of open ground: report its large soft patch variation (repeatable)")
     ap.add_argument("--min-patch", type=float, default=None)
+    ap.add_argument("--strip-box", action="append", default=[],
+                    help="x0,y0,x1,y1 wide strip of open ground: report metre-scale variation (repeatable)")
+    ap.add_argument("--min-strip", type=float, default=None)
+    ap.add_argument("--max-bright", type=float, default=None, help="fail a frame whose bright %% is above this")
     ap.add_argument("--tone-box", action="append", default=[],
                     help="x0,y0,x1,y1: report mean and p90 luminance inside it (repeatable)")
     ap.add_argument("--max-p90", type=float, default=None)
@@ -125,6 +148,7 @@ def main() -> int:
     dboxes = [tuple(int(v) for v in d.split(",")) for d in a.detail_box]
     hboxes = [tuple(int(v) for v in d.split(",")) for d in a.halo_box]
     pboxes = [tuple(int(v) for v in d.split(",")) for d in a.patch_box]
+    sboxes = [tuple(int(v) for v in d.split(",")) for d in a.strip_box]
     tboxes = [tuple(int(v) for v in d.split(",")) for d in a.tone_box]
     ok = True
     for f in a.frames:
@@ -143,6 +167,14 @@ def main() -> int:
             bad = a.min_patch is not None and pv < a.min_patch
             print(f"  patch in {','.join(map(str, pb))}: {pv:.2f}" + (f"  MISS: < {a.min_patch}" if bad else ""))
             misses = misses + (["patch"] if bad else [])
+        if a.max_bright is not None and s["bright"] > a.max_bright:
+            print(f"  bright {s['bright']:.1f}% MISS: > {a.max_bright} (washed out)")
+            misses = misses + ["bright-max"]
+        for sb in sboxes:
+            sv = strip(f, sb)
+            bad = a.min_strip is not None and sv < a.min_strip
+            print(f"  strip in {','.join(map(str, sb))}: {sv:.2f}" + (f"  MISS: < {a.min_strip}" if bad else ""))
+            misses = misses + (["strip"] if bad else [])
         for tb in tboxes:
             mv, p90 = tone(f, tb)
             bad = a.max_p90 is not None and p90 > a.max_p90
