@@ -1,0 +1,117 @@
+{
+ "name": "stream_area_01_terrain",
+ "size": [
+  36.0,
+  28.0,
+  6.0
+ ],
+ "aabb": {
+  "lo": [
+   -18.0,
+   -14.0,
+   -1.5
+  ],
+  "hi": [
+   18.0,
+   14.0,
+   4.5
+  ]
+ },
+ "cell": null,
+ "sockets": {
+  "water_upper_plane": {
+   "at": [
+    -11.5,
+    1.0,
+    0.55
+   ],
+   "dir": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "water_riffle_cascade": {
+   "at": [
+    -3.4,
+    0.5,
+    0.28
+   ],
+   "dir": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "water_lower_plane": {
+   "at": [
+    8.0,
+    0.0,
+    0.0
+   ],
+   "dir": [
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  "spawn_angler_spit": {
+   "at": [
+    2.5,
+    -5.0,
+    0.25
+   ],
+   "dir": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "prop_zone_bench_sign": {
+   "at": [
+    -6.0,
+    -8.5,
+    1.1
+   ],
+   "dir": [
+    0.0,
+    1.0,
+    0.0
+   ]
+  },
+  "exit_upstream": {
+   "at": [
+    -17.0,
+    -8.5,
+    1.1
+   ],
+   "dir": [
+    -1.0,
+    0.0,
+    0.0
+   ]
+  },
+  "exit_downstream": {
+   "at": [
+    17.0,
+    -8.5,
+    1.1
+   ],
+   "dir": [
+    1.0,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "colliders": [],
+ "tags": [
+  "terrain",
+  "stream_area_01",
+  "hd2d_diorama",
+  "water_ready",
+  "flow_left_to_right"
+ ],
+ "tris": 344,
+ "mats": 4
+}
