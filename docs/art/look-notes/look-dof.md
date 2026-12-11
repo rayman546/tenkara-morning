@@ -27,9 +27,11 @@ stale value. Numbers in `data/look.json`; edges clamped by `dof_near_distance`
 **How these frames were judged (read this first):** I am a crew agent and cannot
 view images, so no frame below was *seen*. Every pixel figure in the tables is
 measured by the reviewer on the four delivered 1600x900 frames in
-`shots/m5/look-dof/` (reproduction steps at the end of this file) using the
-4-neighbour Laplacian kernel documented there — earlier-pass sharpness figures
-used a different kernel and are superseded. Band edges are derived from the
+`shots/m5/look-dof/` (reproduction steps at the end of this file). Only the
+sharpness figures use the reviewer's 4-neighbour Laplacian kernel documented
+there — earlier-pass sharpness figures used a different kernel and are
+superseded; the warm-pixel counts and mode-difference strips come from
+reproduction steps 3 and 5. Band edges are derived from the
 formulas above with the `look.json` values (reproduction step 2's eval line
 confirms them at run time). The frames were captured sequentially, so the numbers include the
 scene's own animation between captures (water glints, the angler's idle sway,
@@ -81,14 +83,14 @@ bank).
 
 Reviewer's numbers, in the table order split_short / split_long / offset_short /
 offset_long: masked angler Laplacian 4.3 / 3.7 / 4.3 / 3.7; fly boundary-ring
-Laplacian 104 / 107 / 109 / 110 (both kernels per the reproduction section).
+Laplacian 104 / 107 / 109 / 110.
 
 | frame (1600x900) | angler sharp? | fly sharp? | far bank blur? | near bank blur? |
 |---|---|---|---|---|
 | dof_split_short | yes — masked Laplacian 4.3 (four frames 4.3 / 3.7 / 4.3 / 3.7: comparable, none softer) | yes — marker 288 warm px at (326,337), ring Laplacian 104 (four frames 104 / 107 / 109 / 110: comparable); at the focus point by construction | **yes** — far edge 16.74 m < 18.27 m far-bank base | **yes**, partial — near edge 10.21 m cuts through the 8.7–12.8 m bank |
-| dof_split_long | yes — 3.7 | yes — marker 199 warm px at (806,192), ring Laplacian 107 | **no** — far edge 19.34 m ≥ 18.27 m base (only the deeper top face lies past it: see the rows 60–89 mode-difference strip under "What differs") | **yes**, partial — near edge 10.21 m |
+| dof_split_long | yes — 3.7 | yes — marker 199 warm px at (806,192), ring Laplacian 107 | yes, partial: sharp only from 18.27 m to the far edge (19.34 m split / 20.34 m offset), everything deeper melts | **yes**, partial — near edge 10.21 m |
 | dof_offset_short | yes — 4.3 | yes — marker 281 warm px at (326,337), ring Laplacian 109 | **yes** — far edge 17.74 m < 18.27 m base | **no** — near edge 7.74 m < 8.7 m: the whole bank strip is inside the band |
-| dof_offset_long | yes — 3.7, the same measurement as split_long (the pre-tuning failure is argued by formula, not by a pixel capture; see Tuning) | yes — marker 199 warm px at (806,192), ring Laplacian 110 | **no** — far edge 20.34 m ≥ 18.27 m base | **yes**, partial — near edge 10.34 m |
+| dof_offset_long | yes — 3.7, the same measurement as split_long (the pre-tuning failure is argued by formula, not by a pixel capture; see Tuning) | yes — marker 199 warm px at (806,192), ring Laplacian 110 | yes, partial: sharp only from 18.27 m to the far edge (19.34 m split / 20.34 m offset), everything deeper melts | **yes**, partial — near edge 10.34 m |
 
 The **line ribbon is inferred, not measured** (a 1–2 px warm line cannot be
 isolated from the angler sprite and foliage by colour): it runs rod-tip → fly,
