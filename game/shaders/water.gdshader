@@ -19,6 +19,10 @@ uniform float surface_roughness : hint_range(0.0, 1.0) = 0.1;
 uniform float specular_amount : hint_range(0.0, 1.0) = 0.5;
 uniform float sun_glint_exponent = 8.0;
 uniform float flow_speed = 0.3;
+uniform float fresnel_power : hint_range(1.0, 16.0) = 4.0;
+uniform float pattern_blend : hint_range(0.0, 1.0) = 0.16;
+uniform float pond_darken : hint_range(0.0, 1.0) = 0.55;
+uniform float pond_reflect_scale : hint_range(0.0, 1.0) = 0.5;
 
 varying vec3 world_pos;
 varying vec3 cam_pos;
@@ -41,19 +45,30 @@ void fragment() {
 	vec3 n = vec3(0.0, 1.0, 0.0);
 	vec3 V = normalize(cam_pos - world_pos);
 	float ndv = clamp(dot(n, V), 0.0, 1.0);
-	float fres = pow(1.0 - ndv, 4.0);
+	float fres = pow(1.0 - ndv, fresnel_power);
 
-	// Surface pattern drifts along +x at flow_speed. flow_speed == 0 (the
-	// pond) freezes every pattern phase: only the sparkle twinkle stays alive.
-	vec2 fp = vec2(world_pos.x + TIME * flow_speed, world_pos.z);
+	// Surface pattern drifts downstream (+x) at flow_speed. flow_speed == 0
+	// (the pond) freezes every pattern phase: only the sparkle twinkle stays
+	// alive (decided: sun glitter twinkles even on still water).
+	vec2 fp = vec2(world_pos.x - TIME * flow_speed, world_pos.z);
 	float anim = step(0.0001, abs(flow_speed));
 	float w1 = sin(fp.x * 1.7 + fp.y * 2.3 + TIME * 0.9 * anim);
 	float w2 = sin(fp.x * 0.6 - fp.y * 1.1 + TIME * 0.5 * anim);
 	float band = w1 * 0.35 + w2 * 0.65;
-	vec3 base = mix(deep_color.rgb, shallow_color.rgb, clamp(0.5 + band * 0.5, 0.0, 1.0) * 0.55);
+	// Small deep-to-shallow blend (pattern_blend): the area's water colour is
+	// lerped into shallow_color by SceneLook, so a wide blend would wash the
+	// surface out.
+	vec3 base = mix(deep_color.rgb, shallow_color.rgb, clamp(0.5 + band * 0.5, 0.0, 1.0) * pattern_blend);
 
-	// Fresnel lift toward the sky at grazing angles.
-	vec3 col = mix(base, sky_color.rgb, fres * reflect_strength);
+	// The pond (flow_speed 0) is the deeper, stiller water: darker and calmer
+	// than the stream, the way the reference orders them. Both factors are
+	// data-driven (water_pond_darken / water_pond_reflect_scale).
+	float still = 1.0 - step(0.0001, abs(flow_speed));
+	base = mix(base, deep_color.rgb, still * pond_darken);
+
+	// Fresnel lift toward the sky at grazing angles, scaled down on still water.
+	float refl = reflect_strength * (1.0 - still * (1.0 - pond_reflect_scale));
+	vec3 col = mix(base, sky_color.rgb, fres * refl);
 
 	// Sun glitter: sparse tiny cells from a high-frequency hash, thresholded
 	// and twinkling with TIME; clumped into drifting bands and brighter where
