@@ -1,0 +1,20 @@
+# crew (~/Projects/crew): the local Qwen4 crew's settings for this project. Playbook: ~/Projects/crew/ORCHESTRATING.md
+name = "tenkara-morning"
+about = "a Godot 4.7.2 tenkara fishing game; GDScript, typed"
+worktree_root = "../tm-crew"
+
+[setup]
+# $CREW_REPO's copy, not the worktree's: milestone branches cut before a setup change still get the current one
+commands = ["bash \"$CREW_REPO/crew/setup.sh\""]
+
+[checks]
+suite = "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+test = "TEST_ONLY={arg} godot --headless --path . -s tests/run_tests.gd"
+
+[agent]
+prompt_file = "crew/AGENT.md"
+bin = "crew/bin"
+
+[pause]
+# Topher is playing (a windowed Godot): Tomato's GPU is his
+tomato = "pgrep -af 'godot --path' | grep -v -- --headless"

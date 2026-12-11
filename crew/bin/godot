@@ -1,0 +1,32 @@
+#!/bin/sh
+# Crew agents' `godot`: the real Godot under a time limit, so agents can run unattended.
+# A script that hits an error never reaches quit(), and headless Godot then waits forever.
+# crew puts this folder first on agents' PATH and sets CREW_CMD_LIMIT_S (600 s authors, 240 s reviewers).
+# The dispatcher's own checks don't use it.
+limit=${CREW_AGENT_GODOT_TIMEOUT:-${CREW_CMD_LIMIT_S:-600}}
+case "$GSHOT_TIMEOUT" in
+  ''|*[!0-9]*) ;;
+  *) [ "$GSHOT_TIMEOUT" -gt $((limit - 60)) ] && limit=$((GSHOT_TIMEOUT + 60)) ;;  # gshot has its own watchdog
+esac
+export CREW_GODOT_LIMIT_S=$limit
+
+# the real godot: the first one on PATH that is not this script
+here=$(cd "$(dirname "$0")" && pwd -P)
+real=${CREW_REAL_GODOT:-}
+if [ -z "$real" ]; then
+  IFS=:
+  for d in $PATH; do
+    [ -x "$d/godot" ] || continue
+    [ "$(cd "$d" 2>/dev/null && pwd -P)" = "$here" ] && continue
+    real="$d/godot"; break
+  done
+  unset IFS
+fi
+[ -n "$real" ] || { echo "crew: no real godot found on PATH" >&2; exit 127; }
+
+timeout -k 10 "$limit" "$real" "$@"
+rc=$?
+if [ $rc -eq 124 ]; then
+  echo "crew: godot was stopped after ${limit}s. A script that hits an error never reaches quit(), so headless Godot waits forever. Look for SCRIPT ERROR above, fix it, and make probe scripts call quit() on every path." >&2
+fi
+exit $rc
