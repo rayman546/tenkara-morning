@@ -92,15 +92,16 @@
 	"ground_roughness": 0.95,
 	"ground_patch_scale_m": 2.4,
 	"ground_patch_amount": 1.0,
-	"ground_lush_darken": 0.66,
-	"ground_dry_lighten": 1.3,
-	"ground_dirt_threshold": 0.72,
+	"ground_lush_darken": 0.48,
+	"ground_dry_lighten": 1.2,
+	"ground_dirt_threshold": 0.74,
+	"ground_dirt_mix": 0.65,
 	"ground_dark_tone": 0.74,
 	"ground_light_tone": 2.9,
 	"ground_dirt_tint": [
-		0.34,
-		0.25,
-		0.17
+		0.3,
+		0.27,
+		0.18
 	],
 	"ground_moss_tint": [
 		0.28,
@@ -109,6 +110,7 @@
 	],
 	"ground_highlight_amount": 1.0,
 	"ground_albedo_scale": 2.4,
+	"ground_saturation": 1.0,
 	"rock_roughness": 0.9,
 	"rock_texel_density": 32.0,
 	"rock_cell_scale_m": 0.22,
@@ -137,5 +139,6 @@
 	"rock_wet_amount": 0.4,
 	"rock_top_lift": 0.75,
 	"rock_base_flat": -0.26,
-	"rock_base_compress": 0.45
+	"rock_base_compress": 0.45,
+	"ground_field_bias": 0.0
 }

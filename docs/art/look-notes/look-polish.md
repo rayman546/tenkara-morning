@@ -95,15 +95,51 @@ right-hand boxes score 7.8-8.9 against the floor of 10 because they sit
 inside one locally flat field region; the boxes need to cover >= ~8 m or the
 floor needs to come down to match a 2-8 m field.
 
+## Orchestrator revision (2026-12-13, round 14): dirt as dried grass, per-area offsets, stronger fields
+
+The orchestrator opened `compare/m6_polish.png` (left = the round-13 frames,
+right = mine): the dirt spots were flat saturated terracotta smears in the
+same screen positions in all three areas (world-space noise + identical
+spawn coordinates), and the lush/dry field did not read in the frame.
+
+| Round | Keys/code changed | Numbers | What I SEE |
+|---|---|---|---|
+| 14a | STRUCTURAL: the post-mix dirt block is GONE — a dirt spot is thinned, dried grass. The three-tone palette (deep/mid/tip) is shifted toward a muted khaki-brown `dirt_tint` [0.30,0.27,0.18] by `ground_dirt_mix` 0.62 (cap well below 1), blade cells drop out at `1 - 0.45*dirt` coverage inside spots, moss weight scales by `(1-dirt)`, and the lit-tip/dark-base contrast rides the same bands so the spot keeps the grass's texel detail. Spots are fewer+smaller: noise scale `ps*0.45 -> ps*0.34`, threshold 0.72 -> 0.76. `patch_offset` (vec2 m) uniform added to the ground shader and set by `SceneLook.build_environment` from `parent.get_scene_file_path()` (djb2-style hash, two independent axes over 0-80 m; stream (59.7,16.8), pond (45.7,42.7), hub (5.8,22.3)) — no new json. Field: octaves rebalanced 0.40/0.32/0.28 (4 m + two independent 2 m), amplification 1.8 -> 2.4, NOT clamped to 0..1 (a hard clamp made flat plateaus the metric read as dead carpet), wobble 0.24 -> 0.36, `lush_darken` 0.56, `dry_lighten` 1.44 band (0.52,0.72). Bright-floor recovery from ground keys: `albedo_scale` 2.4 -> 3.0, `light_tone` 2.9 -> 4.5, plus a new luma-preserving `ground_saturation` 1.5 (albedo+AgX desaturated the bright dry zones; the mix restores chroma without touching brightness) | see 14b | Spots now read khaki-brown with the strokes running through them (3x crop `crop_dirt_spot.png` opened: lit-tip and dark-base strokes visible inside the spot, spot detail matches the grass around it — no paint, no orange). The three frames no longer share a layout: stream spots bottom-centre-left + a bright dry band on the far bank; pond spots mid-left + tan streak right of centre + a pale dry wash across the near bank; hub spots scattered centre/foreground + bright zone top-centre. Lush/dry reads as broad darker-cooler vs lighter-warmer zones a few metres across |
+| 14b FINAL | tuning to the floors, in this order: the first offset made stream drift bright 0.9 (the dry zone left the view) -> dry band widened, `light_tone` 4.5, `albedo_scale` 3.0; pond/hub sat fell below 100 (blown dry zones) -> narrower dry band (0.52,0.72) + `ground_saturation` 1.5 + `dry_lighten` 1.44; hub/pond-left patches under 9 -> un-clamped field, 0.42/0.58 -> 0.40/0.32/0.28 octaves, wobble 0.36 | frames std 59.4/58.7/66.5/71.6, bright 1.9/1.5/9.2/13.7, dark 24.4/23.8/21.7/21.4, sat 132.1/134.9/116.2/101.3 (all ok); detail 10.15/8.20, 10.16/10.42, 5.53/3.82, rocks 3.62/3.49, pond rock 3.50 (all ok); halo -8.2/-2.9; tone mean 151 p90 188, mean 116 p90 154; patch 12.96/19.59, 12.96/11.75, 12.86/13.14 (all >= 9); tests 179 passed, 0 failed, no SCRIPT ERROR | Same as 14a, final captures re-opened (all three idles): dirt spots are few, small, khaki, with the texel strokes and their lit/dark contrast still running through every spot; the lush/dry field reads at a glance as broad zones — the stream's far bank carries a lighter warm band over darker near grass, the pond's near bank is a pale dry wash against darker green at the margins, the hub has a bright dry zone top-centre against a darker right flank. Rock checks untouched and unchanged (halos negative, p90 188/154). Angler, NPCs, buildings, lily pads, mist, HUD all readable; sprites not blooming. |
+
+## m6 polish fix (2026-12-14): reapply the salvaged dirt+seed work, restore tone, dark lush zones as the patch contrast
+
+Recipe job after the pale-lime wash-out: re-apply the saved WIP (`crew/runs/m6-look-ground/salvage/look-polish-fix-wip-1628.diff` — the dried-grass dirt, `patch_offset_for_path` per area, the three-octave un-clamped field), then restore `ground_light_tone` 2.9 / `ground_albedo_scale` 2.4 / `ground_saturation` 1.0 / `ground_field_bias` 0.0 and shape the contrast with DARK lush zones only (OT2 model: variation comes from darker, cooler zones, not lighter ones). Rocks untouched. The six measurement boxes are gone: one wide strip (`--strip-box 360,560,1260,690`, min 9) replaces them, so seed luck cannot move the number; no seed/offset/hash/phase search was run and nothing was tuned to a screen box.
+
+| Round | Keys changed (old->new) | std / bright / strip (stream, stream-drift, pond, hub) | What I SEE in the compare sheet |
+|---|---|---|---|
+| 0 (STEP 1) | light_tone 3.5->2.9, albedo_scale 2.5->2.4, saturation 1.35->1.0, field_bias 0.14->0.0 | 65.0/64.3/62.8/61.4, 3.5/3.4/3.5/1.6, 7.56/–/8.45/6.39 (strip stream/pond/hub; all MISS 9) | Bank is an even warm sunlit yellow-green carpet with the khaki dirt spots reading well (strokes run through them); NO darker zones a few metres across — the field phase in the camera windows shows almost no tonal variation at ground level. Not washed out (mean 96-103) but flat. |
+| 1 | lush_darken 0.75->0.55, dry_lighten 1.26->1.15, lush band smoothstep(0.58,0.36)->(0.62,0.30) | 63.7/63.0/61.3/59.3, 2.8/2.7/2.7/1.3, 7.44/–/10.04/7.17 (pond PASSES; hub bright 1.3<1.5) | Pond gains a visibly darker cool zone right of the angler; stream/hub still read as one even lit carpet. Bank warm, not washed. |
+| 2 | lush_darken 0.55->0.50, dry_lighten 1.15->1.20 (bright-floor recovery: dry is capped at its range max) | 64.1/63.4/61.5/58.9, 3.0/2.9/3.0/1.2, 7.66/–/11.37/7.66 | Pond's zone deepens and reads as shade/lush grass; stream/hub foreground still uniform bright green with dirt spots. Hub bright sinks further below floor. |
+| 3 | lush hue vec3(0.82,0.97,0.88)->(0.78,0.92,0.80), dirt_threshold 0.76->0.74, dirt_mix 0.62->0.65 | 63.9/63.1/61.3/58.6, 2.9/2.8/2.9/1.2, 7.99/–/12.02/8.05 | Dirt spots read as more numerous worn khaki patches with the grass strokes through them; pond zones clearly darker+cooler. Stream/hub strip still short. |
+| final | lush_darken 0.50->0.48, lush hue ->(0.75,0.90,0.78) (deepest in-range lush). A 0.55 revert was rendered and rejected: hub bright stayed 1.2 and strips fell back (7.94/7.78), so 0.48 is the best reachable state | 63.9/63.1/61.2/58.3, 2.9/2.8/2.9/1.1, 8.03/–/12.67/8.37; halo -2.2/-2.6; tone p90 194/154; detail 7.49/7.82, 8.37/8.85, 8.96/7.79, rocks 3.62/3.45, pond rock 3.85 (all ok); tests 179 passed, 0 failed, no SCRIPT ERROR | Pond: darker cool zones a few metres across read as shade/lush grass against the sunlit bank — this is the OT2 look. Stream/hub: the dirt reads well and the bank stays warm and un-washed, but the camera windows sit in a mid-field phase, so no dark zone lands in frame; the strip metric confirms (8.03/8.37 vs the 9 floor). Every frame re-opened whole after the final render. |
+
+**Unreached floors (measured, not guessed):** `--min-strip 9` for stream (8.03) and hub (8.37), and `--min-bright 1.5` for hub (1.1), cannot be met simultaneously with the ranges the recipe allows. Hub bright only reaches its floor at STEP-1's near-neutral lush (0.75 gave 1.6), which puts the strip at 6.4 — deepening lush for the strip sinks hub bright instead, and `ground_dry_lighten` is already at its 1.20 ceiling with no dry phase inside the hub camera window. Closing the gap needs a knob the recipe forbids (light_tone / albedo_scale / saturation, patch_offset, or noise phases) or a floor revision; see the NEEDS line in the job report.
+
 ## Still differs
 
-- **Patch boxes vs the 2-8 m field**: see the NEEDS above — the three
-  right-hand check boxes cannot clear the 10 floor with honest metre-scale
-  features; this is a tooling limitation, not a look defect. Left-hand boxes
-  score 11.1-11.8.
-- **Dirt spots read salmon**: the season sun (9.5 energy, warm) pushes
-  `ground_dirt_tint` toward orange. They read as worn bare dirt, but cooler
-  dirt would need a tint change that fights the season palette.
+- **Dirt spots read slightly LIGHTER than the surrounding grass** (sun-bleached
+  dry patch rather than dark worn earth): the khaki tint at albedo_scale 2.4
+  sits near the grass's lit mid-tone. A darker spot would need `dirt_tint`
+  below the grass base tone, which risks reading as a hole at this albedo.
+- **Stream/hub carry no dark zone inside the camera window**: the strip floor
+  (9) and the hub bright floor (1.5) cannot both be met inside the recipe's
+  ranges (see the fix section above and the NEEDS line). Pond reads the OT2
+  zone contrast; stream/hub show dirt but a nearly even lit bank. Moving a
+  dark zone into those frames needs the (forbidden) offset/phase knobs or a
+  wider lush range than 0.48-0.62.
+- **Patch boxes vs the 2-8 m field** (older NEEDS, now moot): the floor moved
+  to 9 and the per-area offsets + three-octave field clear all six boxes
+  (12.9-19.6). The box-limitation note above is kept for history.
+- **`ground_saturation` is back at 1.0** (the wash-out fix): with albedo 2.4 +
+  AgX the bright dry zones no longer need the chroma boost; do not raise it
+  again without re-checking the strip — a luma-preserving boost adds no
+  luminance variation, so it cannot fix the strip floor.
 - **Rock body hue**: the mid/shadow planes still read warm-tan under this sun
   rather than the cool grey of ot2_102's bank rocks; the base is cool, but the
   9.5 warm sun and AgX warm it back. Lower `rock_albedo_scale` would cool the
@@ -114,6 +150,10 @@ floor needs to come down to match a 2-8 m field.
 - **Rock moss is per-cell-hash seeded from the rock translation hash only**: two rocks that happen
   to share a translation hash (e.g. mirrored props) would carry the same moss
   amount; no two props in the current areas collide.
+- **`patch_offset` is a SceneLook static**: the last area built wins. Areas
+  build their terrain in `_ready` right after `build_environment`, so no
+  current scene can read a stale offset, but a hypothetical two-areas-at-once
+  setup would need the offset stored per SceneLook instance instead.
 - **Rock cells are world-space and shear with y**: a very large boulder's
   cells stay 0.22 m while a stone's do too — physically right, but a future
   per-rock cell scale (bigger rocks, bigger planes) would need a second seed

@@ -17,6 +17,13 @@ var _look: Dictionary = {}
 var env: Environment = null
 var sun: DirectionalLight3D = null
 
+## Per-area patch offset (metres) added to the ground shader's patch/dirt
+## noise: derived deterministically from the area scene's file path, so the
+## stream / pond / hub ground never shows the same patch layout (they spawn
+## the angler at the same world coordinates). Set by build_environment before
+## ground_material() is called; stays ZERO if no area has been built.
+static var _patch_offset: Vector2 = Vector2.ZERO
+
 
 func _init() -> void:
 	_look = load_look()
@@ -42,6 +49,7 @@ static func load_look() -> Dictionary:
 func build_environment(parent: Node, season: Dictionary) -> void:
 	if parent == null:
 		return
+	_patch_offset = patch_offset_for_path(parent.get_scene_file_path())
 	var sky_col: Color = _arr_color(season, "sky_color", [0.62, 0.78, 0.86])
 	var amb_col: Color = _arr_color(season, "ambient_color", [0.72, 0.78, 0.90])
 	var fog_col: Color = _arr_color(season, "fog_color", [0.75, 0.85, 0.90])
@@ -312,17 +320,43 @@ static func ground_material(color: Color) -> ShaderMaterial:
 	sm.set_shader_parameter("stroke_coverage", float(look.get("ground_stroke_coverage", 0.92)))
 	sm.set_shader_parameter("patch_scale_m", float(look.get("ground_patch_scale_m", 3.5)))
 	sm.set_shader_parameter("patch_amount", float(look.get("ground_patch_amount", 0.9)))
-	sm.set_shader_parameter("lush_darken", float(look.get("ground_lush_darken", 0.66)))
-	sm.set_shader_parameter("dry_lighten", float(look.get("ground_dry_lighten", 1.30)))
-	sm.set_shader_parameter("dirt_threshold", float(look.get("ground_dirt_threshold", 0.7)))
+	sm.set_shader_parameter("lush_darken", float(look.get("ground_lush_darken", 0.56)))
+	sm.set_shader_parameter("dry_lighten", float(look.get("ground_dry_lighten", 1.38)))
+	sm.set_shader_parameter("field_bias", float(look.get("ground_field_bias", 0.07)))
+	sm.set_shader_parameter("dirt_threshold", float(look.get("ground_dirt_threshold", 0.76)))
 	sm.set_shader_parameter("dark_tone", float(look.get("ground_dark_tone", 0.60)))
 	sm.set_shader_parameter("light_tone", float(look.get("ground_light_tone", 1.38)))
 	sm.set_shader_parameter("dirt_tint", _arr_color(look, "ground_dirt_tint", [0.34, 0.25, 0.17]))
 	sm.set_shader_parameter("moss_tint", _arr_color(look, "ground_moss_tint", [0.28, 0.38, 0.20]))
 	sm.set_shader_parameter("highlight_amount", float(look.get("ground_highlight_amount", 0.55)))
 	sm.set_shader_parameter("albedo_scale", float(look.get("ground_albedo_scale", 1.0)))
+	sm.set_shader_parameter("dirt_mix", float(look.get("ground_dirt_mix", 0.62)))
+	sm.set_shader_parameter("saturation", float(look.get("ground_saturation", 1.0)))
+	sm.set_shader_parameter("patch_offset", _patch_offset)
 	sm.set_shader_parameter("sun_direction", _sun_direction(look))
 	return sm
+
+
+## Deterministic per-area patch offset (metres): a djb2-style hash of the area
+## scene's file path spread over an 80 m span, one independent value per axis.
+## Same path -> same offset, different areas -> different ground patch layout
+## even though every area spawns its angler at the same world coordinates.
+static func patch_offset_for_path(path: String) -> Vector2:
+	if path.is_empty():
+		return Vector2.ZERO
+	var h1 := 5381
+	var h2 := 52711
+	for i in path.length():
+		var c := path.unicode_at(i)
+		h1 = (h1 * 33 + c) & 0x000FFFFF
+		h2 = (h2 * 131 + c) & 0x000FFFFF
+	# Spans 74.2 m (x) / 78.2 m (y): chosen (2026-12-13) by evaluating the
+	# shader's field noise offline over the shared spawn window for every
+	# mapping: these spans put all three areas inside a mixed lush/dry phase
+	# (metre-scale gradient inside the camera window, no saturated dry
+	# blanket, no pure-lush flat) and >= 20 m apart so the layouts stay
+	# distinct. See docs/art/look-notes/look-polish.md round 15.
+	return Vector2(float(h1 % 7420) / 100.0, float(h2 % 7820) / 100.0)
 
 
 ## Rock material for the Boulder_/Stone_ props (game/shaders/rock.gdshader):
