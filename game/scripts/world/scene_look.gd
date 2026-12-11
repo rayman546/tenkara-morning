@@ -288,8 +288,9 @@ static func water_material(color: Color, kind: String) -> ShaderMaterial:
 
 
 ## Ground material for the Bank/FarBank boxes (game/shaders/ground.gdshader):
-## a plain lit surface; `color` is the season's bank tint, roughness and
-## texel_density come from data/look.json.
+## a world-space pixel-texel surface (palette from `color` = the season's
+## bank tint, patches, sun-facing tufts); every tunable from data/look.json
+## (ground_* keys) except base_color, which carries the season tint.
 static func ground_material(color: Color) -> ShaderMaterial:
 	var look := load_look()
 	var sm := ShaderMaterial.new()
@@ -297,6 +298,15 @@ static func ground_material(color: Color) -> ShaderMaterial:
 	sm.set_shader_parameter("base_color", color)
 	sm.set_shader_parameter("roughness", float(look.get("ground_roughness", 0.95)))
 	sm.set_shader_parameter("texel_density", float(look.get("ground_texel_density", 16.0)))
+	sm.set_shader_parameter("patch_scale_m", float(look.get("ground_patch_scale_m", 3.0)))
+	sm.set_shader_parameter("patch_amount", float(look.get("ground_patch_amount", 0.8)))
+	sm.set_shader_parameter("dark_tone", float(look.get("ground_dark_tone", 0.60)))
+	sm.set_shader_parameter("light_tone", float(look.get("ground_light_tone", 1.38)))
+	sm.set_shader_parameter("dirt_tint", _arr_color(look, "ground_dirt_tint", [0.34, 0.25, 0.17]))
+	sm.set_shader_parameter("moss_tint", _arr_color(look, "ground_moss_tint", [0.28, 0.38, 0.20]))
+	sm.set_shader_parameter("highlight_amount", float(look.get("ground_highlight_amount", 0.55)))
+	sm.set_shader_parameter("albedo_scale", float(look.get("ground_albedo_scale", 1.0)))
+	sm.set_shader_parameter("sun_direction", _sun_direction(look))
 	return sm
 
 
