@@ -95,7 +95,7 @@ func test_scene_has_vignette_overlay(t) -> void:
 		return
 	t.assert_eq(rect.mouse_filter, Control.MOUSE_FILTER_IGNORE, "the Vignette ColorRect must ignore the mouse (MOUSE_FILTER_IGNORE)")
 	t.assert_true(ResourceLoader.exists(VIGNETTE_SHADER_PATH), "%s must exist" % VIGNETTE_SHADER_PATH)
-	var mat: Material = rect.material_override if rect.material_override != null else rect.material
+	var mat: Material = rect.material
 	if mat is ShaderMaterial:
 		var sm := mat as ShaderMaterial
 		t.assert_true(
