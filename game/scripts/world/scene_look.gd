@@ -103,7 +103,10 @@ func build_vignette(parent: Node) -> void:
 	parent.add_child(layer)
 
 
-## The camera DOF attributes, from data/look.json.
+## The camera DOF attributes, from data/look.json. The two edge distances
+## (`dof_near_distance` / `dof_far_distance`) seed the attributes here and
+## stay live afterwards as the floors/ceilings area_base clamps the moving
+## band edges to (see AreaBase._apply_dof_band).
 func make_camera_attributes() -> CameraAttributesPractical:
 	var attr := CameraAttributesPractical.new()
 	attr.dof_blur_far_enabled = true
@@ -114,6 +117,53 @@ func make_camera_attributes() -> CameraAttributesPractical:
 	attr.dof_blur_near_distance = float(_look.get("dof_near_distance", 4.0))
 	attr.dof_blur_near_transition = float(_look.get("dof_near_transition", 2.0))
 	return attr
+
+
+## The active DOF focus band design: "split" (band from just in front of the
+## nearer subject to just behind the fly) or "offset" (one even zone slid
+## from the fly toward the camera). Game meta can switch this live; area_base
+## reads it fresh every update.
+func dof_focus_mode() -> String:
+	return str(_look.get("dof_focus_mode", "split"))
+
+
+## "split" mode: sharp zone runs from min(subject, fly) - dof_band_near_m to
+## fly + dof_band_far_m (metres from the camera).
+func dof_band_near_m() -> float:
+	return float(_look.get("dof_band_near_m", 1.0))
+
+
+func dof_band_far_m() -> float:
+	return float(_look.get("dof_band_far_m", 1.5))
+
+
+## "offset" mode: the centre of one even sharp zone is slid
+## dof_focus_offset_m from the fly toward the camera; the zone is
+## dof_focus_band_m metres either side of that centre.
+func dof_focus_offset_m() -> float:
+	return float(_look.get("dof_focus_offset_m", 2.0))
+
+
+func dof_focus_band_m() -> float:
+	return float(_look.get("dof_focus_band_m", 3.0))
+
+
+## Lower floor (metres) for the near blur edge: the near edge may never sit
+## closer to the camera than this, however short the focus distance is.
+func dof_near_edge_floor() -> float:
+	return float(_look.get("dof_near_distance", 0.5))
+
+
+## Upper ceiling (metres) for the far blur edge: the far edge may never sit
+## farther than this, however long the focus distance is.
+func dof_far_edge_ceiling() -> float:
+	return float(_look.get("dof_far_distance", 60.0))
+
+
+## Seconds the camera focus distance needs to glide onto a new target before
+## it settles; keeps the sharp band from popping when the fly or camera moves.
+func dof_focus_smooth_s() -> float:
+	return float(_look.get("dof_focus_smooth_s", 0.25))
 
 
 ## The environment/sun colour part of the season palette (bank and foliage
