@@ -1,0 +1,23 @@
+{
+  "id": "look-mist-test-fix",
+  "title": "Fix test_look_mist.gd: FogVolume.size is the full extent; free the scene on every path",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "look-mist-test"
+  ],
+  "owns": [
+    "tests/test_look_mist.gd"
+  ],
+  "context": [
+    "tests/test_look_mist.gd",
+    "data/areas/stream.json#water"
+  ],
+  "brief": "The reviewer found real bugs in tests/test_look_mist.gd (merged). Fix them:\n1. _global_bounds() treats FogVolume.size as a half-extent; it is the FULL extent (corners at +-size*0.5, as your own probe showed: size (9,1,3) -> AABB position (-4.5,-0.5,-1.5) size (9,1,3)). Use `var half := fv.size * 0.5` and fix the comment.\n2. test_water_mist_geometry_selfcheck blesses a half-size volume: its 'correct' case must use fv.size = water.size; rescale the shrunk/offset cases so the self-check really validates coverage.\n3. test_stream_water_mist_covers_water returns early without area.free(): free the scene on every return path.\n4. Assert mist_color is an array of 3 numbers.\nThe mist tests must still FAIL on the current game (no mist exists yet) and must not fail to load. Do not edit game code.",
+  "checks": [
+    "grep -q 'size \\* 0.5' tests/test_look_mist.gd",
+    "out=$(TEST_ONLY=test_look_mist.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_look_mist.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

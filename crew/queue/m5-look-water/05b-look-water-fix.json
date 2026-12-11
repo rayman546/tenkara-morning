@@ -1,0 +1,30 @@
+{
+  "id": "look-water-fix",
+  "title": "Water fix-up: flow direction, darker saturated teal, fresnel key, pond darker than stream",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "look-water"
+  ],
+  "owns": [
+    "game/shaders/water.gdshader",
+    "data/look.json",
+    "docs/art/look-notes/look-water.md"
+  ],
+  "context": [
+    "game/shaders/water.gdshader",
+    "data/look.json",
+    "docs/art/look-notes/look-water.md",
+    "tests/test_look_water.gd",
+    "docs/art/hd2d-look-target.md#What makes it read as Octopath"
+  ],
+  "brief": "The water shader is merged; the reviewer found these, and the orchestrator decided:\n1. BUG: the pattern drifts toward -x (`fp.x = world_pos.x + TIME * flow_speed`), but the stream flows +x. Fix the sign so the surface drifts downstream (+x).\n2. 'Dark teal' is not reached: the stream water measures about RGB(99,123,130), a grey-blue washed out by the fresnel sky lift. Make it a DARK, saturated blue-green like /home/tomato/Games/vibes/tenkara-reference/octopath/zoom_102_water.png: lower water_reflect_strength, darken and saturate water_deep_color / water_shallow_color. Target: the median brightness of the stream water band in your frames well below its current value (the check needs median luma < 75 on 0-255).\n3. Add a data/look.json key water_fresnel_power and use it in the shader instead of the hard-coded 4.0. (Other shader constants may stay in the shader: not required.)\n4. The pond reads brighter than the stream; make the pond the darker of the two (deeper, stiller water).\n5. DECIDED, do not change: on still water (flow 0) the glitter keeps twinkling. Sun glitter on a still pond twinkles; only the surface pattern stays still. Say so in the notes.\nThen capture frames (`rm -rf shots/m5/look-water-fix && tools/gshot tests/scenarios/look_golden_stream.json shots/m5/look-water-fix && tools/gshot tests/scenarios/look_golden_pond.json shots/m5/look-water-fix`), look at them next to /home/tomato/Games/vibes/tenkara-reference/octopath/zoom_102_water.png and /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg, and add a '## Fix-up' section to docs/art/look-notes/look-water.md (what changed, what still differs). The fly, line, rise rings and current seams must stay visible.",
+  "checks": [
+    "grep -q 'water_fresnel_power' data/look.json && grep -q 'fresnel_power' game/shaders/water.gdshader && grep -q '## Fix-up' docs/art/look-notes/look-water.md",
+    "out=$(TEST_ONLY=test_look_water.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'PASS test_look_water.gd::' && ! echo \"$out\" | grep -q 'FAIL ' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "rm -rf shots/m5/look-water-fix && tools/gshot tests/scenarios/look_golden_stream.json shots/m5/look-water-fix && tools/gshot tests/scenarios/look_golden_pond.json shots/m5/look-water-fix && python3 -c \"from PIL import Image; im=Image.open('shots/m5/look-water-fix/golden_stream_idle.png').convert('L'); w,h=im.size; c=im.crop((0,int(h*0.32),w,int(h*0.45))); px=sorted(c.get_flattened_data() if hasattr(c,'get_flattened_data') else c.getdata()); med=px[len(px)//2]; print('stream water median luma',med); raise SystemExit(0 if med<75 else 1)\"",
+    "out=$(TEST_SKIP=test_look_grade.gd,test_look_dof.gd,test_look_mist.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
+  ],
+  "review": true,
+  "max_attempts": 2
+}

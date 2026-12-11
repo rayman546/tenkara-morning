@@ -5,7 +5,8 @@
   "worker": "tomato",
   "deps": [
     "look-mist-test",
-    "look-dof"
+    "look-dof",
+    "look-mist-test-fix"
   ],
   "owns": [
     "game/scripts/area_base.gd",
