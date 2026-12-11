@@ -20,6 +20,9 @@ Sprite halo (bloom bleeding around a character):
   x0,y0,x1,y1 is the sprite's bounding box in frame pixels. halo = mean luminance of two strips just
   outside the box (4-22 px left/right) minus two strips further out (59-77 px), over the middle third of
   the box's height. No bloom ~0. golden_stream_idle angler box 767,330,833,543: main 6.6, m5 tone pass 33.2.
+  CAUTION (2026-12-11): a sprite's own shadow or a lighting ramp beside it also reads as 'halo' (a
+  glow-free frame measured 13.5 once the angler's shadow fell into the far-left strip). Confirm by eye,
+  or measure against a render with the sprite hidden.
 """
 import argparse
 import sys
