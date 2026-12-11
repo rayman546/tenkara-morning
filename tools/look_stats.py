@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Measure how a frame's tones compare with the HD-2D references (crew check tool).
+
+    python3 tools/look_stats.py shots/x/a.png shots/x/b.png [--min-std 45] [--min-bright 1.5]
+                                [--min-dark 15] [--min-sat 100]
+
+Per frame (HUD strips at the top and bottom 8% are skipped):
+  std     spread of brightness (0-255 luminance standard deviation): contrast
+  bright  % of pixels with luminance >= 200: sun highlights, glints
+  dark    % of pixels with luminance < 40: deep shadows
+  sat     mean HSV saturation (0-255)
+  mean    mean luminance (shown, not checked)
+
+Octopath reference frames (tenkara-reference/octopath, 2026-12-11): std 59-69, bright 2.5-13.5%,
+dark 27-54%, sat 91-150. m5 frames before tuning: std ~32, bright 0.1-0.2%, dark ~9%, sat 90-95.
+Exit 1 if any frame misses a minimum given on the command line.
+"""
+import argparse
+import sys
+
+from PIL import Image, ImageStat
+
+
+def stats(path: str) -> dict:
+    im = Image.open(path).convert("RGB")
+    w, h = im.size
+    im = im.crop((0, int(h * 0.08), w, int(h * 0.92)))
+    lum = im.convert("L")
+    hist = lum.histogram()
+    n = sum(hist)
+    return {
+        "std": ImageStat.Stat(lum).stddev[0],
+        "bright": 100.0 * sum(hist[200:]) / n,
+        "dark": 100.0 * sum(hist[:40]) / n,
+        "sat": ImageStat.Stat(im.convert("HSV")).mean[1],
+        "mean": ImageStat.Stat(lum).mean[0],
+    }
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("frames", nargs="+")
+    for k in ("std", "bright", "dark", "sat"):
+        ap.add_argument(f"--min-{k}", type=float, default=None)
+    a = ap.parse_args()
+    ok = True
+    for f in a.frames:
+        s = stats(f)
+        misses = [f"{k} {s[k]:.1f} < {getattr(a, 'min_' + k)}" for k in ("std", "bright", "dark", "sat")
+                  if getattr(a, "min_" + k) is not None and s[k] < getattr(a, "min_" + k)]
+        print(f"{f}: std={s['std']:.1f} bright={s['bright']:.1f}% dark={s['dark']:.1f}% sat={s['sat']:.1f} "
+              f"mean={s['mean']:.1f}" + (f"  MISS: {'; '.join(misses)}" if misses else "  ok"))
+        ok = ok and not misses
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
