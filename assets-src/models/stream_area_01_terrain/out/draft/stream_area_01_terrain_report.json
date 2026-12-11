@@ -1,0 +1,62 @@
+{
+ "name": "stream_area_01_terrain",
+ "pass": true,
+ "islands": 17,
+ "checks": {
+  "length_m": {
+   "value": 28.0,
+   "range": [
+    27.9,
+    28.1
+   ],
+   "ok": true
+  },
+  "width_m": {
+   "value": 36.0,
+   "range": [
+    35.9,
+    36.1
+   ],
+   "ok": true
+  },
+  "height_m": {
+   "value": 6.0,
+   "range": [
+    5.6,
+    6.4
+   ],
+   "ok": true
+  },
+  "longest_dim_m": {
+   "value": 36.0,
+   "range": [
+    1.0,
+    200.0
+   ],
+   "ok": true
+  },
+  "tris": {
+   "value": 344,
+   "max": 3500,
+   "ok": true
+  },
+  "materials": {
+   "value": 4,
+   "max": 4,
+   "ok": true
+  },
+  "detached_islands": {
+   "value": 0,
+   "ok": true,
+   "detail": []
+  },
+  "forward_is_plus_y": {
+   "value": "y -14.000..14.000",
+   "ok": true
+  },
+  "non_manifold_edges": {
+   "value": 0,
+   "info_only": true
+  }
+ }
+}

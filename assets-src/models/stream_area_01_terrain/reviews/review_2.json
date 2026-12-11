@@ -1,0 +1,9 @@
+{
+ "n": 2,
+ "flaws": "Ramp side walls now read worn (0.03 bevel) but the rest is unchanged: spit step at x=11/y=-5.6, channel banks, tier fronts and cliff face are all still ruler-straight rectangles and the tiers are two identical flat slabs with no step along X (spec says tier 2 steps along X, blockout keeps it flat at 4.5); the lower pool sides and the upper-run sides are single straight ramps with no facets; no gaps, floating or detached parts, no cap/rock z-fighting, all 54 terrain-check points and sockets pass",
+ "fixes": "None for this job: the remaining rectilinearity and the flat tier-2 top are the look pass for job 2 (irregular risers, faceted banks, tier-2 stepping); the blockout must keep every measured height exact",
+ "mode": "vision",
+ "sheet_sha": "70e794d86620366b0cf20a77fcb6b23c5c482829dcef01d564e9e6df316ff023",
+ "script_sha": "3b9950b23ea660881b00b8885572bef4b15ed1472d99a0386d9e32e0cee640de",
+ "time": 1797033292.8034158
+}

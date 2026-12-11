@@ -1,0 +1,58 @@
+{
+ "summary": "Blockout shell of the stream_area_01 (stream2) ground: 36x28 m diorama with trail terrace, gravel casting spit with ramp, upper run + riffle + lower pool channel, cut cliff and two grassy terraces.",
+ "category": "terrain_piece",
+ "parts": [
+  {
+   "name": "foreground lip",
+   "size_m": [36.0, 2.6, 2.6]
+  },
+  {
+   "name": "trail terrace",
+   "size_m": [36.0, 8.3, 2.6]
+  },
+  {
+   "name": "gravel spit",
+   "size_m": [14.0, 6.0, 1.75]
+  },
+  {
+   "name": "spit water edge",
+   "size_m": [14.0, 0.9, 0.65]
+  },
+  {
+   "name": "ramp",
+   "size_m": [3.0, 3.0, 1.1]
+  },
+  {
+   "name": "upper run bed",
+   "size_m": [13.0, 8.0, 1.85]
+  },
+  {
+   "name": "riffle",
+   "size_m": [3.2, 8.0, 1.85]
+  },
+  {
+   "name": "lower pool bed",
+   "size_m": [19.9, 10.4, 1.3]
+  },
+  {
+   "name": "cut cliff",
+   "size_m": [36.0, 4.0, 3.6]
+  },
+  {
+   "name": "tier 1",
+   "size_m": [36.0, 2.6, 3.9]
+  },
+  {
+   "name": "tier 2",
+   "size_m": [36.0, 3.0, 6.0]
+  },
+  {
+   "name": "skirt",
+   "size_m": [36.0, 28.0, 1.5]
+  }
+ ],
+ "budgets": {
+  "tris": 3500,
+  "materials": 4
+ }
+}
