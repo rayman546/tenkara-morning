@@ -1,0 +1,21 @@
+{
+  "id": "look-grade-test-fix",
+  "title": "test_look_grade: read the vignette's material, not material_override",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_look_grade.gd"
+  ],
+  "context": [
+    "tests/test_look_grade.gd"
+  ],
+  "brief": "tests/test_look_grade.gd line ~98 reads `rect.material_override` on a ColorRect. ColorRect (a CanvasItem) has no such property, so the line throws a SCRIPT ERROR. Change it to read `rect.material` only. Change nothing else in the file.",
+  "checks": [
+    "! grep -q material_override tests/test_look_grade.gd",
+    "grep -q 'rect.material' tests/test_look_grade.gd",
+    "out=$(TEST_ONLY=test_look_grade.gd godot --headless --path . -s tests/run_tests.gd 2>&1); ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 2
+}
