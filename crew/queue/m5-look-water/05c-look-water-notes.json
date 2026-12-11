@@ -1,0 +1,23 @@
+{
+  "id": "look-water-notes",
+  "title": "Water notes: fix the Fix-up section and say which controls are inert",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "look-water-fix"
+  ],
+  "owns": [
+    "docs/art/look-notes/look-water.md"
+  ],
+  "context": [
+    "docs/art/look-notes/look-water.md"
+  ],
+  "brief": "Edit only docs/art/look-notes/look-water.md (no code). The reviewer asked for three things:\n1. The '## Fix-up' heading is glued to the paragraph before it: put a blank line before it, and end the file with a newline.\n2. Say plainly that the flow-direction fix is wired correctly but not observable: the reviewer measured the far-water band frame-to-frame change at 0.8 s with fog off as p99 = 2, p50 = 1 luma (the near-black base flattened the pattern; the old colours gave p99 = 5). The current seams are separate geometry and still show the flow.\n3. Say that water_fresnel_power is wired but visually inert at water_reflect_strength 0.02 (it moves pixels by about 1 luma step), so nobody mistakes it for a working control.\nKeep the rest of the file as it is.",
+  "checks": [
+    "python3 -c \"s=open('docs/art/look-notes/look-water.md').read(); assert s.endswith('\\n'), 'no final newline'; assert '\\n\\n## Fix-up' in s, 'Fix-up heading not separated'\"",
+    "grep -qi 'inert' docs/art/look-notes/look-water.md",
+    "grep -qiE 'not observable|unobservable|not visible|invisible' docs/art/look-notes/look-water.md"
+  ],
+  "review": true,
+  "max_attempts": 2
+}
