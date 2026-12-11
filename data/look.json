@@ -25,6 +25,9 @@
 	"dof_focus_offset_m": 2.0,
 	"dof_idle_band_far_m": 8.0,
 	"dof_focus_smooth_s": 0.25,
+	"foreground_depth_m": 6.4,
+	"foreground_leaf_darken": 0.55,
+	"foreground_z_jitter_m": 0.3,
 	"water_deep_color": [
 		0.001,
 		0.008,

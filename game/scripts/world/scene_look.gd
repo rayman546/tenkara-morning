@@ -221,6 +221,16 @@ func dof_far_edge_ceiling() -> float:
 	return float(_look.get("dof_far_distance", 60.0))
 
 
+## Metres the Foreground strip rides in front of the camera
+## (look.json `foreground_depth_m`): close enough that the near DOF band
+## melts it (foreground-props job), far enough that it stays inside the
+## bottom of the frame instead of clipping the lens. The rest of the
+## foreground_* keys (foreground_leaf_darken, foreground_z_jitter_m) are
+## read from the raw look.json dict by ForegroundProps.build().
+func foreground_depth_m() -> float:
+	return float(_look.get("foreground_depth_m", 6.4))
+
+
 ## Seconds the camera focus distance needs to glide onto a new target before
 ## it settles; keeps the sharp band from popping when the fly or camera moves.
 func dof_focus_smooth_s() -> float:

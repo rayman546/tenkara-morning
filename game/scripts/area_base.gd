@@ -79,6 +79,7 @@ var _sun: DirectionalLight3D = null
 var _bank_mat: ShaderMaterial = null
 var _far_bank_mat: ShaderMaterial = null
 var _leaf_mat: StandardMaterial3D = null
+var _foreground: ForegroundProps = null
 var _seams: Array[MeshInstance3D] = []
 
 
@@ -110,6 +111,7 @@ func _ready() -> void:
 	if _angler != null:
 		_angler.colliders = _colliders
 	_build_camera()
+	_build_foreground(data)
 	_build_fishing_visuals()
 	_mount_hud()
 	_area_data_cache = data
@@ -167,6 +169,11 @@ func _process(delta: float) -> void:
 	_update_fishing_visuals(delta)
 	_update_seams(delta)
 	_update_context_hint(delta)
+	# The foreground strip rides in front of the camera (after the camera has
+	# moved this frame): its z tracks Camera3D z - look.foreground_depth_m so
+	# the children keep their world x and slide past the angler when he walks.
+	if _foreground != null and _camera != null:
+		_foreground.global_position.z = _camera.global_position.z - _look.foreground_depth_m()
 
 
 func _process_aim_and_cast(delta: float) -> void:
@@ -1259,6 +1266,8 @@ func apply_season_palette() -> void:
 		_far_bank_mat.set_shader_parameter("base_color", _arr_color(season["bank_color"]).darkened(0.15))
 	if _leaf_mat != null and season.has("foliage_color"):
 		_leaf_mat.albedo_color = _arr_color(season["foliage_color"])
+	if _foreground != null and season.has("foliage_color"):
+		_foreground.apply_foliage(_arr_color(season["foliage_color"]))
 
 
 func _build_current_seams(data: Dictionary) -> void:
@@ -1300,6 +1309,22 @@ func _build_water_mist(data: Dictionary) -> void:
 	if w.is_empty():
 		return
 	_look.build_mist(self, _arr_vec3(w["pos"]), _arr_vec3(w["size"]))
+
+
+## The blurred foreground strip (foreground-props job, hd2d-look-target trait
+## 1): seeded clumps of grass/fern/reeds/log/rock along the bottom of the
+## frame, built from the area json's "foreground" block and the look.json
+## foreground_* keys. Its z is driven at the end of _process.
+func _build_foreground(data: Dictionary) -> void:
+	var foliage := Color(0.16, 0.38, 0.22)
+	if get_tree().root.has_node("Clock"):
+		var season := (get_tree().root.get_node("Clock") as Node).call("get_season_data") as Dictionary
+		if season.has("foliage_color"):
+			foliage = _arr_color(season["foliage_color"])
+	_foreground = ForegroundProps.build(data, SceneLook.load_look(), foliage)
+	add_child(_foreground)
+	if _camera != null:
+		_foreground.global_position.z = _camera.global_position.z - _look.foreground_depth_m()
 
 
 func _build_camp_chair(data: Dictionary) -> void:
