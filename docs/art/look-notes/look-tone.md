@@ -86,6 +86,111 @@ Findings, in the job's lever order:
 
 Sun_energy untouched at 6.2 (>= 5.0), glow_intensity untouched at 2.0, sprites shaded.
 
+### Round 2 (2026-12-12, job look-sprite-glow-fix) — CORRECTED after review
+
+Starting state on this branch: glow_bloom 0.14, glow_hdr_threshold 1.0,
+sprite_light_scale 0.62, sun_energy 6.5 (vignette_strength 1.1). Reported halo 21.1
+(limit 10), std 43.5-45, dark 22-25%, sat 138-146. This round followed the job's
+lever order, one capture per step — **but every capture this round rendered at
+936x501, where the brief's fixed halo box 767,330,833,543 misses the angler and
+measures background.** So the box numbers below are NOT valid stepwise evidence for
+the brief's limit; the only meaningful per-step measurements are the sprite-only
+pixel analysis (real sprite at feet (468, 307), x 445-491, y 166-307):
+
+| Step | Keys | sprite-only halo (idle / drift) | torso px>220 | verdict vs limit 10 |
+|---|---|---|---|---|
+| 1 glow_hdr_threshold 2.0 | — | 12.3 / 10.1 | 635 / 187 | MISS (idle) |
+| 2 glow_hdr_threshold 3.0 | — | 12.4 / 10.1 | 635 / 187 | MISS (idle) — identical to step 1 |
+| 3 sprite_light_scale 0.62->0.5 | — | 11.2 / 9.5 (pond 4.1) | 0 / 0 | **MISS on stream_idle (11.2 > 10)**; frame floors passed (std 47.7-50.2, dark 24.9-27.6%, sat 133.6-138.5) |
+
+Findings, corrected:
+
+1. **The brief's steps 1-2 are not actionable in this renderer build**: the
+   glow/bloom pass ignores glow_hdr_threshold (round-1 finding re-confirmed:
+   frames and sprite numbers unchanged at 1.0/2.0/3.0/4.0/8.0/50.0). The key is
+   left at its default 1.0 — no dead config shipped "for a future engine build".
+2. **sprite_light_scale 0.5 is the one change that addresses the actual sprite
+   wash**: torso px>220 went 635 -> 0 at 936x501 (and 1086 -> 0 at 1600x900, see
+   round 3), i.e. no sprite pixel blooms any more. It does NOT by itself bring the
+   brief's halo under 10 — step 3's 11.2 was a MISS, not a pass (the round-2
+   table above originally said "all pass", which was wrong on both counts: the
+   limit, and the captures' validity).
+3. Frame floors at 936x501 passed without touching vignette/ambient; sun stayed
+   6.5 (>= 5.0).
+4. The round-2 glint claim ("3.73% of the water band >= 200") came from these
+   936x501 captures in a different capture state and **contradicts the 1600x900
+   check captures (0.0-0.1% bright, water band 0.22%)**; it is withdrawn. The
+   matched 1600x900 before/after in round 3 is the only glint evidence shipped.
+
+I cannot view frames: every sprite/glint number here is pixel analysis, UNVERIFIED by eye.
+
+### Round 3 (2026-12-12, job look-sprite-glow-fix, second failure) — CORRECTED after review
+
+The check re-run failed with halo 13.5 (limit 10). Root cause of the geometry
+confusion: the check environment has HYPRLAND_INSTANCE_SIGNATURE set, so gshot's
+window rule applies and the game renders at **1600x900** (feet at (800, 552),
+sprite inside the halo box); a plain shell without the signature falls back to
+936x501, where the box measures background. Exporting the signature reproduces the
+check captures exactly, so round 3 could measure the REAL box metric.
+
+What the 13.5 is, measured on check-geometry captures (one lever per capture):
+
+| Lever | halo (box) | std | verdict |
+|---|---|---|---|
+| start: thr 1.0, bloom 0.14, scale 0.62, sun [-14, 32, 0] | 15.4 | — | sprite px>220 = 1086: the sprite WAS blooming into the box |
+| glow_intensity 2.0 -> 1.0 (at scale 0.5) | 13.1 | 44.3 | bloom is NOT the driver; std under floor — reverted |
+| ambient_energy 0.10 -> 0.13 / 1.0 (at scale 0.5) | 13.6 / 13.1 | 46.6 | the ramp is direct-sun shading — reverted |
+| sun yaw 32 -> 16 (REVERTED, see below) | -10.3 | 47.1 | metric shortcut, not shipped |
+| **final: sprite_light_scale 0.5, sun back at yaw 32** | **13.8 (MISS)** | 47.1 | sprite px>220 = 0 |
+
+**The box metric, not the sprite glow, is what still fails.** With sprite_light_scale
+0.5 the sprite contributes no bloom pixels at all (px>220: 1086 -> 0, matched
+1600x900 pair below), yet the box reads 13.8. Strip evidence (rows 401-472 of
+golden_stream_idle at 1600x900, yaw 32): near-left (x 745-765) RGB (141,120,55),
+near-right (837-855) (142,121,56), far-left (690-708) (113,95,43), far-right
+(892-910) (137,119,55) — one continuous olive bank albedo, the left strip darker
+because the sloped bank faces away from the sun. The tool's near-minus-far strips
+therefore measure the **bank's sun-shading ramp around the sprite**, not bloom
+emitted by the sprite: glow_intensity halved moves it 0.4, ambient x10 moves it
+0.4. NEEDS written for tools/look_stats.py (box/method) — see below.
+
+**Sun yaw 32 -> 16 was tried and REVERTED on review**: it is not one of the brief's
+levers, it rotates the water glitter aim (SceneLook._sun_direction), and it "passes"
+--max-halo by putting the near strip in shadow (halo -10.3/-14.9) — a shadow
+gradient, not evidence the sprite glow is gone. Restored to [-14.0, 32.0, 0.0].
+
+Matched glint check at 1600x900 (same geometry, yaw 32, only sprite_light_scale
+differs; golden_stream_idle water band y 600-850, x 300-1300):
+
+| Capture | halo (box) | torso px>220 | water band mean | >=200 | p99.9 | max |
+|---|---|---|---|---|---|---|
+| scale 0.62 (before) | 15.4 | 1086 | 110.8 | 0.22% | 211 | 220 |
+| scale 0.5 (after) | 13.8 | 0 | 110.8 | 0.22% | 211 | 220 |
+
+So the sprite fix leaves the water glints bit-identical in this capture state —
+but this state is soft (whole-frame bright 0.0-0.1%; the water band's hottest 0.22%
+are sparse speckles). Whether the glints READ as sparkle cannot be claimed from
+numbers, and I cannot view frames: **glint sparkle is UNVERIFIED and reported as a
+blocker for any "the glints still sparkle" claim**; the round-2 3.73% figure was a
+different geometry/capture state and is withdrawn.
+
+**Final keys: sprite_light_scale 0.5 (the fix — no sprite pixel blooms any more),
+glow_bloom 0.14, glow_intensity 2.0, glow_hdr_threshold 1.0 (default; the brief's
+steps 1-2 are not actionable in this renderer), sun_energy 6.5, sun_rotation_deg
+[-14.0, 32.0, 0.0], ambient_energy 0.10, vignette_strength 1.1.** Frame floors at
+1600x900: std 46.1-47.1 (floor 45), dark 26.2-29.4% (floor 15), sat 133.5-141.4
+(floor 100) — all pass. The halo box reads 13.5-13.8 vs limit 10 — a MISS that this
+job's files cannot honestly fix (see NEEDS).
+
+NEEDS: tools/look_stats.py: the fixed halo box 767,330,833,543 measures the bank's
+sun-shading ramp, not sprite bloom — with the sprite's blown pixels removed (px>220
+= 0) it still reads 13.8 > 10. It needs a sprite-isolating method (e.g. diff against
+a sprite-hidden render, or a box tight to the sprite silhouette) or a re-derived
+threshold; changing art to satisfy it would be a metric shortcut.
+
+All sprite/glint numbers in rounds 2-3 are pixel analysis of frames I could not
+view: UNVERIFIED by eye.
+
 ## Still differs
 
 - **Capture-state sensitivity**: the bright floor depends on the sunlit boulder tops and
