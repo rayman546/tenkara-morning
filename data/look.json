@@ -103,5 +103,32 @@
 	],
 	"ground_highlight_amount": 0.65,
 	"ground_albedo_scale": 1.3,
-	"rock_roughness": 0.9
+	"rock_roughness": 0.9,
+	"rock_texel_density": 32.0,
+	"rock_facet_texels": 2.0,
+	"rock_dark_tone": 0.45,
+	"rock_light_tone": 1.6,
+	"rock_crack_amount": 0.75,
+	"rock_crack_scale_m": 0.28,
+	"rock_moss_amount": 0.75,
+	"rock_moss_up": 0.25,
+	"rock_moss_tint": [
+		0.26,
+		0.36,
+		0.15
+	],
+	"rock_highlight_amount": 0.9,
+	"rock_shade_amount": 0.62,
+	"rock_albedo_scale": 4.2,
+	"rock_noise_scale": 2.3,
+	"rock_noise_amount": 0.13,
+	"rock_base_color": [
+		0.2,
+		0.21,
+		0.195
+	],
+	"rock_wet_amount": 0.4,
+	"rock_top_lift": 0.55,
+	"rock_base_flat": -0.26,
+	"rock_base_compress": 0.45
 }
