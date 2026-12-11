@@ -1,0 +1,24 @@
+{
+  "id": "look-mist-test",
+  "title": "Failing test: dawn mist FogVolume over the stream water",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_look_mist.gd"
+  ],
+  "context": [
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "tests/test_scene_look.gd",
+    "docs/art/hd2d-look-target.md",
+    "data/areas/stream.json#water"
+  ],
+  "brief": "Write tests/test_look_mist.gd (instantiate stream.tscn in the tree). 1) The WorldEnvironment has volumetric_fog_enabled == true. 2) There is a FogVolume named WaterMist whose horizontal extent covers the stream's water box (data/areas/stream.json water pos/size, x and z) and whose top is at most look.mist_height_m above the water surface; its material's density == look.mist_density. 3) look.json has mist_density (> 0), mist_height_m (0.2 to 2.0), mist_color. 4) The pond scene (pond.tscn) also gets a WaterMist. Must FAIL now. Do not edit game code or data.",
+  "checks": [
+    "grep -q 'WaterMist' tests/test_look_mist.gd && grep -q 'mist_density' tests/test_look_mist.gd",
+    "out=$(TEST_ONLY=test_look_mist.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_look_mist.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

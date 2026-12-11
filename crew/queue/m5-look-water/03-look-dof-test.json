@@ -1,0 +1,25 @@
+{
+  "id": "look-dof-test",
+  "title": "Failing test: DOF focus band follows a focus point (the fly while fishing)",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_look_dof.gd"
+  ],
+  "context": [
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "tests/test_scene_look.gd",
+    "docs/art/hd2d-look-target.md",
+    "game/scripts/area_base.gd#_process",
+    "game/scripts/area_base.gd#_build_camera"
+  ],
+  "brief": "Write tests/test_look_dof.gd (instantiate stream.tscn in the tree; find its Camera3D). New API: area.update_dof_focus(focus_pos: Vector3) on the area script, and look.json keys dof_focus_band_m (half-width of the sharp band, metres) and dof_amount. Tests: 1) after area.update_dof_focus(p) for a point p 10 m from the camera, camera.attributes.dof_blur_far_distance ~= 10 + look.dof_focus_band_m and dof_blur_near_distance ~= max(0.5, 10 - look.dof_focus_band_m) (tolerance 0.05); 2) same for a point 16 m away (the band moves with the point); 3) look.dof_amount >= 0.2 (heavy tilt-shift, see docs/art/hd2d-look-target.md). 4) While Fishing is DRIFTING (Game.load_area(\"stream\"), Fishing.reset(), Fishing.cast_to(Vector3(-4.8,-0.04,-2.0)), step Fishing.advance_time until DRIFTING), calling area._process(0.016) focuses on the fly: far distance ~= camera distance to Fishing.drift.fly_pos + band (tolerance 0.3). Must FAIL now. Do not edit game code or data.",
+  "checks": [
+    "grep -q 'update_dof_focus' tests/test_look_dof.gd && grep -q 'dof_focus_band_m' tests/test_look_dof.gd",
+    "out=$(TEST_ONLY=test_look_dof.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_look_dof.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

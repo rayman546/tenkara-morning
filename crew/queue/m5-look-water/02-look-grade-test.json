@@ -1,0 +1,23 @@
+{
+  "id": "look-grade-test",
+  "title": "Failing test: AgX grade, stronger glow, vignette overlay, low warm sun",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_look_grade.gd"
+  ],
+  "context": [
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "tests/test_scene_look.gd",
+    "docs/art/hd2d-look-target.md"
+  ],
+  "brief": "Write tests/test_look_grade.gd (style: tests/test_scene_look.gd; instantiate stream.tscn in the tree). 1) data/look.json tonemap == \"agx\" and the WorldEnvironment's tonemap_mode == Environment.TONE_MAPPER_AGX. 2) look.json has vignette_strength (> 0) and vignette_softness; the scene has a CanvasLayer containing a ColorRect named Vignette whose material is a ShaderMaterial loaded from res://game/shaders/vignette.gdshader, with shader parameter strength == look.vignette_strength, and the ColorRect ignores the mouse (mouse_filter == MOUSE_FILTER_IGNORE). 3) The Sun is low: its elevation (angle above the horizon of the light direction, from Sun.rotation_degrees.x) is between 10 and 30 degrees. 4) look.json glow_intensity > 0.5. Must FAIL now. Do not edit game code or data.",
+  "checks": [
+    "grep -q 'vignette.gdshader' tests/test_look_grade.gd && grep -q 'TONE_MAPPER_AGX' tests/test_look_grade.gd",
+    "out=$(TEST_ONLY=test_look_grade.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_look_grade.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

@@ -1,0 +1,32 @@
+{
+  "id": "look-mist",
+  "title": "Dawn mist: a low FogVolume lying on the water",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "look-mist-test",
+    "look-dof"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "docs/art/look-notes/look-mist.md"
+  ],
+  "context": [
+    "tests/test_look_mist.gd",
+    "game/scripts/world/scene_look.gd",
+    "game/scripts/area_base.gd#_build_terrain",
+    "game/scripts/area_base.gd#_build_pond_details",
+    "data/look.json"
+  ],
+  "brief": "Make tests/test_look_mist.gd pass. Enable volumetric fog in SceneLook's Environment and add SceneLook.build_mist(parent, water_center: Vector3, water_size: Vector3) that adds a FogVolume named WaterMist lying on the water (height look.mist_height_m, density look.mist_density, colour look.mist_color, soft edges); call it from area_base for the stream water box and the pond. It should look like thin morning mist drifting over the water (hd2d-look-target.md trait 4), thin enough that the fly, line and rise rings still read. LOOK LOOP (you can see images: the read tool on a .png shows it to you): after your code passes the unit test, run `rm -rf shots/m5/look-mist && tools/gshot tests/scenarios/look_golden_stream.json shots/m5/look-mist && tools/gshot tests/scenarios/look_golden_pond.json shots/m5/look-mist`, then read your frames in shots/m5/look-mist/ and the reference frames /home/tomato/Games/vibes/tenkara-reference/octopath/ot1_04.jpg, /home/tomato/Games/vibes/tenkara-reference/octopath/ot1_09.jpg, /home/tomato/Games/vibes/tenkara-reference/octopath/ot1_10.jpg. Write docs/art/look-notes/look-mist.md: for each of these traits, one line on what the reference shows, what your frame shows, and what still differs: mist thickness, height, edge softness, colour, and whether the fly/line still read through it. Describe what you SEE; do not ask yourself whether it 'looks like Octopath'. Then change the numbers/shader to close the biggest gaps and repeat the capture-and-compare at most 2 more times. The notes end with a 'Still differs' list. The look must still read clearly for play: the fly, the line and the rise rings stay visible. Tune with data/look.json keys, not hard-coded numbers.",
+  "checks": [
+    "test -f docs/art/look-notes/look-mist.md && grep -q 'Still differs' docs/art/look-notes/look-mist.md",
+    "out=$(TEST_ONLY=test_look_mist.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'PASS test_look_mist.gd::' && ! echo \"$out\" | grep -q 'FAIL ' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "rm -rf shots/m5/look-mist && tools/gshot tests/scenarios/look_golden_stream.json shots/m5/look-mist && tools/gshot tests/scenarios/look_golden_pond.json shots/m5/look-mist",
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
+  ],
+  "review": true,
+  "max_attempts": 2
+}

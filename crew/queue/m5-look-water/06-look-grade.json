@@ -1,0 +1,33 @@
+{
+  "id": "look-grade",
+  "title": "Grade: AgX, stronger glow, vignette, low warm dawn sun, cool shadows",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "look-grade-test",
+    "look-water"
+  ],
+  "owns": [
+    "game/shaders/vignette.gdshader",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "data/seasons.json",
+    "docs/art/look-notes/look-grade.md"
+  ],
+  "context": [
+    "tests/test_look_grade.gd",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "data/seasons.json",
+    "docs/art/hd2d-look-target.md#What makes it read as Octopath"
+  ],
+  "brief": "Make tests/test_look_grade.gd pass. In SceneLook: AgX tonemap from look.json, glow tuned up (light sources and the water glitter should bloom), a full-screen vignette (CanvasLayer + ColorRect 'Vignette' with game/shaders/vignette.gdshader, parameters strength/softness from look.json, mouse ignored, drawn under the HUD), and a LOW warm morning sun (10-30 degrees elevation, from look.json sun_rotation_deg) so shadows are long. In data/seasons.json make the morning read: warmer sun colours, cooler and dimmer ambient so shadows go cool and deep (low-key: pools of light, darker corners, hd2d-look-target.md traits 2 and 5). HUD and text must stay readable. LOOK LOOP (you can see images: the read tool on a .png shows it to you): after your code passes the unit test, run `rm -rf shots/m5/look-grade && tools/gshot tests/scenarios/look_golden_stream.json shots/m5/look-grade && tools/gshot tests/scenarios/look_golden_pond.json shots/m5/look-grade`, then read your frames in shots/m5/look-grade/ and the reference frames /home/tomato/Games/vibes/tenkara-reference/octopath/ot1_02.jpg, /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_106.jpg, /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_107.jpg. Write docs/art/look-notes/look-grade.md: for each of these traits, one line on what the reference shows, what your frame shows, and what still differs: overall brightness and contrast, shadow length and colour, warm vs cool balance, vignette strength, bloom on bright spots. Describe what you SEE; do not ask yourself whether it 'looks like Octopath'. Then change the numbers/shader to close the biggest gaps and repeat the capture-and-compare at most 2 more times. The notes end with a 'Still differs' list. The look must still read clearly for play: the fly, the line and the rise rings stay visible. Tune with data/look.json keys, not hard-coded numbers.",
+  "checks": [
+    "test -f game/shaders/vignette.gdshader && test -f docs/art/look-notes/look-grade.md && grep -q 'Still differs' docs/art/look-notes/look-grade.md",
+    "out=$(TEST_ONLY=test_look_grade.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'PASS test_look_grade.gd::' && ! echo \"$out\" | grep -q 'FAIL ' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "rm -rf shots/m5/look-grade && tools/gshot tests/scenarios/look_golden_stream.json shots/m5/look-grade && tools/gshot tests/scenarios/look_golden_pond.json shots/m5/look-grade",
+    "out=$(TEST_SKIP=test_look_water.gd,test_look_dof.gd,test_look_mist.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
+  ],
+  "review": true,
+  "max_attempts": 2
+}

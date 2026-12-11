@@ -1,0 +1,23 @@
+{
+  "id": "look-water-test",
+  "title": "Failing test: water uses a spatial shader driven by look.json",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_look_water.gd"
+  ],
+  "context": [
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "tests/test_scene_look.gd",
+    "docs/art/hd2d-look-target.md"
+  ],
+  "brief": "Write tests/test_look_water.gd (style: tests/test_scene_look.gd). 1) SceneLook.water_material(Color(0.2,0.45,0.6), \"stream\") and (..., \"pond\") each return a ShaderMaterial whose shader code contains 'shader_type spatial' and which is loaded from res://game/shaders/water.gdshader. 2) data/look.json has keys water_deep_color, water_shallow_color, water_glitter_strength, water_glitter_scale, water_reflect_strength, water_flow_speed; and the stream material's shader parameter glitter_strength equals look.water_glitter_strength, flow_speed equals look.water_flow_speed, and the pond material's flow_speed is 0.0 (still water). 3) The instantiated stream.tscn's node named Water uses a ShaderMaterial. Must FAIL now. Do not edit game code or data.",
+  "checks": [
+    "grep -q 'water.gdshader' tests/test_look_water.gd && grep -q 'glitter_strength' tests/test_look_water.gd",
+    "out=$(TEST_ONLY=test_look_water.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_look_water.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

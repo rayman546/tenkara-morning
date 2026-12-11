@@ -1,0 +1,31 @@
+{
+  "id": "look-water",
+  "title": "Water shader: dark reflective water with sun glitter, flowing with the current",
+  "size": "L",
+  "worker": "tomato",
+  "deps": [
+    "look-water-test"
+  ],
+  "owns": [
+    "game/shaders/water.gdshader",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "docs/art/look-notes/look-water.md"
+  ],
+  "context": [
+    "tests/test_look_water.gd",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "docs/art/hd2d-look-target.md#What makes it read as Octopath",
+    "tools/frame-diff"
+  ],
+  "brief": "Make tests/test_look_water.gd pass. Write game/shaders/water.gdshader (Godot 4 spatial shader) and have SceneLook.water_material(color, kind) return a ShaderMaterial using it, parameters from data/look.json (add the keys the test names). Target (hd2d-look-target.md trait 7): DARK teal/blue-green base (not the current light blue), a fresnel lift toward the sky colour at grazing angles, and many tiny bright sun-glitter sparkles (high-frequency noise thresholded, animated with TIME, brighter toward the sun direction) that glow, so the DOF turns them into bokeh later; the surface pattern drifts along +x at flow_speed for the stream and is still (flow 0) for the pond. Keep it cheap (no screen-space reflection). The fly, line and rise rings drawn on the water must stay visible. LOOK LOOP (you can see images: the read tool on a .png shows it to you): after your code passes the unit test, run `rm -rf shots/m5/look-water && tools/gshot tests/scenarios/look_golden_stream.json shots/m5/look-water && tools/gshot tests/scenarios/look_golden_pond.json shots/m5/look-water`, then read your frames in shots/m5/look-water/ and the reference frames /home/tomato/Games/vibes/tenkara-reference/octopath/zoom_102_water.png, /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg, /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_106.jpg. Write docs/art/look-notes/look-water.md: for each of these traits, one line on what the reference shows, what your frame shows, and what still differs: base colour and darkness, the glitter (size, density, brightness), how the water meets the bank, whether the fly/line still read. Describe what you SEE; do not ask yourself whether it 'looks like Octopath'. Then change the numbers/shader to close the biggest gaps and repeat the capture-and-compare at most 2 more times. The notes end with a 'Still differs' list. The look must still read clearly for play: the fly, the line and the rise rings stay visible. Tune with data/look.json keys, not hard-coded numbers.",
+  "checks": [
+    "test -f game/shaders/water.gdshader && grep -q 'shader_type spatial' game/shaders/water.gdshader && test -f docs/art/look-notes/look-water.md && grep -q 'Still differs' docs/art/look-notes/look-water.md",
+    "out=$(TEST_ONLY=test_look_water.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'PASS test_look_water.gd::' && ! echo \"$out\" | grep -q 'FAIL ' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "rm -rf shots/m5/look-water && tools/gshot tests/scenarios/look_golden_stream.json shots/m5/look-water && tools/gshot tests/scenarios/look_golden_pond.json shots/m5/look-water && ! tools/frame-diff tests/golden/look shots/m5/look-water >/dev/null",
+    "out=$(TEST_SKIP=test_look_grade.gd,test_look_dof.gd,test_look_mist.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
+  ],
+  "review": true,
+  "max_attempts": 2
+}

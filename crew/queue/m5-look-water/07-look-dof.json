@@ -1,0 +1,32 @@
+{
+  "id": "look-dof",
+  "title": "Tilt-shift DOF: a sharp band that follows the fly (or aim point), heavy blur in front and behind",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "look-dof-test",
+    "look-grade"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "docs/art/look-notes/look-dof.md"
+  ],
+  "context": [
+    "tests/test_look_dof.gd",
+    "game/scripts/area_base.gd#_process",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "docs/art/hd2d-look-target.md#What makes it read as Octopath"
+  ],
+  "brief": "Make tests/test_look_dof.gd pass. Add area_base.update_dof_focus(focus_pos) (sets the camera attributes' near/far blur distances around the camera-to-point distance, band half-width look.dof_focus_band_m, transitions from look.json) and call it every _process: on the fly while DRIFTING/RISING/FIGHTING, on the aim point while AIMING, otherwise on the angler. Smooth the focus distance over ~0.25 s so it does not pop. Raise dof_amount for a heavy macro/tilt-shift look (hd2d-look-target.md trait 1). The angler and the fly must both stay sharp while fishing; foreground and far bank blur. LOOK LOOP (you can see images: the read tool on a .png shows it to you): after your code passes the unit test, run `rm -rf shots/m5/look-dof && tools/gshot tests/scenarios/look_golden_stream.json shots/m5/look-dof && tools/gshot tests/scenarios/look_golden_pond.json shots/m5/look-dof`, then read your frames in shots/m5/look-dof/ and the reference frames /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_106.jpg, /home/tomato/Games/vibes/tenkara-reference/octopath/zoom_106.png, /home/tomato/Games/vibes/tenkara-reference/octopath/ot1_02.jpg, /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg. Write docs/art/look-notes/look-dof.md: for each of these traits, one line on what the reference shows, what your frame shows, and what still differs: width of the sharp band, how blurry the foreground and background are, whether the angler, fly and line are sharp. Describe what you SEE; do not ask yourself whether it 'looks like Octopath'. Then change the numbers/shader to close the biggest gaps and repeat the capture-and-compare at most 2 more times. The notes end with a 'Still differs' list. The look must still read clearly for play: the fly, the line and the rise rings stay visible. Tune with data/look.json keys, not hard-coded numbers.",
+  "checks": [
+    "grep -q 'func update_dof_focus' game/scripts/area_base.gd && test -f docs/art/look-notes/look-dof.md && grep -q 'Still differs' docs/art/look-notes/look-dof.md",
+    "out=$(TEST_ONLY=test_look_dof.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'PASS test_look_dof.gd::' && ! echo \"$out\" | grep -q 'FAIL ' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "rm -rf shots/m5/look-dof && tools/gshot tests/scenarios/look_golden_stream.json shots/m5/look-dof && tools/gshot tests/scenarios/look_golden_pond.json shots/m5/look-dof",
+    "out=$(TEST_SKIP=test_look_water.gd,test_look_grade.gd,test_look_mist.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
+  ],
+  "review": true,
+  "max_attempts": 2
+}
