@@ -1,0 +1,27 @@
+{
+  "id": "look-ground-test",
+  "title": "Failing test: ground and rocks use the textured ground/rock shaders",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "expect_red": true,
+  "owns": [
+    "tests/test_look_ground.gd"
+  ],
+  "context": [
+    "tests/test_look_mist.gd",
+    "tests/test_b5_1_fixes.gd#test_hud_hatch_matches_factsheet",
+    "game/scripts/area_base.gd#_build_terrain",
+    "game/scripts/area_base.gd#apply_season_palette",
+    "data/areas/stream.json",
+    "data/seasons.json",
+    "data/look.json"
+  ],
+  "brief": "Write tests/test_look_ground.gd (instantiate areas in the tree the way tests/test_look_mist.gd does). For each of stream.tscn, pond.tscn and hub.tscn: 1) the MeshInstance3D named Bank has a material_override that is a ShaderMaterial whose shader.resource_path == 'res://game/shaders/ground.gdshader'; the same for FarBank when the area's data/areas/<id>.json has far_bank. 2) Every child named Boulder_<n> has a ShaderMaterial with shader 'res://game/shaders/rock.gdshader', and the number of Boulder_ children equals the length of the json 'boulders' list. 3) If the area json has a 'stones' list, the area has that many Stone_<n> children, each with the rock shader (passes when there is no list). 4) look.json has ground_texel_density (a number > 0, texels per metre) and the Bank material's shader parameter texel_density equals it. 5) Season tint: for every season in data/seasons.json, set the Clock autoload's season_id (as tests/test_b5_1_fixes.gd does), call the area's apply_season_palette(); the Bank material's shader parameter base_color must equal the season's bank_color (r, g, b within 0.01; accept a Color, Vector3 or Vector4) and FarBank's must equal bank_color darkened by 0.15. Restore the original season_id afterwards. Free every area you add. Must FAIL now (the bank is a StandardMaterial3D). Do not edit game code or data.",
+  "checks": [
+    "grep -q 'ground.gdshader' tests/test_look_ground.gd && grep -q 'rock.gdshader' tests/test_look_ground.gd && grep -q 'apply_season_palette' tests/test_look_ground.gd",
+    "out=$(TEST_ONLY=test_look_ground.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_look_ground.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

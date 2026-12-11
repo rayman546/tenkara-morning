@@ -1,0 +1,25 @@
+{
+  "id": "look-foreground-test",
+  "title": "Failing test: a foreground prop strip rides in front of the camera, never covering the angler",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "expect_red": true,
+  "owns": [
+    "tests/test_look_foreground.gd"
+  ],
+  "context": [
+    "tests/test_look_mist.gd",
+    "game/scripts/area_base.gd#_process",
+    "game/scripts/area_base.gd#_build_camera",
+    "data/areas/stream.json#bounds",
+    "data/look.json"
+  ],
+  "brief": "Write tests/test_look_foreground.gd. The design (Octopath's blurred foreground bushes): each area has a strip of small 3D props (grass tufts, ferns, reeds, logs, rocks) that the near depth of field blurs. Because the camera follows the angler, the strip's z follows the camera: Foreground.global_position.z == Camera3D.global_position.z - look.foreground_depth_m; its children keep fixed world x, so they slide past when he walks sideways. area_base updates it at the end of _process, after the camera. Tests, for each of stream.tscn, pond.tscn, hub.tscn (instantiate in the tree as tests/test_look_mist.gd does; free afterwards): 1) data/areas/<id>.json has 'foreground', a Dictionary with 'kinds' (non-empty Array, each one of grass, fern, reeds, log, rock) and 'spacing_m' (> 0); look.json has foreground_depth_m (> 0). 2) The area has a direct child Node3D named Foreground with at least 6 children, none of them or their descendants a CollisionObject3D. 3) For each angler z in [spawn z, bounds.min_z, bounds.max_z] (x = spawn x; the area's child named Angler; bounds and spawn from the json): set the angler's global_position, call the area's _process(1.0) twice (the camera lerp then lands exactly), then a) Foreground z == camera z - foreground_depth_m within 0.01; b) at least 2 Foreground children have global_position inside the camera frustum (Camera3D.is_position_in_frustum on the child named Camera3D); c) for every MeshInstance3D under Foreground, every corner of its global AABB (global_transform * get_aabb()) that is in the frustum unprojects (unproject_position) to a screen y greater than the angler's feet (unproject_position of the angler's global_position): props stay below him on screen and never cover him. Must FAIL now. Do not edit game code or data.",
+  "checks": [
+    "grep -q 'foreground_depth_m' tests/test_look_foreground.gd && grep -q 'unproject_position' tests/test_look_foreground.gd && grep -q 'is_position_in_frustum' tests/test_look_foreground.gd",
+    "out=$(TEST_ONLY=test_look_foreground.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_look_foreground.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

@@ -1,0 +1,4 @@
+{"scene": "res://game/scenes/hub.tscn", "steps": [
+	{"wait": 0.6},
+	{"shot": "golden_hub_idle"}
+]}

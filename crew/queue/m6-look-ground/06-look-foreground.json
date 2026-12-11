@@ -1,0 +1,39 @@
+{
+  "id": "look-foreground",
+  "title": "Foreground props: blurred grass, ferns, reeds and logs along the bottom of the frame",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "look-foreground-test",
+    "look-rocks"
+  ],
+  "owns": [
+    "game/scripts/world/foreground_props.gd",
+    "game/scripts/area_base.gd",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "data/areas/stream.json",
+    "data/areas/pond.json",
+    "data/areas/hub.json",
+    "docs/art/look-notes/look-foreground.md"
+  ],
+  "context": [
+    "tests/test_look_foreground.gd",
+    "game/scripts/area_base.gd#_process",
+    "game/scripts/world/scene_look.gd#make_camera_attributes",
+    "game/scripts/world/scene_look.gd#rock_material",
+    "data/look.json",
+    "docs/art/look-notes/look-dof.md",
+    "docs/art/hd2d-look-target.md"
+  ],
+  "brief": "Make tests/test_look_foreground.gd pass (read it: it is the spec). Write game/scripts/world/foreground_props.gd (class_name ForegroundProps) that builds the Foreground Node3D from the area json 'foreground' (kinds, spacing_m) and look.json foreground_* keys: props spaced about spacing_m along x across the whole area width plus 3 m each side, small random z jitter, seeded (same layout every run). Simple 3D shapes, not sprites: grass = a clump of 5 to 9 thin tapered blades (PrismMesh or thin CylinderMesh, leaning); fern = a few flattened, tilted ellipsoid fronds; reeds = 3 to 5 tall thin stems with a brown head; log = a lying CylinderMesh, bark brown; rock = a small SphereMesh with SceneLook.rock_material. Leaf colours from the season foliage tones, darker than the bank (they are near and against the light). No colliders. Hub: grass, fern, rock only; stream: grass, fern, reeds, log, rock; pond: grass, reeds, fern. Call it from area_base and update the strip's z at the end of _process. The near depth of field must blur them clearly, like the bushes in zoom_106.png; they fill roughly the bottom 10 to 20% of the frame, with gaps, never a wall.\n\nLOOP (at most 3 rounds): `rm -rf shots/m6/fg && tools/gshot tests/scenarios/look_golden_stream.json shots/m6/fg && tools/gshot tests/scenarios/look_golden_pond.json shots/m6/fg && tools/gshot tests/scenarios/look_golden_hub.json shots/m6/fg`, then `python3 tools/look_stats.py shots/m6/fg/golden_stream_idle.png --detail-box 450,450,620,560 --detail-box 1130,440,1260,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/fg/golden_pond_idle.png --detail-box 450,450,600,560 --detail-box 900,440,1250,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/fg/golden_hub_idle.png --detail-box 400,450,600,560 --detail-box 1080,500,1280,580 --min-detail 3`, then READ shots/m6/fg/golden_stream_idle.png, golden_stream_drift.png, golden_pond_idle.png, golden_hub_idle.png and /home/tomato/Games/vibes/tenkara-reference/octopath/zoom_106.png, /home/tomato/Games/vibes/tenkara-reference/octopath/ot1_02.jpg. Are the props blurred, dark, at the bottom edge, and is the angler fully clear? Write docs/art/look-notes/look-foreground.md: rounds table (keys, what you SEE), then 'Still differs'.",
+  "checks": [
+    "test -f docs/art/look-notes/look-foreground.md && grep -q 'Still differs' docs/art/look-notes/look-foreground.md",
+    "out=$(TEST_ONLY=test_look_foreground.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'PASS test_look_foreground.gd::' && ! echo \"$out\" | grep -q 'FAIL ' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "rm -rf shots/m6/fg && tools/gshot tests/scenarios/look_golden_stream.json shots/m6/fg && tools/gshot tests/scenarios/look_golden_pond.json shots/m6/fg && tools/gshot tests/scenarios/look_golden_hub.json shots/m6/fg && python3 tools/look_stats.py shots/m6/fg/golden_stream_idle.png --detail-box 450,450,620,560 --detail-box 1130,440,1260,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/fg/golden_pond_idle.png --detail-box 450,450,600,560 --detail-box 900,440,1250,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/fg/golden_hub_idle.png --detail-box 400,450,600,560 --detail-box 1080,500,1280,580 --min-detail 3 && python3 tools/look_stats.py shots/m6/fg/golden_stream_idle.png shots/m6/fg/golden_stream_drift.png shots/m6/fg/golden_pond_idle.png shots/m6/fg/golden_hub_idle.png --min-std 45 --min-dark 15 --min-sat 100",
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 2
+}

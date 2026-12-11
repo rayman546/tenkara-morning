@@ -1,0 +1,39 @@
+{
+  "id": "look-rocks",
+  "title": "Rocks: lumpy, mossy, sunlit tops, plus small stones along the waterline",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "look-ground"
+  ],
+  "owns": [
+    "game/shaders/rock.gdshader",
+    "game/scripts/area_base.gd",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "data/areas/stream.json",
+    "data/areas/pond.json",
+    "docs/art/look-notes/look-rocks.md"
+  ],
+  "context": [
+    "game/shaders/rock.gdshader",
+    "game/shaders/ground.gdshader",
+    "game/scripts/area_base.gd#_build_terrain",
+    "game/scripts/world/scene_look.gd#rock_material",
+    "tests/test_look_ground.gd",
+    "data/areas/stream.json#boulders",
+    "data/areas/pond.json#boulders",
+    "docs/art/look-notes/look-ground.md"
+  ],
+  "brief": "The boulders are smooth grey SphereMeshes that read as eggs. Make them rocks, in game/shaders/rock.gdshader: 1) lumpy shape by vertex displacement (noise of the object-space vertex position, seeded per rock from MODEL_MATRIX[3] so no two match), a flatter base that sits into the ground or water; 2) the same crisp world-space texel look as ground.gdshader (read it): grey-brown stone tones, darker cracks, moss on the upward faces (NORMAL.y), and sunlit top edges bright enough to be highlights; the side away from the sun dark. 3) Add a 'stones' list to data/areas/stream.json and pond.json: 8 to 14 small stones (radius 0.06 to 0.2 m) along the water's edge and a few in the shallows, built in _build_terrain as Stone_<n> with the rock material, no colliders, never inside the angler's walk bounds beyond 0.3 m from the water edge. Tune with look.json keys (rock_*). Do not change the ground shader.\n\nLOOP (at most 3 rounds): `rm -rf shots/m6/rocks && tools/gshot tests/scenarios/look_golden_stream.json shots/m6/rocks && tools/gshot tests/scenarios/look_golden_pond.json shots/m6/rocks && tools/gshot tests/scenarios/look_golden_hub.json shots/m6/rocks`, then `python3 tools/look_stats.py shots/m6/rocks/golden_stream_idle.png --detail-box 400,295,470,345 --detail-box 840,170,905,225 --min-detail 2.5 && python3 tools/look_stats.py shots/m6/rocks/golden_pond_idle.png --detail-box 370,330,430,375 --min-detail 2.5` and `python3 tools/look_stats.py shots/m6/rocks/golden_stream_idle.png --detail-box 450,450,620,560 --detail-box 1130,440,1260,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/rocks/golden_pond_idle.png --detail-box 450,450,600,560 --detail-box 900,440,1250,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/rocks/golden_hub_idle.png --detail-box 400,450,600,560 --detail-box 1080,500,1280,580 --min-detail 3`, then READ golden_stream_idle.png and golden_pond_idle.png in shots/m6/rocks/ and /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg, /home/tomato/Games/vibes/tenkara-reference/octopath/ot1_02.jpg, /home/tomato/Games/vibes/tenkara-reference/octopath/zoom_102_water.png. Rocks must read as stone at a glance and must not hide the fly or rise rings. Write docs/art/look-notes/look-rocks.md: rounds table (keys, numbers, what you SEE), then 'Still differs'.",
+  "checks": [
+    "test -f docs/art/look-notes/look-rocks.md && grep -q 'Still differs' docs/art/look-notes/look-rocks.md",
+    "python3 -c \"import json,sys; sys.exit(0 if all(len(json.load(open(f'data/areas/{a}.json')).get('stones',[]))>=8 for a in ('stream','pond')) else 1)\"",
+    "out=$(TEST_ONLY=test_look_ground.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'PASS test_look_ground.gd::' && ! echo \"$out\" | grep -q 'FAIL ' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "rm -rf shots/m6/rocks && tools/gshot tests/scenarios/look_golden_stream.json shots/m6/rocks && tools/gshot tests/scenarios/look_golden_pond.json shots/m6/rocks && tools/gshot tests/scenarios/look_golden_hub.json shots/m6/rocks && python3 tools/look_stats.py shots/m6/rocks/golden_stream_idle.png --detail-box 400,295,470,345 --detail-box 840,170,905,225 --min-detail 2.5 && python3 tools/look_stats.py shots/m6/rocks/golden_pond_idle.png --detail-box 370,330,430,375 --min-detail 2.5 && python3 tools/look_stats.py shots/m6/rocks/golden_stream_idle.png --detail-box 450,450,620,560 --detail-box 1130,440,1260,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/rocks/golden_pond_idle.png --detail-box 450,450,600,560 --detail-box 900,440,1250,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/rocks/golden_hub_idle.png --detail-box 400,450,600,560 --detail-box 1080,500,1280,580 --min-detail 3 && python3 tools/look_stats.py shots/m6/rocks/golden_stream_idle.png shots/m6/rocks/golden_stream_drift.png shots/m6/rocks/golden_pond_idle.png shots/m6/rocks/golden_hub_idle.png --min-std 45 --min-dark 15 --min-sat 100",
+    "out=$(TEST_SKIP=test_look_foreground.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 2
+}

@@ -15,6 +15,11 @@ Octopath reference frames (tenkara-reference/octopath, 2026-12-11): std 59-69, b
 dark 27-54%, sat 91-150. m5 frames before tuning: std ~32, bright 0.1-0.2%, dark ~9%, sat 90-95.
 Exit 1 if any frame misses a minimum given on the command line.
 
+Ground texture detail (is a surface textured or one flat colour?):
+    python3 tools/look_stats.py frame.png --detail-box x0,y0,x1,y1 [--detail-box ...] --min-detail 4
+  detail = mean |luminance - 7 px box blur| inside the box. Flat colour and smooth light/shadow ramps read ~0;
+  a shadow EDGE crossing the box adds a little, so pick boxes in open sunlit ground.
+
 Sprite halo (bloom bleeding around a character):
     python3 tools/look_stats.py frame.png --halo-box x0,y0,x1,y1 --max-halo 10
   x0,y0,x1,y1 is the sprite's bounding box in frame pixels. halo = mean luminance of two strips just
@@ -27,7 +32,7 @@ Sprite halo (bloom bleeding around a character):
 import argparse
 import sys
 
-from PIL import Image, ImageStat
+from PIL import Image, ImageChops, ImageFilter, ImageStat
 
 
 def stats(path: str) -> dict:
@@ -57,6 +62,12 @@ def halo(path: str, box) -> float:
     return near - far
 
 
+def detail(path: str, box) -> float:
+    """Fine texture inside box: mean |luminance - its 7 px box blur|. Flat colour and smooth light ramps ~0."""
+    lum = Image.open(path).convert("L").crop(tuple(box))
+    return ImageStat.Stat(ImageChops.difference(lum, lum.filter(ImageFilter.BoxBlur(3)))).mean[0]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("frames", nargs="+")
@@ -64,7 +75,11 @@ def main() -> int:
         ap.add_argument(f"--min-{k}", type=float, default=None)
     ap.add_argument("--halo-box", default=None, help="x0,y0,x1,y1 of a sprite: report the bloom halo around it")
     ap.add_argument("--max-halo", type=float, default=None)
+    ap.add_argument("--detail-box", action="append", default=[],
+                    help="x0,y0,x1,y1 of a ground/rock area: report its fine texture detail (repeatable)")
+    ap.add_argument("--min-detail", type=float, default=None)
     a = ap.parse_args()
+    dboxes = [tuple(int(v) for v in d.split(",")) for d in a.detail_box]
     box = tuple(int(v) for v in a.halo_box.split(",")) if a.halo_box else None
     ok = True
     for f in a.frames:
@@ -78,6 +93,11 @@ def main() -> int:
             bad = a.max_halo is not None and hv > a.max_halo
             print(f"  halo around {a.halo_box}: {hv:.1f}" + (f"  MISS: > {a.max_halo}" if bad else ""))
             misses = misses + (["halo"] if bad else [])
+        for db in dboxes:
+            dv = detail(f, db)
+            bad = a.min_detail is not None and dv < a.min_detail
+            print(f"  detail in {','.join(map(str, db))}: {dv:.2f}" + (f"  MISS: < {a.min_detail}" if bad else ""))
+            misses = misses + (["detail"] if bad else [])
         ok = ok and not misses
     return 0 if ok else 1
 

@@ -1,0 +1,31 @@
+{
+  "id": "look-ground-hooks",
+  "title": "Ground and rock ShaderMaterials (plain for now), season tint through base_color",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "look-ground-test"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "game/scripts/world/scene_look.gd",
+    "game/shaders/ground.gdshader",
+    "game/shaders/rock.gdshader",
+    "data/look.json"
+  ],
+  "context": [
+    "tests/test_look_ground.gd",
+    "game/scripts/area_base.gd#_build_terrain",
+    "game/scripts/area_base.gd#apply_season_palette",
+    "game/scripts/world/scene_look.gd#water_material",
+    "data/look.json"
+  ],
+  "brief": "Make tests/test_look_ground.gd pass. This job is plumbing only: the frames should look the SAME as now. Add static SceneLook.ground_material(color: Color) -> ShaderMaterial and SceneLook.rock_material(color: Color) -> ShaderMaterial (model them on SceneLook.water_material: read data/look.json through load_look()). Create game/shaders/ground.gdshader and game/shaders/rock.gdshader as simple spatial shaders: uniform vec3 or vec4 base_color (source_color), roughness, and in ground.gdshader a uniform float texel_density (unused for now is fine). Add ground_texel_density = 16.0 to look.json and pass it in. In area_base._build_terrain use ground_material for Bank and FarBank and rock_material for Boulder_<n> (one material shared by all boulders is fine); _bank_mat/_far_bank_mat become ShaderMaterial and apply_season_palette sets base_color with set_shader_parameter instead of albedo_color (FarBank darkened(0.15) as now). Lighting must stay the same as the old StandardMaterial3D (lit, no unshaded, shadows still received). Do not touch the water or any other material. Run `tools/gshot tests/scenarios/look_golden_stream.json shots/m6/hooks` and check it prints no SHADER ERROR.",
+  "checks": [
+    "out=$(TEST_ONLY=test_look_ground.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'PASS test_look_ground.gd::' && ! echo \"$out\" | grep -q 'FAIL ' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "rm -rf shots/m6/hooks && out=$(tools/gshot tests/scenarios/look_golden_stream.json shots/m6/hooks 2>&1 && tools/gshot tests/scenarios/look_golden_hub.json shots/m6/hooks 2>&1); echo \"$out\"; ! echo \"$out\" | grep -qiE 'SHADER ERROR|SCRIPT ERROR' && test -f shots/m6/hooks/golden_stream_idle.png",
+    "out=$(TEST_SKIP=test_look_foreground.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

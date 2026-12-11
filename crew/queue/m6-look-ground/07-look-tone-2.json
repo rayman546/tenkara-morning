@@ -1,0 +1,37 @@
+{
+  "id": "look-tone-2",
+  "title": "Tone pass 2: real sunlit highlights now that the ground has texture",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "look-foreground"
+  ],
+  "owns": [
+    "data/look.json",
+    "data/seasons.json",
+    "game/scripts/world/scene_look.gd",
+    "game/shaders/vignette.gdshader",
+    "game/shaders/ground.gdshader",
+    "game/shaders/rock.gdshader",
+    "docs/art/look-notes/look-tone-2.md"
+  ],
+  "context": [
+    "tools/look_stats.py",
+    "docs/art/look-notes/look-tone.md",
+    "docs/art/look-notes/look-ground.md",
+    "docs/art/look-notes/look-rocks.md",
+    "docs/art/look-notes/look-foreground.md",
+    "data/look.json",
+    "game/shaders/ground.gdshader",
+    "game/shaders/rock.gdshader"
+  ],
+  "brief": "The m5 tone pass could not reach bright >= 1.5% because every surface was flat (read docs/art/look-notes/look-tone.md). Now the ground and rocks have texture. Get real sunlit highlights: the sunlit tips of grass texels, rock tops and water glints should reach luminance >= 200 on 1.5% or more of each frame, while the shadows stay deep and the sprites do NOT bloom (keep glow_hdr_threshold and sprite_light_scale unless you prove they must change). Levers, numbers first: ground_*/rock_* highlight keys, sun_energy, sun angle, ambient. Do not crush the frame to black; the HUD, angler, fly, line, rise rings, aim ring stay readable.\n\nLOOP (at most 4 rounds): `rm -rf shots/m6/tone2 && tools/gshot tests/scenarios/look_golden_stream.json shots/m6/tone2 && tools/gshot tests/scenarios/look_golden_pond.json shots/m6/tone2 && tools/gshot tests/scenarios/look_golden_hub.json shots/m6/tone2`, then `python3 tools/look_stats.py shots/m6/tone2/*.png --min-std 45 --min-bright 1.5 --min-dark 15 --min-sat 100`, `python3 tools/look_stats.py shots/m6/tone2/golden_stream_idle.png --halo-box 767,330,833,543` (bloom halo; a shadow or texture beside him also counts, so confirm by eye), then READ (you can see images: the read tool on a .png shows it to you) shots/m6/tone2/golden_stream_idle.png, golden_pond_idle.png, golden_hub_idle.png and /home/tomato/Games/vibes/tenkara-reference/octopath/zoom_106.png, /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg, /home/tomato/Games/vibes/tenkara-reference/octopath/ot1_02.jpg. Write docs/art/look-notes/look-tone-2.md: rounds table (keys, the numbers per frame, what you SEE), then 'Still differs'.",
+  "checks": [
+    "test -f docs/art/look-notes/look-tone-2.md && grep -q 'Still differs' docs/art/look-notes/look-tone-2.md",
+    "rm -rf shots/m6/tone2 && tools/gshot tests/scenarios/look_golden_stream.json shots/m6/tone2 && tools/gshot tests/scenarios/look_golden_pond.json shots/m6/tone2 && tools/gshot tests/scenarios/look_golden_hub.json shots/m6/tone2 && python3 tools/look_stats.py shots/m6/tone2/golden_stream_idle.png shots/m6/tone2/golden_stream_drift.png shots/m6/tone2/golden_pond_idle.png shots/m6/tone2/golden_hub_idle.png --min-std 45 --min-bright 1.5 --min-dark 15 --min-sat 100 && python3 tools/look_stats.py shots/m6/tone2/golden_stream_idle.png --detail-box 450,450,620,560 --detail-box 1130,440,1260,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/tone2/golden_pond_idle.png --detail-box 450,450,600,560 --detail-box 900,440,1250,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/tone2/golden_hub_idle.png --detail-box 400,450,600,560 --detail-box 1080,500,1280,580 --min-detail 3",
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 2
+}
