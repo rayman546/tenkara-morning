@@ -81,6 +81,13 @@ var _leaf_mat: StandardMaterial3D = null
 var _seams: Array[MeshInstance3D] = []
 
 
+func _enter_tree() -> void:
+	# Reset the smoothed DOF distances so the first update_dof_focus() after
+	# (re-)entering the tree applies exactly (no glide from a stale value).
+	_dof_dist_smooth = -1.0
+	_dof_subject_smooth = -1.0
+
+
 func _ready() -> void:
 	var data := Game.load_area(area_id)
 	if data.is_empty():
