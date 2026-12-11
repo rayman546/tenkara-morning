@@ -8,6 +8,8 @@ extends RefCounted
 ## in their own script.
 
 const LOOK_PATH := "res://data/look.json"
+const WATER_SHADER := preload("res://game/shaders/water.gdshader")
+const VIGNETTE_SHADER := preload("res://game/shaders/vignette.gdshader")
 
 var _look: Dictionary = {}
 var env: Environment = null
@@ -19,6 +21,7 @@ func _init() -> void:
 
 
 ## Parse data/look.json; empty Dictionary when it is missing or malformed.
+## AgX by default (the HD-2D target); other names still supported for tests.
 static func load_look() -> Dictionary:
 	var f := FileAccess.open(LOOK_PATH, FileAccess.READ)
 	if f == null:
@@ -48,13 +51,27 @@ func build_environment(parent: Node, season: Dictionary) -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = amb_col
 	env.ambient_light_energy = float(_look.get("ambient_energy", 0.8))
-	env.tonemap_mode = _tonemap_mode(str(_look.get("tonemap", "filmic")))
+	env.tonemap_mode = _tonemap_mode(str(_look.get("tonemap", "agx")))
 	env.glow_enabled = true
 	env.glow_intensity = float(_look.get("glow_intensity", 0.5))
 	env.glow_bloom = float(_look.get("glow_bloom", 0.1))
+	# HDR luminance a pixel must reach before the glow/bloom pass picks it up:
+	# high values keep the bloom on the water glints only, so lit character
+	# sprites do not bloom into white haloes (look job, 2026-12-11). NOTE:
+	# the 4.7.2 renderer here ignores this at runtime (measured: identical
+	# frames at 1.0/2.0/8.0/50.0), so the halo fix rides on glow_bloom and
+	# sprite_light_scale instead. Kept at the engine default, neutral.
+	env.glow_hdr_threshold = float(_look.get("glow_hdr_threshold", 1.0))
 	env.fog_enabled = true
 	env.fog_light_color = fog_col
 	env.fog_density = float(season.get("fog_density", 0.004))
+	# Volumetric fog must be on for FogVolume (WaterMist) to render at all
+	# (hd2d-look-target.md trait 4). Keep the global density tiny: the visible
+	# dawn mist comes from the WaterMist volume, not this.
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = float(_look.get("volumetric_fog_density", 0.0008))
+	env.volumetric_fog_albedo = _arr_color(_look, "volumetric_fog_albedo", [0.85, 0.88, 0.92])
+	env.volumetric_fog_emission_energy = float(_look.get("volumetric_fog_emission_energy", 0.0))
 
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
@@ -64,13 +81,84 @@ func build_environment(parent: Node, season: Dictionary) -> void:
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.light_color = sun_col
-	sun.light_energy = float(_look.get("sun_energy", 1.7))
+	sun.light_energy = float(_look.get("sun_energy", 2.0))
 	sun.shadow_enabled = true
 	sun.rotation_degrees = _rotation_deg()
 	parent.add_child(sun)
 
+	build_vignette(parent)
 
-## The camera DOF attributes, from data/look.json.
+
+## Low dawn mist lying on the water (hd2d-look-target.md trait 4): one
+## FogVolume named "WaterMist" with a FogMaterial, spanning the water box
+## (plus look.mist_margin_m so the hard box edge hides under the banks) and
+## reaching look.mist_height_m above the water surface. All tunables come from
+## data/look.json: mist_density, mist_height_m, mist_color, mist_margin_m,
+## mist_below_m (how far the volume dips under the surface), mist_emission_energy
+## (soft self-glow so the mist reads against dark dawn water), mist_edge_fade
+## and mist_height_falloff (the FogMaterial's built-in soft edges).
+func build_mist(parent: Node, water_center: Vector3, water_size: Vector3) -> FogVolume:
+	if parent == null:
+		return null
+	var margin: float = float(_look.get("mist_margin_m", 2.0))
+	var below: float = float(_look.get("mist_below_m", 0.5))
+	var height: float = float(_look.get("mist_height_m", 0.45))
+	var surface_y: float = water_center.y + water_size.y * 0.5
+	var size_y: float = height + below
+	var fv := FogVolume.new()
+	fv.name = "WaterMist"
+	# size is the FULL extent; centre it so the top sits exactly
+	# surface + mist_height_m.
+	fv.size = Vector3(water_size.x + margin * 2.0, size_y, water_size.z + margin * 2.0)
+	fv.position = Vector3(water_center.x, surface_y + height - size_y * 0.5, water_center.z)
+	var mat := FogMaterial.new()
+	# Fallback matches the tuned value in data/look.json so a missing key
+	# cannot silently flip the mist to a different colour.
+	var mist_col: Color = _arr_color(_look, "mist_color", [0.9, 0.87, 0.82])
+	mat.albedo = mist_col
+	mat.density = float(_look.get("mist_density", 0.05))
+	# FogMaterial has no emission energy: fold it into the emission colour.
+	mat.emission = mist_col * float(_look.get("mist_emission_energy", 0.0))
+	# Built-in softness: the box edges and the top of the slab fade out.
+	mat.edge_fade = float(_look.get("mist_edge_fade", 0.6))
+	mat.height_falloff = float(_look.get("mist_height_falloff", 0.8))
+	fv.material = mat
+	parent.add_child(fv)
+	return fv
+
+
+## Full-screen vignette (CanvasLayer + ColorRect "Vignette" with
+## game/shaders/vignette.gdshader). Drawn on canvas layer 0, below the HUD
+## (the HUD CanvasLayers use the default layer 1), ignores the mouse; the
+## strength/softness numbers come from data/look.json and the aspect from
+## the viewport so the falloff is circular in screen space.
+func build_vignette(parent: Node) -> void:
+	if parent == null:
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "VignetteLayer"
+	layer.layer = 0
+	var rect := ColorRect.new()
+	rect.name = "Vignette"
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = VIGNETTE_SHADER
+	mat.set_shader_parameter("strength", float(_look.get("vignette_strength", 0.8)))
+	mat.set_shader_parameter("softness", float(_look.get("vignette_softness", 0.45)))
+	var vp := parent.get_viewport()
+	var vs: Vector2 = vp.get_visible_rect().size if vp != null else Vector2.ZERO
+	if vs.x > 0.0 and vs.y > 0.0:
+		mat.set_shader_parameter("aspect", vs.x / vs.y)
+	rect.material = mat
+	layer.add_child(rect)
+	parent.add_child(layer)
+
+
+## The camera DOF attributes, from data/look.json. The two edge distances
+## (`dof_near_distance` / `dof_far_distance`) seed the attributes here and
+## stay live afterwards as the floors/ceilings area_base clamps the moving
+## band edges to (see AreaBase._apply_dof_band).
 func make_camera_attributes() -> CameraAttributesPractical:
 	var attr := CameraAttributesPractical.new()
 	attr.dof_blur_far_enabled = true
@@ -81,6 +169,68 @@ func make_camera_attributes() -> CameraAttributesPractical:
 	attr.dof_blur_near_distance = float(_look.get("dof_near_distance", 4.0))
 	attr.dof_blur_near_transition = float(_look.get("dof_near_transition", 2.0))
 	return attr
+
+
+## The active DOF focus band design: "split" (band from just in front of the
+## nearer subject to just behind the fly) or "offset" (one even zone slid
+## from the fly toward the camera). Game meta can switch this live; area_base
+## reads it fresh every update.
+func dof_focus_mode() -> String:
+	return str(_look.get("dof_focus_mode", "split"))
+
+
+## "split" mode: sharp zone runs from min(subject, fly) - dof_band_near_m to
+## fly + dof_band_far_m (metres from the camera).
+func dof_band_near_m() -> float:
+	return float(_look.get("dof_band_near_m", 1.0))
+
+
+func dof_band_far_m() -> float:
+	return float(_look.get("dof_band_far_m", 1.5))
+
+
+## "offset" mode: the centre of one even sharp zone is slid
+## dof_focus_offset_m from the fly toward the camera; the zone is
+## dof_focus_band_m metres either side of that centre.
+func dof_focus_offset_m() -> float:
+	return float(_look.get("dof_focus_offset_m", 2.0))
+
+
+func dof_focus_band_m() -> float:
+	return float(_look.get("dof_focus_band_m", 3.0))
+
+
+## Metres of sharp water ahead while the angler is idle (Fishing state IDLE):
+## the far edge = camera distance to the angler + this, in both modes, so the
+## pond or stream ahead stays readable when not actively fishing.
+func dof_idle_band_far_m() -> float:
+	return float(_look.get("dof_idle_band_far_m", 8.0))
+
+
+## Lower floor (metres) for the near blur edge: the near edge may never sit
+## closer to the camera than this, however short the focus distance is.
+func dof_near_edge_floor() -> float:
+	return float(_look.get("dof_near_distance", 0.5))
+
+
+## Upper ceiling (metres) for the far blur edge: the far edge may never sit
+## farther than this, however long the focus distance is.
+func dof_far_edge_ceiling() -> float:
+	return float(_look.get("dof_far_distance", 60.0))
+
+
+## Seconds the camera focus distance needs to glide onto a new target before
+## it settles; keeps the sharp band from popping when the fly or camera moves.
+func dof_focus_smooth_s() -> float:
+	return float(_look.get("dof_focus_smooth_s", 0.25))
+
+
+## Multiplier for how much light character sprites take (data/look.json key
+## `sprite_light_scale`, default 1.0). The tone pass raised sun_energy to 6.2,
+## which overexposes the shaded pixel-art sprites (character_sprite.gd applies
+## it as a modulate so hats/vests/trousers stay their painted colours).
+static func sprite_light_scale() -> float:
+	return clampf(float(load_look().get("sprite_light_scale", 1.0)), 0.0, 1.0)
 
 
 ## The environment/sun colour part of the season palette (bank and foliage
@@ -95,17 +245,53 @@ func apply_season(season: Dictionary) -> void:
 		sun.light_color = _arr_color(season, "sun_color", [1.0, 0.92, 0.78])
 
 
-## Water material for kind "stream" or "pond"; roughness from data/look.json.
-static func water_material(color: Color, kind: String) -> StandardMaterial3D:
+## Water material for kind "stream" or "pond": a real spatial shader
+## (res://game/shaders/water.gdshader) with every tunable from data/look.json.
+## `color` (the area's water colour) tints the shallow end; the pond gets
+## flow_speed 0 so its surface stays still; the glitter highlight is aimed at
+## the same sun the scene's DirectionalLight3D uses (sun_rotation_deg).
+static func water_material(color: Color, kind: String) -> ShaderMaterial:
 	var look := load_look()
-	var rough: float = float(look.get(
-		"water_roughness_pond" if kind == "pond" else "water_roughness_stream",
-		0.16 if kind == "pond" else 0.18
-	))
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = rough
-	return m
+	var sm := ShaderMaterial.new()
+	sm.shader = WATER_SHADER
+	var deep: Color = _arr_color(look, "water_deep_color", [0.018, 0.075, 0.095])
+	var shallow: Color = _arr_color(look, "water_shallow_color", [0.05, 0.21, 0.23])
+	sm.set_shader_parameter("deep_color", deep)
+	sm.set_shader_parameter("shallow_color", shallow.lerp(color, 0.2))
+	sm.set_shader_parameter("sky_color", _arr_color(look, "water_sky_color", [0.62, 0.78, 0.86]))
+	sm.set_shader_parameter("sun_color", _arr_color(look, "water_sun_color", [1.0, 0.92, 0.78]))
+	sm.set_shader_parameter("sun_direction", _sun_direction(look))
+	sm.set_shader_parameter("glitter_strength", float(look.get("water_glitter_strength", 1.2)))
+	sm.set_shader_parameter("glitter_scale", float(look.get("water_glitter_scale", 42.0)))
+	sm.set_shader_parameter("glitter_threshold", float(look.get("water_glitter_threshold", 0.982)))
+	sm.set_shader_parameter("glitter_bands", float(look.get("water_glitter_bands", 0.8)))
+	sm.set_shader_parameter("glitter_aspect", float(look.get("water_glitter_aspect", 2.5)))
+	sm.set_shader_parameter("shimmer_speed", float(look.get("water_shimmer_speed", 2.2)))
+	sm.set_shader_parameter("sun_glint_exponent", float(look.get("water_sun_glint_exponent", 8.0)))
+	sm.set_shader_parameter("specular_amount", float(look.get("water_specular", 0.5)))
+	sm.set_shader_parameter("reflect_strength", float(look.get("water_reflect_strength", 0.35)))
+	sm.set_shader_parameter("fresnel_power", float(look.get("water_fresnel_power", 4.0)))
+	sm.set_shader_parameter("pattern_blend", float(look.get("water_pattern_blend", 0.16)))
+	sm.set_shader_parameter("pond_darken", float(look.get("water_pond_darken", 0.55)))
+	sm.set_shader_parameter("pond_reflect_scale", float(look.get("water_pond_reflect_scale", 0.5)))
+	sm.set_shader_parameter(
+		"surface_roughness",
+		float(look.get("water_roughness_pond" if kind == "pond" else "water_roughness_stream", 0.1))
+	)
+	sm.set_shader_parameter(
+		"flow_speed",
+		0.0 if kind == "pond" else float(look.get("water_flow_speed", 0.3))
+	)
+	return sm
+
+
+## Direction from the water toward the sun: the DirectionalLight3D shines
+## along its local -Z, so the sun sits along the rotated +Z of the Euler
+## rotation in look.json (same value the scene's "Sun" node uses).
+static func _sun_direction(look: Dictionary) -> Vector3:
+	var rot := _sun_rotation_deg(look)
+	var basis := Basis.from_euler(Vector3(deg_to_rad(rot.x), deg_to_rad(rot.y), deg_to_rad(rot.z)))
+	return (basis * Vector3(0.0, 0.0, 1.0)).normalized()
 
 
 func _tonemap_mode(name: String) -> Environment.ToneMapper:
@@ -118,12 +304,19 @@ func _tonemap_mode(name: String) -> Environment.ToneMapper:
 			return Environment.TONE_MAPPER_ACES
 		"agx":
 			return Environment.TONE_MAPPER_AGX
-		"filmic", _:
+		"filmic":
 			return Environment.TONE_MAPPER_FILMIC
+		_:
+			push_warning("SceneLook: unknown tonemap '%s' in look.json, using agx" % name)
+			return Environment.TONE_MAPPER_AGX
 
 
 func _rotation_deg() -> Vector3:
-	var raw: Variant = _look.get("sun_rotation_deg", [-48.0, 32.0, 0.0])
+	return _sun_rotation_deg(_look)
+
+
+static func _sun_rotation_deg(look: Dictionary) -> Vector3:
+	var raw: Variant = look.get("sun_rotation_deg", [-48.0, 32.0, 0.0])
 	if raw is Array and (raw as Array).size() == 3:
 		var a: Array = raw
 		return Vector3(float(a[0]), float(a[1]), float(a[2]))
