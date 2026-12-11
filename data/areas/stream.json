@@ -8,6 +8,10 @@
 		"min_z": -0.35,
 		"max_z": 4.2
 	},
+	"foreground": {
+		"kinds": ["grass", "fern", "reeds", "log", "rock"],
+		"spacing_m": 1.15
+	},
 	"wade_bounds": {
 		"min_x": -7.5,
 		"max_x": 7.5,
