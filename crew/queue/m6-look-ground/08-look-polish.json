@@ -1,0 +1,38 @@
+{
+  "id": "look-polish",
+  "title": "m6 polish: rocks as lit stone planes (no bloom), visible metre-scale ground patches",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "look-tone-2",
+    "look-ground-fix"
+  ],
+  "owns": [
+    "game/shaders/rock.gdshader",
+    "game/shaders/ground.gdshader",
+    "data/look.json",
+    "game/scripts/world/scene_look.gd",
+    "docs/art/look-notes/look-polish.md"
+  ],
+  "context": [
+    "tools/look_stats.py",
+    "docs/art/look-notes/look-ground.md",
+    "docs/art/look-notes/look-rocks.md",
+    "docs/art/look-notes/look-tone-2.md",
+    "game/shaders/rock.gdshader",
+    "game/shaders/ground.gdshader",
+    "data/look.json",
+    "game/scripts/world/scene_look.gd"
+  ],
+  "brief": "Last m6 pass. Two problems Topher and the orchestrator SAW in the merged m6 frames (side-by-side: /home/tomato/Games/vibes/tenkara-reference/compare/m6_final.png and /home/tomato/Games/vibes/tenkara-reference/compare/m6_rocks_zoom.png - read both first):\n\n1. ROCKS read as glowing cream popcorn. (a) The tone unit is a 2-texel facet picked by hash12, which is the same per-texel mosaic/checker-noise mistake look-ground's first attempt made (read docs/art/look-notes/look-ground.md). (b) rock_albedo_scale 4.2 plus rock_light_tone 2.0 push the tops to the AgX shoulder: the big mid-stream boulder has p90 luminance 230 and blooms a soft halo into the dark water (look-tone-2.md 'Still differs' warned about exactly this). (c) Moss is invisible.\n2. GROUND is now correct at the texel scale but reads as one even carpet. Octopath ground has metre-scale variation: darker lush clumps, lighter dry patches, a few worn bare spots. ground.gdshader already has patch_scale_m / patch_amount, but they do not show in the frames.\n\nDo this:\n- Rocks: make the visible unit a STONE PLANE, not a texel. Use cellular (Voronoi / worley) noise in the sheared world space the shader already uses, cells about 0.15-0.30 m (5-10 texels at density 32), sampled at texel centres so edges stay crisp texels. Each cell takes ONE tone, and the tone comes from lighting, not a hash: band the sun response (dot(world_normal, sun_direction) plus top_lift) into 3 steps (lit plane / mid / shadow side) so the rock reads as chunky planes under a low sun, with at most a small per-cell hash nudge. Draw 1-texel dark cracks on the cell borders (F2-F1 small). Colour: cool grey-brown stone, not cream. Moss: clearly green caps on up-facing cells of the larger rocks (not every rock the same amount; seed from MODEL_MATRIX[3] the way the vertex lumps do). Bring rock_albedo_scale down until the rock body sits at mean 110-160 with the lit top still the brightest part of the rock; no bloom into the water. Keep glow_hdr_threshold, glow_intensity and sprite_light_scale unchanged; if a rock still blooms, its albedo is too high.\n- Ground: make the metre-scale patches visible. Low-frequency noise only (2-8 m features, two octaves fine), shifting tone AND hue: darker cooler lush grass, lighter warmer dry grass, a few small bare-dirt spots. The texel-scale strokes stay exactly as they are on top. Never a per-texel hash. Expose the new numbers as ground_* keys in data/look.json passed through SceneLook (scene_look.gd).\n- If toning the rocks down drops a frame's bright below 1.5%, recover it from the ground keys, never by re-brightening rocks.\n- Do not move rocks, stones or props (the measurement boxes depend on their positions); do not touch the area jsons.\n\nMeasures (tools/look_stats.py, read its docstring): patch = metre-scale variation in open ground (even carpet ~4-5, OT2 grass 11.3; floor 10). halo on a rock box = bloom into the water (m5 ~0, now 7-9; ceiling 3). tone-box p90 = brightest tenth of a rock (ceiling 215).\n\nLOOP (at most 4 rounds): `tools/gshot tests/scenarios/look_golden_stream.json shots/m6/polish && tools/gshot tests/scenarios/look_golden_pond.json shots/m6/polish && tools/gshot tests/scenarios/look_golden_hub.json shots/m6/polish` (gshot overwrites the files; rm is blocked for you), then run the floors, detail, rocks and patch commands from this job's checks, then READ (you can see images: the read tool on a .png shows it to you) shots/m6/polish/golden_stream_idle.png, shots/m6/polish/golden_pond_idle.png, shots/m6/polish/golden_hub_idle.png, /home/tomato/Games/vibes/tenkara-reference/compare/m6_rocks_zoom.png, /home/tomato/Games/vibes/tenkara-reference/octopath/zoom_106.png and /home/tomato/Games/vibes/tenkara-reference/octopath/ot1_02.jpg. Crop/zoom the rocks yourself (python3 + PIL into shots/m6/polish/) to judge the cells; a number passing while the rock still looks like noise is a fail. Write docs/art/look-notes/look-polish.md: rounds table (keys/code changed, numbers per frame, what you SEE), then 'Still differs'.",
+  "checks": [
+    "test -f docs/art/look-notes/look-polish.md && grep -q 'Still differs' docs/art/look-notes/look-polish.md",
+    "tools/gshot tests/scenarios/look_golden_stream.json shots/m6/polish && tools/gshot tests/scenarios/look_golden_pond.json shots/m6/polish && tools/gshot tests/scenarios/look_golden_hub.json shots/m6/polish && python3 tools/look_stats.py shots/m6/polish/golden_stream_idle.png shots/m6/polish/golden_stream_drift.png shots/m6/polish/golden_pond_idle.png shots/m6/polish/golden_hub_idle.png --min-std 45 --min-bright 1.5 --min-dark 15 --min-sat 100 && python3 tools/look_stats.py shots/m6/polish/golden_stream_idle.png --detail-box 450,450,620,560 --detail-box 1130,440,1260,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/polish/golden_pond_idle.png --detail-box 450,450,600,560 --detail-box 900,440,1250,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/polish/golden_hub_idle.png --detail-box 400,450,600,560 --detail-box 1080,500,1280,580 --min-detail 3 && python3 tools/look_stats.py shots/m6/polish/golden_stream_idle.png --detail-box 400,295,470,345 --detail-box 840,170,905,225 --min-detail 2.5 && python3 tools/look_stats.py shots/m6/polish/golden_pond_idle.png --detail-box 370,330,430,375 --min-detail 2.5",
+    "python3 tools/look_stats.py shots/m6/polish/golden_stream_idle.png --halo-box 820,145,930,235 --halo-box 1080,265,1170,340 --max-halo 3 --tone-box 820,145,930,235 --tone-box 370,280,480,365 --max-p90 215",
+    "python3 tools/look_stats.py shots/m6/polish/golden_stream_idle.png --patch-box 380,560,700,690 --patch-box 860,540,1260,680 --min-patch 10 && python3 tools/look_stats.py shots/m6/polish/golden_pond_idle.png --patch-box 380,560,700,690 --patch-box 880,450,1260,600 --min-patch 10 && python3 tools/look_stats.py shots/m6/polish/golden_hub_idle.png --patch-box 380,560,700,690 --patch-box 900,580,1250,690 --min-patch 10",
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 2
+}
