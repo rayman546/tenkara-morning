@@ -99,14 +99,14 @@ func _find_node_named(node: Node, wanted: String) -> Node:
 	return null
 
 
-## World-space corners of a FogVolume's box. In this build FogVolume.size IS
-## the half extent (probed: size (9,1,3) gives an instance AABB of
-## P(-4.5,-0.5,-1.5) S(9,1,3)), so corners are at +/-size, transformed by
-## global_transform to honour rotation and scale.
+## World-space corners of a FogVolume's box. FogVolume.size is the FULL
+## extent (probed: size (9,1,3) gives an instance AABB of
+## P(-4.5,-0.5,-1.5) S(9,1,3)), so corners are at +/-size*0.5, transformed
+## by global_transform to honour rotation and scale.
 func _global_bounds(fv: FogVolume) -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	var xf := fv.global_transform
-	var half: Vector3 = fv.size
+	var half: Vector3 = fv.size * 0.5
 	for i in range(8):
 		var cx := -half.x if (i & 1) == 0 else half.x
 		var cy := -half.y if (i & 2) == 0 else half.y
@@ -151,6 +151,11 @@ func test_look_json_has_mist_keys(t) -> void:
 	t.assert_true(density > 0.0, "look.mist_density must be > 0 (got %s)" % str(density))
 	var height := float(look.get("mist_height_m", -1.0))
 	t.assert_true(height >= 0.2 and height <= 2.0, "look.mist_height_m must be in [0.2, 2.0] (got %s)" % str(height))
+	var color: Variant = look.get("mist_color")
+	t.assert_true(color is Array and (color as Array).size() == 3, "look.mist_color must be an array of 3 numbers (got %s)" % str(color))
+	if color is Array and (color as Array).size() == 3:
+		for c in color as Array:
+			t.assert_true(c is float or c is int, "look.mist_color entries must be numbers (got %s)" % str(c))
 
 
 func test_stream_environment_has_volumetric_fog(t) -> void:
@@ -171,7 +176,10 @@ func test_stream_water_mist_covers_water(t) -> void:
 	var look := _load_look(t)
 	var water := _water_box(t, "stream")
 	var area := _instantiate_area(t, STREAM_SCENE, root)
-	if area == null or look.is_empty():
+	if area == null:
+		return
+	if look.is_empty():
+		area.free()
 		return
 	var fv := _find_water_mist(t, area, STREAM_SCENE)
 	if fv == null:
@@ -206,13 +214,13 @@ func test_water_mist_geometry_selfcheck(t) -> void:
 	var fv := FogVolume.new()
 	root.add_child(fv)
 	fv.global_transform = Transform3D(Basis(), water.center)
-	fv.size = water.size * 0.5
+	fv.size = water.size
 	t.assert_true(_coverage_failures(_global_bounds(fv), water, height).is_empty(),
 		"selfcheck: a WaterMist sized and centred on the water box must pass")
-	fv.size = water.size * 0.5 * 0.5
+	fv.size = water.size * 0.5
 	t.assert_true(not _coverage_failures(_global_bounds(fv), water, height).is_empty(),
 		"selfcheck: a shrunk WaterMist must fail")
-	fv.size = water.size * 0.5
+	fv.size = water.size
 	fv.global_position += Vector3(1.0, 0.0, 0.0)
 	t.assert_true(not _coverage_failures(_global_bounds(fv), water, height).is_empty(),
 		"selfcheck: a WaterMist offset by a metre must fail")
