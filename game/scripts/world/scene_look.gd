@@ -55,6 +55,13 @@ func build_environment(parent: Node, season: Dictionary) -> void:
 	env.glow_enabled = true
 	env.glow_intensity = float(_look.get("glow_intensity", 0.5))
 	env.glow_bloom = float(_look.get("glow_bloom", 0.1))
+	# HDR luminance a pixel must reach before the glow/bloom pass picks it up:
+	# high values keep the bloom on the water glints only, so lit character
+	# sprites do not bloom into white haloes (look job, 2026-12-11). NOTE:
+	# the 4.7.2 renderer here ignores this at runtime (measured: identical
+	# frames at 1.0/2.0/8.0/50.0), so the halo fix rides on glow_bloom and
+	# sprite_light_scale instead. Kept at the engine default, neutral.
+	env.glow_hdr_threshold = float(_look.get("glow_hdr_threshold", 1.0))
 	env.fog_enabled = true
 	env.fog_light_color = fog_col
 	env.fog_density = float(season.get("fog_density", 0.004))
@@ -216,6 +223,14 @@ func dof_far_edge_ceiling() -> float:
 ## it settles; keeps the sharp band from popping when the fly or camera moves.
 func dof_focus_smooth_s() -> float:
 	return float(_look.get("dof_focus_smooth_s", 0.25))
+
+
+## Multiplier for how much light character sprites take (data/look.json key
+## `sprite_light_scale`, default 1.0). The tone pass raised sun_energy to 6.2,
+## which overexposes the shaded pixel-art sprites (character_sprite.gd applies
+## it as a modulate so hats/vests/trousers stay their painted colours).
+static func sprite_light_scale() -> float:
+	return clampf(float(load_look().get("sprite_light_scale", 1.0)), 0.0, 1.0)
 
 
 ## The environment/sun colour part of the season palette (bank and foliage

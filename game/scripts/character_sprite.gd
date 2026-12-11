@@ -43,6 +43,11 @@ func setup_from_dir(dir_path: String) -> void:
 	shaded = true
 	double_sided = true
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# The tone pass (sun_energy 6.2) overexposes shaded sprites into white
+	# washes; data/look.json sprite_light_scale tints them back to their
+	# painted colours (SceneLook.sprite_light_scale, default 1.0).
+	var ls := SceneLook.sprite_light_scale()
+	modulate = Color(ls, ls, ls, 1.0)
 	var anchor: Array = manifest.get("anchor", [float(cell[0]) * 0.5, float(cell[1])])
 	offset = Vector2(0, float(anchor[1]) - float(cell[1]) / 2.0)   # lift so the feet sit on the node origin
 	play(anim)
