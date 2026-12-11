@@ -1,0 +1,14 @@
+{
+  "id": "look-sprite-glow",
+  "title": "Characters must not glow: keep sprites out of the bloom",
+  "size": "S", "worker": "tomato", "vision": true, "deps": ["look-tone"],
+  "owns": ["game/scripts/character_sprite.gd", "game/scripts/world/scene_look.gd", "data/look.json", "docs/art/look-notes/look-tone.md"],
+  "context": ["tools/look_stats.py", "game/scripts/character_sprite.gd", "game/scripts/world/scene_look.gd", "data/look.json", "docs/art/look-notes/look-tone.md"],
+  "brief": "Topher (2026-12-11): after the tone pass (sun_energy 6.2, glow_intensity 2.0, glow_bloom 0.5) the angler and NPC sprites (shaded Sprite3D, character_sprite.gd) are overexposed and bloom into white halos. Fix it so characters look like painted pixel sprites again, while the water glints and the sunlit look stay. Likely levers, try in this order: env glow_hdr_threshold so only really hot pixels (water glints) bloom, as a new look.json key; glow_bloom (bloom glows EVERYTHING, threshold or not); a look.json key that scales how much light the sprites take (e.g. a sprite modulate/brightness multiplier read in character_sprite.gd). Do not turn sprites unshaded and do not lower sun_energy below 5.0. LOOP (max 3 rounds): `rm -rf shots/m5/glow && tools/gshot tests/scenarios/look_golden_stream.json shots/m5/glow && tools/gshot tests/scenarios/look_golden_pond.json shots/m5/glow`, then `python3 tools/look_stats.py shots/m5/glow/golden_stream_idle.png --halo-box 767,330,833,543 --max-halo 10` and `python3 tools/look_stats.py shots/m5/glow/*.png --min-std 45 --min-dark 15 --min-sat 100`, then READ golden_stream_idle.png and golden_stream_drift.png: is the angler's outfit its real colours (hat, vest, trousers), no white glow? Add a 'Sprite glow' section to docs/art/look-notes/look-tone.md: keys changed, halo and tone numbers, what you see.",
+  "checks": [
+    "grep -q 'Sprite glow' docs/art/look-notes/look-tone.md",
+    "rm -rf shots/m5/glow && tools/gshot tests/scenarios/look_golden_stream.json shots/m5/glow && tools/gshot tests/scenarios/look_golden_pond.json shots/m5/glow && python3 tools/look_stats.py shots/m5/glow/golden_stream_idle.png --halo-box 767,330,833,543 --max-halo 10 && python3 tools/look_stats.py shots/m5/glow/golden_stream_drift.png shots/m5/glow/golden_stream_idle.png shots/m5/glow/golden_pond_idle.png --min-std 45 --min-dark 15 --min-sat 100",
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true, "max_attempts": 2
+}

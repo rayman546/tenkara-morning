@@ -1,0 +1,13 @@
+{
+  "id": "look-idle-dof-test",
+  "title": "Failing test: when not fishing, the sharp zone reaches far enough to read the water ahead",
+  "size": "S", "worker": "any", "deps": [], "expect_red": true,
+  "owns": ["tests/test_look_dof_idle.gd"],
+  "context": ["tests/test_look_dof.gd", "game/scripts/area_base.gd#_dof_focus_point", "game/scripts/area_base.gd#_apply_dof_band", "data/look.json"],
+  "brief": "Write tests/test_look_dof_idle.gd (same helpers and cleanup style as tests/test_look_dof.gd). Problem (Topher, 2026-12-11): when the angler is just standing (Fishing state IDLE: not AIMING/DRIFTING/RISING/FIGHTING), the focus sits on the angler and the far blur starts ~2 m behind him, so the pond or stream he is about to cast into melts away. New look.json key dof_idle_band_far_m: while idle, far edge = camera distance to the angler + dof_idle_band_far_m (the near edge keeps the mode's formula). Tests: 1) the key exists and is >= 6.0. 2) stream.tscn: Game.load_area(\"stream\"), Fishing.reset() (state IDLE), fresh instance, area._process(0.016): camera.attributes.dof_blur_far_distance ~= cam distance to area._angler.global_position + dof_idle_band_far_m (tolerance 0.3), in both modes (Game.set_meta(\"dof_focus_mode\", ...), remove_meta after). 3) same for pond.tscn with Game.load_area(\"pond\"). 4) while DRIFTING (reuse test_look_dof.gd's cast setup) the far edge does NOT use the idle band: it still matches the split formula with dof_band_far_m. Must FAIL now (the key is missing). Do not edit game code or data.",
+  "checks": [
+    "grep -q 'dof_idle_band_far_m' tests/test_look_dof_idle.gd && grep -q 'pond' tests/test_look_dof_idle.gd",
+    "out=$(TEST_ONLY=test_look_dof_idle.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_look_dof_idle.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+  ],
+  "review": true, "max_attempts": 2
+}

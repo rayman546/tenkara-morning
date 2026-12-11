@@ -1,0 +1,23 @@
+{
+  "id": "look-dof-notes",
+  "title": "look-dof notes: record Topher's pick (split) and fix the measured numbers",
+  "size": "S",
+  "worker": "any",
+  "owns": [
+    "docs/art/look-notes/look-dof.md"
+  ],
+  "context": [
+    "docs/art/look-notes/look-dof.md",
+    "data/look.json",
+    "tests/scenarios/look_dof_compare.json"
+  ],
+  "brief": "Edit docs/art/look-notes/look-dof.md only.\n1) Add near the top: 'Decision (Topher, 2026-12-11): split is the default (look.json dof_focus_mode). Offset stays available. Why: on the short cast offset needs a 5 m band to keep the angler sharp on long casts, which leaves the far bank crisp; split melts it.'\n2) The reviewer found numbers that do not match the formulas written in the file. Fix each: angler and fly Laplacian values must use the documented 4-neighbour kernel |4g-up-down-left-right| (reviewer got ~4.3/3.7/4.3/3.7 for the angler mask, ~104/107/109/110 for the fly ring); fly distances must be one set (derive band-edge columns from them with look.json values); fill 'far bank blur?' and 'near bank blur?' with yes/no per frame from band edges vs bank depths, not mode differences; drop the old 936x501 evidence or replace it with the formula argument (offset near edge 12.34 m > angler 11.21 m with band 3.0); delete the claim that gshot only makes 936x501 frames. Where you cannot recompute a number from the file's own steps, remove it rather than guess.\nKeep 'Still differs' and add: 'foreground has no props to blur (Octopath zoom_106 blurs near bushes/rocks); a foreground-props job would close that gap, not DOF numbers.'",
+  "checks": [
+    "grep -q 'Decision (Topher, 2026-12-11)' docs/art/look-notes/look-dof.md && grep -q 'Still differs' docs/art/look-notes/look-dof.md && ! grep -q '936x501' docs/art/look-notes/look-dof.md && ! grep -q '101.9' docs/art/look-notes/look-dof.md"
+  ],
+  "review": true,
+  "max_attempts": 2,
+  "deps": [
+    "look-dof-fix-fix"
+  ]
+}

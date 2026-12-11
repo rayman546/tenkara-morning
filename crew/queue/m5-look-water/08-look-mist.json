@@ -6,7 +6,9 @@
   "deps": [
     "look-mist-test",
     "look-dof",
-    "look-mist-test-fix"
+    "look-mist-test-fix",
+    "look-dof-fix",
+    "look-dof-fix-fix"
   ],
   "owns": [
     "game/scripts/area_base.gd",

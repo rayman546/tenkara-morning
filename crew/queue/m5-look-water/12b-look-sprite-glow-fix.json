@@ -1,0 +1,32 @@
+{
+  "id": "look-sprite-glow-fix",
+  "title": "Sprite glow, round 2: finish the halo from where you stopped",
+  "size": "M",
+  "worker": "tomato",
+  "owns": [
+    "game/scripts/character_sprite.gd",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "docs/art/look-notes/look-tone.md"
+  ],
+  "context": [
+    "tools/look_stats.py",
+    "game/scripts/character_sprite.gd",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "docs/art/look-notes/look-tone.md"
+  ],
+  "brief": "You timed out last time; your work is in this branch already (glow_bloom 0.14, glow_hdr_threshold 1.0, sprite_light_scale 0.62, sun 6.5). Your last frames measured: halo 21.1 (limit 10), std 43.5-45 (floor 45), dark 22-25%, sat 138-146. The outfit colours are back; a soft glow still rims the torso.\n\nWhy it still glows: the lit sprite's whites are still above glow_hdr_threshold 1.0 (HDR values), so they bloom. Do these, ONE capture per step, and stop as soon as all checks pass:\n1) glow_hdr_threshold 2.0, capture, measure. 2) if the halo is still > 10: glow_hdr_threshold 3.0. 3) if still > 10: sprite_light_scale 0.5.\nAfter each capture check the water glints still sparkle in golden_stream_drift.png (read it). If contrast std drops under 45, raise vignette_strength or lower ambient_energy by small steps; do not touch sun_energy below 5.0.\nCommands: `rm -rf shots/m5/glow && tools/gshot tests/scenarios/look_golden_stream.json shots/m5/glow && tools/gshot tests/scenarios/look_golden_pond.json shots/m5/glow && python3 tools/look_stats.py shots/m5/glow/golden_stream_idle.png --halo-box 767,330,833,543 --max-halo 10; python3 tools/look_stats.py shots/m5/glow/*.png --min-std 45 --min-dark 15 --min-sat 100`.\nKeep look.json's arrays on one line as they were (e.g. \"sun_rotation_deg\": [-14.0, 32.0, 0.0]): your last edit reformatted them across many lines. Update the 'Sprite glow' section in docs/art/look-notes/look-tone.md with the final keys and numbers. Do not run the full suite yourself: the dispatcher does.",
+  "checks": [
+    "grep -q 'Sprite glow' docs/art/look-notes/look-tone.md",
+    "rm -rf shots/m5/glow && tools/gshot tests/scenarios/look_golden_stream.json shots/m5/glow && tools/gshot tests/scenarios/look_golden_pond.json shots/m5/glow && python3 tools/look_stats.py shots/m5/glow/golden_stream_idle.png --halo-box 767,330,833,543 --max-halo 10 && python3 tools/look_stats.py shots/m5/glow/golden_stream_drift.png shots/m5/glow/golden_stream_idle.png shots/m5/glow/golden_pond_idle.png --min-std 45 --min-dark 15 --min-sat 100",
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 2,
+  "deps": [
+    "look-tone"
+  ],
+  "base_branch": "crew/m5-look-water/look-sprite-glow",
+  "vision": true
+}

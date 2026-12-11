@@ -1,0 +1,13 @@
+{
+  "id": "look-idle-dof",
+  "title": "Idle DOF: keep the water ahead readable when not fishing",
+  "size": "S", "worker": "tomato", "deps": ["look-idle-dof-test"],
+  "owns": ["game/scripts/area_base.gd", "game/scripts/world/scene_look.gd", "data/look.json"],
+  "context": ["tests/test_look_dof_idle.gd", "tests/test_look_dof.gd", "game/scripts/area_base.gd#_dof_focus_point", "game/scripts/area_base.gd#_apply_dof_band", "data/look.json"],
+  "brief": "Make tests/test_look_dof_idle.gd pass without breaking tests/test_look_dof.gd. Add look.json dof_idle_band_far_m (start 8.0) and use it for the far edge while Fishing is not AIMING/DRIFTING/RISING/FIGHTING. Keep the 0.25 s smoothing so switching between idle and fishing glides instead of popping. Read it through SceneLook like the other DOF keys. Change nothing else.",
+  "checks": [
+    "grep -q 'dof_idle_band_far_m' data/look.json",
+    "out=$(TEST_ONLY=test_look_dof_idle.gd,test_look_dof.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'PASS test_look_dof_idle.gd::' && ! echo \"$out\" | grep -q 'FAIL ' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true, "max_attempts": 2
+}

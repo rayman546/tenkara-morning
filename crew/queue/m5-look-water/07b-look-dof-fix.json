@@ -1,0 +1,37 @@
+{
+  "id": "look-dof-fix",
+  "title": "Fix-up: DOF with two switchable focus modes (split / offset) + comparison frames",
+  "size": "M",
+  "worker": "tomato",
+  "owns": [
+    "game/scripts/area_base.gd",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "docs/art/look-notes/look-dof.md",
+    "tests/scenarios/look_dof_compare.json"
+  ],
+  "context": [
+    "tests/test_look_dof.gd",
+    "docs/art/look-notes/look-dof.md",
+    "game/scripts/area_base.gd#_process",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "tests/scenarios/look_golden_stream.json",
+    "tools/gshot_driver.gd#_eval",
+    "docs/art/hd2d-look-target.md#What makes it read as Octopath"
+  ],
+  "brief": "FIRST run: git apply /home/tomato/Games/vibes/tenkara-morning/crew/runs/m5-look-water/look-dof/attempt1.patch  (your earlier attempt; your notes in docs/art/look-notes/look-dof.md measured the scene: angler ~11 m, fly ~15 m, near bank ~9 m). If it does not apply cleanly, read it and redo the parts you need.\n\nThe test changed: tests/test_look_dof.gd now pins TWO focus modes, because Topher wants to compare them by eye. Make it pass. update_dof_focus(focus_pos, near_subject_pos) and the formulas are in the test's comments/asserts; mode = Game.get_meta(\"dof_focus_mode\") if set, else look.json dof_focus_mode. Call it every _process with near_subject = the angler: focus on the fly while DRIFTING/RISING/FIGHTING, the aim point while AIMING, otherwise the angler. Keep the ~0.25 s smoothing, but the first call after the area enters the tree applies exactly. Read the mode every frame so a scenario can switch it live.\n- \"split\": the sharp zone runs from just in front of the nearer of angler/fly to just behind the fly. Start dof_band_near_m 1.0, dof_band_far_m 1.5.\n- \"offset\": one even zone whose centre is slid dof_focus_offset_m from the fly toward the camera. Start dof_focus_offset_m 2.0, dof_focus_band_m 3.0.\nDefault dof_focus_mode \"split\". Tune with look.json keys only; dof_amount >= 0.2.\n\nWrite tests/scenarios/look_dof_compare.json (stream.tscn; natural bites off; same opening as look_golden_stream.json). For each mode in order split, offset: {\"eval\": \"Game.set_meta('dof_focus_mode', '<mode>')\"}, then a SHORT cast (Vector3(-4.8, -0.04, -2.0), as the golden scenario) and a LONG cast near the angler's maximum reach (find a target that Fishing.clamp_aim_point does not shorten; check with an eval step), waiting 0.6 s after each cast and after set_rod_tip_height(0.70), shots named dof_<mode>_short and dof_<mode>_long. Reset between casts as the game allows (Fishing.reset()).\n\nLOOK LOOP: run `rm -rf shots/m5/look-dof && tools/gshot tests/scenarios/look_dof_compare.json shots/m5/look-dof`, read the four frames and the references /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg and zoom_106.png. Rewrite docs/art/look-notes/look-dof.md: a short table, one row per frame: is the angler sharp, is the fly sharp, how blurred are the far bank and the near bank. Describe what you SEE, use your DOF-off A/B method where eyes are unsure. Tune each mode's numbers at most 2 more rounds so each mode looks its best; do not pick a winner, Topher picks. End with a 'Still differs' list. Fly, line and rise rings must stay visible.",
+  "checks": [
+    "grep -q 'func update_dof_focus' game/scripts/area_base.gd && grep -q 'Still differs' docs/art/look-notes/look-dof.md && grep -q 'dof_offset_long' tests/scenarios/look_dof_compare.json",
+    "out=$(TEST_ONLY=test_look_dof.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'PASS test_look_dof.gd::' && ! echo \"$out\" | grep -q 'FAIL ' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "rm -rf shots/m5/look-dof && tools/gshot tests/scenarios/look_dof_compare.json shots/m5/look-dof && for s in split offset; do for c in short long; do test -s shots/m5/look-dof/dof_${s}_${c}.png || exit 1; done; done",
+    "rm -rf shots/m5/look-dof-golden && tools/gshot tests/scenarios/look_golden_stream.json shots/m5/look-dof-golden && tools/gshot tests/scenarios/look_golden_pond.json shots/m5/look-dof-golden",
+    "out=$(TEST_SKIP=test_look_water.gd,test_look_grade.gd,test_look_mist.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
+  ],
+  "review": true,
+  "max_attempts": 2,
+  "deps": [
+    "look-dof-test-fix",
+    "look-grade"
+  ]
+}

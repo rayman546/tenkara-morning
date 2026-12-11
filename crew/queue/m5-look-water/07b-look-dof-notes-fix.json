@@ -1,0 +1,21 @@
+{
+  "id": "look-dof-notes-fix",
+  "title": "look-dof notes: three wording fixes",
+  "size": "S",
+  "worker": "any",
+  "owns": [
+    "docs/art/look-notes/look-dof.md"
+  ],
+  "context": [
+    "docs/art/look-notes/look-dof.md"
+  ],
+  "brief": "Edit docs/art/look-notes/look-dof.md only. Make exactly these three changes, nothing else:\n1) Table, 'far bank blur?' for dof_split_long and dof_offset_long: write 'yes, partial: sharp only from 18.27 m to the far edge (19.34 m split / 20.34 m offset), everything deeper melts'. Remove the 'rows 60-89 mode-difference strip' text from those cells.\n2) Delete the words '(both kernels per the reproduction section)'.\n3) Reword the header sentence that says every pixel figure is the reviewer's 4-neighbour Laplacian: say only the sharpness figures are; warm-pixel counts and mode-difference strips come from the reproduction steps 3 and 5.",
+  "checks": [
+    "grep -q 'yes, partial' docs/art/look-notes/look-dof.md && ! grep -q 'both kernels per the reproduction section' docs/art/look-notes/look-dof.md && grep -q 'Still differs' docs/art/look-notes/look-dof.md"
+  ],
+  "review": true,
+  "max_attempts": 2,
+  "deps": [
+    "look-dof-notes"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "id": "look-dof-fix-fix",
+  "title": "DOF compare: a real long cast, reset focus on enter-tree, notes match the frames",
+  "size": "M",
+  "worker": "tomato",
+  "owns": [
+    "tests/scenarios/look_dof_compare.json",
+    "game/scripts/area_base.gd",
+    "data/look.json",
+    "docs/art/look-notes/look-dof.md"
+  ],
+  "context": [
+    "tests/scenarios/look_dof_compare.json",
+    "docs/art/look-notes/look-dof.md",
+    "game/scripts/area_base.gd#update_dof_focus",
+    "data/look.json",
+    "tests/test_look_dof.gd"
+  ],
+  "brief": "Your split/offset DOF is merged. Four things are left.\n\n1) The 'long' cast in tests/scenarios/look_dof_compare.json is wrong: Vector3(2.7,-0.04,-0.65) is only ~3.6 m from the angler (spawn (-0.3,0,1.4)) and NEARER the camera than the short cast, so split and offset frames come out almost identical. The comparison exists to show the case where they differ: the fly far BEHIND the angler, away from the camera. Change both long casts to Vector3(-0.3, -0.04, -5.5) (straight up the stream, ~6.9 m past the angler, like an upgraded rod; cast_to does not clamp). Remove the useless get_reach/clamp_aim_point eval steps. Keep the shot names.\n\n2) area_base: reset both smoothed DOF distances when the area enters the tree (NOTIFICATION_ENTER_TREE or _enter_tree), so the first update after (re-)entering applies exactly, as the test's brief says.\n\n3) Re-capture with `rm -rf shots/m5/look-dof && tools/gshot tests/scenarios/look_dof_compare.json shots/m5/look-dof` and rewrite docs/art/look-notes/look-dof.md from THOSE frames only (they are 1600x900; give coordinates in that size). One table row per frame: angler sharp?, fly sharp?, far bank blur, near bank blur. Add one line per mode comparing its sharp band to the references /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg and zoom_106.png (what you see). Any A/B evidence must be reproducible from the .md alone: write the exact steps (keys, eval lines, order) inline; never cite a .crew-scratch file. End with 'Still differs'.\n\n4) If on the long cast either mode leaves the angler or the fly soft, tune that mode's look.json keys (at most 2 rounds) so both stay sharp; say which numbers changed. Do not pick a winner: Topher picks.",
+  "checks": [
+    "grep -q 'Vector3(-0.3, -0.04, -5.5)' tests/scenarios/look_dof_compare.json && ! grep -q '2.7, -0.04, -0.65' tests/scenarios/look_dof_compare.json && ! grep -q crew-scratch docs/art/look-notes/look-dof.md && grep -q 'Still differs' docs/art/look-notes/look-dof.md && grep -qiE 'enter_tree|NOTIFICATION_ENTER_TREE' game/scripts/area_base.gd",
+    "out=$(TEST_ONLY=test_look_dof.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'PASS test_look_dof.gd::' && ! echo \"$out\" | grep -q 'FAIL ' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "rm -rf shots/m5/look-dof && tools/gshot tests/scenarios/look_dof_compare.json shots/m5/look-dof && for s in split offset; do for c in short long; do test -s shots/m5/look-dof/dof_${s}_${c}.png || exit 1; done; done",
+    "out=$(TEST_SKIP=test_look_water.gd,test_look_grade.gd,test_look_mist.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q \"SCRIPT ERROR\""
+  ],
+  "review": true,
+  "max_attempts": 2,
+  "deps": [
+    "look-dof-fix"
+  ]
+}

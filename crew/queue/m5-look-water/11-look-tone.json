@@ -1,0 +1,14 @@
+{
+  "id": "look-tone",
+  "title": "Tone pass: real highlights and deep shadows instead of olive haze",
+  "size": "M", "worker": "tomato", "vision": true, "deps": ["look-idle-dof"],
+  "owns": ["data/look.json", "data/seasons.json", "game/scripts/world/scene_look.gd", "game/shaders/vignette.gdshader", "docs/art/look-notes/look-tone.md"],
+  "context": ["tools/look_stats.py", "data/look.json", "data/seasons.json", "game/scripts/world/scene_look.gd", "docs/art/hd2d-look-target.md", "docs/art/look-notes/look-mist.md", "docs/art/look-notes/look-grade.md"],
+  "brief": "Topher (2026-12-11): the m5 frames read as one muddy olive-brown haze. tools/look_stats.py measures it (read its docstring): our golden frames have std ~32, bright 0.2%, dark ~9%, sat ~92; the Octopath references have std 59-69, bright 2.5-13%, dark 27-54%, sat 91-150. The frames have NO highlights: Octopath has deep shadows AND bright sunlit spots and glints. Likely causes to test one at a time: the mist's self-glow (mist_emission_energy) and density lifting every dark into grey; season fog_density/fog_color washing the frame; ambient too flat; sun not bright enough to make highlights; glow/bloom; the grade. Change look.json/seasons.json numbers first; touch scene_look.gd or the vignette shader only if a number cannot do it. Keep the mist visible as a low layer on the water (hd2d trait 4), just thinner, and keep the water's glitter.\n\nLOOP (at most 4 rounds): `rm -rf shots/m5/tone && tools/gshot tests/scenarios/look_golden_stream.json shots/m5/tone && tools/gshot tests/scenarios/look_golden_pond.json shots/m5/tone && python3 tools/look_stats.py shots/m5/tone/*.png`, then READ the three frames and /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg and ot1_02.jpg (you can see images). The numbers are a floor, not the goal: the frame must also look right. Do not crush everything to black to raise 'dark': the angler, the fly, the line, the rise rings, the HUD and the aim ring must stay clearly readable, and the pond shape and lily pads must be visible in golden_pond_idle.\n\nWrite docs/art/look-notes/look-tone.md: a table of each round (keys changed, the four numbers per frame, what you SEE), then 'Still differs'.",
+  "checks": [
+    "test -f docs/art/look-notes/look-tone.md && grep -q 'Still differs' docs/art/look-notes/look-tone.md",
+    "rm -rf shots/m5/tone && tools/gshot tests/scenarios/look_golden_stream.json shots/m5/tone && tools/gshot tests/scenarios/look_golden_pond.json shots/m5/tone && python3 tools/look_stats.py shots/m5/tone/golden_stream_drift.png shots/m5/tone/golden_stream_idle.png shots/m5/tone/golden_pond_idle.png --min-std 45 --min-bright 1.5 --min-dark 15 --min-sat 100",
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true, "max_attempts": 2
+}

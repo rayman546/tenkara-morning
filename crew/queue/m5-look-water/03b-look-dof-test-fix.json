@@ -1,0 +1,17 @@
+{
+  "id": "look-dof-test-fix",
+  "title": "Failing test: DOF has two switchable focus modes, 'split' and 'offset'",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "expect_red": true,
+  "owns": ["tests/test_look_dof.gd"],
+  "context": ["tests/test_look_dof.gd", "data/look.json", "game/scripts/area_base.gd#_process"],
+  "brief": "Rewrite tests/test_look_dof.gd. The old test pinned one symmetric band around the fly; Topher wants to compare two designs, so the area gets a mode switch.\n\nAPI under test: area.update_dof_focus(focus_pos: Vector3, near_subject_pos: Vector3). Mode = Game.get_meta(\"dof_focus_mode\") if Game has that meta, else look.json dof_focus_mode. The first update_dof_focus/_process call after the area enters the tree applies exactly (no smoothing). Let df = camera distance to focus_pos, ds = camera distance to near_subject_pos.\n- Mode \"split\": far = df + look.dof_band_far_m; near = max(0.5, min(ds, df) - look.dof_band_near_m).\n- Mode \"offset\": c = max(0.5, df - look.dof_focus_offset_m); far = c + look.dof_focus_band_m; near = max(0.5, c - look.dof_focus_band_m).\n(far/near = camera.attributes.dof_blur_far_distance / dof_blur_near_distance.)\n\nTests (read every number from look.json, never hard-code the tuned values; tolerance 0.05): 1) keys exist: dof_focus_mode (\"split\" or \"offset\"), dof_band_near_m, dof_band_far_m, dof_focus_band_m, dof_focus_offset_m, dof_amount; dof_amount >= 0.2. 2) for each mode (Game.set_meta, then Game.remove_meta at the end of the test), with a FRESH stream.tscn instance per check: focus 10 m and 16 m straight ahead of the camera, near subject 6 m straight ahead; check far and near. 3) for each mode, the DRIFTING setup from the current test_drift_focuses_on_fly (keep its cast and reset code): after area._process(0.016), far matches the mode's formula with focus = Fishing.drift.fly_pos and near subject = the area's angler (area._angler.global_position), tolerance 0.3. Keep the helpers and cleanup style of the current file. Must FAIL now (the API and keys are missing). Do not edit game code or data.",
+  "checks": [
+    "grep -q 'dof_focus_mode' tests/test_look_dof.gd && grep -q 'dof_band_far_m' tests/test_look_dof.gd && grep -q 'dof_focus_offset_m' tests/test_look_dof.gd && grep -q 'set_meta' tests/test_look_dof.gd",
+    "out=$(TEST_ONLY=test_look_dof.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_look_dof.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+  ],
+  "review": true,
+  "max_attempts": 2
+}
