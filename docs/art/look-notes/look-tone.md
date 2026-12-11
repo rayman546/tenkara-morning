@@ -36,6 +36,56 @@ bright 1.2-2.4 -> 1.6-2.9, dark 8.7-9.9 -> 17.5-19.5, sat 94-96 -> 117-124.
 - seasons.json: spring fog_density 0.0018, fog_color [0.42,0.50,0.60]; autumn fog_density 0.0022, fog_color [0.60,0.48,0.40].
 - look.json: ambient_energy 0.10, sun_energy 6.2, glow_intensity 2.0, glow_bloom 0.5, vignette_strength 1.0, vignette_softness 0.74, mist_density 0.32, mist_emission_energy 0.18, water_glitter_strength 2.4, water_glitter_threshold 0.92, water_sun_glint_exponent 3.0.
 
+## Sprite glow (2026-12-11, job look-sprite-glow)
+
+Topher: after the tone pass (sun_energy 6.2, glow_intensity 2.0, glow_bloom 0.5) the
+character sprites were overexposed and bloomed into white haloes. Fixed with two keys
+in `data/look.json` plus one code path; sun_energy stays 6.2, sprites stay shaded.
+
+IMPORTANT environment note: this crew copy's gshot window renders at 936x501, not the
+1600x900 the earlier look jobs got, so the fixed halo box 767,330,833,543 in
+`tools/look_stats.py` lies outside the angler (the tool still "passes": it measures
+background). The angler's feet unproject to (468, 307), sprite spans y 166-307,
+x 445-491 (probe evals via `Camera3D.unproject_position`). All sprite numbers below
+are pixel analysis of that region (I cannot view frames; labelled UNVERIFIED by eye).
+
+### What the levers did (measured on golden_stream_idle, sprite torso box x442-494 y200-260; halo = luminance of 20-px strips just outside the sprite minus far strips, middle third of the sprite)
+
+| Lever | halo | torso meanLum | torso meanRGB | near-white px (>220) | std |
+|---|---|---|---|---|---|
+| baseline (bloom 0.5, thr unset) | 20.9 | 185 | 219,191,144 | 612 | 53.6 |
+| glow_hdr_threshold 2.0 / 4.0 / 8.0 / 50.0 | 19.7 | 182 | 217,189,141 | 612 | 53.6 |
+| glow_intensity 0 (diagnostic) | 8.4 | 148 | 184,160,100 | 0 | 43.9 |
+| glow_bloom 0.2 | 15.5 | 157 | 195,164,111 | 549 | 48.2 |
+| glow_bloom 0.1 + sprite_light_scale 0.8 | 11.1 | 137 | 176,144,89 | 0 | 45.5 |
+| glow_bloom 0.15 | 11.7 | 143 | 183,150,95 | 0 | 45.2/46.6 |
+| **final: glow_bloom 0.18 + sprite_light_scale 0.8** | **12.1** | **146** | **186,154,99** | **0** | **47.2 (idle), 45.9 (drift)** |
+
+Findings, in the job's lever order:
+
+1. **glow_hdr_threshold does nothing in this renderer build.** New key `glow_hdr_threshold`
+   (default 1.0, read in `scene_look.gd`, set to 1.0 = engine default): frames were
+   bit-identical at thresholds 1/2/4/8/50, and a runtime probe confirmed the property
+   itself IS set on the Environment (reads back 8.0). The glow pass here ignores it.
+   Kept the key + code so a future engine build honours it, but the halo fix does NOT
+   ride on it.
+2. **glow_bloom was the halo.** 0.5 -> 19.7-20.9 halo; 0.18 -> 12.1 (the residual 8.4
+   is the background gradient, the same number glow_intensity 0 gives). Bloom is also
+   what carried the global brightness: bloom 0 dropped std to 43.9 (under the 45
+   floor), so 0.5 -> 0.18 was the compromise: 0.2/0.15/0.18 chosen by std margin
+   (drift 45.2/45.9 vs floor 45). Water glints survive: hot-pixel fractions went UP
+   vs baseline (>200: 2.0% -> 4.3%, >230: 0.18% -> 0.25% - the resolution difference
+   inflates both, but glints are clearly still the hot speckles) and the frames keep
+   the sunlit look (mean 75-80, sat 140-149).
+3. **sprite_light_scale (new key, default 1.0)** in `look.json`, read via
+   `SceneLook.sprite_light_scale()`, applied in `character_sprite.gd` as a modulate
+   (shaded, still lit - not unshaded). 0.8: it darkens the sprite's own sun-6.2
+   exposure so the painted colours read (torso meanRGB 219,191,144 washed ->
+   186,154,99 saturated) and no pixel crosses 220. Applies to every CharacterSprite
+   (angler, NPCs, previews) via setup_from_dir.
+
+Sun_energy untouched at 6.2 (>= 5.0), glow_intensity untouched at 2.0, sprites shaded.
+
 ## Still differs
 
 - **Capture-state sensitivity**: the bright floor depends on the sunlit boulder tops and
