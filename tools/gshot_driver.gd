@@ -1,6 +1,11 @@
 extends Node
 # gshot driver (autoload). Reads: -- <scenario.json> <outdir>. Does nothing when no scenario is passed (normal play).
 # Scenario steps: {"wait":s} {"key":"Space","hold":s} {"action":"name","hold":s} {"shot":"name"} {"eval":"Game.method()"} {"scene":"res://x.tscn"}
+#   {"model":"/abs/or/res/path.glb", "at":[[dx,dz], [dx,dz,rot_y_deg,scale], ...], "material":"rock"|"ground"|"gltf"}
+#     loads a .glb at RUNTIME into the current area, one copy per "at" entry, placed relative to the angler's
+#     feet (metres; +x right, +z toward the camera). "material" rock/ground puts the game's own shader on every
+#     mesh (SceneLook.rock_material / ground_material), "gltf" (default) keeps the file's materials.
+#     Used by tools/model-shot to see a Blender model in the real scene, light and camera.
 var outdir := ""
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -38,9 +43,45 @@ func _run(path: String) -> void:
 			print("SHOT ", p)
 		elif step.has("eval"):
 			print("EVAL ", JSON.stringify(_eval(str(step["eval"]))))
+		elif step.has("model"):
+			var err := _place_model(step)
+			if err != "": return _fail(err)
+			await get_tree().process_frame
 		else:
 			return _fail("unknown step " + JSON.stringify(step))
 	get_tree().quit(0)
+
+func _place_model(step: Dictionary) -> String:
+	var path := str(step["model"])
+	var scene := get_tree().current_scene
+	if scene == null: return "model step: no current scene"
+	var origin := Vector3.ZERO
+	var angler = scene.get("_angler")
+	if angler is Node3D: origin = (angler as Node3D).global_position
+	var mat: Material = null
+	match str(step.get("material", "gltf")):
+		"rock": mat = SceneLook.rock_material()
+		"ground": mat = SceneLook.ground_material(Color(0.30, 0.52, 0.22))
+		"gltf": mat = null
+		var other: return "model step: unknown material " + str(other)
+	var holder := Node3D.new()
+	holder.name = "ModelPreview"
+	scene.add_child(holder)
+	for at in step.get("at", [[1.5, 0.0]]):
+		var doc := GLTFDocument.new()
+		var st := GLTFState.new()
+		if doc.append_from_file(path, st) != OK: return "model step: cannot load " + path
+		var inst := doc.generate_scene(st) as Node3D
+		if inst == null: return "model step: empty scene in " + path
+		var a: Array = at
+		inst.position = origin + Vector3(float(a[0]), 0.0, float(a[1]))
+		if a.size() > 2: inst.rotation_degrees.y = float(a[2])
+		if a.size() > 3: inst.scale = Vector3.ONE * float(a[3])
+		holder.add_child(inst)
+		if mat != null:
+			for mi in inst.find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).material_override = mat
+	return ""
 
 func _press(step: Dictionary) -> void:
 	var hold := float(step.get("hold", 0.1))

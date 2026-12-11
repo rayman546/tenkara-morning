@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""blender-build: turn a Blender build script into a game model, headless (crew tool; wraps blender-cli 0.9.0).
+
+    tools/blender-build assets-src/models/<name>.py [--name <name>] [--max-tris 4000]
+                        [--min-size-m 0.05] [--max-size-m 12] [--out game/assets/models]
+
+What it does, in order (every Blender call runs with --factory-startup, so no user add-ons load):
+  1. makes an EMPTY scene (no default cube, camera or light) in .crew-scratch/blender/<name>/<name>.blend
+  2. runs YOUR script in blender-cli's --safe mode: allowed imports are bpy, bmesh, mathutils, math, random,
+     json and similar pure-computation modules; no os/subprocess/file writes/underscore attributes.
+     Your script just builds objects into bpy.context.scene. Set result["notes"] = "..." to report something.
+  3. measures the model: mesh objects, triangles, world-space size in metres (1 Blender unit = 1 m;
+     Blender is Z-up, the .glb export converts to Godot's Y-up), materials. Fails if there is no mesh,
+     triangles > --max-tris, or the largest dimension is outside --min-size-m..--max-size-m.
+  4. exports game/assets/models/<name>.glb (glTF binary, mesh objects only, verified by read-back)
+  5. renders shots/models/<name>_views.png: front / right / top / perspective, solid shading
+Prints a summary line per step and a final JSON line starting with "BLENDER-BUILD ".
+Exit 0 ok, 1 a step failed (the message says which and why).
+
+Then look at it IN THE GAME (real light, shaders, camera, next to the angler for scale):
+    tools/model-shot game/assets/models/<name>.glb --area stream --material rock
+and READ both pngs.
+
+Conventions for build scripts (assets-src/models/<name>.py):
+  - Model origin at the base centre, resting on z=0 (it sits on the ground when placed).
+  - Real-world size in metres: the angler is ~1.75 m tall; a boulder 0.6-1.6 m, a stone 0.15-0.4 m.
+  - Low poly with FLAT shading: HD-2D props read as chunky lit planes. Use bmesh, shade_flat, no subdivision
+    surface. Typical budget: stone 40-200 tris, boulder 150-800, tree 400-3000.
+  - Deterministic: seed random with random.seed(<constant>) so a rebuild gives the same model.
+"""
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CLI = shutil.which("blender-cli") or str(Path.home() / ".local/bin/blender-cli")
+
+SCENE_ONLY = {"no_camera", "no_light", "no_material"}
+CLEAR = 'for o in list(bpy.data.objects):\n    bpy.data.objects.remove(o, do_unlink=True)\nresult["cleared"] = True\n'
+MEASURE = '''
+import bpy
+from mathutils import Vector
+meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+lo = [1e9, 1e9, 1e9]
+hi = [-1e9, -1e9, -1e9]
+tris = 0
+mats = set()
+for o in meshes:
+    for c in o.bound_box:
+        w = o.matrix_world @ Vector(c)
+        for i in range(3):
+            lo[i] = min(lo[i], w[i])
+            hi[i] = max(hi[i], w[i])
+    tris += sum(len(p.vertices) - 2 for p in o.data.polygons)
+    for m in o.data.materials:
+        if m:
+            mats.add(m.name)
+result["meshes"] = [o.name for o in meshes]
+result["triangles"] = tris
+result["size_m"] = [round(hi[i] - lo[i], 3) for i in range(3)] if meshes else [0, 0, 0]
+result["min_z"] = round(lo[2], 3) if meshes else 0
+result["materials"] = sorted(mats)
+result["others"] = [o.name for o in bpy.context.scene.objects if o.type != "MESH"]
+'''
+
+
+def cli(*args: str) -> dict:
+    p = subprocess.run([CLI, *args, "--factory-startup"], capture_output=True, text=True, cwd=ROOT)
+    out = (p.stdout or "").strip().splitlines()
+    try:
+        d = json.loads(out[-1]) if out else {}
+    except json.JSONDecodeError:
+        d = {"ok": False, "error": (p.stdout + p.stderr)[-1500:]}
+    if p.returncode != 0 and d.get("ok") is not False:
+        d = {"ok": False, "error": (p.stderr or p.stdout)[-1500:], **d}
+    return d
+
+
+def fail(step: str, d: dict) -> int:
+    err = d.get("error") or d
+    extra = d.get("violations") or (d.get("result") or {}).get("violations")
+    print(f"FAIL {step}: {err}")
+    if extra:
+        print("  safe-mode violations: " + "; ".join(extra))
+    print("BLENDER-BUILD " + json.dumps({"ok": False, "step": step}))
+    return 1
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("script")
+    ap.add_argument("--name")
+    ap.add_argument("--max-tris", type=int, default=4000)
+    ap.add_argument("--min-size-m", type=float, default=0.05)
+    ap.add_argument("--max-size-m", type=float, default=12.0)
+    ap.add_argument("--out", default="game/assets/models")
+    a = ap.parse_args()
+    script = Path(a.script).resolve()
+    if not script.is_file():
+        print(f"FAIL input: no such script {a.script}")
+        return 1
+    name = a.name or script.stem
+    work = ROOT / ".crew-scratch" / "blender" / name
+    work.mkdir(parents=True, exist_ok=True)
+    blend = str(work / f"{name}.blend")
+    for old in work.glob(f"{name}.blend*"):
+        old.unlink()
+
+    d = cli("new", name, "--save", blend)
+    if not d.get("ok"):
+        return fail("new scene", d)
+    d = cli("exec", CLEAR, "--blend", blend, "--save", blend, "--safe")
+    if not d.get("ok"):
+        return fail("clear scene", d)
+    print(f"ok   empty scene {blend}")
+
+    d = cli("run", str(script), "--blend", blend, "--save", blend, "--safe")
+    if not d.get("ok"):
+        return fail("run build script (safe mode)", d)
+    notes = (d.get("result") or {}).get("notes")
+    print(f"ok   ran {a.script}" + (f"  notes: {notes}" if notes else ""))
+
+    d = cli("exec", MEASURE, "--blend", blend, "--safe")
+    if not d.get("ok"):
+        return fail("measure", d)
+    m = d["result"]
+    size = m["size_m"]
+    print(f"ok   measured: {len(m['meshes'])} mesh(es), {m['triangles']} tris, size x{size[0]} y{size[1]} z{size[2]} m "
+          f"(z is up), base at z={m['min_z']}, materials {m['materials'] or 'none'}")
+    problems = []
+    if not m["meshes"]:
+        problems.append("the script made no mesh objects")
+    if m["triangles"] > a.max_tris:
+        problems.append(f"{m['triangles']} triangles > --max-tris {a.max_tris}")
+    big = max(size) if m["meshes"] else 0
+    if m["meshes"] and not (a.min_size_m <= big <= a.max_size_m):
+        problems.append(f"largest dimension {big} m outside {a.min_size_m}..{a.max_size_m} m (1 unit = 1 m)")
+    if m["meshes"] and abs(m["min_z"]) > 0.05:
+        problems.append(f"model base is at z={m['min_z']}, should rest on z=0 (origin at base centre)")
+    if m["others"]:
+        print(f"note non-mesh objects are not exported: {m['others']}")
+    if problems:
+        return fail("checks", {"error": "; ".join(problems)})
+
+    d = cli("verify", "--blend", blend, "--fail-on", "none")
+    v = (d.get("result") or {}).get("verified")
+    if not v:
+        return fail("verify", d)
+    # A model file has no camera or light by design; everything else verify reports is about the mesh.
+    findings = [f for f in v.get("findings", []) if f.get("check") not in SCENE_ONLY]
+    errors = [f for f in findings if f.get("severity") == "error"]
+    for f in findings:
+        if f.get("severity") in ("error", "warn", "warning"):
+            print(f"  {f['severity']}: {f.get('check')} {f.get('object', '')}: {f.get('detail')}")
+    bad_mesh = []
+    for obj, mm in (v.get("mesh") or {}).items():
+        for k in ("non_manifold_edges", "zero_area_faces", "inconsistent_normals", "loose_verts", "loose_edges"):
+            if mm.get(k):
+                bad_mesh.append(f"{obj}: {mm[k]} {k}")
+    if errors or bad_mesh:
+        return fail("verify", {"error": "; ".join([f"{f.get('check')}: {f.get('detail')}" for f in errors] + bad_mesh)})
+    print("ok   verify (mesh is manifold, no zero-area faces, consistent normals)")
+
+    out_dir = (ROOT / a.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    glb = out_dir / f"{name}.glb"
+    sel = "import bpy\nfor o in bpy.context.scene.objects:\n    o.select_set(o.type == 'MESH')\n"
+    d = cli("exec", sel, "--blend", blend, "--save", blend, "--safe")
+    if not d.get("ok"):
+        return fail("select meshes", d)
+    d = cli("export", str(glb), "--blend", blend, "--selected", "--strict")
+    if not d.get("ok"):
+        return fail("export glb", d)
+    ex = (d.get("result") or {}).get("exported") or {}
+    print(f"ok   exported {glb.relative_to(ROOT)} ({ex.get('bytes')} bytes, {ex.get('triangles')} tris read back)")
+
+    shots = ROOT / "shots" / "models"
+    shots.mkdir(parents=True, exist_ok=True)
+    sheet = shots / f"{name}_views.png"
+    d = cli("snapshot", "--blend", blend, "--out", str(sheet), "--views", "front,right,top,persp",
+            "--res", "480x360", "--shading", "solid")
+    if not d.get("ok"):
+        return fail("snapshot", d)
+    print(f"ok   views {sheet.relative_to(ROOT)}  <- READ it")
+    print(f"next tools/model-shot {glb.relative_to(ROOT)} --area stream   (see it in the game)")
+    print("BLENDER-BUILD " + json.dumps({"ok": True, "name": name, "glb": str(glb.relative_to(ROOT)),
+                                         "views": str(sheet.relative_to(ROOT)), "triangles": m["triangles"],
+                                         "size_m": size, "materials": m["materials"]}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

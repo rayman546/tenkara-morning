@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""model-shot: see a .glb model IN THE GAME (real area, light, shaders, camera, angler for scale). Crew tool.
+
+    tools/model-shot game/assets/models/<name>.glb [--area stream|pond|hub] [--material rock|ground|gltf]
+                     [--at "dx,dz[,rot_y_deg[,scale]];dx,dz..."] [--out shots/models]
+
+  --area      which area scene to load (default stream). The camera, sun, tone and tilt-shift are the game's own.
+  --material  rock / ground: put the game's rock.gdshader / ground.gdshader on every mesh (how a Blender rock or
+              bank piece will really look); gltf (default): keep the materials from the .glb.
+  --at        where to put copies, in metres relative to the angler's feet: +x right, -z away from the camera
+              (toward the water), +z toward the camera. Default "1.6,0.2". Several copies: "1.6,0.2;-2,-0.8,40,0.7".
+Writes <out>/<name>_<area>.png (1600x900, same framing as the golden look frames) and prints its path.
+Then READ it; for a close look: python3 tools/look_compare.py <out>/<name>_cmp.png --crop x0,y0,x1,y1 ...
+Runs through tools/gshot (hidden window, always kills Godot).
+"""
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+AREAS = {"stream": "res://game/scenes/stream.tscn", "pond": "res://game/scenes/pond.tscn",
+         "hub": "res://game/scenes/hub.tscn"}
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("glb")
+    ap.add_argument("--area", default="stream", choices=sorted(AREAS))
+    ap.add_argument("--material", default="gltf", choices=["gltf", "rock", "ground"])
+    ap.add_argument("--at", default="1.6,0.2")
+    ap.add_argument("--out", default="shots/models")
+    a = ap.parse_args()
+    glb = Path(a.glb).resolve()
+    if not glb.is_file():
+        print(f"FAIL no such file {a.glb}")
+        return 1
+    at = [[float(v) for v in part.split(",")] for part in a.at.split(";") if part.strip()]
+    if any(len(p) < 2 for p in at):
+        print("FAIL --at entries need at least dx,dz")
+        return 1
+    shot = f"{glb.stem}_{a.area}"
+    scenario = {"scene": AREAS[a.area], "steps": [
+        {"wait": 0.4},
+        {"model": str(glb), "at": at, "material": a.material},
+        {"wait": 0.4},
+        {"shot": shot}]}
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump(scenario, f)
+    out = (ROOT / a.out).resolve()
+    p = subprocess.run([str(ROOT / "tools/gshot"), f.name, str(out)], capture_output=True, text=True, cwd=ROOT)
+    Path(f.name).unlink(missing_ok=True)
+    print((p.stdout + p.stderr).strip())
+    png = out / f"{shot}.png"
+    if p.returncode != 0 or not png.exists():
+        print(f"FAIL model-shot (gshot exit {p.returncode})")
+        return 1
+    print(f"MODEL-SHOT {png.relative_to(ROOT)}  <- READ it")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
