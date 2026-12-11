@@ -1,0 +1,7 @@
+{
+  "_why": "Run-to-run noise measured 2026-12-11 over 3 extra renders of the m6 merge: hub 0.002/0 px, pond <=0.11/610 px, stream_idle <=0.30/6614 px, stream_drift <=0.37/6520 px. Limits are ~2x that; a real look change moves the mean by 18+.",
+  "golden_hub_idle.png": {"max_mean": 0.05, "max_px": 500},
+  "golden_pond_idle.png": {"max_mean": 0.25, "max_px": 1500},
+  "golden_stream_idle.png": {"max_mean": 0.6, "max_px": 13000},
+  "golden_stream_drift.png": {"max_mean": 0.75, "max_px": 13000}
+}

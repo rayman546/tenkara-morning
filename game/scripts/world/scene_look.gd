@@ -9,11 +9,20 @@ extends RefCounted
 
 const LOOK_PATH := "res://data/look.json"
 const WATER_SHADER := preload("res://game/shaders/water.gdshader")
+const GROUND_SHADER := preload("res://game/shaders/ground.gdshader")
+const ROCK_SHADER := preload("res://game/shaders/rock.gdshader")
 const VIGNETTE_SHADER := preload("res://game/shaders/vignette.gdshader")
 
 var _look: Dictionary = {}
 var env: Environment = null
 var sun: DirectionalLight3D = null
+
+## Per-area patch offset (metres) added to the ground shader's patch/dirt
+## noise: derived deterministically from the area scene's file path, so the
+## stream / pond / hub ground never shows the same patch layout (they spawn
+## the angler at the same world coordinates). Set by build_environment before
+## ground_material() is called; stays ZERO if no area has been built.
+static var _patch_offset: Vector2 = Vector2.ZERO
 
 
 func _init() -> void:
@@ -40,6 +49,7 @@ static func load_look() -> Dictionary:
 func build_environment(parent: Node, season: Dictionary) -> void:
 	if parent == null:
 		return
+	_patch_offset = patch_offset_for_path(parent.get_scene_file_path())
 	var sky_col: Color = _arr_color(season, "sky_color", [0.62, 0.78, 0.86])
 	var amb_col: Color = _arr_color(season, "ambient_color", [0.72, 0.78, 0.90])
 	var fog_col: Color = _arr_color(season, "fog_color", [0.75, 0.85, 0.90])
@@ -219,6 +229,16 @@ func dof_far_edge_ceiling() -> float:
 	return float(_look.get("dof_far_distance", 60.0))
 
 
+## Metres the Foreground strip rides in front of the camera
+## (look.json `foreground_depth_m`): close enough that the near DOF band
+## melts it (foreground-props job), far enough that it stays inside the
+## bottom of the frame instead of clipping the lens. The rest of the
+## foreground_* keys (foreground_leaf_darken, foreground_z_jitter_m) are
+## read from the raw look.json dict by ForegroundProps.build().
+func foreground_depth_m() -> float:
+	return float(_look.get("foreground_depth_m", 6.4))
+
+
 ## Seconds the camera focus distance needs to glide onto a new target before
 ## it settles; keeps the sharp band from popping when the fly or camera moves.
 func dof_focus_smooth_s() -> float:
@@ -285,6 +305,96 @@ static func water_material(color: Color, kind: String) -> ShaderMaterial:
 	return sm
 
 
+## Ground material for the Bank/FarBank boxes (game/shaders/ground.gdshader):
+## a world-space pixel-texel surface (palette from `color` = the season's
+## bank tint, patches, sun-facing tufts); every tunable from data/look.json
+## (ground_* keys) except base_color, which carries the season tint.
+static func ground_material(color: Color) -> ShaderMaterial:
+	var look := load_look()
+	var sm := ShaderMaterial.new()
+	sm.shader = GROUND_SHADER
+	sm.set_shader_parameter("base_color", color)
+	sm.set_shader_parameter("roughness", float(look.get("ground_roughness", 0.95)))
+	sm.set_shader_parameter("texel_density", float(look.get("ground_texel_density", 32.0)))
+	sm.set_shader_parameter("stroke_lean", _vec2_param(look, "ground_stroke_lean", [0.72, 0.69]))
+	sm.set_shader_parameter("stroke_coverage", float(look.get("ground_stroke_coverage", 0.92)))
+	sm.set_shader_parameter("patch_scale_m", float(look.get("ground_patch_scale_m", 3.5)))
+	sm.set_shader_parameter("patch_amount", float(look.get("ground_patch_amount", 0.9)))
+	sm.set_shader_parameter("lush_darken", float(look.get("ground_lush_darken", 0.56)))
+	sm.set_shader_parameter("dry_lighten", float(look.get("ground_dry_lighten", 1.38)))
+	sm.set_shader_parameter("field_bias", float(look.get("ground_field_bias", 0.07)))
+	sm.set_shader_parameter("dirt_threshold", float(look.get("ground_dirt_threshold", 0.76)))
+	sm.set_shader_parameter("dark_tone", float(look.get("ground_dark_tone", 0.60)))
+	sm.set_shader_parameter("light_tone", float(look.get("ground_light_tone", 1.38)))
+	sm.set_shader_parameter("dirt_tint", _arr_color(look, "ground_dirt_tint", [0.34, 0.25, 0.17]))
+	sm.set_shader_parameter("moss_tint", _arr_color(look, "ground_moss_tint", [0.28, 0.38, 0.20]))
+	sm.set_shader_parameter("highlight_amount", float(look.get("ground_highlight_amount", 0.55)))
+	sm.set_shader_parameter("albedo_scale", float(look.get("ground_albedo_scale", 1.0)))
+	sm.set_shader_parameter("dirt_mix", float(look.get("ground_dirt_mix", 0.62)))
+	sm.set_shader_parameter("saturation", float(look.get("ground_saturation", 1.0)))
+	sm.set_shader_parameter("patch_offset", _patch_offset)
+	sm.set_shader_parameter("sun_direction", _sun_direction(look))
+	return sm
+
+
+## Deterministic per-area patch offset (metres): a djb2-style hash of the area
+## scene's file path spread over an 80 m span, one independent value per axis.
+## Same path -> same offset, different areas -> different ground patch layout
+## even though every area spawns its angler at the same world coordinates.
+static func patch_offset_for_path(path: String) -> Vector2:
+	if path.is_empty():
+		return Vector2.ZERO
+	var h1 := 5381
+	var h2 := 52711
+	for i in path.length():
+		var c := path.unicode_at(i)
+		h1 = (h1 * 33 + c) & 0x000FFFFF
+		h2 = (h2 * 131 + c) & 0x000FFFFF
+	# Spans 74.2 m (x) / 78.2 m (y): chosen (2026-12-13) by evaluating the
+	# shader's field noise offline over the shared spawn window for every
+	# mapping: these spans put all three areas inside a mixed lush/dry phase
+	# (metre-scale gradient inside the camera window, no saturated dry
+	# blanket, no pure-lush flat) and >= 20 m apart so the layouts stay
+	# distinct. See docs/art/look-notes/look-polish.md round 15.
+	return Vector2(float(h1 % 7420) / 100.0, float(h2 % 7820) / 100.0)
+
+
+## Rock material for the Boulder_/Stone_ props (game/shaders/rock.gdshader):
+## lumpy vertex displacement (seeded per instance from its translation), the
+## world-space texel stone look of the ground shader (facet tones, cracks,
+## moss on upward faces, sunlit tops). Every tunable, including the rock
+## tint (rock_base_color), comes from data/look.json (rock_* keys). One
+## instance may be shared by all rocks in an area — the per-rock seed is the
+## instance translation, read in the shader from MODEL_MATRIX.
+static func rock_material() -> ShaderMaterial:
+	var look := load_look()
+	var sm := ShaderMaterial.new()
+	sm.shader = ROCK_SHADER
+	sm.set_shader_parameter("base_color", _arr_color(look, "rock_base_color", [0.20, 0.21, 0.195]))
+	sm.set_shader_parameter("roughness", float(look.get("rock_roughness", 0.9)))
+	sm.set_shader_parameter("texel_density", float(look.get("rock_texel_density", 32.0)))
+	sm.set_shader_parameter("cell_scale_m", float(look.get("rock_cell_scale_m", 0.22)))
+	sm.set_shader_parameter("cell_nudge", float(look.get("rock_cell_nudge", 0.05)))
+	sm.set_shader_parameter("dark_tone", float(look.get("rock_dark_tone", 0.5)))
+	sm.set_shader_parameter("light_tone", float(look.get("rock_light_tone", 1.5)))
+	sm.set_shader_parameter("crack_amount", float(look.get("rock_crack_amount", 0.7)))
+	sm.set_shader_parameter("crack_width", float(look.get("rock_crack_width", 0.17)))
+	sm.set_shader_parameter("band_lit", float(look.get("rock_band_lit", 0.45)))
+	sm.set_shader_parameter("band_shadow", float(look.get("rock_band_shadow", -0.15)))
+	sm.set_shader_parameter("moss_amount", float(look.get("rock_moss_amount", 0.8)))
+	sm.set_shader_parameter("moss_up", float(look.get("rock_moss_up", 0.45)))
+	sm.set_shader_parameter("moss_tint", _arr_color(look, "rock_moss_tint", [0.24, 0.33, 0.16]))
+	sm.set_shader_parameter("albedo_scale", float(look.get("rock_albedo_scale", 1.0)))
+	sm.set_shader_parameter("wet_amount", float(look.get("rock_wet_amount", 0.40)))
+	sm.set_shader_parameter("top_lift", float(look.get("rock_top_lift", 0.75)))
+	sm.set_shader_parameter("noise_scale", float(look.get("rock_noise_scale", 2.3)))
+	sm.set_shader_parameter("noise_amount", float(look.get("rock_noise_amount", 0.13)))
+	sm.set_shader_parameter("base_flat", float(look.get("rock_base_flat", -0.26)))
+	sm.set_shader_parameter("base_compress", float(look.get("rock_base_compress", 0.45)))
+	sm.set_shader_parameter("sun_direction", _sun_direction(look))
+	return sm
+
+
 ## Direction from the water toward the sun: the DirectionalLight3D shines
 ## along its local -Z, so the sun sits along the rotated +Z of the Euler
 ## rotation in look.json (same value the scene's "Sun" node uses).
@@ -324,6 +434,14 @@ static func _sun_rotation_deg(look: Dictionary) -> Vector3:
 		var d: Dictionary = raw
 		return Vector3(float(d.get("x", -48.0)), float(d.get("y", 32.0)), float(d.get("z", 0.0)))
 	return Vector3(-48.0, 32.0, 0.0)
+
+
+## A 2D direction from look.json as a Vector2 ([x, z]); falls back on junk.
+static func _vec2_param(source: Dictionary, key: String, fallback: Array) -> Vector2:
+	var a: Array = source.get(key, fallback) as Array
+	if a.size() >= 2:
+		return Vector2(float(a[0]), float(a[1]))
+	return Vector2(float(fallback[0]), float(fallback[1]))
 
 
 static func _arr_color(source: Dictionary, key: String, fallback: Array) -> Color:

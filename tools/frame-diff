@@ -5,7 +5,13 @@ Fails (exit 1) unless every PNG in golden_dir has a same-named, same-size PNG in
 that matches it: mean per-channel difference <= --max-mean (0-255 scale) and at most
 --max-px pixels differing by more than 16 in any channel. Two gshot runs of the same
 build differ by ~0.002 mean / <30 px, so a refactor that changes the picture fails.
+
+Per-frame limits: if golden_dir has tolerance.json ({"name.png": {"max_mean": x, "max_px": n}}), a frame
+listed there uses its own limits instead of the command-line ones. Animated frames need it: since m6
+(textured ground, water glitter) two runs of the stream frames differ by up to 0.37 mean / 6600 px, while
+any real look change moves the mean by 18+.
 """
+import json
 import argparse
 import sys
 from pathlib import Path
@@ -24,8 +30,12 @@ def main() -> int:
     if not golden:
         print(f"FRAME-DIFF FAIL: no golden frames in {a.golden}")
         return 1
+    tol_path = Path(a.golden) / "tolerance.json"
+    tol = json.loads(tol_path.read_text()) if tol_path.exists() else {}
     bad = 0
     for g in golden:
+        max_mean = tol.get(g.name, {}).get("max_mean", a.max_mean)
+        max_px = tol.get(g.name, {}).get("max_px", a.max_px)
         n = Path(a.new) / g.name
         if not n.exists():
             print(f"FRAME-DIFF FAIL {g.name}: missing in {a.new}")
@@ -40,9 +50,9 @@ def main() -> int:
         mean = max(ImageStat.Stat(d).mean)
         px = sum(1 for p in d.get_flattened_data() if max(p) > 16) if hasattr(d, "get_flattened_data") \
             else sum(1 for p in d.getdata() if max(p) > 16)
-        ok = mean <= a.max_mean and px <= a.max_px
-        print(f"FRAME-DIFF {'OK  ' if ok else 'FAIL'} {g.name}: mean {mean:.3f} (max {a.max_mean}), "
-              f"changed px {px} (max {a.max_px})")
+        ok = mean <= max_mean and px <= max_px
+        print(f"FRAME-DIFF {'OK  ' if ok else 'FAIL'} {g.name}: mean {mean:.3f} (max {max_mean}), "
+              f"changed px {px} (max {max_px})")
         bad += 0 if ok else 1
     return 1 if bad else 0
 

@@ -8,6 +8,10 @@
 		"min_z": -1.5,
 		"max_z": 4.2
 	},
+	"foreground": {
+		"kinds": ["grass", "fern", "rock"],
+		"spacing_m": 1.15
+	},
 	"bank": {
 		"size": [18.0, 0.2, 14.0],
 		"pos": [0.0, -0.1, 0.5],

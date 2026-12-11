@@ -76,9 +76,10 @@ var _dof_subject_smooth: float = -1.0
 var _dof_idle_blend: float = -1.0
 var _env: Environment = null
 var _sun: DirectionalLight3D = null
-var _bank_mat: StandardMaterial3D = null
-var _far_bank_mat: StandardMaterial3D = null
+var _bank_mat: ShaderMaterial = null
+var _far_bank_mat: ShaderMaterial = null
 var _leaf_mat: StandardMaterial3D = null
+var _foreground: ForegroundProps = null
 var _seams: Array[MeshInstance3D] = []
 
 
@@ -110,6 +111,7 @@ func _ready() -> void:
 	if _angler != null:
 		_angler.colliders = _colliders
 	_build_camera()
+	_build_foreground(data)
 	_build_fishing_visuals()
 	_mount_hud()
 	_area_data_cache = data
@@ -167,6 +169,11 @@ func _process(delta: float) -> void:
 	_update_fishing_visuals(delta)
 	_update_seams(delta)
 	_update_context_hint(delta)
+	# The foreground strip rides in front of the camera (after the camera has
+	# moved this frame): its z tracks Camera3D z - look.foreground_depth_m so
+	# the children keep their world x and slide past the angler when he walks.
+	if _foreground != null and _camera != null:
+		_foreground.global_position.z = _camera.global_position.z - _look.foreground_depth_m()
 
 
 func _process_aim_and_cast(delta: float) -> void:
@@ -1254,11 +1261,13 @@ func apply_season_palette() -> void:
 		season = clk.get_season_data()
 	_look.apply_season(season)
 	if _bank_mat != null and season.has("bank_color"):
-		_bank_mat.albedo_color = _arr_color(season["bank_color"])
+		_bank_mat.set_shader_parameter("base_color", _arr_color(season["bank_color"]))
 	if _far_bank_mat != null and season.has("bank_color"):
-		_far_bank_mat.albedo_color = _arr_color(season["bank_color"]).darkened(0.15)
+		_far_bank_mat.set_shader_parameter("base_color", _arr_color(season["bank_color"]).darkened(0.15))
 	if _leaf_mat != null and season.has("foliage_color"):
 		_leaf_mat.albedo_color = _arr_color(season["foliage_color"])
+	if _foreground != null and season.has("foliage_color"):
+		_foreground.apply_foliage(_arr_color(season["foliage_color"]))
 
 
 func _build_current_seams(data: Dictionary) -> void:
@@ -1300,6 +1309,22 @@ func _build_water_mist(data: Dictionary) -> void:
 	if w.is_empty():
 		return
 	_look.build_mist(self, _arr_vec3(w["pos"]), _arr_vec3(w["size"]))
+
+
+## The blurred foreground strip (foreground-props job, hd2d-look-target trait
+## 1): seeded clumps of grass/fern/reeds/log/rock along the bottom of the
+## frame, built from the area json's "foreground" block and the look.json
+## foreground_* keys. Its z is driven at the end of _process.
+func _build_foreground(data: Dictionary) -> void:
+	var foliage := Color(0.16, 0.38, 0.22)
+	if get_tree().root.has_node("Clock"):
+		var season := (get_tree().root.get_node("Clock") as Node).call("get_season_data") as Dictionary
+		if season.has("foliage_color"):
+			foliage = _arr_color(season["foliage_color"])
+	_foreground = ForegroundProps.build(data, SceneLook.load_look(), foliage)
+	add_child(_foreground)
+	if _camera != null:
+		_foreground.global_position.z = _camera.global_position.z - _look.foreground_depth_m()
 
 
 func _build_camp_chair(data: Dictionary) -> void:
@@ -1349,7 +1374,7 @@ func _add_box(node_name: String, pos: Vector3, size: Vector3, mat: Material) -> 
 func _build_terrain(data: Dictionary) -> void:
 	if data.has("bank"):
 		var b: Dictionary = data["bank"]
-		_bank_mat = _mat(_arr_color(b["color"]), 0.95)
+		_bank_mat = SceneLook.ground_material(_arr_color(b["color"]))
 		_add_box("Bank", _arr_vec3(b["pos"]), _arr_vec3(b["size"]), _bank_mat)
 	if data.has("water") and not (data["water"] as Dictionary).is_empty() and str(data.get("water_shape", "")) != "pond":
 		var w: Dictionary = data["water"]
@@ -1358,21 +1383,43 @@ func _build_terrain(data: Dictionary) -> void:
 		_add_box("Water", wpos, wsize, SceneLook.water_material(_arr_color(w["color"]), "stream"))
 	if data.has("far_bank"):
 		var fb: Dictionary = data["far_bank"]
-		_far_bank_mat = _mat(_arr_color(fb["color"]), 0.95)
+		_far_bank_mat = SceneLook.ground_material(_arr_color(fb["color"]))
 		_add_box("FarBank", _arr_vec3(fb["pos"]), _arr_vec3(fb["size"]), _far_bank_mat)
 
-	var rock_mat := _mat(Color(0.50, 0.50, 0.52), 0.9)
+	# Rocks (boulders and shoreline stones) share one rock material; the shader
+	# lumps each instance differently from its translation (MODEL_MATRIX) and
+	# flattens its base. The mesh is a unit sphere (radius 0.5, height 1.0) so
+	# the shader's object-space noise and base cut work at a known scale; the
+	# instance scale carries the rock's real size (xz radius r, height 1.4r).
+	var rock_mat := SceneLook.rock_material()
 	for i in range((data.get("boulders", []) as Array).size()):
 		var bd: Dictionary = data["boulders"][i]
 		var r := float(bd.get("radius", 0.4))
 		var mi := MeshInstance3D.new()
 		mi.name = "Boulder_%d" % i
 		var sm := SphereMesh.new()
-		sm.radius = r
-		sm.height = r * 1.4
+		sm.radius = 0.5
+		sm.height = 1.0
 		mi.mesh = sm
 		mi.material_override = rock_mat
 		mi.position = _arr_vec3(bd["pos"])
+		mi.scale = Vector3(2.0 * r, 1.4 * r, 2.0 * r)
+		add_child(mi)
+
+	# Small stones along the waterline and in the shallows: same rock shader,
+	# no colliders (decor only, like the boulders).
+	for i in range((data.get("stones", []) as Array).size()):
+		var sd: Dictionary = data["stones"][i]
+		var sr := clampf(float(sd.get("radius", 0.12)), 0.06, 0.2)
+		var mi := MeshInstance3D.new()
+		mi.name = "Stone_%d" % i
+		var sm := SphereMesh.new()
+		sm.radius = 0.5
+		sm.height = 1.0
+		mi.mesh = sm
+		mi.material_override = rock_mat
+		mi.position = _arr_vec3(sd["pos"])
+		mi.scale = Vector3(2.0 * sr, 1.4 * sr, 2.0 * sr)
 		add_child(mi)
 
 	var trunk_mat := _mat(Color(0.36, 0.25, 0.16), 0.95)
