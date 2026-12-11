@@ -8,3 +8,4 @@ crew/state/
 crew/runs/
 __pycache__/
 crew/ORCHESTRATOR
+.crew-scratch/

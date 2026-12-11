@@ -1,9 +1,0 @@
-{
-  "$schema": "https://pi.dev/schemas/settings.schema.json",
-  "defaultProvider": "tomato",
-  "defaultModel": "qwen4-35b-a3b-iq3_xxs",
-  "quietStartup": true,
-  "collapseChangelog": true,
-  "enableAnalytics": false,
-  "lastChangelogVersion": "1.8.0"
-}
