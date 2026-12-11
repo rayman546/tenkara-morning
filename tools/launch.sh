@@ -16,4 +16,7 @@ on_exit() {
 }
 "$ROOT/tools/npc-serve" start || { echo "NPC model failed to start; aborting" >&2; on_exit; exit 1; }
 trap on_exit EXIT
+# Rescan the project so new class_name scripts and assets merged by the crew are registered
+# (a plain run does not rebuild the class cache). A few seconds.
+godot --headless --path "$ROOT" --import >/dev/null 2>&1 || true
 godot --path "$ROOT" "$@"
