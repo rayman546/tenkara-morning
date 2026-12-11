@@ -17,7 +17,8 @@ from .state import State, is_paused
 REPO = Path(__file__).resolve().parents[2]
 REVIEW_LIMIT_S = 20 * 60
 REVIEW_PREFERENCE = ("cloud", "beelink", "msi", "tomato")
-IN_FLIGHT = ("running", "checking", "reviewing", "breaking")
+IN_FLIGHT = ("running", "checking", "waiting-review", "reviewing", "breaking")
+REVIEW_GODOT_S = 240  # reviewers/breaker: Godot stopped after 4 min (Topher 2026-12-10); authors keep 10
 _git_lock = threading.RLock()
 
 
@@ -263,6 +264,7 @@ class Dispatcher:
         for rnd in (1, 2):
             rr = None
             for _try in range(3):  # an unreachable reviewer is not a verdict: try another one
+                self.st.update(job.id, status="waiting-review")
                 with self.lock:
                     self.waiting_review.add(author)
                 try:
@@ -275,7 +277,8 @@ class Dispatcher:
                 self.st.update(job.id, status="reviewing", reviewer=reviewer)
                 try:
                     diff = gitops.diff_text(wt, base)
-                    rr = run_pi(reviewer, wt, prompts.build_review_prompt(job, diff), run_dir / f"review-{rnd}-{reviewer}", REVIEW_LIMIT_S)
+                    rr = run_pi(reviewer, wt, prompts.build_review_prompt(job, diff), run_dir / f"review-{rnd}-{reviewer}", REVIEW_LIMIT_S,
+                               godot_limit_s=REVIEW_GODOT_S)
                     self.add_tokens(job.id, rr)
                 finally:
                     if not borrowed:
@@ -331,7 +334,8 @@ class Dispatcher:
             self.st.update(job.id, status="breaking")
             for _try in range(2):  # a reply cut off at the output limit is asked again once
                 br = run_pi("breaker", wt, prompts.build_break_prompt(job, gitops.diff_text(wt, base), previous),
-                            run_dir / (f"break-{rnd}" if _try == 0 else f"break-{rnd}-retry"), REVIEW_LIMIT_S)
+                            run_dir / (f"break-{rnd}" if _try == 0 else f"break-{rnd}-retry"), REVIEW_LIMIT_S,
+                            godot_limit_s=REVIEW_GODOT_S)
                 self.add_tokens(job.id, br)
                 if not br.truncated:
                     break

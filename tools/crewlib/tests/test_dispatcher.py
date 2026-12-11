@@ -34,6 +34,7 @@ if worker in cfg.get("offline", []):
 if prompt.startswith("# Review crew job"):
     n = bump("review")
     open(os.environ["FAKE_PI_COUNTS"] + ".reviewers", "a").write(worker + "\n")
+    open(os.environ["FAKE_PI_COUNTS"] + ".review_godot", "a").write(os.environ.get("CREW_AGENT_GODOT_TIMEOUT", "") + "\n")
     seq = cfg.get("reviews", ["APPROVE"])
     r = seq[min(n, len(seq)) - 1]
     if r == "CUT":  # reply cut off at the model's output limit before any verdict
@@ -47,6 +48,7 @@ if prompt.startswith("# Break crew job"):
         say("running tests " * 50, stop="length"); sys.exit(0)
     say(r); sys.exit(0)
 n = bump("work")
+open(os.environ["FAKE_PI_COUNTS"] + ".work_godot", "a").write(os.environ.get("CREW_AGENT_GODOT_TIMEOUT", "") + "\n")
 if cfg.get("sleep"):
     import time; time.sleep(cfg["sleep"])
 if cfg.get("needs"):
@@ -307,6 +309,40 @@ class TestDispatcher(DispatcherCase):
         self.queue({"id": "s1", "size": "S"}, {"id": "s2", "size": "S", "owns": ["b.gd"]})
         st = self.run_m1(workers=("tomato", "msi"))
         self.assertEqual({st.jobs["s1"]["worker"], st.jobs["s2"]["worker"]}, {"tomato", "msi"})
+
+    def test_reviewer_godot_is_capped_at_4_minutes_author_is_not(self):
+        # Topher 2026-12-10: a reviewer's never-quitting Godot probe held the only reviewer for 10 min.
+        self.config(write={"a.gd": "agent"})
+        self.queue({"id": "j1", "review": True})
+        st = self.run_m1(workers=("tomato", "msi"))
+        self.assertEqual(st.jobs["j1"]["status"], "merged")
+        rg = Path(str(self.counts) + ".review_godot").read_text().split()
+        wg = Path(str(self.counts) + ".work_godot").read_text().split("\n")
+        self.assertEqual(rg, ["240"])
+        self.assertEqual(wg[0], "")  # authors keep the wrapper's default (600 s)
+
+    def test_job_waiting_for_a_reviewer_says_so(self):
+        import threading, time as _t
+        self.config(write={"a.gd": "agent"})
+        self.queue({"id": "j1", "review": True})
+        seen, done = set(), threading.Event()
+        def watch():
+            while not done.is_set():
+                try:
+                    seen.add(State.load("m1", self.repo).jobs.get("j1", {}).get("status"))
+                except Exception:
+                    pass
+                _t.sleep(0.02)
+        th = threading.Thread(target=watch, daemon=True); th.start()
+        from unittest import mock
+        def busy_reviewer(_self, author):  # the only reviewer is busy for a while, then never frees up
+            _t.sleep(0.5)
+            return None, False
+        with mock.patch.object(dispatcher.Dispatcher, "get_reviewer", busy_reviewer):
+            st = self.run_m1(workers=("tomato", "msi"))
+        done.set(); th.join(1)
+        self.assertIn("waiting-review", seen)
+        self.assertEqual(st.jobs["j1"]["status"], "needs-orchestrator")
 
     def test_half_written_job_file_does_not_crash_the_run(self):
         self.queue({"id": "j1"})

@@ -80,7 +80,8 @@ def _parse(stdout: str):
     return (texts[-1] if texts else ""), tin, tout, errored, stop == "length"
 
 
-def run_pi(worker: str, worktree: Path, prompt: str, run_dir: Path, limit_s: int, resume: bool = False) -> PiResult:
+def run_pi(worker: str, worktree: Path, prompt: str, run_dir: Path, limit_s: int, resume: bool = False,
+           godot_limit_s: int | None = None) -> PiResult:
     """resume=True continues the same session file (the fix/review round of a job)."""
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -92,6 +93,8 @@ def run_pi(worker: str, worktree: Path, prompt: str, run_dir: Path, limit_s: int
     if real and Path(real).resolve().parent != AGENT_BIN:
         env["CREW_REAL_GODOT"] = real
     env["PATH"] = str(AGENT_BIN) + os.pathsep + env.get("PATH", "")
+    if godot_limit_s:
+        env["CREW_AGENT_GODOT_TIMEOUT"] = str(godot_limit_s)
     if worker in CLOUD_WORKERS:
         key = openrouter_key()
         if key:
