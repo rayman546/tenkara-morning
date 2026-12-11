@@ -96,6 +96,7 @@ func _ready() -> void:
 	_build_environment()
 	_build_terrain(data)
 	_build_pond_details(data)
+	_build_water_mist(data)
 	_build_props(data)
 	_build_signposts(data)
 	_build_current_seams(data)
@@ -1265,6 +1266,19 @@ func _update_seams(delta: float) -> void:
 			s.position.x = -7.5
 
 
+## Dawn mist lying on the water (hd2d-look-target.md trait 4): one WaterMist
+## FogVolume per area that builds a water box, whatever the water_shape
+## (stream box, pond lobes, any future shape) — the single place the mist is
+## built, so no area can silently miss it.
+func _build_water_mist(data: Dictionary) -> void:
+	if not data.has("water"):
+		return
+	var w: Dictionary = data["water"]
+	if w.is_empty():
+		return
+	_look.build_mist(self, _arr_vec3(w["pos"]), _arr_vec3(w["size"]))
+
+
 func _build_camp_chair(data: Dictionary) -> void:
 	if not data.has("camp_chair"):
 		return
@@ -1316,7 +1330,9 @@ func _build_terrain(data: Dictionary) -> void:
 		_add_box("Bank", _arr_vec3(b["pos"]), _arr_vec3(b["size"]), _bank_mat)
 	if data.has("water") and not (data["water"] as Dictionary).is_empty() and str(data.get("water_shape", "")) != "pond":
 		var w: Dictionary = data["water"]
-		_add_box("Water", _arr_vec3(w["pos"]), _arr_vec3(w["size"]), SceneLook.water_material(_arr_color(w["color"]), "stream"))
+		var wpos := _arr_vec3(w["pos"])
+		var wsize := _arr_vec3(w["size"])
+		_add_box("Water", wpos, wsize, SceneLook.water_material(_arr_color(w["color"]), "stream"))
 	if data.has("far_bank"):
 		var fb: Dictionary = data["far_bank"]
 		_far_bank_mat = _mat(_arr_color(fb["color"]), 0.95)
