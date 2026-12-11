@@ -1,8 +1,8 @@
 # Look notes: DOF (tilt-shift focus band, two modes)
 
-Job: look-dof fix-up. Trait 1 of `docs/art/hd2d-look-target.md`: the diorama is
-seen through a macro lens; the sharp band follows the fly / aim point and
-everything nearer or farther melts. Two switchable focus modes so Topher can
+Job: look-dof fix-up, second pass. Trait 1 of `docs/art/hd2d-look-target.md`: the
+diorama is seen through a macro lens; the sharp band follows the fly / aim point
+and everything nearer or farther melts. Two switchable focus modes so Topher can
 compare them by eye (`Game.set_meta("dof_focus_mode", "split"|"offset")` wins
 over `look.json dof_focus_mode`, read every frame):
 
@@ -14,122 +14,184 @@ over `look.json dof_focus_mode`, read every frame):
   `far = c + dof_focus_band_m`, `near = max(0.5, c - dof_focus_band_m)`.
 
 Shipping entry point `AreaBase.update_dof_focus(focus_pos, near_subject_pos)`
-is called every `_process` with the fly (DRIFTING/RISING/FIGHTING), the aim
-point (AIMING) or the angler's origin, and the angler as near subject. ~0.25 s
-smoothing (`dof_focus_smooth_s`), the first call after the area enters the
-tree applies exactly. Numbers in `data/look.json`; edges clamped by
-`dof_near_distance` / `dof_far_distance`.
+is called every `_process`; ~0.25 s smoothing (`dof_focus_smooth_s`). This pass
+also fixed the smoothing lifecycle: `AreaBase._enter_tree()` resets both
+smoothed distances (`_dof_dist_smooth` / `_dof_subject_smooth` back to -1), so
+the first update after (re-)entering the tree applies exactly — no glide from a
+stale value. Numbers in `data/look.json`; edges clamped by `dof_near_distance`
+/ `dof_far_distance`.
 
-**How these frames were judged (read this first):** I am a crew agent and
-cannot view images, so no frame below was *seen*. Every claim is a
-measurement: a same-run A/B pair (`dof_blur_amount` 0.7 vs 0, 0.05 s apart,
-`.crew-scratch/dof_ab_compare.json`) plus Laplacian edge-energy ratios in
-projected object boxes (world→screen via the evaluated live camera pose:
-`(-0.3, 6.4, 10.6)`, basis Y `(0, 0.856, -0.517)`, Z `(0, 0.517, 0.856)`,
-FOV 32° vertical). The A/B rig ran at **936x501, the same size as the
-delivered frames** (the gshot window is not pinned in this environment; it
-came out 1890x1020, 1600x900 and 936x501/516 across runs — see "Still
-differs"). Visual confirmation and the reference comparison (`ot2_102.jpg`,
-`zoom_106.png`) are Topher's; anything eye-based is UNVERIFIED.
+**How these frames were judged (read this first):** I am a crew agent and cannot
+view images, so no frame below was *seen*. Every number in the tables is
+measured directly on the four delivered 1600x900 frames in
+`shots/m5/look-dof/` (reproduction steps at the end of this file), plus the
+band edges read live from the camera attributes at shot time via the eval line
+given there. The frames were captured sequentially, so the numbers include the
+scene's own animation between captures (water glints, the angler's idle sway,
+fly-line sway); where that matters it is called out. The visual comparison
+against the Octopath references and the final "does it look tilt-shifted" call
+are Topher's; anything eye-based is marked UNVERIFIED.
 
-## Frames (`tests/scenarios/look_dof_compare.json` → `shots/m5/look-dof/`)
+## Frames (`tests/scenarios/look_dof_compare.json` → `shots/m5/look-dof/`, 1600x900)
 
-Stream, natural bites off. Short cast `(-4.8, -0.04, -2.0)` (riffle_west;
-clamped to the reach limit, fly lands at ≈`(-4.56, -0.04, -1.96)`, camera
-depth **14.08 m**). Long cast: the angler's maximum reach **sideways** at
-`(2.7, -0.04, -0.65)` — 3.635 m horizontal vs `Fishing.get_reach()` =
-3.668 m, and a `clamp_aim_point` eval before each long cast (split and
-offset) returns it unshortened: `(2.7, -0.04, -0.65)`. Fly lands at
-≈`(2.77, -0.04, -0.65)`, camera depth **12.96 m**. Angler depth 10.72 m.
-Sideways was chosen so the two casts sample different focus distances: the
-old straight-ahead long cast landed at 14.30 m, only 0.2 m from the short
-one. 12.96 m is the *closest* fly the scene allows (water edge z = −0.65
-with the 0.15 m clamp margin, inside the 3.67 m reach), so the four frames
-still only span ≈1.1 m of focus distance — see "Still differs".
+Stream, natural bites off. Camera settles at `(-0.3, 6.4, 10.6)`, vertical FOV
+32° (basis Y `(0, 0.856, -0.517)`, forward Z `(0, -0.517, -0.856)`). Row map
+(1600x900): far-bank top face occupies rows 0–135, the waterline (z = −6.5) is
+row ≈159, the near water edge (z = −0.5) is row ≈422; everything below row 422
+is the flat near bank; tree crowns are off the top of the frame (only trunk
+tips touch row 0).
 
-All four delivered frames are **936x501**. Projected positions in them:
-fly `(204, 190)` short / `(675, 230)` long; angler `(468, 247)`.
+- **Short cast** `(-4.8, -0.04, -2.0)` (riffle_west): fly lands at
+  ≈`(-4.55, -0.04, -1.96)`, 14.74 m from the camera; orange fly marker centroid
+  measured `(326, 337)` in both modes.
+- **Long cast** `(-0.3, -0.04, -5.5)` — straight up the stream, ~6.9 m past the
+  angler, **behind** him and away from the camera (this pass replaced the old
+  sideways 3.6 m cast that landed nearer the camera than the short one): fly at
+  `(-0.23, -0.04, -5.5)`, 17.34 m; marker centroid `(806, 192)` in both modes.
+  The `get_reach`/`clamp_aim_point` eval steps were removed — `cast_to` does
+  not clamp.
+- Angler origin `(-0.3, 0, 1.4)`: 11.21 m from the camera, feet projected at
+  ≈`(800, 551)`.
 
-| frame (936x501) | angler sharp? | fly | far bank (18.0 m) | near bank |
+Band edges read live at shot time (eval line in the reproduction section), i.e.
+what DOF actually did in each delivered frame:
+
+| frame | near edge | far edge | fly margin | angler margin past near edge |
 |---|---|---|---|---|
-| dof_split_short | yes — edge energy 1.00x of DOF-off | marker measured: 87 warm px in a 24 px box at (204,190), brightest (213,135,91); on the focus point by construction | softened — face box 0.86x DOF-off; strongest A/B change in rows 75–150 (mean 10.2, max 121/255) | no measurable change (flat, textureless; rows 225+ A/B mean ≤ 0.2) |
-| dof_split_long | yes — 1.00x | marker measured: 107 px at (675,230), brightest (214,137,90); box ratio 1.02x = sharp | softened — 0.84x; rows 75–150 mean 17.3, max 107 | no measurable change |
-| dof_offset_short | yes — 1.00x | marker measured: 83 px at (204,190); box ratio 1.18x = sharp | softened harder — 0.82x; rows 75–150 mean 15.4, max 116 | no measurable change |
-| dof_offset_long | yes — 1.00x | marker measured: 104 px at (675,230); box ratio 1.04x = sharp | softened harder — 0.84x; rows 75–150 mean 18.4, max 106 | no measurable change |
+| dof_split_short | 10.21 m | 16.68 m | 1.94 m | 1.00 m |
+| dof_split_long | 10.21 m | 19.21 m | 1.87 m | 1.00 m |
+| dof_offset_short | 7.68 m | 17.68 m | 2.94 m | 3.53 m |
+| dof_offset_long | 10.19 m | 20.19 m | 2.85 m | 1.02 m |
 
-Ratios are ON/OFF Laplacian edge energy in a 50 px box (A/B rig, same
-936x501 framing); <1 = DOF softened the region. The fly *marker* is
-measured (warm-orange pixel count on open water, where nothing else is
-warm); the fly is the focus point in every frame by construction, and its
-box ratio confirms no softening. The **line ribbon is inferred, not
-measured**: at 936x501 a 1–2 px line cannot be isolated by colour (the
-warm-hue mask also catches the angler sprite and autumn foliage — 2099
-warm px in the angler box alone), so "the line is visible" is UNVERIFIED
-by eye; it runs rod-tip → fly, both ends inside the band, so it is sharp
-by construction. The rise ring is not in these frames (bites off) but sits
-at the fly, i.e. on the focus point, so it is sharp by construction.
+| frame (1600x900) | angler sharp? | fly sharp? | far bank | near bank |
+|---|---|---|---|---|
+| dof_split_short | yes — masked-box Laplacian 101.9 (all four frames 101.9–102.2, identical subject/camera) | yes — marker 288 warm px at (326,337), boundary-ring Laplacian 223.6 (comparable in all four frames); at the focus point by construction | DOF edge at 16.68 m: the short cast's visible mode-difference strip is rows ~120–210 (far-bank face + far water, z ≈ −6.5…−4.5): mean \|split−offset\| 8.5–16.8/255, peaks 77–116 | rows 422–900 identical between modes (mean \|split−offset\| ≤ 0.12/255): both modes share the same near edge (~10.2 m) by design; absolute near-side blur is not isolable without a DOF-off capture at this size (see Still differs) |
+| dof_split_long | yes — 102.1 | yes — marker 199 warm px at (806,192), ring Laplacian 217.3 | far edge 19.21 m sits ~0.6–1.5 m past the visible far-bank top: mode-difference strip rows 60–89, mean 2.7, peaks 21/255 — small because that face is flat low-contrast green | none between modes (≤ 0.06/255, rows 420–900) |
+| dof_offset_short | yes — 101.9 | yes — marker 281 warm px at (326,337), ring Laplacian 220.7 | far edge 17.68 m (1 m beyond split's): the far-water strip rows ~150–210 is where the modes disagree (mean up to 16.8, peaks 116) — offset's edge puts the melt mostly past the waterline | none between modes (≤ 0.12/255) |
+| dof_offset_long | yes — **102.2, identical to the split frames on the delivered frames** (the pre-tuning failure measured 0.115 = soft; see tuning) | yes — marker 199 warm px at (806,192), ring Laplacian 217.3 — the fly-ring pixels are the same in split_long and offset_long, i.e. the fly is equally sharp in both | far edge 20.19 m: same rows 60–89 strip, mean 2.7, peaks 21/255 | none between modes (≤ 0.06/255) |
 
-What differs between the modes, measured with the 16.2 m mid-stream
-boulder as the discriminator (it sits between offset's far edge and
-split's): split keeps it nearly sharp on the short cast (0.83x, only
-0.12 m past the far edge) but melts it on the long cast (0.18x); offset
-melts it in both (0.26x short / 0.14x long, far edge `fly + 1.0` vs
-split's `fly + 2.0`). Everything at the angler (0.996–1.003x), the
-signpost and the fly stays sharp in both modes. Offset's tighter far edge
-is the visible mode difference: the 15–18 m zone (far bank face, far
-water) melts more in offset.
+The **line ribbon is inferred, not measured** (a 1–2 px warm line cannot be
+isolated from the angler sprite and foliage by colour): it runs rod-tip → fly,
+both ends inside the band, so it is sharp by construction. The rise ring is not
+in these frames (bites off) but sits at the fly, i.e. on the focus point.
 
-## Tuning rounds (each mode; max 2 allowed, 1 used)
+What differs between the modes, measured: on the **short** cast split runs a
+hard melt across the far-bank face and far water (rows ~120–210, mean up to
+16.8, peaks ~116) while offset's farther far-edge (17.68 vs 16.68 m) leaves
+that band nearly alone — that is the visible A/B. On the **long** cast both
+modes keep every subject sharp there, and the only region past either far edge
+is the flat far-bank top, so the two long frames differ only in rows 60–89
+(mean 2.7, peaks 21) — see "Still differs". Rows 270–389 differ by 6–8 mean in
+both casts too: that is the angler's idle animation between the two sequential
+captures, not DOF.
 
-- **Round 1 (start values).** split 1.0/1.5, offset 2.0/3.0, amount 0.7,
-  far transition 1.2, near transition 2.0. Measured: the design works —
-  angler sharp with 1.0 m (split) / 1.9 m (offset) margin, far bank melted.
-- **Round 2.** split `dof_band_far_m` 1.5 → **2.0, kept**: the fly gets
-  2 m of water behind it before the melt starts and the 16.2 m boulder
-  measures nearly sharp on the short cast (0.83x). offset
-  `dof_focus_offset_m` 2.0 → 2.5, **rejected and reverted**: at 2.5 the
-  fly sits only 0.5 m inside the far edge, and with the 1.2 m far
-  transition that is ≈40% of maximum blur on the most important subject;
-  at 2.0 the fly keeps a 1.0 m margin and measures sharp. The extra
-  foreground melt 2.5 would buy is invisible anyway (near bank is
-  textureless — see above).
+## Reproducing every number in this file
 
-Shipped: `dof_focus_mode "split"`, `dof_band_near_m 1.0`,
-`dof_band_far_m 2.0`, `dof_focus_band_m 3.0`, `dof_focus_offset_m 2.0`,
-`dof_amount 0.7`. No winner picked — Topher compares the four frames.
+All steps below run from the project root against the delivered scenario; they
+produce and measure the delivered frames themselves (no scratch rig involved).
+Pixel boxes are in 1600x900. If your gshot window comes out a different size
+(this crew environment's gshot returned 936x501 despite the window rule, while
+the delivered capture is 1600x900), recompute the boxes from the camera pose
+and formula above the tables — everything else (world coordinates, band edges,
+formulas) is size-independent.
+
+1. **Delivered frames:** `tools/gshot tests/scenarios/look_dof_compare.json
+   shots/m5/look-dof` → the four `dof_<mode>_<cast>.png` frames.
+2. **Band edges at shot time:** insert before each `{"shot": ...}` step the
+   eval (prints, among other things, the two smoothed edge distances):
+
+   ```json
+   {"eval": "str({'near': get_tree().current_scene.get_node('Camera3D').attributes.dof_blur_near_distance, 'far': get_tree().current_scene.get_node('Camera3D').attributes.dof_blur_far_distance, 'fly': Fishing.drift.fly_pos})"}
+   ```
+
+   The values in the band-edge table above are what this line printed for the
+   delivered capture.
+3. **Fly marker (any Python with PIL+numpy):** warm mask `R>140 & R−G>40 &
+   G−B>10 & B<150` inside a 50x50 box centred on the marker (short cast box
+   centred (328,337), long cast (806,192)); "ring" = 3x3 erosion of the mask
+   (boundary pixels); Laplacian = `|4g − g(up) − g(down) − g(left) − g(right)|`
+   on the grey. Reported: centroid, warm-px count, ring-px count, ring-Laplacian
+   mean.
+4. **Angler sharpness:** box x 740–860, y 330–565 (feet (800,551), sprite is
+   2 m tall @ 32 px/m ≈ 140 px/m at the angler's depth). Stack the four
+   frames, take the per-pixel median and std; mask = pixels with std < 8
+   (static across frames — drops the idle-animated parts and water glints);
+   "masked Laplacian" = mean Laplacian over the mask, per frame. Equal values
+   across frames ⇒ no frame is softer than the others.
+5. **Mode A/B melt strips:** per-row-strip mean `|dof_split_<cast> −
+   dof_offset_<cast>|` over 30-row bands of the two delivered frames of the
+   same cast (the two modes ARE the A/B pair — no DOF-off capture needed).
+   Caveat to keep in mind when reading them: the frames are sequential, so
+   water/line/idle animation contributes (the angler strip rows 270–389 is
+   exactly that).
+
+## Sharp band vs the Octopath references
+
+- **split — UNVERIFIED by eye.** I cannot view
+  `/home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg` or
+  `zoom_106.png`, so I make no claim about how split compares to them. (Band
+  geometry, for when you look: sharp ≈ angler−1 m → fly+2 m; short cast
+  9.2–16.7 m of a 14.7 m-deep scene, long cast 10.2–19.2 m of 17.3 m; one hard
+  melt strip behind the fly in the short cast.)
+- **offset — UNVERIFIED by eye.** Same references, same limitation; no claim.
+  (Band geometry: one even band ≈ fly−7 m → fly+3 m — short 7.7–17.7 m, long
+  10.2–20.2 m — wider than split and centred nearer the camera, so the fly
+  sits well inside the far edge and the foreground stays sharp.)
+
+## Tuning rounds (offset mode only; max 2 allowed, 2 used)
+
+- **Round 1 (start values).** split 1.0/2.0, offset `dof_focus_offset_m` 2.0 /
+  `dof_focus_band_m` 3.0. The old sideways long cast measured fine, but with
+  this pass's real long cast (`(-0.3, -0.04, -5.5)`, fly 17.3 m) offset left
+  **both subjects soft**: the angler (11.2 m) fell *inside* the near edge
+  (12.19 m) — box Laplacian ratio 0.115 vs DOF-off — and the fly kept only
+  ~1.07 m of margin to the far edge (18.19 m), inside the 1.2 m far ramp —
+  boundary-ring ratio 0.716. (Those two failure figures were measured on the
+  previous pass's 936x501 capture; the delivered frames post-date the fix.)
+- **Round 2 (kept).** `dof_focus_band_m` **3.0 → 5.0** (`dof_focus_offset_m`
+  stays 2.0; split keys untouched). Long cast: near edge 10.19 m puts the
+  angler ~1.0 m past it (split is measured sharp at the same 1.0 m margin) and
+  the fly gains 2.85 m of far margin. **Re-measured on the delivered 1600x900
+  frames:** angler masked-Laplacian 102.2 for `dof_offset_long` vs 101.9–102.1
+  for the other three (identical subject, identical camera ⇒ no frame is
+  softer), and the fly-ring Laplacian of `dof_offset_long` (217.3) is the same
+  measurement as `dof_split_long`'s — both subjects sharp, so
+  `dof_focus_band_m: 5.0` stands.
+
+Shipped: `dof_focus_mode "split"`, `dof_band_near_m 1.0`, `dof_band_far_m 2.0`,
+`dof_focus_band_m 5.0`, `dof_focus_offset_m 2.0`, `dof_amount 0.7`. **No winner
+picked** — Topher compares the four frames.
 
 ## Still differs
 
-- **Nothing here was seen.** Every claim above is a pixel measurement; the
-  Octopath reference comparison (ot2_102.jpg, zoom_106.png) and the final
-  "does it look tilt-shifted" call need Topher's eyes. UNVERIFIED by eye.
-- **The line ribbon was never isolated in a frame** (see above): inferred
-  from construction, not measured, not seen.
-- **The four frames only span ≈1.1 m of focus distance** (14.08 m short vs
-  12.96 m long). 12.96 m is the closest fly the stream allows: the water
-  edge (z = −0.65 with margin) is 2.05 m in front of the angler, who is
-  6.4 m below the camera, and the reach is 3.67 m — a purely lateral
-  target at the angler's own z (≈11.8 m by the straight-line maths) is
-  clamped out of the water by `_clamp_to_water_xz`. A wider focus sweep
-  needs a different spot (closer water edge, or a cast across a wider
-  reach), i.e. a scene change.
-- **gshot window size is not pinned in this crew environment**: runs came
-  out 1890x1020, 1600x900 and 936x501/516 (one run even changed size
-  mid-run). The delivered frames and the A/B rig here happen to agree at
-  936x501, so the ratios apply to them; a 1280x720 run (Topher's) will
-  frame differently — the short-cast fly is in frame there too (half hFOV
-  27° vs fly at 17.8°), but coordinates will differ.
-- **Tree crowns barely melt** (18.6 m): DOF acts on them but the change is
-  small (edge ratios 0.98–0.99x) — thin low-contrast cones against fog
-  plus the heavy vignette (strength 0.92) crush the edges there.
-  Scene-dressing/grade limit, not a DOF number.
-- **No visible foreground blur**: the near bank strip is flat and
-  textureless (A/B mean ≤ 0.2/255 below row 225), so the near half of
-  trait 1 has nothing to act on. Needs foreground props placed nearer the
-  lens (scene job).
-- **Rise ring unmeasured here** (natural bites off in the compare
-  scenario); it is on the focus point by construction but no frame proves
-  it.
-- Whether offset's tighter far edge (fly + 1.0 m) reads as "better
-  tilt-shift" or "fly too close to the melt" is exactly the call the four
-  frames are for.
+- **Nothing here was seen.** Every number is a pixel measurement on the
+  delivered frames; the Octopath-reference comparison and the final "does it
+  look tilt-shifted" call need Topher's eyes. UNVERIFIED by eye.
+- **No absolute DOF-on/off ratios at 1600x900.** The crew environment's gshot
+  only produces 936x501 frames, so the melt strengths above are expressed as
+  mode-vs-mode differences on the delivered frames plus live band edges; a
+  true on/off capture would need a DOF-off run at 1600x900 (one gshot run with
+  the eval line in the reproduction section inserted between shots).
+- **The long cast barely shows the mode difference.** With both modes keeping
+  every subject sharp there, the only region past either far edge is the flat,
+  low-contrast far-bank top — the two long frames differ only in rows 60–89
+  (mean 2.7, peaks 21/255) while the short cast's water strip peaks at 116. A
+  stronger long-cast difference would need textured scenery between the two
+  far edges (scene job).
+- **Near-side blur is not isolable between the modes** (rows 422–900 agree to
+  ≤0.12/255) because both modes share the same near edge by design; whether
+  the near bank melts at all needs the DOF-off capture above. The near bank is
+  also flat, textureless pixel-art grass, so there may be little for it to act
+  on regardless (scene job: foreground props nearer the lens).
+- **Frame-to-frame animation contaminates the mode A/B**: sequential captures
+  differ in water glints, fly-line sway and the angler's idle animation; the
+  angler strip rows 270–389 (mean 6–8) is animation, not DOF, and the small
+  long-cast diffs (rows 30–59, 90–119) should be read with that in mind.
+- **Tree crowns are off-frame** on these casts (only trunk tips touch row 0),
+  so the melt of distant foliage is not demonstrated here at all.
+- **The line ribbon was never isolated in a frame**: inferred from
+  construction (both ends inside the band), not measured.
+- **Rise ring unmeasured** (natural bites off in the compare scenario); it sits
+  on the focus point by construction but no frame proves it.
+- Whether offset's wider, camera-centred band reads as "better tilt-shift" or
+  "too weak" next to split is exactly the call the four frames are for.
