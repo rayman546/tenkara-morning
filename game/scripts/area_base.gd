@@ -73,6 +73,7 @@ var _pause_menu: CanvasLayer = null
 var _look := SceneLook.new()
 var _dof_dist_smooth: float = -1.0
 var _dof_subject_smooth: float = -1.0
+var _dof_idle_blend: float = -1.0
 var _env: Environment = null
 var _sun: DirectionalLight3D = null
 var _bank_mat: StandardMaterial3D = null
@@ -82,10 +83,12 @@ var _seams: Array[MeshInstance3D] = []
 
 
 func _enter_tree() -> void:
-	# Reset the smoothed DOF distances so the first update_dof_focus() after
-	# (re-)entering the tree applies exactly (no glide from a stale value).
+	# Reset the smoothed DOF distances and the idle-band blend so the first
+	# update_dof_focus() after (re-)entering the tree applies exactly (no glide
+	# from a stale value).
 	_dof_dist_smooth = -1.0
 	_dof_subject_smooth = -1.0
+	_dof_idle_blend = -1.0
 
 
 func _ready() -> void:
@@ -142,15 +145,16 @@ func _process(delta: float) -> void:
 	var look_target: Vector3 = _angler.global_position + Vector3(0.0, _cam_look_y, 0.0)
 	var desired_offset: Vector3 = _cam_offset
 	var f := get_tree().root.get_node("Fishing") if get_tree().root.has_node("Fishing") else null
+	var f_state: String = str(f.get_state()) if f != null else ""
 	if _talking_npc != null:
 		look_target = (_angler.global_position + _talking_npc.global_position) * 0.5 + Vector3(0.0, _cam_look_y, 0.0)
 		desired_offset = _cam_offset + Vector3(0.0, 0.4, 2.4)
-	elif f != null and f.get_state() == "AIMING":
+	elif f != null and f_state == "AIMING":
 		var aim_y := float(Game.tuning.get("aim_cam_offset_y", 0.8))
 		var aim_z := float(Game.tuning.get("aim_cam_offset_z", 1.5))
 		desired_offset = _cam_offset + Vector3(0.0, aim_y, aim_z)
 		look_target = look_target.lerp(f.get_aim_pos() + Vector3(0.0, 0.25, 0.0), 0.25)
-	elif f != null and f.get_state() == "FIGHTING":
+	elif f != null and f_state == "FIGHTING":
 		var fish_p: Vector3 = f.get_fish_world_pos()
 		look_target = _angler.global_position.lerp(fish_p, 0.45) + Vector3(0.0, _cam_look_y * 0.7, 0.0)
 		desired_offset = _cam_offset + Vector3(0.0, 0.5, 1.2)
@@ -158,7 +162,8 @@ func _process(delta: float) -> void:
 	target_pos.y = maxf(target_pos.y, 1.8)
 	_camera.global_position = _camera.global_position.lerp(target_pos, minf(1.0, delta * 8.0))
 	_camera.look_at(look_target)
-	update_dof_focus(_dof_focus_point(), _angler.global_position, delta)
+	var dof_idle: bool = f_state != "AIMING" and f_state != "DRIFTING" and f_state != "RISING" and f_state != "FIGHTING"
+	update_dof_focus(_dof_focus_point(f_state), _angler.global_position, delta, dof_idle)
 	_update_fishing_visuals(delta)
 	_update_seams(delta)
 	_update_context_hint(delta)
@@ -478,7 +483,15 @@ func set_talking_npc(npc_id: String) -> void:
 ## the nearer of subject/focus to just behind the focus, "offset" slides one
 ## even zone `dof_focus_offset_m` from the focus toward the camera. Edges are
 ## clamped to [dof_near_distance, dof_far_distance] (floors/ceilings).
-func update_dof_focus(focus_pos: Vector3, near_subject_pos: Vector3, delta: float = 0.016) -> void:
+## `idle` tells the band the angler is NOT actively fishing (Fishing state
+## other than AIMING/DRIFTING/RISING/FIGHTING; the game's _process derives it
+## from the same state it reads for the camera and passes true): then the far
+## edge glides out to focus distance + dof_idle_band_far_m so the water ahead
+## stays readable, while the near edge keeps the mode's formula. Direct API
+## callers passing a distinct focus point (fly/aim) leave it false. The blend
+## between the two far-edge formulas glides on the same ~0.25 s clock as the
+## distances, so an IDLE <-> fishing switch ramps instead of popping.
+func update_dof_focus(focus_pos: Vector3, near_subject_pos: Vector3, delta: float = 0.016, idle: bool = false) -> void:
 	if _camera == null or _look == null:
 		return
 	var dist: float = _camera.global_position.distance_to(focus_pos)
@@ -494,7 +507,12 @@ func update_dof_focus(focus_pos: Vector3, near_subject_pos: Vector3, delta: floa
 		_dof_subject_smooth = subject_dist
 	else:
 		_dof_subject_smooth = lerpf(_dof_subject_smooth, subject_dist, step)
-	_apply_dof_band(_dof_dist_smooth, _dof_subject_smooth)
+	var blend_target: float = 1.0 if idle else 0.0
+	if _dof_idle_blend < 0.0:
+		_dof_idle_blend = blend_target
+	else:
+		_dof_idle_blend = lerpf(_dof_idle_blend, blend_target, step)
+	_apply_dof_band(_dof_dist_smooth, _dof_subject_smooth, _dof_idle_blend)
 
 
 ## Focus target for the DOF band: the fly while DRIFTING/RISING/FIGHTING
@@ -502,14 +520,13 @@ func update_dof_focus(focus_pos: Vector3, near_subject_pos: Vector3, delta: floa
 ## reticle while AIMING, the angler otherwise — the angler's origin
 ## (feet), not the chest point the camera looks at: the brief says "the
 ## angler", and the ~0.4 m depth difference is far inside the band edges.
-func _dof_focus_point() -> Vector3:
+func _dof_focus_point(fishing_state: String) -> Vector3:
 	var target: Vector3 = _angler.global_position
 	var f := get_tree().root.get_node("Fishing") if get_tree().root.has_node("Fishing") else null
 	if f != null:
-		var st: String = f.get_state()
-		if st == "DRIFTING" or st == "RISING" or st == "FIGHTING":
+		if fishing_state == "DRIFTING" or fishing_state == "RISING" or fishing_state == "FIGHTING":
 			target = f.drift.fly_pos
-		elif st == "AIMING":
+		elif fishing_state == "AIMING":
 			target = f.get_aim_pos()
 	return target
 
@@ -523,23 +540,29 @@ func _dof_mode() -> String:
 	return _look.dof_focus_mode()
 
 
-## Write the near/far blur edges from the smoothed focus distance `df` and
-## subject distance `ds` for the active mode's formula, clamped to the
-## floors/ceilings from look.json (dof_near_distance / dof_far_distance) so
-## tuning look.json stays live.
-func _apply_dof_band(df: float, ds: float) -> void:
+## Write the near/far blur edges from the smoothed focus distance `df`,
+## smoothed subject distance `ds` and the smoothed idle blend `idle_blend`
+## (0 = actively fishing, 1 = idle), clamped to the floors/ceilings from
+## look.json (dof_near_distance / dof_far_distance) so tuning look.json stays
+## live. The near edge always keeps the active mode's formula. The far edge
+## blends from the mode's formula (focus on the fly/aim) at 0 to
+## df + dof_idle_band_far_m (the angler's distance + the idle band, focus on
+## the angler) at 1; the blend glides on the same ~0.25 s clock as the
+## distances, so an IDLE <-> fishing switch ramps instead of popping.
+func _apply_dof_band(df: float, ds: float, idle_blend: float = 0.0) -> void:
 	var attr := _camera.attributes as CameraAttributesPractical
 	if attr == null:
 		return
-	var far_edge: float
+	var far_active: float
 	var near_edge: float
 	if _dof_mode() == "offset":
 		var c: float = maxf(0.5, df - _look.dof_focus_offset_m())
-		far_edge = c + _look.dof_focus_band_m()
+		far_active = c + _look.dof_focus_band_m()
 		near_edge = maxf(0.5, c - _look.dof_focus_band_m())
 	else:
-		far_edge = df + _look.dof_band_far_m()
+		far_active = df + _look.dof_band_far_m()
 		near_edge = maxf(0.5, minf(ds, df) - _look.dof_band_near_m())
+	var far_edge: float = lerpf(far_active, df + _look.dof_idle_band_far_m(), idle_blend)
 	attr.dof_blur_far_distance = minf(_look.dof_far_edge_ceiling(), far_edge)
 	attr.dof_blur_near_distance = maxf(_look.dof_near_edge_floor(), minf(far_edge, near_edge))
 

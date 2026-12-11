@@ -193,6 +193,13 @@ func dof_focus_band_m() -> float:
 	return float(_look.get("dof_focus_band_m", 3.0))
 
 
+## Metres of sharp water ahead while the angler is idle (Fishing state IDLE):
+## the far edge = camera distance to the angler + this, in both modes, so the
+## pond or stream ahead stays readable when not actively fishing.
+func dof_idle_band_far_m() -> float:
+	return float(_look.get("dof_idle_band_far_m", 8.0))
+
+
 ## Lower floor (metres) for the near blur edge: the near edge may never sit
 ## closer to the camera than this, however short the focus distance is.
 func dof_near_edge_floor() -> float:
