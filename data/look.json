@@ -5,7 +5,7 @@
 	"glow_bloom": 0.14,
 	"glow_hdr_threshold": 1.0,
 	"sprite_light_scale": 0.5,
-	"sun_energy": 6.5,
+	"sun_energy": 9.5,
 	"sun_rotation_deg": [
 		-14.0,
 		32.0,
@@ -93,7 +93,7 @@
 	"ground_patch_scale_m": 3.0,
 	"ground_patch_amount": 0.65,
 	"ground_dark_tone": 0.74,
-	"ground_light_tone": 1.85,
+	"ground_light_tone": 2.9,
 	"ground_dirt_tint": [
 		0.34,
 		0.25,
@@ -104,13 +104,13 @@
 		0.38,
 		0.2
 	],
-	"ground_highlight_amount": 0.65,
-	"ground_albedo_scale": 1.3,
+	"ground_highlight_amount": 1.0,
+	"ground_albedo_scale": 2.4,
 	"rock_roughness": 0.9,
 	"rock_texel_density": 32.0,
 	"rock_facet_texels": 2.0,
 	"rock_dark_tone": 0.45,
-	"rock_light_tone": 1.6,
+	"rock_light_tone": 2.0,
 	"rock_crack_amount": 0.75,
 	"rock_crack_scale_m": 0.28,
 	"rock_moss_amount": 0.75,
@@ -120,7 +120,7 @@
 		0.36,
 		0.15
 	],
-	"rock_highlight_amount": 0.9,
+	"rock_highlight_amount": 1.0,
 	"rock_shade_amount": 0.62,
 	"rock_albedo_scale": 4.2,
 	"rock_noise_scale": 2.3,
