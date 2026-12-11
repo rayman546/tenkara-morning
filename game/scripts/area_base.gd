@@ -1361,18 +1361,40 @@ func _build_terrain(data: Dictionary) -> void:
 		_far_bank_mat = SceneLook.ground_material(_arr_color(fb["color"]))
 		_add_box("FarBank", _arr_vec3(fb["pos"]), _arr_vec3(fb["size"]), _far_bank_mat)
 
-	var rock_mat := SceneLook.rock_material(Color(0.50, 0.50, 0.52))
+	# Rocks (boulders and shoreline stones) share one rock material; the shader
+	# lumps each instance differently from its translation (MODEL_MATRIX) and
+	# flattens its base. The mesh is a unit sphere (radius 0.5, height 1.0) so
+	# the shader's object-space noise and base cut work at a known scale; the
+	# instance scale carries the rock's real size (xz radius r, height 1.4r).
+	var rock_mat := SceneLook.rock_material()
 	for i in range((data.get("boulders", []) as Array).size()):
 		var bd: Dictionary = data["boulders"][i]
 		var r := float(bd.get("radius", 0.4))
 		var mi := MeshInstance3D.new()
 		mi.name = "Boulder_%d" % i
 		var sm := SphereMesh.new()
-		sm.radius = r
-		sm.height = r * 1.4
+		sm.radius = 0.5
+		sm.height = 1.0
 		mi.mesh = sm
 		mi.material_override = rock_mat
 		mi.position = _arr_vec3(bd["pos"])
+		mi.scale = Vector3(2.0 * r, 1.4 * r, 2.0 * r)
+		add_child(mi)
+
+	# Small stones along the waterline and in the shallows: same rock shader,
+	# no colliders (decor only, like the boulders).
+	for i in range((data.get("stones", []) as Array).size()):
+		var sd: Dictionary = data["stones"][i]
+		var sr := clampf(float(sd.get("radius", 0.12)), 0.06, 0.2)
+		var mi := MeshInstance3D.new()
+		mi.name = "Stone_%d" % i
+		var sm := SphereMesh.new()
+		sm.radius = 0.5
+		sm.height = 1.0
+		mi.mesh = sm
+		mi.material_override = rock_mat
+		mi.position = _arr_vec3(sd["pos"])
+		mi.scale = Vector3(2.0 * sr, 1.4 * sr, 2.0 * sr)
 		add_child(mi)
 
 	var trunk_mat := _mat(Color(0.36, 0.25, 0.16), 0.95)

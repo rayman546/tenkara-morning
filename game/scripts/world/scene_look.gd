@@ -313,14 +313,37 @@ static func ground_material(color: Color) -> ShaderMaterial:
 
 
 ## Rock material for the Boulder_/Stone_ props (game/shaders/rock.gdshader):
-## a plain lit surface; `color` is the rock tint, roughness from look.json.
-## One instance may be shared by all rocks in an area.
-static func rock_material(color: Color) -> ShaderMaterial:
+## lumpy vertex displacement (seeded per instance from its translation), the
+## world-space texel stone look of the ground shader (facet tones, cracks,
+## moss on upward faces, sunlit tops). Every tunable, including the rock
+## tint (rock_base_color), comes from data/look.json (rock_* keys). One
+## instance may be shared by all rocks in an area — the per-rock seed is the
+## instance translation, read in the shader from MODEL_MATRIX.
+static func rock_material() -> ShaderMaterial:
 	var look := load_look()
 	var sm := ShaderMaterial.new()
 	sm.shader = ROCK_SHADER
-	sm.set_shader_parameter("base_color", color)
+	sm.set_shader_parameter("base_color", _arr_color(look, "rock_base_color", [0.20, 0.21, 0.195]))
 	sm.set_shader_parameter("roughness", float(look.get("rock_roughness", 0.9)))
+	sm.set_shader_parameter("texel_density", float(look.get("rock_texel_density", 32.0)))
+	sm.set_shader_parameter("facet_texels", float(look.get("rock_facet_texels", 2.0)))
+	sm.set_shader_parameter("dark_tone", float(look.get("rock_dark_tone", 0.55)))
+	sm.set_shader_parameter("light_tone", float(look.get("rock_light_tone", 1.5)))
+	sm.set_shader_parameter("crack_amount", float(look.get("rock_crack_amount", 0.6)))
+	sm.set_shader_parameter("crack_scale_m", float(look.get("rock_crack_scale_m", 0.28)))
+	sm.set_shader_parameter("moss_amount", float(look.get("rock_moss_amount", 0.6)))
+	sm.set_shader_parameter("moss_up", float(look.get("rock_moss_up", 0.45)))
+	sm.set_shader_parameter("moss_tint", _arr_color(look, "rock_moss_tint", [0.24, 0.33, 0.16]))
+	sm.set_shader_parameter("highlight_amount", float(look.get("rock_highlight_amount", 0.7)))
+	sm.set_shader_parameter("shade_amount", float(look.get("rock_shade_amount", 0.5)))
+	sm.set_shader_parameter("albedo_scale", float(look.get("rock_albedo_scale", 1.0)))
+	sm.set_shader_parameter("wet_amount", float(look.get("rock_wet_amount", 0.40)))
+	sm.set_shader_parameter("top_lift", float(look.get("rock_top_lift", 0.55)))
+	sm.set_shader_parameter("noise_scale", float(look.get("rock_noise_scale", 2.3)))
+	sm.set_shader_parameter("noise_amount", float(look.get("rock_noise_amount", 0.13)))
+	sm.set_shader_parameter("base_flat", float(look.get("rock_base_flat", -0.26)))
+	sm.set_shader_parameter("base_compress", float(look.get("rock_base_compress", 0.45)))
+	sm.set_shader_parameter("sun_direction", _sun_direction(look))
 	return sm
 
 
