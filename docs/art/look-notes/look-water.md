@@ -55,6 +55,7 @@ Frames: `tools/gshot tests/scenarios/look_golden_stream.json` /
 - No foam or wet-edge line at the bank; the edge is a hard boundary.
 - Sparkles are per-pixel crisp and do not yet bloom into round bokeh (DOF
   job; glow threshold not tuned for them).
+
 ## Fix-up
 
 Second round of reviewer findings, frames in `shots/m5/look-water-fix/`
@@ -77,11 +78,19 @@ Measurement boxes (PIL, on the frames above):
 
 - **Flow direction (BUG, fixed, unchanged from round 1).** `fp.x` is
   `world_pos.x - TIME * flow_speed`, so the surface pattern drifts downstream
-  (+x). CHANGED (reasoned, not seen).
+  (+x). The fix is wired correctly but **not observable** in the frames: with
+  fog off, the reviewer measured the far-water band's frame-to-frame change
+  over 0.8 s at p99 = 2 / p50 = 1 luma, because the near-black base flattens
+  the pattern (the old colours gave p99 = 5). The seams themselves are
+  separate geometry and still show the flow. CHANGED (wired and measured;
+  the movement is below the perceptual floor at the current colours).
 - **Fresnel power key (unchanged from round 1).** `data/look.json` has
   `water_fresnel_power` (4.0), the shader uses `fresnel_power` instead of the
   hard-coded `pow(..., 4.0)`, and `SceneLook.water_material()` forwards the
-  key next to `reflect_strength`. TESTED (headless test run + grep).
+  key next to `reflect_strength`. TESTED (headless test run + grep). But it
+  is **visually inert** at the current `water_reflect_strength` 0.02: moving
+  the key changes pixels by about 1 luma step, so do not mistake it for a
+  working control.
 - **Saturated green-dominant teal.** The round-1 near-black, blue-leaning
   keys removed colour instead of saturating it. The keys are now green-
   dominant teal — `water_deep_color` `[0.001, 0.008, 0.006]`,
