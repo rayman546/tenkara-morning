@@ -14,6 +14,12 @@ Per frame (HUD strips at the top and bottom 8% are skipped):
 Octopath reference frames (tenkara-reference/octopath, 2026-12-11): std 59-69, bright 2.5-13.5%,
 dark 27-54%, sat 91-150. m5 frames before tuning: std ~32, bright 0.1-0.2%, dark ~9%, sat 90-95.
 Exit 1 if any frame misses a minimum given on the command line.
+
+Sprite halo (bloom bleeding around a character):
+    python3 tools/look_stats.py frame.png --halo-box x0,y0,x1,y1 --max-halo 10
+  x0,y0,x1,y1 is the sprite's bounding box in frame pixels. halo = mean luminance of two strips just
+  outside the box (4-22 px left/right) minus two strips further out (59-77 px), over the middle third of
+  the box's height. No bloom ~0. golden_stream_idle angler box 767,330,833,543: main 6.6, m5 tone pass 33.2.
 """
 import argparse
 import sys
@@ -37,12 +43,26 @@ def stats(path: str) -> dict:
     }
 
 
+def halo(path: str, box) -> float:
+    lum = Image.open(path).convert("L")
+    x0, y0, x1, y1 = box
+    t = (y1 - y0) // 3
+    ya, yb = y0 + t, y1 - t
+    m = lambda a, b: ImageStat.Stat(lum.crop((a, ya, b, yb))).mean[0]
+    near = (m(x0 - 22, x0 - 4) + m(x1 + 4, x1 + 22)) / 2
+    far = (m(x0 - 77, x0 - 59) + m(x1 + 59, x1 + 77)) / 2
+    return near - far
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("frames", nargs="+")
     for k in ("std", "bright", "dark", "sat"):
         ap.add_argument(f"--min-{k}", type=float, default=None)
+    ap.add_argument("--halo-box", default=None, help="x0,y0,x1,y1 of a sprite: report the bloom halo around it")
+    ap.add_argument("--max-halo", type=float, default=None)
     a = ap.parse_args()
+    box = tuple(int(v) for v in a.halo_box.split(",")) if a.halo_box else None
     ok = True
     for f in a.frames:
         s = stats(f)
@@ -50,6 +70,11 @@ def main() -> int:
                   if getattr(a, "min_" + k) is not None and s[k] < getattr(a, "min_" + k)]
         print(f"{f}: std={s['std']:.1f} bright={s['bright']:.1f}% dark={s['dark']:.1f}% sat={s['sat']:.1f} "
               f"mean={s['mean']:.1f}" + (f"  MISS: {'; '.join(misses)}" if misses else "  ok"))
+        if box:
+            hv = halo(f, box)
+            bad = a.max_halo is not None and hv > a.max_halo
+            print(f"  halo around {a.halo_box}: {hv:.1f}" + (f"  MISS: > {a.max_halo}" if bad else ""))
+            misses = misses + (["halo"] if bad else [])
         ok = ok and not misses
     return 0 if ok else 1
 
