@@ -1,19 +1,24 @@
 shader_type spatial;
 render_mode diffuse_burley;
 
-// Rock for the Boulder_/Stone_ props (docs/art/look-notes/look-rocks.md):
+// Rock for the Boulder_/Stone_ props (docs/art/look-notes/look-rocks.md,
+// look-polish.md):
 //   1) LUMPY SHAPE by vertex displacement — value-noise fbm of the object-space
 //      vertex position, seeded per rock from MODEL_MATRIX[3] (the instance
 //      translation) so no two rocks displace the same way. The base is
 //      flattened (rock_base_flat / rock_base_compress, object space of the
 //      unit sphere mesh the builder uses) so every rock sits INTO the ground
 //      or water instead of balancing on a point.
-//   2) The crisp world-space texel look of ground.gdshader: a texel grid at
-//      ground_texel_density, grey-brown stone tones picked per FACET (a few
-//      texels square, never a per-texel hash — that is the "noise static"
-//      failure mode), darker cracks along ridged noise, moss on the upward
-//      faces (world NORMAL.y), a sunlit-top highlight bright enough to read as
-//      a highlight and a dark side away from the sun.
+//   2) STONE PLANES, not texels (the m6 polish fix): cellular (worley/Voronoi)
+//      noise in the sheared world space, cells about rock_cell_scale_m across
+//      (0.22 m = 7 texels at density 32), sampled at texel centres so cell
+//      borders stay crisp texels. Each cell takes ONE tone, and the tone comes
+//      from LIGHTING: dot(world_normal, sun_direction) plus a top_lift term is
+//      banded into three steps (lit plane / mid / shadow side) so the rock
+//      reads as chunky planes under a low sun, with at most a small per-cell
+//      hash nudge. 1-texel dark cracks on the cell borders (F2-F1 small).
+//      Moss: green caps on up-facing cells of the LARGER rocks, per-rock
+//      amount and size seeded from MODEL_MATRIX[3] like the vertex lumps.
 // Every tunable comes from data/look.json via SceneLook.rock_material().
 uniform vec4 base_color : source_color = vec4(0.47, 0.43, 0.37, 1.0);
 uniform float roughness : hint_range(0.0, 1.0) = 0.9;
@@ -21,34 +26,45 @@ uniform float roughness : hint_range(0.0, 1.0) = 0.9;
 // Texels per metre — keep equal to ground_texel_density so a rock texel and a
 // grass texel are the same size on screen.
 uniform float texel_density = 32.0;
-// Texels per stone facet (the tone unit). 2 = 6 cm clumps at density 32.
-uniform float facet_texels = 2.0;
+// Stone-plane cell size in METRES (the visible tone unit): 0.22 m = 7 texels
+// at density 32. Cells 0.15-0.30 m read as stone planes, never as texel
+// mosaic (that was the noise-static failure mode).
+uniform float cell_scale_m = 0.22;
+// Small per-cell hash nudge on the sun response (0..1 of a band step): keeps
+// neighbouring cells from banding perfectly flat without breaking the planes.
+uniform float cell_nudge : hint_range(0.0, 0.5) = 0.05;
 
-// Palette tone multipliers around base_color: dark facet tone and the warm
-// sunlit facet tone.
-uniform float dark_tone = 0.55;
+// Palette tone multipliers around base_color: dark shade-side plane and the
+// lit plane. Cool grey-brown stone: the light multiplier is only slightly
+// warm, never cream.
+uniform float dark_tone = 0.5;
 uniform float light_tone = 1.5;
-// Darker cracks: ridged noise lines (|noise - 0.5| thin bands), sampled at
-// texel centres so they stay crisp texels.
-uniform float crack_amount : hint_range(0.0, 1.0) = 0.6;
-uniform float crack_scale_m = 0.28;
+// 1-texel dark cracks on the cell borders: where worley F2-F1 is below this
+// width (in cell units; crack_width 0.17 cells ~ 1.2 texels at density 32 /
+// cell 0.22 m, so the dark line is never thinner than one texel).
+uniform float crack_amount : hint_range(0.0, 1.0) = 0.7;
+uniform float crack_width = 0.17;
 // Moss on upward faces: world normal.y above this starts the moss, patches
-// from ~1 m noise; amount is how much of a fully-mossed facet turns green.
-uniform float moss_amount : hint_range(0.0, 1.0) = 0.6;
-uniform float moss_up = 0.45;
+// from ~1 m noise; amount is how much of a fully-mossed cell turns green,
+// scaled per rock (seeded from the instance translation) and by rock size, so
+// only the larger rocks carry clearly green caps.
+uniform float moss_amount : hint_range(0.0, 1.0) = 0.8;
+uniform float moss_up = 0.35;
 uniform vec4 moss_tint : source_color = vec4(0.24, 0.33, 0.16, 1.0);
-// Albedo-level sun response (same doctrine as the ground shader): sunlit tops
-// brighten into highlights, the side away from the sun darkens.
-uniform float highlight_amount : hint_range(0.0, 1.0) = 0.7;
-uniform float shade_amount : hint_range(0.0, 1.0) = 0.5;
-// Whole-rock albedo scale (frame-contrast knob).
+// Whole-rock albedo scale (frame-contrast knob). Tone box p90 must stay
+// <= 215: the lit plane is the brightest part of the rock but never blooms.
 uniform float albedo_scale = 1.0;
 // Wet-base ramp: how dark the rock's lower part goes (bright-top / dark-base
 // read; survives DOF blur).
 uniform float wet_amount : hint_range(0.0, 1.0) = 0.40;
-// Sunlit-TOP lift: the low sun barely lights upward faces via dot(N, sun),
-// so up-facing texels get their own warm lift (references' rock tops).
-uniform float top_lift : hint_range(0.0, 2.0) = 0.55;
+// Sunlit-TOP lift, added to the sun response before the 3-band split: the
+// low sun (dot(N, sun) ~ 0.2 on an up-facing cell) barely lights upward
+// faces, so up-facing cells get their own lift (the references' rock tops).
+uniform float top_lift : hint_range(0.0, 2.0) = 0.75;
+// Band thresholds on the sun response: above band_lit = lit plane, below
+// band_shadow = shadow side, between = mid.
+uniform float band_lit = 0.45;
+uniform float band_shadow = -0.15;
 
 // Vertex lumps: noise features across the unit sphere and displacement
 // amplitude (object space). The builder uses a radius-0.5 sphere mesh, so
@@ -63,10 +79,13 @@ uniform float base_compress : hint_range(0.05, 1.0) = 0.45;
 uniform vec3 sun_direction = vec3(0.24, 0.96, 0.13);
 
 varying vec3 world_pos;
-varying vec3 world_normal;
 // Object-space y on the unit sphere mesh (-0.5 bottom .. 0.5 top): drives the
 // waterline stain that darkens the base of every rock.
 varying float obj_y;
+// Per-rock identity: the instance translation (moss amount seed) and the
+// instance scale (moss only on the larger rocks).
+varying vec2 rock_id;
+varying float rock_size;
 
 float hash12(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -108,6 +127,34 @@ float rock_disp(vec3 p, vec3 off) {
 	return (fbm3(p * noise_scale + off) - 0.5) * 2.0 * noise_amount;
 }
 
+// Worley cellular noise: returns F1 (and F2 via `f2_out`) in CELL units.
+// Sampled at the texel centre (caller's job) so every cell border falls
+// between texels — crisp texel edges, whole-cell tone.
+void worley(vec2 p, out float f1_out, out float f2_out) {
+	vec2 ci = floor(p);
+	vec2 cf = p - ci;
+	float d1 = 8.0;
+	float d2 = 8.0;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 g = vec2(float(i), float(j));
+			vec2 o = vec2(
+				hash12(ci + g + vec2(7.31, 2.17)),
+				hash12(ci + g - vec2(3.97, 9.13)));
+			vec2 r = g + o - cf;
+			float d = dot(r, r); // squared distance, monotonic with length
+			if (d < d1) {
+				d2 = d1;
+				d1 = d;
+			} else if (d < d2) {
+				d2 = d;
+			}
+		}
+	}
+	f1_out = sqrt(d1);
+	f2_out = sqrt(d2);
+}
+
 void vertex() {
 	// Per-rock seed: the instance translation in world space. Two rocks at
 	// different spots never share a lump pattern.
@@ -135,78 +182,92 @@ void vertex() {
 
 	obj_y = VERTEX.y;
 	world_pos = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
-	// Correct normal transform for the scaled instances: normals need the
-	// inverse-transpose, and for a pure scale that is divide-by-scale (the
-	// instance scale columns of MODEL_MATRIX are the axes). Without this the
-	// y of side normals is under-weighted and creeps toward the moss/sun
-	// thresholds. (No NORMAL_MATRIX in Godot 4 vertex shaders.)
-	vec3 inv_scale = vec3(
-		1.0 / max(length(MODEL_MATRIX[0].xyz), 0.00001),
-		1.0 / max(length(MODEL_MATRIX[1].xyz), 0.00001),
-		1.0 / max(length(MODEL_MATRIX[2].xyz), 0.00001));
-	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL * inv_scale, 0.0)).xyz);
+	rock_id = MODEL_MATRIX[3].xz * 0.37;
+	rock_size = length(MODEL_MATRIX[0].xyz);
 }
 
 void fragment() {
 	float density = max(texel_density, 0.001);
 	// World-space texel ids: the same grid the ground uses, so rock texels and
-	// grass texels are the same size on screen. Sheared by world y (a 3D prop,
-	// not a vertical extrusion) so no facet column repeats up a boulder's
-	// whole flank.
-	vec2 y_shear = vec2(world_pos.y * 0.42, -world_pos.y * 0.30);
-	vec2 q = floor((world_pos.xz + y_shear) * density);
+	// grass texels are the same size on screen.
+	vec2 q = floor(world_pos.xz * density);
 	vec2 wc = (q + 0.5) / density; // texel centre, world metres
 
-	// Facets: groups of facet_texels texels share one tone (per FACET band and
-	// moss membership from the facet id — never a per-texel hash).
-	float facet = max(facet_texels, 1.0);
-	vec2 fc = floor(wc / (facet / density));
-	float fh = hash12(fc * 1.37 + vec2(4.7, 8.3));
+	// Stone planes: worley cells in the SHEARED world space (sheared by world
+	// y so no cell column repeats up a boulder's whole flank), sampled at the
+	// texel centre so cell borders stay crisp 1-texel lines.
+	vec2 y_shear = vec2(world_pos.y * 0.42, -world_pos.y * 0.30);
+	float cell = max(cell_scale_m, 0.02);
+	vec2 cs_p = (wc + y_shear) / cell;
+	float f1;
+	float f2;
+	worley(cs_p, f1, f2);
+	vec2 ci = floor(cs_p);
 
+	// ---- tone from LIGHTING, evaluated ONCE PER CELL so the band steps
+	// coincide with the crack borders: the cell-centre world position ->
+	// object space (inverse of the instance matrix) -> the unit sphere's normal
+	// at that point -> world normal. Every fragment of a cell shares one
+	// response, so each stone plane takes ONE tone (at most the small hash
+	// nudge below) instead of smooth per-texel lighting contours cutting
+	// through the cells.
+	vec2 cc = (ci + 0.5) * cell; // cell centre in cell space
+	vec3 wc_c = vec3(cc.x - y_shear.x, world_pos.y, cc.y - y_shear.y);
+	vec4 oc = inverse(MODEL_MATRIX) * vec4(wc_c, 1.0);
+	vec3 n_cell = normalize(oc.xyz); // unit sphere centred on the object origin
+	// Object direction -> world normal (inverse-transpose for a pure scale).
+	vec3 inv_scale = vec3(
+		1.0 / max(length(MODEL_MATRIX[0].xyz), 0.00001),
+		1.0 / max(length(MODEL_MATRIX[1].xyz), 0.00001),
+		1.0 / max(length(MODEL_MATRIX[2].xyz), 0.00001));
+	vec3 wn = normalize((MODEL_MATRIX * vec4(n_cell * inv_scale, 0.0)).xyz);
+	float sd = dot(wn, normalize(sun_direction));
+	float up = clamp(wn.y, 0.0, 1.0);
+	float resp = sd + top_lift * smoothstep(0.45, 0.92, up);
+	float nudge = (hash12(ci + vec2(3.7, 11.9)) - 0.5) * 2.0 * cell_nudge;
+	resp += nudge;
+
+	// Cool grey-brown stone: the shade side is cool, the lit plane is only
+	// slightly warm (never cream — cream + albedo 4.2 was the AgX-shoulder
+	// popcorn failure mode).
 	vec3 mid = base_color.rgb;
-	vec3 dark = base_color.rgb * dark_tone * vec3(0.88, 0.96, 1.02); // cool shade
-	vec3 light = base_color.rgb * light_tone * vec3(1.05, 1.0, 0.92); // warm sunlit
+	vec3 dark = base_color.rgb * dark_tone * vec3(0.82, 0.94, 1.10); // cool shade
+	vec3 light = base_color.rgb * light_tone * vec3(1.04, 1.0, 0.93); // faintly warm
 
-	vec3 col = mid;
-	if (fh < 0.28) {
-		col = dark;
-	} else if (fh > 0.68) {
+	vec3 col;
+	if (resp > band_lit) {
 		col = light;
+	} else if (resp < band_shadow) {
+		col = dark;
+	} else {
+		col = mid;
 	}
-	// Fine grain inside a facet, quantised to the facet so the facet (not the
-	// texel) stays the visible unit.
-	col *= 0.90 + 0.20 * hash12(fc + vec2(3.7, 11.9));
+	// Small per-cell grain so a plane is not dead flat (still per CELL).
+	col *= 0.94 + 0.12 * hash12(ci + vec2(13.1, 5.7));
 
-	// Cracks: thin ridged-noise lines sampled at texel centres — crisp 1-2
-	// texel dark lines, not blotches.
-	float cr = abs(vnoise2(wc / max(crack_scale_m, 0.05) + vec2(23.7, 5.1)) - 0.5);
-	float crack = (1.0 - smoothstep(0.04, 0.16, cr)) * crack_amount;
+	// Cracks: 1-texel dark lines where F2-F1 is small (cell borders), sampled
+	// at texel centres so they stay crisp texels.
+	float crack = (1.0 - smoothstep(crack_width * 0.55, crack_width, f2 - f1)) * crack_amount;
 	col *= 1.0 - 0.72 * crack;
 
-	// Moss on the upward faces: world normal.y above moss_up, in ~1 m patches.
-	float up = clamp(world_normal.y, 0.0, 1.0);
-	float mott = vnoise2(wc * 0.9 + vec2(-11.3, 41.7));
+	// Moss: green caps on the upward cells of the LARGER rocks — the up gate is
+	// the per-CELL normal and membership is per cell, so a cap is a clump of
+	// cells, never texel speckle. Per-rock amount and a size gate, both seeded
+	// from the instance translation/scale (the same per-rock identity the
+	// vertex lumps use), so not every rock carries the same moss.
+	float rv = hash12(rock_id + vec2(17.7, 5.9));
+	float size_gate = smoothstep(0.16, 0.30, rock_size);
+	float mm = hash12(ci * 1.13 + vec2(27.1, 8.9));
 	float moss = smoothstep(moss_up, moss_up + 0.30, up)
-		* smoothstep(0.30, 0.62, mott) * moss_amount;
+		* smoothstep(0.22, 0.52, mm)
+		* moss_amount * size_gate * (0.35 + 0.65 * rv);
 	if (moss > 0.01) {
-		col = mix(col, moss_tint.rgb * (0.75 + 0.5 * hash12(fc + vec2(9.1, 3.3))), moss);
+		col = mix(col, moss_tint.rgb * (0.85 + 0.4 * hash12(ci + vec2(9.1, 3.3))), moss);
 	}
-
-	// Albedo-level sun response: sunlit tops brighten into highlights, the
-	// side away from the sun darkens.
-	vec3 wn = normalize(world_normal);
-	float sd = dot(wn, normalize(sun_direction));
-	col *= 1.0 + highlight_amount * 0.55 * smoothstep(0.2, 0.95, sd);
-	// Sunlit TOP edges: the sun sits low (look.json sun_rotation_deg), so a
-	// pure dot(N, sun) highlight barely touches the upward faces. Up-facing
-	// texels get their own warm lift, the way the references' rock tops catch
-	// the sky/sun while their sides stay dark.
-	col *= 1.0 + top_lift * highlight_amount * smoothstep(0.45, 0.92, up);
-	col *= 1.0 - shade_amount * (1.0 - smoothstep(-0.85, 0.05, sd));
 
 	// Waterline stain: the lower part of the rock (where it sits in the ground
 	// or water) darkens, so every rock reads bright-top / dark-base even when
-	// the camera's DOF blurs its facet texture away.
+	// the camera's DOF blurs its cell texture away.
 	float wet = 1.0 - smoothstep(-0.42, -0.05, obj_y);
 	col *= 1.0 - wet_amount * wet;
 

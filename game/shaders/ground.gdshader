@@ -27,9 +27,21 @@ uniform vec2 stroke_lean = vec2(0.72, 0.69);
 // dark understorey between strokes.
 uniform float stroke_coverage : hint_range(0.0, 1.0) = 0.92;
 
-// Large soft patches (metres across, ~2-4): darker grass and bare dirt.
-uniform float patch_scale_m = 3.0;
-uniform float patch_amount : hint_range(0.0, 1.0) = 0.8;
+// Large metre-scale patches (2-8 m features, two octaves): a low-frequency
+// field shifts tone AND hue — darker cooler lush grass, lighter warmer dry
+// grass — plus a few small bare-dirt spots. Sampled at texel centres so patch
+// edges stay crisp texels; never a per-texel hash (that was the "noise
+// static" failure mode). The texel-scale strokes stay exactly as they are on
+// top.
+uniform float patch_scale_m = 3.5;
+uniform float patch_amount : hint_range(0.0, 1.0) = 0.9;
+// Lush (dark, cool) and dry (light, warm) hue/tone shifts around the current
+// colour; both scaled by patch_amount.
+uniform float lush_darken = 0.66;
+uniform float dry_lighten = 1.30;
+// Where the small bare-dirt spots appear on the third, finer noise (higher =
+// fewer spots); 0..1.
+uniform float dirt_threshold = 0.70;
 // Palette tone multipliers around base_color: deep shadow grass and the
 // warm light tip.
 uniform float dark_tone = 0.66;
@@ -146,18 +158,30 @@ void fragment() {
 		col *= 1.0 + 0.34 * highlight_amount * along * (k_norm - 0.5) * 2.0;
 	}
 
-	// ---- large soft patches (darker grass, bare dirt), sampled per texel
-	// at the texel centre so patch edges stay crisp texels. Low-frequency
-	// noise, so this is patch shaping, not per-texel hash noise.
+	// ---- metre-scale patches (low-frequency only, 2-8 m features): a two-
+	// octave value-noise field shifts tone AND hue — darker cooler lush grass,
+	// lighter warmer dry grass — plus a few small bare-dirt spots from a finer
+	// noise. Everything is sampled at texel centres so patch edges stay crisp
+	// texels; never a per-texel hash (that was the "noise static" failure
+	// mode). No sub-metre cell hash: the field IS the patch, the texel-scale
+	// strokes stay exactly as they are on top.
 	float ps = max(patch_scale_m, 0.5);
 	vec2 wc = (q + 0.5) / density;
-	float p_dirt = vnoise(wc / (ps * 1.6) + vec2(41.3, 7.9));
-	float p_dark = vnoise(wc / (ps * 0.9) + vec2(-13.1, 53.7));
-	float dirt = smoothstep(0.60, 0.76, p_dirt) * patch_amount;
-	float shade_patch = (1.0 - smoothstep(0.18, 0.34, p_dark)) * patch_amount;
-	col = mix(col, col * 0.70, shade_patch);
+	float n1 = vnoise(wc / (ps * 1.7) + vec2(41.3, 7.9)); // ~4 m features
+	float n2 = vnoise(wc / (ps * 0.85) + vec2(-13.1, 53.7)); // ~2 m features
+	float field = clamp(0.5 + (0.62 * n1 + 0.38 * n2 - 0.5) * 1.8, 0.0, 1.0);
+	// Lush / dry bands: darker+cooler vs lighter+warmer, smooth transitions.
+	float lush = smoothstep(0.58, 0.36, field) * patch_amount;
+	float dry = smoothstep(0.55, 0.72, field) * patch_amount;
+	col = mix(col, col * lush_darken * vec3(0.84, 0.97, 0.90), lush);
+	col = mix(col, col * dry_lighten * vec3(1.08, 1.05, 0.90), dry);
+	// Gentle always-on tone wobble (no hue shift): no region is dead flat.
+	col *= 1.0 + 0.24 * (field - 0.5);
+	// A few small bare-dirt spots: a finer noise at a high threshold.
+	float p_dirt = vnoise(wc / (ps * 0.45) + vec2(97.2, 3.4));
+	float dirt = smoothstep(dirt_threshold, dirt_threshold + 0.12, p_dirt) * patch_amount;
 	if (dirt > 0.01) {
-		vec3 dirt_col = dirt_tint.rgb * (0.85 + 0.3 * hash12(floor(wc / ps) + vec2(31.4, 17.2)));
+		vec3 dirt_col = dirt_tint.rgb * (0.9 + 0.2 * hash12(floor(wc / (ps * 0.45)) + vec2(31.4, 17.2)));
 		col = mix(col, dirt_col, dirt);
 	}
 	// Fine pixel grain: tiny, so the blade (not the texel) reads as the unit.
