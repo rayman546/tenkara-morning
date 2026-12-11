@@ -27,9 +27,26 @@ uniform vec2 stroke_lean = vec2(0.72, 0.69);
 // dark understorey between strokes.
 uniform float stroke_coverage : hint_range(0.0, 1.0) = 0.92;
 
-// Large soft patches (metres across, ~2-4): darker grass and bare dirt.
-uniform float patch_scale_m = 3.0;
-uniform float patch_amount : hint_range(0.0, 1.0) = 0.8;
+// Large metre-scale patches (2-8 m features, two octaves): a low-frequency
+// field shifts tone AND hue — darker cooler lush grass, lighter warmer dry
+// grass — plus a few small bare-dirt spots. Sampled at texel centres so patch
+// edges stay crisp texels; never a per-texel hash (that was the "noise
+// static" failure mode). The texel-scale strokes stay exactly as they are on
+// top.
+uniform float patch_scale_m = 3.5;
+uniform float patch_amount : hint_range(0.0, 1.0) = 0.9;
+// Lush (dark, cool) and dry (light, warm) hue/tone shifts around the current
+// colour; both scaled by patch_amount.
+uniform float lush_darken = 0.75;
+uniform float field_bias = 0.14;
+uniform float dry_lighten = 1.26;
+// Where the small bare-dirt spots appear on the third, finer noise (higher =
+// fewer spots); 0..1.
+uniform float dirt_threshold = 0.76;
+// How strongly a dirt spot dries the grass palette (cap well below 1: the
+// spot is thinned, DRIED grass, never paint — the texel strokes keep running
+// through it). Also scales how many blade cells drop out.
+uniform float dirt_mix : hint_range(0.0, 0.9) = 0.62;
 // Palette tone multipliers around base_color: deep shadow grass and the
 // warm light tip.
 uniform float dark_tone = 0.66;
@@ -44,10 +61,19 @@ uniform float highlight_amount : hint_range(0.0, 1.0) = 0.65;
 // frame-contrast knob, kept near 1.0 so the bank's mean brightness matches
 // the flat-colour bank from before m6.
 uniform float albedo_scale = 1.0;
+// Chroma boost on the finished ground colour (luma-preserving): the high
+// albedo_scale + AgX desaturates bright dry zones towards white, so the
+// saturation comes back here instead of via more light.
+uniform float saturation = 1.0;
 // Where the sun sits (world space, pointing FROM the ground TOWARD the sun;
 // SceneLook derives it from look.json sun_rotation_deg). Only the horizontal
 // aim matters for the blade light gradient.
 uniform vec3 sun_direction = vec3(0.45, 0.72, 0.53);
+// Per-area world-space offset (metres) added to the patch/dirt noise sampling
+// coordinates: SceneLook derives it deterministically from the area scene's
+// file path, so stream/pond/hub (which spawn the angler at the same world
+// coordinates) never share the same patch layout (m6 polish fix).
+uniform vec2 patch_offset = vec2(0.0);
 
 varying vec3 world_pos;
 
@@ -82,6 +108,26 @@ void fragment() {
 	vec2 d = normalize(vec2(stroke_lean.x, stroke_lean.y) + vec2(0.0001, 0.0));
 	vec2 sd = normalize(sun_direction.xz + vec2(0.0001, 0.0));
 
+	// ---- metre-scale field, sampled at the texel centre: computed before the
+	// blade loop because a dirt spot thins the stroke coverage, applied after
+	// it to shift tone and hue. Everything is per patch_offset (metres), which
+	// SceneLook seeds per area from the scene file path.
+	float ps = max(patch_scale_m, 0.5);
+	vec2 wc = (q + 0.5) / density + patch_offset;
+	float n1 = vnoise(wc / (ps * 1.7) + vec2(41.3, 7.9)); // ~4 m features
+	float n2 = vnoise(wc / (ps * 0.85) + vec2(-13.1, 53.7)); // ~2 m features
+	float n3 = vnoise(wc / (ps * 0.85) + vec2(67.7, -29.4)); // a second ~2 m octave,
+	// independent phase: more high-frequency energy at the 2 m scale without
+	// going below the brief's 2-8 m feature floor.
+	// NOT clamped to 0..1: a hard clamp turns every strong zone into a flat
+	// plateau (the patch metric reads it as dead carpet). The smoothstep bands
+	// saturate on their own; the wobble keeps varying past the ends.
+	float field = 0.5 + (0.40 * n1 + 0.32 * n2 + 0.28 * n3 - 0.5) * 2.4 + field_bias;
+	// Small bare-dirt spots on a finer, higher-threshold noise (fewer and
+	// smaller than before); they DRY the grass, they never paint over it.
+	float p_dirt = vnoise(wc / (ps * 0.34) + vec2(97.2, 3.4));
+	float dirt = smoothstep(dirt_threshold, dirt_threshold + 0.10, p_dirt) * patch_amount * dirt_mix;
+
 	// ---- find the blade covering this texel: candidate cell bases within
 	// reach of a blade of length <= 4 (cells are 3 texels tall, so the base
 	// is at most one cell below). Blade params come from the CELL id only.
@@ -91,7 +137,9 @@ void fragment() {
 	for (int i = int(floor((q.x - 1.0) / 2.0)); i <= int(floor((q.x + 1.0) / 2.0)); i++) {
 		for (int m = int(floor((q.y - 4.0) / 3.0)); m <= int(floor(q.y / 3.0)); m++) {
 			vec2 cid = vec2(float(i), float(m));
-			if (hash12(cid * 2.017 + vec2(5.7, 17.3)) > stroke_coverage) {
+			// Inside a dirt spot more blade cells simply do not grow: the
+			// strokes thin out instead of being covered by paint.
+			if (hash12(cid * 2.017 + vec2(5.7, 17.3)) > stroke_coverage * (1.0 - 0.45 * dirt)) {
 				continue; // empty cell: understorey shows through
 			}
 			float bx = 2.0 * float(i) + (hash12(cid + vec2(91.3, 7.1)) > 0.5 ? 1.0 : 0.0);
@@ -117,6 +165,15 @@ void fragment() {
 	vec3 deep = base_color.rgb * dark_tone * vec3(0.88, 1.0, 0.96); // cool green shade
 	vec3 mid = base_color.rgb;
 	vec3 tip = base_color.rgb * light_tone * vec3(1.06, 1.0, 0.86); // warm lit tip
+	// A dirt spot dries the whole three-tone palette toward a muted khaki-
+	// brown instead of mixing paint on top: the dark base / lit tip contrast
+	// survives, so the spot keeps the same texel detail as the grass around
+	// it (dirt is capped well below 1 by dirt_mix).
+	if (dirt > 0.0) {
+		deep = mix(deep, dirt_tint.rgb * dark_tone * vec3(0.94, 0.98, 0.88), dirt);
+		mid = mix(mid, dirt_tint.rgb, dirt);
+		tip = mix(tip, dirt_tint.rgb * light_tone * 0.9 * vec3(1.05, 1.0, 0.92), dirt);
+	}
 
 	vec3 col;
 	float k_norm = 0.0;
@@ -134,7 +191,7 @@ void fragment() {
 			col = mid;
 		}
 		if (hash12(best_base + vec2(23.1, 3.7)) > 0.86) {
-			col = mix(col, moss_tint.rgb * (0.7 + 0.5 * hash12(best_base + 9.1)), 0.75);
+			col = mix(col, moss_tint.rgb * (0.7 + 0.5 * hash12(best_base + 9.1)), 0.75 * (1.0 - dirt));
 		}
 		k_norm = best_k / max(best_len - 1.0, 1.0); // 0 at the base, 1 at the tip
 		// Lit tip / dark base along the blade.
@@ -146,22 +203,21 @@ void fragment() {
 		col *= 1.0 + 0.34 * highlight_amount * along * (k_norm - 0.5) * 2.0;
 	}
 
-	// ---- large soft patches (darker grass, bare dirt), sampled per texel
-	// at the texel centre so patch edges stay crisp texels. Low-frequency
-	// noise, so this is patch shaping, not per-texel hash noise.
-	float ps = max(patch_scale_m, 0.5);
-	vec2 wc = (q + 0.5) / density;
-	float p_dirt = vnoise(wc / (ps * 1.6) + vec2(41.3, 7.9));
-	float p_dark = vnoise(wc / (ps * 0.9) + vec2(-13.1, 53.7));
-	float dirt = smoothstep(0.60, 0.76, p_dirt) * patch_amount;
-	float shade_patch = (1.0 - smoothstep(0.18, 0.34, p_dark)) * patch_amount;
-	col = mix(col, col * 0.70, shade_patch);
-	if (dirt > 0.01) {
-		vec3 dirt_col = dirt_tint.rgb * (0.85 + 0.3 * hash12(floor(wc / ps) + vec2(31.4, 17.2)));
-		col = mix(col, dirt_col, dirt);
-	}
+	// ---- lush / dry bands from the field above: darker+cooler vs lighter+
+	// warmer, smooth transitions, a few metres across (m6 polish: the contrast
+	// is pushed until the zones read at a glance in the frame, the way an OT2
+	// grass shelf / bank varies). Still low-frequency only, no per-texel hash.
+	float lush_a = smoothstep(0.62, 0.30, field) * patch_amount;
+	float dry_a = smoothstep(0.44, 0.71, field) * patch_amount;
+	col = mix(col, col * lush_darken * vec3(0.75, 0.90, 0.78), lush_a);
+	col = mix(col, col * dry_lighten * vec3(1.12, 1.04, 0.80), dry_a);
+	// Gentle always-on tone wobble (no hue shift): no region is dead flat.
+	col *= 1.0 + 0.40 * (field - 0.5);
 	// Fine pixel grain: tiny, so the blade (not the texel) reads as the unit.
 	col *= 0.96 + 0.08 * hash12(q + vec2(3.1, 9.7));
+	// Chroma back (luma-preserving mix towards full saturation).
+	float luma = dot(col, vec3(0.299, 0.587, 0.114));
+	col = mix(vec3(luma), col, saturation);
 
 	ALBEDO = col * albedo_scale;
 	ROUGHNESS = roughness;
