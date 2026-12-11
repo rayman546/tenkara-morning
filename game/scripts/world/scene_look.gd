@@ -297,7 +297,9 @@ static func ground_material(color: Color) -> ShaderMaterial:
 	sm.shader = GROUND_SHADER
 	sm.set_shader_parameter("base_color", color)
 	sm.set_shader_parameter("roughness", float(look.get("ground_roughness", 0.95)))
-	sm.set_shader_parameter("texel_density", float(look.get("ground_texel_density", 16.0)))
+	sm.set_shader_parameter("texel_density", float(look.get("ground_texel_density", 32.0)))
+	sm.set_shader_parameter("stroke_lean", _vec2_param(look, "ground_stroke_lean", [0.72, 0.69]))
+	sm.set_shader_parameter("stroke_coverage", float(look.get("ground_stroke_coverage", 0.92)))
 	sm.set_shader_parameter("patch_scale_m", float(look.get("ground_patch_scale_m", 3.0)))
 	sm.set_shader_parameter("patch_amount", float(look.get("ground_patch_amount", 0.8)))
 	sm.set_shader_parameter("dark_tone", float(look.get("ground_dark_tone", 0.60)))
@@ -361,6 +363,14 @@ static func _sun_rotation_deg(look: Dictionary) -> Vector3:
 		var d: Dictionary = raw
 		return Vector3(float(d.get("x", -48.0)), float(d.get("y", 32.0)), float(d.get("z", 0.0)))
 	return Vector3(-48.0, 32.0, 0.0)
+
+
+## A 2D direction from look.json as a Vector2 ([x, z]); falls back on junk.
+static func _vec2_param(source: Dictionary, key: String, fallback: Array) -> Vector2:
+	var a: Array = source.get(key, fallback) as Array
+	if a.size() >= 2:
+		return Vector2(float(a[0]), float(a[1]))
+	return Vector2(float(fallback[0]), float(fallback[1]))
 
 
 static func _arr_color(source: Dictionary, key: String, fallback: Array) -> Color:

@@ -1,26 +1,26 @@
-# Look notes: ground texture — pixel-snapped grass/dirt that catches the sun (2026-12-12)
+# Look notes: ground texture — pixel-snapped grass strokes that catch the sun (2026-12-12)
 
 Job: the Bank/FarBank boxes were one flat colour, so the low sun had nothing to
-catch. `game/shaders/ground.gdshader` now draws a procedural pixel-texel ground
-(no image files): a world-space texel grid (`floor(world_pos.xz * texel_density)`,
-so texels are crisp squares fixed to the ground — no sliding, no shimmer when the
-camera moves), per-texel value noise quantised to a small palette built from
-`base_color` (deep cool shadow tone, base, warm light tip, plus dirt and moss
-tints so the season tint still drives everything), large soft patches (2-4 m) of
-darker grass and bare dirt, and 3x3-texel tufts whose random-but-frozen aim
-either faces the low sun (brightened tip) or away (darker side). Every tunable is
-a `ground_*` key in `data/look.json`, read by `SceneLook.ground_material()`; the
-sun aim is derived from the existing `sun_rotation_deg` key. The water, sprites,
-DOF and grade were not touched.
+catch. `game/shaders/ground.gdshader` draws a procedural pixel ground (no image
+files). Since round 5 (this job, "round 2" of the review) the visible unit is a
+grass STROKE, not a square: a world-texel grid at the sprite's pixel size
+(`ground_texel_density` 32 = the angler's ppu, so a ground texel and a sprite
+pixel are the same size on screen, never coarser), 1-texel-wide blades 2-4
+texels long leaning one way (`ground_stroke_lean`), a lit tip and a dark base
+per blade, dark understorey between blades, tone bands and moss membership
+picked PER BLADE from the blade's cell id (never a per-texel hash — that was
+the "noise static" failure mode), light inside a blade graded by projecting
+the texel's position along the blade on the sun's horizontal aim, plus large
+soft low-frequency dirt/shade patches. Every tunable is a `ground_*` key in
+`data/look.json`, read by `SceneLook.ground_material()`; the sun aim is derived
+from the existing `sun_rotation_deg` key. The water, sprites, DOF and grade
+were not touched.
 
-**GEOMETRY CAVEAT (same trap as look-tone.md):** this shell has no
-`HYPRLAND_INSTANCE_SIGNATURE`, so gshot renders 936x501 here, while the check
-environment renders 1600x900. The job's fixed detail boxes (x up to 1280) fall
-outside a 936-wide frame and measure 0.00 there no matter what the shader does.
-Exporting a fake signature does not reproduce the bigger geometry. All local
-detail numbers below are the job's boxes scaled by 936/1600 (0.585) onto the
-SAME ground regions; the texture covers the whole bank uniformly, so the fixed
-check boxes land on textured ground at any resolution.
+**GEOMETRY CAVEAT (rounds 0-4 only; RESOLVED for round 5):** earlier rounds ran
+in a shell where gshot rendered 936x501 instead of the check's 1600x900, so the
+fixed detail boxes were measured scaled. That was a tooling bug and is fixed:
+this job's frames are 1600x900, the same as the check's, so every number below
+from round 5 on IS the check's number.
 
 Captures: `tools/gshot tests/scenarios/look_golden_{stream,pond,hub}.json
 shots/m6/ground` (the `rm -rf shots/m6/ground` step is blocked by the crew
@@ -43,10 +43,47 @@ dark >= 15, sat >= 100 (this job's command; bright is not floored here).
 
 | 4 (reviewer fixes) | (1) the inverted `smoothstep(0.34, 0.18, p_dark)` (edge0 > edge1, undefined in GLSL) rewritten as `1.0 - smoothstep(0.18, 0.34, p_dark)`; (2) the sun/shade response is no longer one uniform multiplier per whole tuft: each texel's within-tuft offset `fract(cell / 3.0) - 0.5` is projected on the sun's horizontal aim, so every clump gets a sunward brightened edge and a darker opposite edge (a clump keeps only a small ±10% lean toward/away with its frozen aim); (3) palette band + moss membership now picked PER TUFT from the tuft hash instead of the per-texel hash (per-texel hashes were white noise quantised to tones = the "noise static" failure mode), with a small ±6% per-texel grain so the clump stays the visible unit | stream 4.95/4.27, pond 5.04/4.72, hub 5.29/4.45 (scaled boxes; inside 3-10, lower than round 3's 6.5-8.1 because high-frequency speckle was the thing removed) | stream 48.5/27.5/137.6, drift 47.1/26.0/141.3, pond 49.5/25.0/136.6, hub 51.3/25.5/135.6 (all ok) | The bank now reads as 3x3 clumps of one tone each — dark-green, olive, light-tip — with a sunlit edge and a shaded edge inside every clump instead of per-pixel speckle: closer to the clumpy grass of ot2_102 and less "static" than round 3. Angler, NPC, aim ring, shadows, dirt patch and hint strips all still clearly readable; water/mist untouched. |
 
+## Round 2 of the review (orchestrator's read of the round-4 frames, 2026-12-12)
+
+Verdict: the ground has texture (detail 4-5, good) but reads as a mosaic of big
+random squares, not grass. The job's four fixes, in order: (1) texel size ->
+sprite pixels; (2) the visible unit became a grass stroke; (3) the reviewer's
+smoothstep and within-tuft-light points (round 4 had already done both — kept);
+(4) brightness: the round-4 bank measured std 43-44.5 in the check (floor 45)
+because the ground got darker overall; keep the bank's mean brightness where it
+was before m6 and get contrast from lit tips vs dark bases.
+
+Method notes: `ground_texel_density` 16 -> 32 (= the angler's ppu, sprite and
+texel now the same size on screen). The shader's tuft logic was replaced by a
+blade lattice: cells 2x3 texels, one blade per cell (`ground_stroke_coverage`
+0.93), blade 1 texel wide, length 2-4, base jittered inside the cell, leaning
+along `ground_stroke_lean` [0.72, 0.69] (world xz); the texel finds its blade
+by testing every candidate cell base within reach. Per-blade band (deep 26% /
+mid / lit-tip 36%) and moss (>0.86) come from the cell id; the gap between
+blades is dark understorey (the dark base the low sun never catches). Lit tip /
+dark base gradient along the blade, plus the within-blade sun response: the
+texel's position along the blade is projected on the sun's horizontal aim, so
+the sunward end of every blade brightens.
+
+Brightness hunt (all at 1600x900 = the check's geometry, so these ARE the
+check's numbers): the first stroke bank measured std 40.8-46.5 with drift and
+pond under the floor — the dark understorey and deep band had darkened the bank
+(ground-region mean 105-111 vs the pre-m6 flat bank's 118.7, probed with a
+scratch capture at coverage 0 / patches 0 / dark_tone 1.0, frame std 46.0 /
+mean 71.6). Albedo alone barely moved AgX (+12% albedo -> +1-2 mean); what
+worked was palette-level: fewer deep-band strokes, brighter understorey
+(0.92x), softer shade patches (0.70x, amount 0.65), plus the tone/albedo keys
+below. Final ground-region mean 116.6 / std 16.6 — brightness back at the
+pre-m6 flat bank (118.7) with MORE variance than it had (13.5).
+
+| Round | Keys changed | detail (6 fixed boxes) | frame std / dark / sat | What I SEE |
+|---|---|---|---|---|
+| 5 (this job) | `ground_texel_density` 16->32; new `ground_stroke_lean` [0.72,0.69], `ground_stroke_coverage` 0.93; `ground_dark_tone` 0.66->0.74, `ground_light_tone` 1.65->1.85, `ground_patch_amount` 0.8->0.65, `ground_albedo_scale` 1.2->1.3; shader rewritten to the blade lattice above | stream 6.97/6.30, pond 6.75/7.25, hub 7.30/7.47 (all inside 3-10) | stream 46.2/28.9/139.9, drift 45.1/28.0/143.5, pond 45.2/26.4/135.5, hub 49.9/27.3/132.8 (all ok) | The bank is a dense field of fine grass strokes at sprite-pixel scale: no big squares, no noise static, no carpet — the variation is blade bands, blade-length steps, shade patches and the dirt patch top-right of the hub. Sunlit tips read warmer than the dark bases and the strokes lean one way. Angler, NPC, fly, aim ring, rise rings, shadows and the E-talk/hint strips are all clearly readable on it; water, mist and lily pads untouched. Next to ot2_102 at the same pixel scale ours is now in the right register — fine texture, clumped tone — though ours leans yellow-olive where theirs is deep green (season tint). |
+
 Final frame stats (stream_idle, stream_drift, pond_idle, hub_idle) all pass
-std/dark/sat with margin. The done-command's fixed detail boxes could not be
-run locally (936x501 vs 1600x900 check geometry, see the caveat above); the
-scaled same-region boxes pass 3.0 everywhere with margin (min 5.63).
+std/dark/sat and all six fixed detail boxes pass 3.0 with margin (min 6.30).
+Tests: test_look_ground.gd 4 passed 0 failed; full suite (skip foreground)
+171 passed 0 failed.
 
 ## Compared with the references read this job (zoom_106.png, ot1_02.jpg, ot2_102.jpg)
 
@@ -77,11 +114,14 @@ scaled same-region boxes pass 3.0 everywhere with margin (min 5.63).
 - **Water-edge grass cards**: the references end the bank with grass-card
   silhouettes overhanging the water; our bank ends in a hard texel edge (no
   foliage cards — separate job).
-- **Check-environment geometry**: the fixed detail boxes in the done command
-  were not runnable locally (see caveat); the shader textures the whole bank
-  uniformly, but the dispatcher's 1600x900 run is the honest confirmation.
-- **Check-environment capture state**: the round-3 fix buys std headroom
-  (+2.4 to +2.8 local over round 2), but the check environment measured 2.6-5.0
-  points below local; whether that gap is constant is unverified here. If a
-  re-run still misses std, the remaining levers (sun_energy, ambient, vignette)
-  live outside this job's files.
+- **Stroke readability at distance**: the blades are 1-4 texels (~3-12 cm);
+  beyond ~8 m of camera distance DOF and mip-free sampling blur them toward a
+  fine speckle rather than readable strokes. Octopath's clumps read at any
+  distance because they mix stroke scale with 3-4-texel clump outlines (the
+  "clump outlines" point above) — a second, coarser variation scale would fix
+  it but was out of scope for this round.
+- **std margins are thin**: drift 45.1 and pond 45.2 vs the floor 45. The bank
+  is at the pre-m6 brightness with more variance than the flat bank, but any
+  further darkening of the palette (a new season tint, a re-grade) would put
+  them back under; the remaining levers if that happens (sun_energy, ambient,
+  vignette) live in look.json keys owned by other jobs.

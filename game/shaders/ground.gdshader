@@ -1,37 +1,52 @@
 shader_type spatial;
 render_mode diffuse_burley;
 
-// Chunky pixel-art ground (docs/art/hd2d-look-target.md trait 6, Topher
-// 2026-12-11): a texel grid in WORLD space so the texture is crisp square
-// texels fixed to the ground (never sliding or shimmering with the camera),
-// per-texel value noise quantised to a small palette built from base_color
-// (deep shadow, base, light tip, plus dirt and moss), large soft patches of
-// darker grass and bare dirt, and per-tuft sun-facing tips / shaded sides so
-// the low sun has something to catch. No image files; every tunable comes
-// from data/look.json via SceneLook.ground_material().
+// Pixel-art grass-stroke ground (docs/art/hd2d-look-target.md trait 6,
+// Topher/orchestrator 2026-12-12 round 2): the texel grid is at the sprite's
+// pixel size (look.ground_texel_density 32 = the angler's ppu, so a ground
+// texel and a sprite pixel are the same size on screen — never coarser), and
+// the visible unit is a grass STROKE, not a square: a blade 1 texel wide,
+// 2-4 texels long, leaning one way (stroke_lean), with a lit tip and a dark
+// base; the ground between blades is the dark understorey. Tone bands and
+// moss membership are picked per BLADE from the blade's cell id (plus large
+// low-frequency dirt/shade patches) — never from an independent per-texel
+// hash, which was the "noise static" failure mode. Light inside a blade
+// varies by projecting the texel's position along the blade on the sun's
+// horizontal aim (brighter on the sunward end). Every tunable comes from
+// data/look.json via SceneLook.ground_material().
 uniform vec4 base_color : source_color = vec4(0.42, 0.34, 0.24, 1.0);
 uniform float roughness : hint_range(0.0, 1.0) = 0.95;
-uniform float texel_density = 16.0;
+// Texels per metre. The angler sprite is 32 px per metre (ppu 32): keep this
+// at 32 or finer so ground texels never out-scale sprite pixels.
+uniform float texel_density = 32.0;
+
+// Which way the grass blades lean (world xz direction); SceneLook passes
+// look.json ground_stroke_lean. Only the direction matters.
+uniform vec2 stroke_lean = vec2(0.72, 0.69);
+// Fraction of blade cells that actually grow a blade (0..1); the rest is
+// dark understorey between strokes.
+uniform float stroke_coverage : hint_range(0.0, 1.0) = 0.92;
 
 // Large soft patches (metres across, ~2-4): darker grass and bare dirt.
 uniform float patch_scale_m = 3.0;
 uniform float patch_amount : hint_range(0.0, 1.0) = 0.8;
 // Palette tone multipliers around base_color: deep shadow grass and the
 // warm light tip.
-uniform float dark_tone = 0.60;
-uniform float light_tone = 1.38;
+uniform float dark_tone = 0.66;
+uniform float light_tone = 1.65;
 // Absolute palette tones for bare dirt and moss (mixed over base).
 uniform vec4 dirt_tint : source_color = vec4(0.34, 0.25, 0.17, 1.0);
 uniform vec4 moss_tint : source_color = vec4(0.28, 0.38, 0.20, 1.0);
-// How hard sun-facing tuft tips brighten / shaded sides darken.
-uniform float highlight_amount : hint_range(0.0, 1.0) = 0.55;
+// How hard lit blade tips brighten / shaded ends darken, and how much of
+// that leans with the sun's horizontal aim.
+uniform float highlight_amount : hint_range(0.0, 1.0) = 0.65;
 // Overall albedo scale for the whole bank (look.ground_albedo_scale): the
-// headroom knob for the frame contrast floors, separate from the palette
-// tone spread (raising light_tone alone saturates in AgX and does nothing).
+// frame-contrast knob, kept near 1.0 so the bank's mean brightness matches
+// the flat-colour bank from before m6.
 uniform float albedo_scale = 1.0;
 // Where the sun sits (world space, pointing FROM the ground TOWARD the sun;
 // SceneLook derives it from look.json sun_rotation_deg). Only the horizontal
-// aim matters for the tuft sides.
+// aim matters for the blade light gradient.
 uniform vec3 sun_direction = vec3(0.45, 0.72, 0.53);
 
 varying vec3 world_pos;
@@ -58,61 +73,95 @@ void vertex() {
 
 void fragment() {
 	float density = max(texel_density, 0.001);
-	// Crisp texel ids and a tuft grid: a tuft is 3x3 texels so a sun-facing
-	// tip / shaded side covers a readable clump, not single-pixel noise.
-	vec2 cell = floor(world_pos.xz * density);
-	vec2 tuft = floor(cell / 3.0);
+	// Texel ids in world xz. The blade lattice is 2 texels wide, 3 tall:
+	// one blade per cell, so blades sit ~2 texels apart (dense strokes with
+	// dark gaps, not a carpet and not noise).
+	vec2 q = floor(world_pos.xz * density);
+
+	// Blade direction in texel space (leaning one way, from look.json).
+	vec2 d = normalize(vec2(stroke_lean.x, stroke_lean.y) + vec2(0.0001, 0.0));
+	vec2 sd = normalize(sun_direction.xz + vec2(0.0001, 0.0));
+
+	// ---- find the blade covering this texel: candidate cell bases within
+	// reach of a blade of length <= 4 (cells are 3 texels tall, so the base
+	// is at most one cell below). Blade params come from the CELL id only.
+	float best_k = -1.0; // height of this texel inside its blade; -1 = none
+	vec2 best_base = vec2(0.0);
+	float best_len = 0.0;
+	for (int i = int(floor((q.x - 1.0) / 2.0)); i <= int(floor((q.x + 1.0) / 2.0)); i++) {
+		for (int m = int(floor((q.y - 4.0) / 3.0)); m <= int(floor(q.y / 3.0)); m++) {
+			vec2 cid = vec2(float(i), float(m));
+			if (hash12(cid * 2.017 + vec2(5.7, 17.3)) > stroke_coverage) {
+				continue; // empty cell: understorey shows through
+			}
+			float bx = 2.0 * float(i) + (hash12(cid + vec2(91.3, 7.1)) > 0.5 ? 1.0 : 0.0);
+			float len = 2.0 + floor(hash12(cid * 1.31 + vec2(31.7, 11.9)) * 2.999); // 2..4
+			float by = 3.0 * float(m) + floor(hash12(cid + vec2(13.2, 53.5)) * (4.0 - len));
+			for (int k = 0; k < 4; k++) {
+				float fk = float(k);
+				if (fk >= len) {
+					break;
+				}
+				vec2 rp = floor(vec2(bx, by) + d * fk + 0.5); // rounded texel of the blade
+				if (rp.x == q.x && rp.y == q.y && fk > best_k) {
+					best_k = fk;
+					best_base = cid;
+					best_len = len;
+				}
+			}
+		}
+	}
+
+	// ---- palette built from base_color: deep shadow, base, warm lit tip.
+	// Band and moss membership are per BLADE (cell id), never per texel.
+	vec3 deep = base_color.rgb * dark_tone * vec3(0.88, 1.0, 0.96); // cool green shade
+	vec3 mid = base_color.rgb;
+	vec3 tip = base_color.rgb * light_tone * vec3(1.06, 1.0, 0.86); // warm lit tip
+
+	vec3 col;
+	float k_norm = 0.0;
+	if (best_k < 0.0) {
+		// No blade here: dark understorey between strokes (the "dark base"
+		// the low sun never catches).
+		col = deep * 0.92;
+	} else {
+		float band = hash12(best_base * 1.71 + vec2(41.9, 3.1));
+		if (band < 0.26) {
+			col = deep;
+		} else if (band > 0.64) {
+			col = tip;
+		} else {
+			col = mid;
+		}
+		if (hash12(best_base + vec2(23.1, 3.7)) > 0.86) {
+			col = mix(col, moss_tint.rgb * (0.7 + 0.5 * hash12(best_base + 9.1)), 0.75);
+		}
+		k_norm = best_k / max(best_len - 1.0, 1.0); // 0 at the base, 1 at the tip
+		// Lit tip / dark base along the blade.
+		col *= mix(1.0 - 0.36 * highlight_amount, 1.0 + 0.34 * highlight_amount, k_norm);
+		// Within-blade sun response: project the texel's offset along the
+		// blade (base -> tip) on the sun's horizontal aim, so the sunward end
+		// of every blade brightens and the far end stays dark.
+		float along = dot(d, sd);
+		col *= 1.0 + 0.34 * highlight_amount * along * (k_norm - 0.5) * 2.0;
+	}
 
 	// ---- large soft patches (darker grass, bare dirt), sampled per texel
-	// at the texel centre so patch edges stay crisp texels too.
+	// at the texel centre so patch edges stay crisp texels. Low-frequency
+	// noise, so this is patch shaping, not per-texel hash noise.
 	float ps = max(patch_scale_m, 0.5);
-	vec2 wc = (cell + 0.5) / density;
+	vec2 wc = (q + 0.5) / density;
 	float p_dirt = vnoise(wc / (ps * 1.6) + vec2(41.3, 7.9));
 	float p_dark = vnoise(wc / (ps * 0.9) + vec2(-13.1, 53.7));
 	float dirt = smoothstep(0.60, 0.76, p_dirt) * patch_amount;
 	float shade_patch = (1.0 - smoothstep(0.18, 0.34, p_dark)) * patch_amount;
-	// ---- palette built from base_color: deep shadow, base, light tip,
-	// plus dirt and moss. The band is picked PER TUFT (not per texel: per-
-	// texel hashes are white noise quantised to tones = the "noise static"
-	// failure mode), so the visible unit is a clump of one tone; a small
-	// per-texel grain keeps the pixel-art feel without speckle.
-	vec3 deep = base_color.rgb * dark_tone * vec3(0.88, 1.0, 0.96); // cool green shade
-	vec3 mid = base_color.rgb;
-	vec3 tip = base_color.rgb * light_tone * vec3(1.06, 1.0, 0.86); // warm lit tip
-	float t = hash12(tuft + vec2(5.3, 11.7));
-	vec3 col = mid;
-	if (t < 0.32) {
-		col = deep;
-	} else if (t > 0.72) {
-		col = tip;
-	}
-	// Moss: sparse clumps, membership per tuft.
-	float m = hash12(tuft + vec2(23.1, 3.7));
-	if (m > 0.80) {
-		col = mix(col, moss_tint.rgb * (0.7 + 0.5 * hash12(tuft + 9.1)), 0.75);
-	}
-	// Patches: darker grass and bare dirt on top.
-	col = mix(col, col * 0.72, shade_patch);
+	col = mix(col, col * 0.70, shade_patch);
 	if (dirt > 0.01) {
-		vec3 dirt_col = dirt_tint.rgb * (0.85 + 0.3 * hash12(tuft + vec2(31.4, 17.2)));
+		vec3 dirt_col = dirt_tint.rgb * (0.85 + 0.3 * hash12(floor(wc / ps) + vec2(31.4, 17.2)));
 		col = mix(col, dirt_col, dirt);
 	}
-	// Fine pixel grain: small, so the clump (not the texel) reads as the unit.
-	col *= 0.94 + 0.12 * hash12(cell + vec2(3.1, 9.7));
-
-	// ---- sun response inside each tuft: project the texel's offset within
-	// the tuft on the sun's horizontal aim, so the sunward edge of every
-	// clump gets a brightened tip and the opposite edge a darker side (the
-	// clump as a whole also leans a LITTLE toward/away with its frozen aim,
-	// but never flips wholly bright or dark any more).
-	vec2 sd = normalize(sun_direction.xz + vec2(0.0001, 0.0));
-	vec2 ft = fract(cell / 3.0) - 0.5; // within-tuft texel offset, -0.5..0.5
-	float lit = dot(ft, sd) * 2.0; // edges of the tuft strongest: -1..1
-	float ang = hash12(tuft + vec2(61.2, 27.9)) * 6.2831853;
-	float facing = (cos(ang) * sd.x + sin(ang) * sd.y) * 0.10 * highlight_amount;
-	col *= 1.0 + facing;
-	col = mix(col, col * 1.35 + vec3(0.06, 0.05, 0.02), clamp(lit, 0.0, 1.0) * highlight_amount);
-	col = mix(col, col * 0.58, clamp(-lit, 0.0, 1.0) * highlight_amount);
+	// Fine pixel grain: tiny, so the blade (not the texel) reads as the unit.
+	col *= 0.96 + 0.08 * hash12(q + vec2(3.1, 9.7));
 
 	ALBEDO = col * albedo_scale;
 	ROUGHNESS = roughness;
