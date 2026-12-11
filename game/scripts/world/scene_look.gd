@@ -9,6 +9,7 @@ extends RefCounted
 
 const LOOK_PATH := "res://data/look.json"
 const WATER_SHADER := preload("res://game/shaders/water.gdshader")
+const VIGNETTE_SHADER := preload("res://game/shaders/vignette.gdshader")
 
 var _look: Dictionary = {}
 var env: Environment = null
@@ -20,6 +21,7 @@ func _init() -> void:
 
 
 ## Parse data/look.json; empty Dictionary when it is missing or malformed.
+## AgX by default (the HD-2D target); other names still supported for tests.
 static func load_look() -> Dictionary:
 	var f := FileAccess.open(LOOK_PATH, FileAccess.READ)
 	if f == null:
@@ -49,7 +51,7 @@ func build_environment(parent: Node, season: Dictionary) -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = amb_col
 	env.ambient_light_energy = float(_look.get("ambient_energy", 0.8))
-	env.tonemap_mode = _tonemap_mode(str(_look.get("tonemap", "filmic")))
+	env.tonemap_mode = _tonemap_mode(str(_look.get("tonemap", "agx")))
 	env.glow_enabled = true
 	env.glow_intensity = float(_look.get("glow_intensity", 0.5))
 	env.glow_bloom = float(_look.get("glow_bloom", 0.1))
@@ -65,10 +67,40 @@ func build_environment(parent: Node, season: Dictionary) -> void:
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.light_color = sun_col
-	sun.light_energy = float(_look.get("sun_energy", 1.7))
+	sun.light_energy = float(_look.get("sun_energy", 2.0))
 	sun.shadow_enabled = true
 	sun.rotation_degrees = _rotation_deg()
 	parent.add_child(sun)
+
+	build_vignette(parent)
+
+
+## Full-screen vignette (CanvasLayer + ColorRect "Vignette" with
+## game/shaders/vignette.gdshader). Drawn on canvas layer 0, below the HUD
+## (the HUD CanvasLayers use the default layer 1), ignores the mouse; the
+## strength/softness numbers come from data/look.json and the aspect from
+## the viewport so the falloff is circular in screen space.
+func build_vignette(parent: Node) -> void:
+	if parent == null:
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "VignetteLayer"
+	layer.layer = 0
+	var rect := ColorRect.new()
+	rect.name = "Vignette"
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mat := ShaderMaterial.new()
+	mat.shader = VIGNETTE_SHADER
+	mat.set_shader_parameter("strength", float(_look.get("vignette_strength", 0.8)))
+	mat.set_shader_parameter("softness", float(_look.get("vignette_softness", 0.45)))
+	var vp := parent.get_viewport()
+	var vs: Vector2 = vp.get_visible_rect().size if vp != null else Vector2.ZERO
+	if vs.x > 0.0 and vs.y > 0.0:
+		mat.set_shader_parameter("aspect", vs.x / vs.y)
+	rect.material = mat
+	layer.add_child(rect)
+	parent.add_child(layer)
 
 
 ## The camera DOF attributes, from data/look.json.
@@ -155,8 +187,11 @@ func _tonemap_mode(name: String) -> Environment.ToneMapper:
 			return Environment.TONE_MAPPER_ACES
 		"agx":
 			return Environment.TONE_MAPPER_AGX
-		"filmic", _:
+		"filmic":
 			return Environment.TONE_MAPPER_FILMIC
+		_:
+			push_warning("SceneLook: unknown tonemap '%s' in look.json, using agx" % name)
+			return Environment.TONE_MAPPER_AGX
 
 
 func _rotation_deg() -> Vector3:
