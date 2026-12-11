@@ -58,6 +58,13 @@ func build_environment(parent: Node, season: Dictionary) -> void:
 	env.fog_enabled = true
 	env.fog_light_color = fog_col
 	env.fog_density = float(season.get("fog_density", 0.004))
+	# Volumetric fog must be on for FogVolume (WaterMist) to render at all
+	# (hd2d-look-target.md trait 4). Keep the global density tiny: the visible
+	# dawn mist comes from the WaterMist volume, not this.
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = float(_look.get("volumetric_fog_density", 0.0008))
+	env.volumetric_fog_albedo = _arr_color(_look, "volumetric_fog_albedo", [0.85, 0.88, 0.92])
+	env.volumetric_fog_emission_energy = float(_look.get("volumetric_fog_emission_energy", 0.0))
 
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
@@ -73,6 +80,44 @@ func build_environment(parent: Node, season: Dictionary) -> void:
 	parent.add_child(sun)
 
 	build_vignette(parent)
+
+
+## Low dawn mist lying on the water (hd2d-look-target.md trait 4): one
+## FogVolume named "WaterMist" with a FogMaterial, spanning the water box
+## (plus look.mist_margin_m so the hard box edge hides under the banks) and
+## reaching look.mist_height_m above the water surface. All tunables come from
+## data/look.json: mist_density, mist_height_m, mist_color, mist_margin_m,
+## mist_below_m (how far the volume dips under the surface), mist_emission_energy
+## (soft self-glow so the mist reads against dark dawn water), mist_edge_fade
+## and mist_height_falloff (the FogMaterial's built-in soft edges).
+func build_mist(parent: Node, water_center: Vector3, water_size: Vector3) -> FogVolume:
+	if parent == null:
+		return null
+	var margin: float = float(_look.get("mist_margin_m", 2.0))
+	var below: float = float(_look.get("mist_below_m", 0.5))
+	var height: float = float(_look.get("mist_height_m", 0.45))
+	var surface_y: float = water_center.y + water_size.y * 0.5
+	var size_y: float = height + below
+	var fv := FogVolume.new()
+	fv.name = "WaterMist"
+	# size is the FULL extent; centre it so the top sits exactly
+	# surface + mist_height_m.
+	fv.size = Vector3(water_size.x + margin * 2.0, size_y, water_size.z + margin * 2.0)
+	fv.position = Vector3(water_center.x, surface_y + height - size_y * 0.5, water_center.z)
+	var mat := FogMaterial.new()
+	# Fallback matches the tuned value in data/look.json so a missing key
+	# cannot silently flip the mist to a different colour.
+	var mist_col: Color = _arr_color(_look, "mist_color", [0.9, 0.87, 0.82])
+	mat.albedo = mist_col
+	mat.density = float(_look.get("mist_density", 0.05))
+	# FogMaterial has no emission energy: fold it into the emission colour.
+	mat.emission = mist_col * float(_look.get("mist_emission_energy", 0.0))
+	# Built-in softness: the box edges and the top of the slab fade out.
+	mat.edge_fade = float(_look.get("mist_edge_fade", 0.6))
+	mat.height_falloff = float(_look.get("mist_height_falloff", 0.8))
+	fv.material = mat
+	parent.add_child(fv)
+	return fv
 
 
 ## Full-screen vignette (CanvasLayer + ColorRect "Vignette" with
