@@ -51,5 +51,8 @@
 	"mist_edge_fade": 0.6,
 	"mist_height_falloff": 0.8,
 	"mist_margin_m": 2.0,
-	"mist_below_m": 0.5
+	"mist_below_m": 0.5,
+	"ground_texel_density": 16.0,
+	"ground_roughness": 0.95,
+	"rock_roughness": 0.9
 }

@@ -76,8 +76,8 @@ var _dof_subject_smooth: float = -1.0
 var _dof_idle_blend: float = -1.0
 var _env: Environment = null
 var _sun: DirectionalLight3D = null
-var _bank_mat: StandardMaterial3D = null
-var _far_bank_mat: StandardMaterial3D = null
+var _bank_mat: ShaderMaterial = null
+var _far_bank_mat: ShaderMaterial = null
 var _leaf_mat: StandardMaterial3D = null
 var _seams: Array[MeshInstance3D] = []
 
@@ -1254,9 +1254,9 @@ func apply_season_palette() -> void:
 		season = clk.get_season_data()
 	_look.apply_season(season)
 	if _bank_mat != null and season.has("bank_color"):
-		_bank_mat.albedo_color = _arr_color(season["bank_color"])
+		_bank_mat.set_shader_parameter("base_color", _arr_color(season["bank_color"]))
 	if _far_bank_mat != null and season.has("bank_color"):
-		_far_bank_mat.albedo_color = _arr_color(season["bank_color"]).darkened(0.15)
+		_far_bank_mat.set_shader_parameter("base_color", _arr_color(season["bank_color"]).darkened(0.15))
 	if _leaf_mat != null and season.has("foliage_color"):
 		_leaf_mat.albedo_color = _arr_color(season["foliage_color"])
 
@@ -1349,7 +1349,7 @@ func _add_box(node_name: String, pos: Vector3, size: Vector3, mat: Material) -> 
 func _build_terrain(data: Dictionary) -> void:
 	if data.has("bank"):
 		var b: Dictionary = data["bank"]
-		_bank_mat = _mat(_arr_color(b["color"]), 0.95)
+		_bank_mat = SceneLook.ground_material(_arr_color(b["color"]))
 		_add_box("Bank", _arr_vec3(b["pos"]), _arr_vec3(b["size"]), _bank_mat)
 	if data.has("water") and not (data["water"] as Dictionary).is_empty() and str(data.get("water_shape", "")) != "pond":
 		var w: Dictionary = data["water"]
@@ -1358,10 +1358,10 @@ func _build_terrain(data: Dictionary) -> void:
 		_add_box("Water", wpos, wsize, SceneLook.water_material(_arr_color(w["color"]), "stream"))
 	if data.has("far_bank"):
 		var fb: Dictionary = data["far_bank"]
-		_far_bank_mat = _mat(_arr_color(fb["color"]), 0.95)
+		_far_bank_mat = SceneLook.ground_material(_arr_color(fb["color"]))
 		_add_box("FarBank", _arr_vec3(fb["pos"]), _arr_vec3(fb["size"]), _far_bank_mat)
 
-	var rock_mat := _mat(Color(0.50, 0.50, 0.52), 0.9)
+	var rock_mat := SceneLook.rock_material(Color(0.50, 0.50, 0.52))
 	for i in range((data.get("boulders", []) as Array).size()):
 		var bd: Dictionary = data["boulders"][i]
 		var r := float(bd.get("radius", 0.4))
