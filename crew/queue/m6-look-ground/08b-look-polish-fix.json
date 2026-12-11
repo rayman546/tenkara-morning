@@ -1,0 +1,38 @@
+{
+  "id": "look-polish-fix",
+  "title": "m6 polish fix: dirt spots carry the grass strokes, seeded per area; stronger lush/dry fields",
+  "size": "M",
+  "worker": "tomato",
+  "owns": [
+    "game/shaders/ground.gdshader",
+    "data/look.json",
+    "game/scripts/world/scene_look.gd",
+    "docs/art/look-notes/look-polish.md"
+  ],
+  "context": [
+    "tools/look_stats.py",
+    "docs/art/look-notes/look-ground.md",
+    "docs/art/look-notes/look-rocks.md",
+    "docs/art/look-notes/look-tone-2.md",
+    "game/shaders/rock.gdshader",
+    "game/shaders/ground.gdshader",
+    "data/look.json",
+    "game/scripts/world/scene_look.gd"
+  ],
+  "brief": "You are continuing your own look-polish work (this branch starts from its snapshot). The ROCKS are accepted as they are: do not touch rock.gdshader or the rock_* keys.\n\nThe orchestrator looked at your frames (/home/tomato/Games/vibes/tenkara-reference/compare/m6_polish.png, read it first; left = before, right = yours). Two ground problems:\n\n1. The bare-dirt spots are flat saturated terracotta smears. ground.gdshader mixes `col` all the way to dirt_col AFTER the strokes are built, so the grass texture vanishes inside them, and ground_albedo_scale 2.4 then pushes the colour to orange. Fix: a dirt spot is THINNED, DRIED grass, not paint. Keep the texel strokes running through it (lower stroke coverage and shift the stroke's base toward a muted olive-brown while keeping its lit tip / dark base contrast), cap the mix well below 1, desaturate the tint so after albedo_scale it reads as dull khaki-brown next to the grass, not orange. Fewer and smaller spots than now. Rule: inside a spot, the detail measure must stay close to the grass around it.\n2. The spots and patches sit at the SAME screen positions in stream, pond and hub, because the noise is world-space with no per-area seed and every area spawns the angler at the same world coordinates. Add a `patch_offset` (vec2, metres) uniform that SceneLook sets per area (derive it deterministically from the area scene's name or id, e.g. a hash of the scene file path; no new json in the area files). Then confirm by eye the three frames no longer share a layout.\n\n3. Then push the LUSH / DRY fields (the main point of the patches; dirt is seasoning): they should read in the frame as broad darker-cooler and lighter-warmer zones a few metres across, the way /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg's grass shelf and /home/tomato/Games/vibes/tenkara-reference/octopath/zoom_106.png's bank vary. patch floor is now 9 on all six boxes (your honest version measured 7.8-8.9 on the boxes that missed). Do NOT shape the field to the boxes (you were right to remove that in round 11); with a per-area offset the field moves anyway, so strengthen the contrast of the field itself.\n\nKeep everything else: frame floors, detail floors, rock checks, bright >= 1.5 (recover from ground keys if needed), sprites not blooming.\n\nLOOP (at most 4 rounds): `tools/gshot tests/scenarios/look_golden_stream.json shots/m6/polish && tools/gshot tests/scenarios/look_golden_pond.json shots/m6/polish && tools/gshot tests/scenarios/look_golden_hub.json shots/m6/polish`, then the check commands, then READ shots/m6/polish/golden_stream_idle.png, golden_pond_idle.png, golden_hub_idle.png and a 3x nearest-neighbour crop of one dirt spot you make yourself with python3+PIL into shots/m6/polish/. Append rounds to docs/art/look-notes/look-polish.md (keys/code, numbers per frame, what you SEE) and update 'Still differs'.",
+  "checks": [
+    "test -f docs/art/look-notes/look-polish.md && grep -q 'Still differs' docs/art/look-notes/look-polish.md",
+    "tools/gshot tests/scenarios/look_golden_stream.json shots/m6/polish && tools/gshot tests/scenarios/look_golden_pond.json shots/m6/polish && tools/gshot tests/scenarios/look_golden_hub.json shots/m6/polish && python3 tools/look_stats.py shots/m6/polish/golden_stream_idle.png shots/m6/polish/golden_stream_drift.png shots/m6/polish/golden_pond_idle.png shots/m6/polish/golden_hub_idle.png --min-std 45 --min-bright 1.5 --min-dark 15 --min-sat 100 && python3 tools/look_stats.py shots/m6/polish/golden_stream_idle.png --detail-box 450,450,620,560 --detail-box 1130,440,1260,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/polish/golden_pond_idle.png --detail-box 450,450,600,560 --detail-box 900,440,1250,560 --min-detail 3 && python3 tools/look_stats.py shots/m6/polish/golden_hub_idle.png --detail-box 400,450,600,560 --detail-box 1080,500,1280,580 --min-detail 3 && python3 tools/look_stats.py shots/m6/polish/golden_stream_idle.png --detail-box 400,295,470,345 --detail-box 840,170,905,225 --min-detail 2.5 && python3 tools/look_stats.py shots/m6/polish/golden_pond_idle.png --detail-box 370,330,430,375 --min-detail 2.5",
+    "python3 tools/look_stats.py shots/m6/polish/golden_stream_idle.png --halo-box 820,145,930,235 --halo-box 1080,265,1170,340 --max-halo 3 --tone-box 820,145,930,235 --tone-box 370,280,480,365 --max-p90 215",
+    "python3 tools/look_stats.py shots/m6/polish/golden_stream_idle.png --patch-box 380,560,700,690 --patch-box 860,540,1260,680 --min-patch 9 && python3 tools/look_stats.py shots/m6/polish/golden_pond_idle.png --patch-box 380,560,700,690 --patch-box 880,450,1260,600 --min-patch 9 && python3 tools/look_stats.py shots/m6/polish/golden_hub_idle.png --patch-box 380,560,700,690 --patch-box 900,580,1250,690 --min-patch 9",
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 2,
+  "deps": [
+    "look-tone-2",
+    "look-ground-fix"
+  ],
+  "base_branch": "crew/m6-look-ground/look-polish",
+  "vision": true
+}
