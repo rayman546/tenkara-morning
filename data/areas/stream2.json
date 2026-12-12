@@ -27,6 +27,17 @@
 		"ground_saturation": 0.2
 	},
 	"npcs": [],
+	"trees": [
+		{"pos": [-16.0, 0.0, -13.6], "scale": 1.20, "rot_y": 15.0, "model": "res://game/assets/models/cedar_tree_hd2d.glb"},
+		{"pos": [-13.5, 0.0, -8.4], "scale": 1.28, "rot_y": -40.0, "model": "res://game/assets/models/cedar_tree_hd2d.glb"},
+		{"pos": [-9.0, 0.0, -7.3], "scale": 1.30, "rot_y": 75.0, "model": "res://game/assets/models/cedar_tree_hd2d.glb"},
+		{"pos": [-6.25, 0.0, -8.4], "scale": 1.22, "rot_y": -110.0, "model": "res://game/assets/models/cedar_tree_hd2d.glb"},
+		{"pos": [-2.25, 0.0, -7.3], "scale": 1.25, "rot_y": 130.0, "model": "res://game/assets/models/cedar_tree_hd2d.glb"},
+		{"pos": [2.75, 0.0, -8.4], "scale": 1.21, "rot_y": -15.0, "model": "res://game/assets/models/cedar_tree_hd2d.glb"},
+		{"pos": [7.0, 0.0, -7.3], "scale": 1.27, "rot_y": 55.0, "model": "res://game/assets/models/cedar_tree_hd2d.glb"},
+		{"pos": [11.0, 0.0, -8.4], "scale": 1.23, "rot_y": -75.0, "model": "res://game/assets/models/cedar_tree_hd2d.glb"},
+		{"pos": [15.5, 0.0, -13.4], "scale": 1.26, "rot_y": 165.0, "model": "res://game/assets/models/cedar_tree_hd2d.glb"}
+	],
 	"lanes": [
 		{
 			"id": "upper_head",

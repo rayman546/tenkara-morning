@@ -1541,10 +1541,44 @@ func _build_terrain(data: Dictionary) -> void:
 
 	var trunk_mat := _mat(Color(0.36, 0.25, 0.16), 0.95)
 	_leaf_mat = _mat(Color(0.16, 0.36, 0.22), 0.9)
+	var geo := AreaGeo.for_area(data)
+	var tree_model_cache: Dictionary = {}
 	for i in range((data.get("trees", []) as Array).size()):
 		var td: Dictionary = data["trees"][i]
 		var s := float(td.get("scale", 1.0))
 		var p := _arr_vec3(td["pos"])
+		# A tree entry with a "model" is a glb (e.g. the cedar tree line on
+		# stream2): one load per path, cached and duplicated per tree.
+		var model_path := str(td.get("model", ""))
+		if model_path != "":
+			var cached: Node3D = null
+			if tree_model_cache.has(model_path):
+				cached = tree_model_cache[model_path] as Node3D
+			else:
+				var tdoc := GLTFDocument.new()
+				var tstate := GLTFState.new()
+				if tdoc.append_from_file(ProjectSettings.globalize_path(model_path), tstate) != OK:
+					push_error("AreaBase: cannot load tree model " + model_path)
+					continue
+				cached = tdoc.generate_scene(tstate) as Node3D
+				if cached == null:
+					push_error("AreaBase: empty tree scene in " + model_path)
+					continue
+				tree_model_cache[model_path] = cached
+			var holder := Node3D.new()
+			holder.name = "Tree_%d" % i
+			holder.position = p
+			if geo.has_terrain():
+				var tgy := geo.ground_y(p.x, p.z)
+				if not is_nan(tgy):
+					holder.position.y = tgy
+			holder.scale = Vector3.ONE * s
+			holder.rotation_degrees.y = float(td.get("rot_y", 0.0))
+			var model := cached.duplicate() as Node3D
+			model.name = "Model"
+			holder.add_child(model)
+			add_child(holder)
+			continue
 		var trunk := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
 		cm.top_radius = 0.12 * s
