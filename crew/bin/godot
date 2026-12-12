@@ -24,8 +24,14 @@ if [ -z "$real" ]; then
 fi
 [ -n "$real" ] || { echo "crew: no real godot found on PATH" >&2; exit 127; }
 
-timeout -k 10 "$limit" "$real" "$@"
+# Run it as a child we can signal: when an outer `timeout` (or the dispatcher) stops this wrapper,
+# pass the signal on, or the real Godot outlives us and keeps the caller's pipe open until $limit.
+timeout -k 10 "$limit" "$real" "$@" &
+pid=$!
+trap 'kill -TERM $pid 2>/dev/null' TERM INT HUP
+wait $pid
 rc=$?
+while kill -0 $pid 2>/dev/null; do wait $pid; rc=$?; done  # a trapped signal interrupts wait: finish it
 if [ $rc -eq 124 ]; then
   echo "crew: godot was stopped after ${limit}s. A script that hits an error never reaches quit(), so headless Godot waits forever. Look for SCRIPT ERROR above, fix it, and make probe scripts call quit() on every path." >&2
 fi
