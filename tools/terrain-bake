@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""terrain-bake: turn a terrain .glb into the height grid the game reads (data/areas/<area>_height.json).
+
+    tools/terrain-bake game/assets/models/<name>.glb data/areas/<area>_height.json [--cell 0.25]
+    tools/terrain-bake --check data/areas/<area>_height.json     # is it still in step with its glb? (exit 1 if not)
+
+The grid is in GODOT axes, model-local (the area places the model at its origin): x right, z toward the camera,
+y up. Blender (x, y, z) -> Godot (x, z, -y). Each value is the TOP surface height at a grid point (what a ray
+straight down hits first), rounded to 1 mm; null = no ground (outside the model). Points are corners of
+`cell`-metre squares: h[iz][ix] is at x = x0 + ix*cell, z = z0 + iz*cell. Read it with bilinear interpolation.
+A vertical cliff therefore shows up as one very steep cell: that is what stops walking up it.
+
+Writes {"format": "tenkara-heightmap-1", "source": "res://...", "glb_sha256": ..., "x0", "z0", "cell", "nx",
+"nz", "h": [[...], ...]}. glb_sha256 is the sha256 of the glb file (Godot: FileAccess.get_sha256), so a test can
+tell when the model was re-installed without baking again. Run it after every model-install of a terrain piece.
+"""
+import argparse
+import hashlib
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from terrainlib import load_glb  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+FORMAT = "tenkara-heightmap-1"
+
+
+def bake(tris: np.ndarray, cell: float):
+    """Max top-surface z on a grid of Blender (x, y) points covering the model. Returns (x0, y_lo, xs, ys, H)."""
+    lo, hi = tris[..., :2].reshape(-1, 2).min(0), tris[..., :2].reshape(-1, 2).max(0)
+    x0, y0 = math.floor(lo[0] / cell) * cell, math.floor(lo[1] / cell) * cell
+    nx = int(round((math.ceil(hi[0] / cell) * cell - x0) / cell)) + 1
+    ny = int(round((math.ceil(hi[1] / cell) * cell - y0) / cell)) + 1
+    xs, ys = x0 + np.arange(nx) * cell, y0 + np.arange(ny) * cell
+    H = np.full((ny, nx), -np.inf)
+    e = 1e-7
+    for a, b, c in tris:
+        v0, v1 = b[:2] - a[:2], c[:2] - a[:2]
+        den = v0[0] * v1[1] - v1[0] * v0[1]
+        if abs(den) < 1e-12:  # vertical face: invisible from above
+            continue
+        tx, ty = np.array([a[0], b[0], c[0]]), np.array([a[1], b[1], c[1]])
+        i0, i1 = np.searchsorted(xs, tx.min() - e), np.searchsorted(xs, tx.max() + e, side="right")
+        j0, j1 = np.searchsorted(ys, ty.min() - e), np.searchsorted(ys, ty.max() + e, side="right")
+        if i0 >= i1 or j0 >= j1:
+            continue
+        gx, gy = np.meshgrid(xs[i0:i1], ys[j0:j1])
+        px, py = gx - a[0], gy - a[1]
+        u = (px * v1[1] - v1[0] * py) / den
+        v = (v0[0] * py - px * v0[1]) / den
+        inside = (u >= -e) & (v >= -e) & (u + v <= 1 + e)
+        if not inside.any():
+            continue
+        z = a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2])
+        blk = H[j0:j1, i0:i1]
+        H[j0:j1, i0:i1] = np.where(inside, np.maximum(blk, z), blk)
+    return xs, ys, H
+
+
+def res_path(p: Path) -> str:
+    p = p.resolve()
+    return "res://" + str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p)
+
+
+def sha256(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("paths", nargs="+")
+    ap.add_argument("--cell", type=float, default=0.25)
+    ap.add_argument("--check", action="store_true")
+    a = ap.parse_args()
+    if a.check:
+        out = Path(a.paths[0])
+        d = json.loads(out.read_text())
+        src = d["source"]
+        glb = ROOT / src[len("res://"):] if src.startswith("res://") else Path(src)
+        if not glb.is_file():
+            print(f"FAIL {out}: its source {src} does not exist")
+            return 1
+        if sha256(glb) != d["glb_sha256"]:
+            print(f"FAIL {out} is stale: {src} changed since the bake. Run: tools/terrain-bake {res_path(glb)[6:]} {out}")
+            return 1
+        print(f"ok   {out} matches {src}")
+        return 0
+    if len(a.paths) != 2:
+        ap.error("need <glb> <out.json>")
+    glb, out = Path(a.paths[0]), Path(a.paths[1])
+    xs, ys, H = bake(load_glb(glb), a.cell)
+    # Blender (x, y) -> Godot (x, z = -y): Godot row iz runs z0 -> z0 + (nz-1)*cell, i.e. Blender y from high to low.
+    Hg = H[::-1]
+    rows = [[None if not np.isfinite(v) else round(float(v), 3) for v in row] for row in Hg]
+    d = {"format": FORMAT, "source": res_path(glb), "glb_sha256": sha256(glb), "x0": round(float(xs[0]), 4),
+         "z0": round(float(-ys[-1]), 4), "cell": a.cell, "nx": len(xs), "nz": len(ys), "h": rows}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(d, separators=(",", ":")) + "\n")
+    holes = sum(v is None for r in rows for v in r)
+    finite = H[np.isfinite(H)]
+    print(f"BAKE {out}: {len(xs)} x {len(ys)} points, cell {a.cell} m, x {xs[0]:+.2f}..{xs[-1]:+.2f}, "
+          f"z {-ys[-1]:+.2f}..{-ys[0]:+.2f}, height {finite.min():+.2f}..{finite.max():+.2f}, {holes} empty")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

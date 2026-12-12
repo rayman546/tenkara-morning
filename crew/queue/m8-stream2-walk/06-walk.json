@@ -1,0 +1,29 @@
+{
+ "id": "walk",
+ "title": "The angler walks on terrain: walk_step + AreaGeo in angler.gd, wading from water depth",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "walk-test"
+ ],
+ "owns": [
+  "game/scripts/angler.gd",
+  "game/scripts/area_base.gd",
+  "game/scripts/world/area_geo.gd"
+ ],
+ "context": [
+  "tests/test_stream2_walk.gd",
+  "game/scripts/angler.gd",
+  "game/scripts/world/area_geo.gd",
+  "game/scripts/area_base.gd#_spawn_angler"
+ ],
+ "brief": "Make tests/test_stream2_walk.gd pass. COORDINATES: everything in this milestone is in GODOT axes: x right (downstream), y up, z TOWARD the camera. The terrain spec (docs/models/stream_area_01_terrain/SPEC.md) is in Blender axes: Godot (x, y, z) = Blender (x, z, -y). Example: the spawn socket Blender (2.5, -5.0, 0.25) is Godot (2.5, 0.25, 5.0).\nSTEP 1. angler.gd: add `var geo: AreaGeo = null` and static func walk_step(...) exactly as the test describes; _physics_process calls walk_step instead of the inline step + clamp (keep resolve_collisions after it). With geo == null or no terrain, behaviour must be byte-for-byte the same as today. STEP 2. Wading with terrain: is_wading = geo.depth(x, z) > 0.05 (keep update_wading_state as is for areas without terrain). STEP 3. area_base _spawn_angler: set _angler.geo = AreaGeo.for_area(data). If a test shows a bug in area_geo.gd's move(), fix it there and keep its API and tests/test_area_geo.gd green. FORBIDDEN: changing tests, data, or AreaGeo's API. The golden frames of stream/pond/hub must not change.",
+ "checks": [
+  "out=$(TEST_ONLY=test_stream2_walk.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "out=$(TEST_ONLY=test_area_geo.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "rm -rf shots/m8/golden && for a in stream pond hub; do tools/gshot tests/scenarios/look_golden_$a.json shots/m8/golden || exit 1; done; tools/frame-diff tests/golden/look shots/m8/golden"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

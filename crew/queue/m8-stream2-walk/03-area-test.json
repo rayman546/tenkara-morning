@@ -1,0 +1,28 @@
+{
+ "id": "area-test",
+ "title": "Failing test: the stream2 area (terrain model, two waters, spawn on the spit, hub signpost)",
+ "size": "S",
+ "worker": "tomato",
+ "expect_red": true,
+ "deps": [
+  "geo"
+ ],
+ "owns": [
+  "tests/test_area_stream2.gd"
+ ],
+ "context": [
+  "tests/test_look_mist.gd",
+  "tests/test_area_stream.gd",
+  "docs/models/stream_area_01_terrain/SPEC.md",
+  "game/scripts/world/area_geo.gd",
+  "data/areas/stream.json",
+  "data/areas/hub.json"
+ ],
+ "brief": "Write tests/test_area_stream2.gd for the new area 'stream2' (does not exist yet: must FAIL now). Instantiate scenes in the tree the way tests/test_look_mist.gd does and free them. COORDINATES: everything in this milestone is in GODOT axes: x right (downstream), y up, z TOWARD the camera. The terrain spec (docs/models/stream_area_01_terrain/SPEC.md) is in Blender axes: Godot (x, y, z) = Blender (x, z, -y). Example: the spawn socket Blender (2.5, -5.0, 0.25) is Godot (2.5, 0.25, 5.0).\nTests: 1) Game.load_area('stream2') is not empty; its terrain.model == 'res://game/assets/models/stream_area_01_terrain.glb' and terrain.height == 'res://data/areas/stream2_height.json'; FileAccess.get_sha256(model path) == the height json's glb_sha256 (the bake is current). 2) waters has ids 'upper', 'riffle', 'lower'. With AreaGeo.for_area(area): ground_y(2.5, 5.0) within 0.02 of 0.25 (spit), ground_y(0, 10) within 0.02 of 1.10 (trail), water_id(-11.5, -1.0) == 'upper' with level 0.55, water_id(8, 0) == 'lower' with level 0.0, water_id(-3.4, -0.5) == 'riffle' with level between 0.2 and 0.4, water_level(0, 10) is NAN. 3) Instantiate res://game/scenes/stream2.tscn: it has a child named 'Terrain' that contains at least one MeshInstance3D; it has NO child named 'Bank', 'FarBank' or 'Water'; it has children 'Water_upper', 'Water_riffle', 'Water_lower' (MeshInstance3D) whose top surface (global_position.y + half the mesh height, use mesh.get_aabb()) is within 0.03 of 0.55 / 0.28 (centre of the riffle) / 0.0; the angler (area._angler) is at x 2.5, z 5.0 (within 0.05) and y within 0.03 of 0.25. 4) data/areas/hub.json has a signpost with target_area 'stream2' and target_scene 'res://game/scenes/stream2.tscn'; stream2's signposts have one with target_area 'hub'. 5) The old stream is unchanged: Game.load_area('stream') still has bank, water, far_bank. Do not write game code or data.",
+ "checks": [
+  "grep -q stream2 tests/test_area_stream2.gd",
+  "out=$(TEST_ONLY=test_area_stream2.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_area_stream2.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

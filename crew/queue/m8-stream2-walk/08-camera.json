@@ -1,0 +1,31 @@
+{
+ "id": "camera",
+ "title": "Per-area camera for stream2: frame the far bank; relative camera floor",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "camera-test"
+ ],
+ "owns": [
+  "game/scripts/area_base.gd",
+  "data/areas/stream2.json",
+  "tests/scenarios/look_stream2.json",
+  "docs/art/look-notes/stream2-camera.md"
+ ],
+ "context": [
+  "tests/test_stream2_camera.gd",
+  "game/scripts/area_base.gd#_build_camera",
+  "game/scripts/area_base.gd#_process",
+  "data/tuning.json"
+ ],
+ "brief": "Make tests/test_stream2_camera.gd pass. COORDINATES: everything in this milestone is in GODOT axes: x right (downstream), y up, z TOWARD the camera. The terrain spec (docs/models/stream_area_01_terrain/SPEC.md) is in Blender axes: Godot (x, y, z) = Blender (x, z, -y). Example: the spawn socket Blender (2.5, -5.0, 0.25) is Godot (2.5, 0.25, 5.0).\nSTEP 1. area_base.gd: read the optional area json \"camera\" {offset_y, offset_z, look_y} in _build_camera (fallback: today's tuning values) and make the camera floor relative (target_pos.y >= angler y + 1.8). STEP 2. In data/areas/stream2.json pick the camera: start from offset_y 5.0, offset_z 11.0, look_y = today's _cam_look_y; ranges allowed offset_y 4.0-7.0, offset_z 9.0-14.0, look_y 0.5-2.5. Reasoning: from the spit the cliff top is about 13 degrees below the horizon, so the camera must look flatter than today's (about 35 degrees down with a 32 degree field of view). look_y is the main lever: it is the height above the angler's feet the camera aims at (today 0.85); raising it to about 1.8-2.2 tilts the view up so the tiers enter the frame while the angler stays in the lower half. Change one number at a time and rerun the test. STEP 3. Write tests/scenarios/look_stream2.json: {\"scene\": \"res://game/scenes/stream2.tscn\", \"steps\": [{\"eval\": \"Fishing.set('natural_bites_enabled', false)\"}, {\"wait\": 1.0}, {\"shot\": \"stream2_idle\"}]}; run `tools/gshot tests/scenarios/look_stream2.json shots/m8/camera` and `python3 tools/look_compare.py shots/m8/camera/cmp.png --stats shots/m8/camera/stream2_idle.png=stream2 tests/golden/look/golden_stream_idle.png=old-stream /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg=OT2`; READ it. Write docs/art/look-notes/stream2-camera.md: the numbers you tried, what each frame showed, and what still looks wrong (colour/texture is NOT this job: m9 does the look). Old areas must look identical (golden check).",
+ "checks": [
+  "out=$(TEST_ONLY=test_stream2_camera.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "rm -rf shots/m8/golden && for a in stream pond hub; do tools/gshot tests/scenarios/look_golden_$a.json shots/m8/golden || exit 1; done; tools/frame-diff tests/golden/look shots/m8/golden",
+  "test -f tests/scenarios/look_stream2.json && test -f docs/art/look-notes/stream2-camera.md"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

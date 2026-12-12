@@ -1,0 +1,37 @@
+{
+ "id": "area",
+ "title": "stream2 area: data, scene, terrain + water planes in area_base, hub signpost",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "area-test"
+ ],
+ "owns": [
+  "data/areas/stream2.json",
+  "game/scenes/stream2.tscn",
+  "game/scripts/area_base.gd",
+  "data/areas/hub.json",
+  "docs/art/look-notes/stream2-area.md"
+ ],
+ "context": [
+  "tests/test_area_stream2.gd",
+  "docs/models/stream_area_01_terrain/SPEC.md",
+  "game/assets/models/stream_area_01_terrain.kit.json",
+  "game/scripts/area_base.gd#_build_terrain",
+  "game/scripts/area_base.gd#_build_signposts",
+  "game/scripts/world/area_geo.gd",
+  "data/areas/stream.json",
+  "game/scenes/stream.tscn",
+  "tools/gshot_driver.gd#_place_model"
+ ],
+ "brief": "Make tests/test_area_stream2.gd pass: the new area 'stream2' built around the Blender terrain. COORDINATES: everything in this milestone is in GODOT axes: x right (downstream), y up, z TOWARD the camera. The terrain spec (docs/models/stream_area_01_terrain/SPEC.md) is in Blender axes: Godot (x, y, z) = Blender (x, z, -y). Example: the spawn socket Blender (2.5, -5.0, 0.25) is Godot (2.5, 0.25, 5.0).\n\nSTEP 1. data/areas/stream2.json: copy data/areas/stream.json, then: id 'stream2', name 'Cedar Brook (upper)'; DELETE bank, water (set \"water\": {}), far_bank, boulders, stones, trees, camp_chair, wade_bounds, foreground; npcs []; spawn [2.5, 0.25, 5.0]; bounds {min_x -17.5, max_x 17.5, min_z -13.5, max_z 13.5}; terrain {\"model\": \"res://game/assets/models/stream_area_01_terrain.glb\", \"height\": \"res://data/areas/stream2_height.json\"}; waters exactly: upper {min_x -18, max_x -5, min_z -4.6, max_z 3.2, level 0.55}, riffle {min_x -5, max_x -1.8, min_z -4.6, max_z 3.2, level_x [0.55, 0.0]}, lower {min_x -1.8, max_x 18, min_z -4.6, max_z 5.6, level 0.0}, each with \"color\" copied from stream's water; signposts: one {id 'to_hub', label 'Cedar Trading Post', pos [16.0, 1.10, 8.5], target_area 'hub', target_scene 'res://game/scenes/hub.tscn'}. Keep lanes, species_caps, trophy as copied (fishing in stream2 is the NEXT milestone). game/scenes/stream2.tscn = stream.tscn with area_id = \"stream2\" and node name Stream2.\nSTEP 2. area_base.gd _build_terrain: when data has 'terrain', load the model at runtime exactly like tools/gshot_driver.gd _place_model does (GLTFDocument + GLTFState, append_from_file(ProjectSettings.globalize_path(path)) then generate_scene), add it as a child named 'Terrain' at the origin. Then for each entry of data.waters add a water box named 'Water_<id>' with _add_box and SceneLook.water_material(color, \"stream\"): size (max_x-min_x, 0.14, max_z-min_z), centred on the rect, positioned so its TOP is at the level; the riffle (level_x) is a box at the middle level, rotated around z so its top falls from level_x[0] at min_x to level_x[1] at max_x (rotation_degrees.z = -rad_to_deg(atan((l0 - l1) / (max_x - min_x))): check the sign with the test). Areas without 'terrain'/'waters' must build exactly as before.\nSTEP 3. Spawn: when the area has terrain, set the angler's y to AreaGeo.for_area(data).ground_y(spawn x, spawn z).\nSTEP 4. data/areas/hub.json: add a signpost {id 'to_stream2', label 'Cedar Brook (upper)', pos [0.0, 0.0, 3.6], target_area 'stream2', target_scene 'res://game/scenes/stream2.tscn'}.\nSTEP 5. Look: create /tmp/stream2_area.json containing {\"scene\": \"res://game/scenes/stream2.tscn\", \"steps\": [{\"wait\": 0.8}, {\"shot\": \"stream2_idle\"}]}, run `tools/gshot /tmp/stream2_area.json shots/m8/area` and READ shots/m8/area/stream2_idle.png. Write docs/art/look-notes/stream2-area.md: what you see (terrain, water planes at the right heights, angler on the gravel). The camera is fixed in a later job: describe it, do not tune it.\nThe old areas must look identical: the golden frame check below compares stream, pond and hub with tests/golden/look.",
+ "checks": [
+  "out=$(TEST_ONLY=test_area_stream2.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "rm -rf shots/m8/golden && for a in stream pond hub; do tools/gshot tests/scenarios/look_golden_$a.json shots/m8/golden || exit 1; done; tools/frame-diff tests/golden/look shots/m8/golden",
+  "test -f docs/art/look-notes/stream2-area.md"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

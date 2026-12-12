@@ -95,3 +95,27 @@ class TerrainCheckTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TerrainBakeTest(unittest.TestCase):
+    def test_godot_axes_and_check(self):
+        bake = REPO_ROOT / "tools" / "terrain-bake"
+        with tempfile.TemporaryDirectory() as d:
+            glb, out = Path(d) / "t.glb", Path(d) / "t_height.json"
+            # Blender: a 1.0 m slab at y 3..5 (away from the camera), ground at 0 for y -5..3
+            write_glb(glb, quad(-2, -5, 2, 3, 0.0) + quad(-2, 3, 2, 5, 1.0))
+            p = subprocess.run([sys.executable, str(bake), str(glb), str(out), "--cell", "0.5"], capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+            h = json.loads(out.read_text())
+
+            def at(x, z):
+                return h["h"][round((z - h["z0"]) / h["cell"])][round((x - h["x0"]) / h["cell"])]
+            self.assertEqual(at(0, -4.0), 1.0)   # Blender y +4 -> Godot z -4 (away from the camera)
+            self.assertEqual(at(0, 4.0), 0.0)
+            self.assertEqual((h["nx"], h["nz"]), (9, 21))
+            ok = subprocess.run([sys.executable, str(bake), "--check", str(out)], capture_output=True, text=True)
+            self.assertEqual(ok.returncode, 0, ok.stdout)
+            write_glb(glb, quad(-2, -5, 2, 5, 0.5))  # model changed, not re-baked
+            stale = subprocess.run([sys.executable, str(bake), "--check", str(out)], capture_output=True, text=True)
+            self.assertEqual(stale.returncode, 1, stale.stdout)
+            self.assertIn("stale", stale.stdout)

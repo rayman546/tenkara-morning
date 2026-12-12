@@ -1,0 +1,27 @@
+{
+ "id": "geo",
+ "title": "AreaGeo: height grid, water levels, move rules (pure helper)",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "geo-test"
+ ],
+ "owns": [
+  "game/scripts/world/area_geo.gd",
+  "data/tuning.json"
+ ],
+ "context": [
+  "tests/test_area_geo.gd",
+  "tests/fixtures/geo/tiny_height.json",
+  "tools/terrain-bake",
+  "game/scripts/fishing/fishing.gd#is_in_water",
+  "game/scripts/data_loader.gd"
+ ],
+ "brief": "Implement game/scripts/world/area_geo.gd so tests/test_area_geo.gd passes. COORDINATES: everything in this milestone is in GODOT axes: x right (downstream), y up, z TOWARD the camera. The terrain spec (docs/models/stream_area_01_terrain/SPEC.md) is in Blender axes: Godot (x, y, z) = Blender (x, z, -y). Example: the spawn socket Blender (2.5, -5.0, 0.25) is Godot (2.5, 0.25, 5.0).\n\nAreaGeo API (game/scripts/world/area_geo.gd, `class_name AreaGeo extends RefCounted`), exactly:\n- static func for_area(area: Dictionary) -> AreaGeo: reads area[\"terrain\"][\"height\"] (a res:// path to a tenkara-heightmap-1 json made by tools/terrain-bake) and area[\"waters\"] (list) when present.\n- func has_terrain() -> bool\n- func ground_y(x: float, z: float) -> float: bilinear interpolation on the grid (h[iz][ix] is at x = x0 + ix*cell, z = z0 + iz*cell); NAN outside the grid or when any of the 4 corner points is null. Area without terrain: 0.0 everywhere.\n- func water_level(x: float, z: float) -> float: the first body in \"waters\" whose rect (min_x, max_x, min_z, max_z) contains (x, z) AND whose level there is above ground_y(x, z); NAN if none. A body has \"level\", or \"level_x\": [level at min_x, level at max_x] (linear in x: the riffle). Area without \"waters\": -0.04 inside its old \"water\" box rect (pos +- size/2 on x and z), else NAN; this old-box fallback does NOT apply the above-the-ground rule (old areas have flat ground 0 and water at -0.04).\n- func water_id(x: float, z: float) -> String: that body's \"id\" (\"\" if none; \"water\" for the old box).\n- func depth(x: float, z: float) -> float: water_level - ground_y, or 0.0 where there is no water.\n- func move(from: Vector3, step: Vector2) -> Vector3: try the full step; if refused try the x part alone (Vector2(step.x, 0)), then the z part alone (Vector2(0, step.y)), else return from unchanged. A (non-zero) step s is refused when: the target ground_y(from.x + s.x, from.z + s.y) is NAN; OR, with L = max(s.length(), probe) and P = from.xz + s.normalized() * L, ground_y(P) is NAN or |ground_y(P) - ground_y(from.x, from.z)| > max_step + tan(deg_to_rad(max_slope_deg)) * L (the slope is judged over at least `probe` metres, so it does not depend on the frame rate); OR depth(target) > wade_max_depth. A zero step is never accepted as a move. An accepted result has y = ground_y(target). Area without terrain: from + step with y unchanged (old behaviour).\n- Tunables: Game.tuning keys geo_max_step (0.12), geo_max_slope_deg (30), geo_wade_max_depth (0.45), geo_probe (0.25); for_area(area, tuning = {}) uses the given tuning dictionary when it is not empty (tests pass values), else Game.tuning.\n\nRules: load the heightmap json once in for_area (DataLoader or FileAccess + JSON.parse_string); keep the grid as a PackedFloat32Array with NAN for null. No scene nodes, no physics: this class is used by headless simulations too. Add geo_max_step 0.12, geo_max_slope_deg 30, geo_wade_max_depth 0.45, geo_probe 0.25 to data/tuning.json. Do not change any other file: the angler and the areas start using AreaGeo in later jobs. Run `TEST_ONLY=test_area_geo.gd godot --headless --path . -s tests/run_tests.gd` until green, then the whole suite. If a test expects something that contradicts the API text above, follow the API text and say which test in your notes (do not edit the test).",
+ "checks": [
+  "out=$(TEST_ONLY=test_area_geo.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

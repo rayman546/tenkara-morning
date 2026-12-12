@@ -1,0 +1,26 @@
+{
+ "id": "camera-test",
+ "title": "Failing test: stream2's camera frames the angler AND the far bank",
+ "size": "S",
+ "worker": "tomato",
+ "expect_red": true,
+ "deps": [
+  "walk"
+ ],
+ "owns": [
+  "tests/test_stream2_camera.gd"
+ ],
+ "context": [
+  "tests/test_area_stream2.gd",
+  "game/scripts/area_base.gd#_build_camera",
+  "game/scripts/area_base.gd#_process",
+  "data/tuning.json"
+ ],
+ "brief": "Write tests/test_stream2_camera.gd (must FAIL now). COORDINATES: everything in this milestone is in GODOT axes: x right (downstream), y up, z TOWARD the camera. The terrain spec (docs/models/stream_area_01_terrain/SPEC.md) is in Blender axes: Godot (x, y, z) = Blender (x, z, -y). Example: the spawn socket Blender (2.5, -5.0, 0.25) is Godot (2.5, 0.25, 5.0). Areas may give \"camera\": {\"offset_y\": number, \"offset_z\": number, \"look_y\": number} in their json; absent = today's tuning values. The camera floor (today target_pos.y >= 1.8, absolute) becomes relative: >= angler y + 1.8. Test in the scene (instantiate stream2.tscn, let ~40 process frames run so the camera settles; free it after): with the angler at the spawn (2.5, 0.25, 5.0), using area._camera: is_position_in_frustum() is true for the angler's feet (2.5, 0.25, 5.0) and head (2.5, 1.95, 5.0), for the cliff top (2.5, 2.1, -6.0), the tier-1 front edge (2.5, 2.4, -8.7) and the tier-2 front (2.5, 4.4, -11.2); the angler is at least 150 px tall on screen: unproject_position(head).y vs unproject_position(feet).y differ by >= 150 at the 1600x900 test viewport size (if the viewport is smaller, scale: >= 150 * viewport_height / 900). Same in stream.tscn: the camera's offset from the angler is unchanged (Vector3(0, cam_base_offset_y, cam_base_offset_z) from data/tuning.json, within 0.05 after settling). Do not write game code.",
+ "checks": [
+  "grep -q is_position_in_frustum tests/test_stream2_camera.gd",
+  "out=$(TEST_ONLY=test_stream2_camera.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_stream2_camera.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
