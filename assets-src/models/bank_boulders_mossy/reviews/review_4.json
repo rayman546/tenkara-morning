@@ -1,0 +1,9 @@
+{
+ "n": 4,
+ "flaws": "top view only: washed-out pale patch on the tall cap top remains (texture dry-grass region under box projection, in a view the 13 deg game camera never uses); all side/front/three-quarter views show three stepped boulders with moss rims overhanging the shoulders, stones intersecting their boulders, no floating parts",
+ "fixes": "lowered moss_cap_mid z 0.77 -> 0.74 so its left rim buries into the tall boulder shoulder instead of poking into the notch; top-view texture patch knowingly accepted and recorded in docs/models/foreground/bank_boulders_mossy.md",
+ "mode": "vision",
+ "sheet_sha": "03e21f5f79951e31891fbdf6e88190b315e67b8df0c7b9a597c5e2a676f7043d",
+ "script_sha": "a0e30b6e2ea08c3eb72f8891dc6688bdad7869ae7247a0612447afdb48c3a0e0",
+ "time": 1797098078.8106215
+}

@@ -1,0 +1,9 @@
+{
+ "n": 3,
+ "flaws": "top view: washed-out pale patch still projects onto the tall and mid cap tops (bright dry-grass region of tex_stream_grass_bank; tile 0.8->0.6 tried, patch persists, normal map ruled out); side view: moss_cap_mid left rim still touches the tall boulder flank at the tall/mid notch; stones now intersect their boulders (probe: 20-28 verts each inside) and caps are wider than their boulder footprints with rims overhanging the shoulders",
+ "fixes": "record the top-view texture patch as knowingly accepted (in-game 13 deg camera never samples cap tops from above; only the side band shows); keep mid cap at 1.08 wide - shrinking it below the boulder top would break the required side drape",
+ "mode": "vision",
+ "sheet_sha": "9eb24ed41bc474612d3d0429061e2eb136394d34dea65def8a9e8f77b0b9dc1b",
+ "script_sha": "572304cf78c680e3d3b56503c3eee0f1da092e66e27a5118a82df98e4c22f37e",
+ "time": 1797098052.971785
+}

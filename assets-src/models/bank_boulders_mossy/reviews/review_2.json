@@ -1,0 +1,9 @@
+{
+ "n": 2,
+ "flaws": "moss texture projects a washed-out pale patch across the tall cap top and low cap top in top view (bright area of tex_stream_grass_bank under box projection); moss_cap_mid rim protrudes slightly into the notch between tall and mid boulders; three-quarter silhouette and stepping read correctly, facets flat, all parts grounded",
+ "fixes": "accept texture projection artifact as minor (game rock/moss shading will vary the read); no further geometry change needed, cap drapes and overlaps are correct",
+ "mode": "vision",
+ "sheet_sha": "300b33296315ccb23ab540b2f2fb765100a17c8ea5e8f58e5cf10f5b45fbdb08",
+ "script_sha": "3d45710769da868a2b9f53b718938658cdbca4e09a47642a48e85835d53618de",
+ "time": 1797097517.2582548
+}

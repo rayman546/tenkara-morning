@@ -1,0 +1,9 @@
+{
+ "n": 1,
+ "flaws": "moss_cap_tall and moss_cap_mid float like hats: visible gap between the cap underside and the boulder top, they hover over the notch instead of draping; caps narrower than the boulders so they cantilever without side contact; moss texture reads as a big washed-out flat patch on the cap tops in top view",
+ "fixes": "lower moss_cap_tall z 1.27->1.20 and moss_cap_mid z 0.74->0.67, widen caps ~0.05 m (tall 1.10->1.15, mid 0.92->0.97) and thicken tall cap 0.36->0.42 so they drape down the sides",
+ "mode": "vision",
+ "sheet_sha": "48c891e6006b6deedb4af8e76af53a7270c1055f5ffcbc639d246f2d5b9b0353",
+ "script_sha": "be8831cb80e3ae58b5ebe970f5b141dd033e8bac3c8225de0a89fe6e4b730511",
+ "time": 1797097484.724034
+}

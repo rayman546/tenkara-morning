@@ -1,0 +1,62 @@
+{
+ "name": "bank_boulders_mossy",
+ "pass": true,
+ "islands": 9,
+ "checks": {
+  "length_m": {
+   "value": 1.5261,
+   "range": [
+    1.2,
+    2.0
+   ],
+   "ok": true
+  },
+  "width_m": {
+   "value": 2.372,
+   "range": [
+    2.0,
+    2.8
+   ],
+   "ok": true
+  },
+  "height_m": {
+   "value": 1.5876,
+   "range": [
+    1.25,
+    1.6
+   ],
+   "ok": true
+  },
+  "longest_dim_m": {
+   "value": 2.372,
+   "range": [
+    0.5,
+    3.0
+   ],
+   "ok": true
+  },
+  "tris": {
+   "value": 224,
+   "max": 4000,
+   "ok": true
+  },
+  "materials": {
+   "value": 3,
+   "max": 4,
+   "ok": true
+  },
+  "detached_islands": {
+   "value": 0,
+   "ok": true,
+   "detail": []
+  },
+  "forward_is_plus_y": {
+   "value": "y -0.741..0.785",
+   "ok": true
+  },
+  "non_manifold_edges": {
+   "value": 0,
+   "info_only": true
+  }
+ }
+}
