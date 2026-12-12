@@ -65,6 +65,15 @@ uniform float top_lift : hint_range(0.0, 2.0) = 0.75;
 // band_shadow = shadow side, between = mid.
 uniform float band_lit = 0.45;
 uniform float band_shadow = -0.15;
+// Terrain (never a unit sphere): take the per-cell tone from the fragment's
+// REAL mesh normal instead of the unit-sphere normal. Boulders keep false so
+// their per-cell tone is unchanged.
+uniform bool use_mesh_normal = false;
+// Horizontal strata: cells stretched this much along x (the cliff runs along
+// x) and made to shift with world height, so the layers read as beds. Both
+// defaults reproduce the old round-cell pattern exactly.
+uniform float strata_stretch = 1.0;
+uniform float strata_y = 0.0;
 
 // Vertex lumps: noise features across the unit sphere and displacement
 // amplitude (object space). The builder uses a radius-0.5 sphere mesh, so
@@ -79,6 +88,9 @@ uniform float base_compress : hint_range(0.05, 1.0) = 0.45;
 uniform vec3 sun_direction = vec3(0.24, 0.96, 0.13);
 
 varying vec3 world_pos;
+// The fragment's real world-space normal (final NORMAL after any vertex
+// displacement). Only consumed when use_mesh_normal is on (terrain).
+varying vec3 world_normal;
 // Object-space y on the unit sphere mesh (-0.5 bottom .. 0.5 top): drives the
 // waterline stain that darkens the base of every rock.
 varying float obj_y;
@@ -180,6 +192,7 @@ void vertex() {
 	VERTEX = p;
 	NORMAL = normalize(n - grad);
 
+	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	obj_y = VERTEX.y;
 	world_pos = (MODEL_MATRIX * vec4(p, 1.0)).xyz;
 	rock_id = MODEL_MATRIX[3].xz * 0.37;
@@ -199,6 +212,8 @@ void fragment() {
 	vec2 y_shear = vec2(world_pos.y * 0.42, -world_pos.y * 0.30);
 	float cell = max(cell_scale_m, 0.02);
 	vec2 cs_p = (wc + y_shear) / cell;
+	cs_p.x /= max(strata_stretch, 0.01);
+	cs_p.y += world_pos.y * strata_y / cell;
 	float f1;
 	float f2;
 	worley(cs_p, f1, f2);
@@ -221,6 +236,12 @@ void fragment() {
 		1.0 / max(length(MODEL_MATRIX[1].xyz), 0.00001),
 		1.0 / max(length(MODEL_MATRIX[2].xyz), 0.00001));
 	vec3 wn = normalize((MODEL_MATRIX * vec4(n_cell * inv_scale, 0.0)).xyz);
+	if (use_mesh_normal) {
+		// Terrain: the unit-sphere trick picks random dark faces on flat walls;
+		// use the fragment's real face normal instead (per-cell, at the texel
+		// centre, so the band steps still sit on the crack borders).
+		wn = normalize(world_normal);
+	}
 	float sd = dot(wn, normalize(sun_direction));
 	float up = clamp(wn.y, 0.0, 1.0);
 	float resp = sd + top_lift * smoothstep(0.45, 0.92, up);
