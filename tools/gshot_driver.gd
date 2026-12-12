@@ -78,6 +78,8 @@ func _place_model(step: Dictionary) -> String:
 		if inst == null: return "model step: empty scene in " + path
 		var a: Array = at
 		inst.position = origin + Vector3(float(a[0]), float(step.get("dy", 0.0)), float(a[1]))
+		if bool(step.get("snap", false)) and angler != null and angler.get("geo") != null and angler.geo.has_terrain():
+			inst.position.y = angler.geo.ground_y(inst.position.x, inst.position.z)
 		if a.size() > 2: inst.rotation_degrees.y = float(a[2])
 		if a.size() > 3: inst.scale = Vector3.ONE * float(a[3])
 		holder.add_child(inst)
