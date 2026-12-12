@@ -1,0 +1,38 @@
+{
+ "id": "fish",
+ "title": "Catch a fish in stream2: end-to-end test, autoplay, and a looked-at fishing scenario",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "lanes",
+  "water"
+ ],
+ "owns": [
+  "tests/test_stream2_fishing.gd",
+  "tests/scenarios/fish_stream2.json",
+  "docs/art/look-notes/stream2-fishing.md",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/autoplay.gd",
+  "game/scripts/area_base.gd"
+ ],
+ "context": [
+  "tests/test_stream2_water.gd",
+  "tests/test_ecology_alias.gd",
+  "data/areas/stream2.json",
+  "game/scripts/autoplay.gd#run",
+  "tests/scenarios/b2_fishing.json",
+  "tests/test_fishing_loop.gd#test_strike_in_window_hooks",
+  "tests/test_fishing_loop.gd#test_fight_ends_within_25s",
+  "tests/test_fishing_loop.gd#_begin"
+ ],
+ "brief": "The pieces are in: stream2 shares stream's fish (ecology_id), has its own lanes on real water, and fishing reads real water heights. Prove the whole loop works on stream2 and fix what does not. GODOT axes: x right (downstream), y up, z toward the camera.\n\n1. Write tests/test_stream2_fishing.gd (extends RefCounted; follow tests/test_fishing_loop.gd for driving Fishing). Setup: g.load_area(\"stream2\"); f.reset(); f.set_seed(7). One test_ function each:\n   a) every lane in g.current_area_data[\"lanes\"]: f.is_in_water(pos) true and |pos.y - f.water_y_at(pos.x, pos.z)| < 0.01; every [x, z] in its \"points\": water_y_at not NAN.\n   b) deep pool loop: f.cast_to(Vector3(5.0, 0.0, -0.5)); f.get_state() is \"DRIFTING\"; advance_time(0.1) x 10; f.drift.fly_pos.y within 0.02 of 0.0. Then hook and land, like test_strike_in_window_hooks and test_fight_ends_within_25s in tests/test_fishing_loop.gd: f.trigger_rise(\"fish_iwana_t1\", true); f.advance_time(0.3); assert f.strike() is true; then loop up to 300 times: if f.fight.outcome != \"\": break; f.advance_time(0.1, 0.0 if f.fight.is_surging else -float(f.fight.run_dir)). Assert f.fight.outcome == \"landed\".\n   c) riffle: wy := f.water_y_at(-4.6, -1.0); f.cast_to(Vector3(-4.6, wy, -1.0)); advance_time 0.1 s x 10; f.drift.fly_pos.x > -4.5 (the fly moved downstream) and |f.drift.fly_pos.y - f.water_y_at(f.drift.fly_pos.x, f.drift.fly_pos.z)| < 0.02.\n   d) autoplay: var r: Dictionary = g.autoplay(\"stream2\", 1, \"balanced\"); r[\"stuck\"] is empty (print it if not).\n2. Make all four pass. Fix bugs only inside your owned files; if a fix needs another file, write NEEDS: and stop.\n3. Write tests/scenarios/fish_stream2.json for tools/gshot (look at tests/scenarios/b2_fishing.json for the step format): scene res://game/scenes/stream2.tscn; disable natural bites; walk the angler to the spit edge (move_up for about 0.8 s); shot \"01_stand\"; cast to the deep pool (eval Fishing.cast_to(Vector3(5.0, 0.0, -0.5))), wait 0.5, shot \"02_drift\"; trigger a rise (eval Fishing.trigger_rise(\"fish_yamame_t2\", true)), wait 0.15, shot \"03_rise\"; strike, shot \"04_fight\".\n4. Render it: tools/gshot tests/scenarios/fish_stream2.json shots/m8b/fish (use a fresh folder for reruns). OPEN every frame. Check: the fly and line touch the water surface (not floating above it, not sunk under the terrain); the rise ring is on the water; the angler stands on the gravel or in shallow water. Write docs/art/look-notes/stream2-fishing.md: one line per frame saying what you saw, plus anything that looks wrong and is NOT yours to fix (water colour, blur, materials are a later look pass: just note them).\n5. Full suite, then the GOLDEN check (fresh folder name).",
+ "checks": [
+  "out=$(TEST_ONLY=test_stream2_fishing.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "rm -rf shots/m8b/golden && for a in stream pond hub; do tools/gshot tests/scenarios/look_golden_$a.json shots/m8b/golden || exit 1; done; tools/frame-diff tests/golden/look shots/m8b/golden",
+  "test -f tests/scenarios/fish_stream2.json && test -f docs/art/look-notes/stream2-fishing.md"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

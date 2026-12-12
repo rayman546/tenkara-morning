@@ -1,0 +1,24 @@
+{
+ "id": "eco-test",
+ "title": "Failing test: stream2 shares the old stream's fish, hatches, populations and journal",
+ "size": "S",
+ "worker": "msi",
+ "expect_red": true,
+ "owns": [
+  "tests/test_ecology_alias.gd"
+ ],
+ "context": [
+  "game/scripts/world/hatch.gd",
+  "game/scripts/world/ecology.gd",
+  "game/scripts/world/journal.gd",
+  "game/scripts/data_loader.gd",
+  "tests/test_r3_drift_drag.gd#_autoload"
+ ],
+ "brief": "Write tests/test_ecology_alias.gd (extends RefCounted, test_ functions like the other tests). Nothing it tests exists yet, so it must FAIL now.\n\nTHE DESIGN: the new area stream2 will replace the old flat area stream. stream2's area file gets a field \"ecology_id\": \"stream\". Every lookup of hatches, fish populations and journal records maps an area id through a new static helper DataLoader.ecology_id(area_id) -> String (returns the area json's \"ecology_id\" when present, else area_id itself; also area_id itself when the area file does not exist). So a fish kept in stream2 lowers the same population as one kept in stream.\n\nGet autoloads like tests/test_r3_drift_drag.gd does (_autoload(\"Hatch\"), \"Ecology\", \"Journal\"). Tests, one test_ function each:\n1) DataLoader.ecology_id(\"stream2\") == \"stream\"; ecology_id(\"stream\") == \"stream\"; ecology_id(\"pond\") == \"pond\"; ecology_id(\"no_such_area\") == \"no_such_area\". Check DataLoader.has_method is not possible for static funcs on a script class: instead call it only after checking (load(\"res://game/scripts/data_loader.gd\") as Script).get_script_method_list() contains a method named ecology_id; if missing, assert_true(false, \"DataLoader.ecology_id missing\") and return.\n2) Hatch: for season in [\"spring\", \"autumn\"] and hour in [6.0, 9.0, 12.0, 15.0, 18.0]: Hatch.active(\"stream2\", season, hour) == Hatch.active(\"stream\", season, hour). Also assert that Hatch.active(\"stream\", season, hour) is non-empty for at least one of those (season, hour) pairs, so the test cannot pass on two empty lists.\n3) Ecology: Ecology.reset(); var before := Ecology.population(\"stream\", \"fish_iwana_t1\"); Ecology.keep(\"stream2\", \"fish_iwana_t1\"); assert Ecology.population(\"stream\", \"fish_iwana_t1\") < before; assert Ecology.population(\"stream2\", \"fish_iwana_t1\") == Ecology.population(\"stream\", \"fish_iwana_t1\") (assert_near eps 0.001). Ecology.reset() again at the end.\n4) Journal: Journal.clear(); Journal.record({\"species_id\": \"fish_iwana_t1\", \"length_cm\": 22.5}, \"stream2\"); Journal.biggest(\"stream\").get(\"length_cm\") == 22.5 and Journal.biggest(\"stream2\").get(\"length_cm\") == 22.5. Journal.clear() at the end.\n5) Old areas untouched: Hatch.active(\"pond\", \"spring\", 9.0) is unchanged by the mapping (just call it and assert it returns an Array; no stream ids leak: compare with the same call made before anything else in the test, it must be equal).\nDo not write game code or data.",
+ "checks": [
+  "test -f tests/test_ecology_alias.gd && grep -q 'ecology_id' tests/test_ecology_alias.gd",
+  "out=$(TEST_ONLY=test_ecology_alias.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_ecology_alias.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

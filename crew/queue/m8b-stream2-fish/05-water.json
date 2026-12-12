@@ -1,0 +1,33 @@
+{
+ "id": "water",
+ "title": "Fishing on real water heights: water_y_at, wet test, aim clamp, mouse aim plane, drift height",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "water-test"
+ ],
+ "owns": [
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/area_base.gd",
+  "game/scripts/autoplay.gd"
+ ],
+ "context": [
+  "tests/test_stream2_water.gd",
+  "game/scripts/world/area_geo.gd",
+  "game/scripts/fishing/fishing.gd#is_in_water",
+  "game/scripts/fishing/fishing.gd#_clamp_to_water_xz",
+  "game/scripts/fishing/fishing.gd#clamp_aim_point",
+  "game/scripts/fishing/fishing.gd#_area_data",
+  "game/scripts/area_base.gd#_unhandled_input",
+  "game/scripts/autoplay.gd#_natural_point_in_lane",
+  "game/scripts/fishing/fishing.gd#advance_time"
+ ],
+ "brief": "Make tests/test_stream2_water.gd pass without breaking anything else. Do not edit the test. GODOT axes: x right (downstream), y up, z toward the camera. Old areas (stream, pond, hub) have no terrain: every change below must leave them exactly as they are (the GOLDEN frame check proves it).\n\nSteps in game/scripts/fishing/fishing.gd:\n1. Cache an AreaGeo: `var _geo: AreaGeo` and `var _geo_key := \"\"`. func _geo_for(area: Dictionary) -> AreaGeo: key = str(area.get(\"id\", \"\")); rebuild with AreaGeo.for_area(area) when the key changed (or _geo is null); return it.\n2. func water_y_at(x: float, z: float, area_override: Dictionary = {}) -> float: var area := _area_data(area_override); var geo := _geo_for(area); if geo.has_terrain(): return geo.water_level(x, z); return -0.04.\n3. is_in_water(): at the top, after reading the area: if area has a non-empty \"waters\" Array: return not is_nan(water_y_at(world_pos.x, world_pos.z, area)). Keep the pond and box code below for old areas.\n4. clamp_aim_point(): for an area with non-empty \"waters\" use a new path, keep the old code for old areas: clip desired to reach_m from the angler on x/z (as now); if water_y_at(clipped) is not NAN return Vector3(clipped.x, water_y_at, clipped.z). Else search a grid with step 0.25 m over the square angler.xz +- reach_m, keep only points within reach_m of the angler and with water_y_at not NAN, and return the one nearest to the clipped target, with y = its water_y_at. If none is wet, return Vector3(clipped.x, 0.0, clipped.z).\n5. Drift height: in advance_time(), right after the `drift.step_drift(...)` call: if the current area has a non-empty \"waters\": var wy := water_y_at(drift.fly_pos.x, drift.fly_pos.z); if not is_nan(wy): drift.fly_pos.y = wy. (The fly then rides the riffle's sloped surface.)\n\nIn game/scripts/area_base.gd, mouse aim (the `Plane(Vector3.UP, -0.04)` in input handling): intersect first with Plane(Vector3.UP, 0.0); if hit, var wy := Fishing.water_y_at(hit.x, hit.z); if not is_nan(wy), intersect again with Plane(Vector3.UP, wy) and use that hit. Old areas: water_y_at is -0.04, so the result is the same point as today.\n\nIn game/scripts/autoplay.gd, _natural_point_in_lane() ends `return Vector3(px, -0.04, pz)`: use the lane's own height: y = float(lane.get(\"pos\", [0.0, -0.04, 0.0])[1]) (stream lanes are -0.04, so old areas are unchanged).\n\nRun the new test, then the full suite, then the GOLDEN check (render: for a in stream pond hub; do tools/gshot tests/scenarios/look_golden_$a.json shots/m8b/golden-mine || exit 1; done; tools/frame-diff tests/golden/look shots/m8b/golden-mine). rm is blocked for you, so use a fresh folder name each time you rerun it.",
+ "checks": [
+  "out=$(TEST_ONLY=test_stream2_water.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "rm -rf shots/m8b/golden && for a in stream pond hub; do tools/gshot tests/scenarios/look_golden_$a.json shots/m8b/golden || exit 1; done; tools/frame-diff tests/golden/look shots/m8b/golden"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

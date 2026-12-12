@@ -1,0 +1,31 @@
+{
+ "id": "eco",
+ "title": "ecology_id: stream2 shares stream's hatches, populations and journal",
+ "size": "S",
+ "worker": "msi",
+ "deps": [
+  "eco-test"
+ ],
+ "owns": [
+  "game/scripts/data_loader.gd",
+  "game/scripts/world/hatch.gd",
+  "game/scripts/world/ecology.gd",
+  "game/scripts/world/journal.gd",
+  "data/areas/stream2.json"
+ ],
+ "context": [
+  "tests/test_ecology_alias.gd",
+  "game/scripts/data_loader.gd",
+  "game/scripts/world/hatch.gd",
+  "game/scripts/world/ecology.gd",
+  "game/scripts/world/journal.gd"
+ ],
+ "brief": "Make tests/test_ecology_alias.gd pass. Do not edit the test.\n\nSteps:\n1. data/areas/stream2.json: add the top-level field \"ecology_id\": \"stream\" (keep every other field exactly as it is).\n2. game/scripts/data_loader.gd: add `static func ecology_id(area_id: String) -> String`: load the area with the existing load_area(area_id); if the result is empty return area_id; else return str(area.get(\"ecology_id\", area_id)). Cache results in a static Dictionary so the json is read once per id (Godot 4.7 supports `static var`).\n3. In each of these functions, map the id as the FIRST line, e.g. `area_id = DataLoader.ecology_id(area_id)`, and change nothing else:\n   - hatch.gd: active(), inspect() (active_display_names() calls active(), so it is covered).\n   - ecology.gd: every function that takes an area_id parameter (_ensure_area, capacity, floor_value, population, bite_multiplier, area_bite_multiplier, release, keep, new_season, and any other).\n   - journal.gd: record() (map AFTER the empty-id default is resolved, so `a` is mapped) and biggest().\n   Function parameters in GDScript can be reassigned; if the linter complains about shadowing, use a local `var eid := DataLoader.ecology_id(area_id)` and use eid in the body instead.\n4. Run the test, then the full suite. The old areas (stream, pond, hub) have no ecology_id, so their behaviour must not change.",
+ "checks": [
+  "out=$(TEST_ONLY=test_ecology_alias.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "python3 -c \"import json;assert json.load(open('data/areas/stream2.json'))['ecology_id']=='stream'\""
+ ],
+ "review": true,
+ "max_attempts": 3
+}

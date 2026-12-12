@@ -1,0 +1,24 @@
+{
+ "id": "water-test",
+ "title": "Failing test: fishing uses stream2's real water heights (water_y_at, is_in_water, aim clamp)",
+ "size": "S",
+ "worker": "tomato",
+ "expect_red": true,
+ "owns": [
+  "tests/test_stream2_water.gd"
+ ],
+ "context": [
+  "game/scripts/fishing/fishing.gd#is_in_water",
+  "game/scripts/fishing/fishing.gd#clamp_aim_point",
+  "game/scripts/world/area_geo.gd",
+  "data/areas/stream2.json",
+  "tests/test_r3_drift_drag.gd#_begin"
+ ],
+ "brief": "Write tests/test_stream2_water.gd (extends RefCounted). The new API does not exist yet: the tests must FAIL now. GODOT axes: x right (downstream), y up, z toward the camera.\n\nTODAY: fishing assumes one flat water at y -0.04 and one rect box (area \"water\"). stream2 has \"water\": {} and \"waters\": [upper (level 0.55), riffle (level_x [0.55, 0]), lower (level 0)] over real terrain, read by AreaGeo (game/scripts/world/area_geo.gd). So is_in_water() is false everywhere on stream2 and you cannot cast there.\n\nNEW API in the Fishing autoload (game/scripts/fishing/fishing.gd):\n- func water_y_at(x: float, z: float, area_override: Dictionary = {}) -> float: for an area with terrain (AreaGeo.for_area(area).has_terrain()) return AreaGeo water_level(x, z) (NAN on dry ground); for an old area without terrain return -0.04.\n- is_in_water(world_pos, area_override = {}): for an area with a non-empty \"waters\" list, true iff water_y_at(world_pos.x, world_pos.z) is not NAN; old areas unchanged.\n- clamp_aim_point(angler_pos, desired_pos, reach_m, area_override = {}): for areas with \"waters\", returns the wet point nearest to desired_pos among points within reach_m (on x/z) of angler_pos, with y = water_y_at at that point; old areas unchanged.\n\nSetup per test: g.load_area(\"stream2\"); f.reset() (see _begin in tests/test_r3_drift_drag.gd for getting autoloads). Before using the new function, check f.has_method(\"water_y_at\"); if missing, assert_true(false, \"Fishing.water_y_at missing\") and return. assert_near eps 0.01 unless stated; use is_nan().\nTests, one test_ function each:\n1) water_y_at(-11.0, -1.0) = 0.55; water_y_at(8.0, 0.0) = 0.0; water_y_at(-3.4, -1.0) = 0.275 (riffle, halfway); water_y_at(2.5, 5.0) is NAN (gravel spit); water_y_at(2.5, -6.0) is NAN (cliff top).\n2) is_in_water: (-11, 0.55, -1) true; (8, 0, 0) true; (2.5, 0.25, 5.0) false; (2.5, 2.1, -6.0) false; (16, 1.1, 8.5) false.\n3) aim from the spit edge at land behind you: p = clamp_aim_point(Vector3(2.5, 0.25, 2.6), Vector3(2.5, 0.0, 6.0), 3.7): is_in_water(p) true; |p.y - water_y_at(p.x, p.z)| < 0.01; xz distance from (2.5, 2.6) <= 3.71.\n4) wet target within reach is kept: clamp_aim_point(Vector3(2.5, 0.25, 2.6), Vector3(2.5, 0.0, 0.0), 3.7) has x 2.5, z 0.0, y 0.0 (eps 0.05 on x and z).\n5) wet target beyond reach is pulled in: clamp_aim_point(Vector3(2.5, 0.25, 2.6), Vector3(2.5, 0.0, -4.0), 3.7): xz distance <= 3.71, is_in_water true, z within 0.3 of -1.1.\n6) aiming at the cliff top from the water: clamp_aim_point(Vector3(0.0, -0.16, 1.6), Vector3(0.0, 2.1, -6.0), 3.7): is_in_water true, z >= -4.6, xz distance <= 3.71.\n7) upper run: clamp_aim_point(Vector3(-4.0, 0.35, -1.0), Vector3(-9.0, 0.0, -1.0), 3.7): is_in_water true, y within 0.01 of 0.55 OR of water_y_at there (riffle), xz distance <= 3.71.\n8) old stream unchanged: g.load_area(\"stream\"): water_y_at(0, -3.5) = -0.04; is_in_water(Vector3(0, -0.04, -3.5)) true; clamp_aim_point(Vector3(0, 0, 1.4), Vector3(0, 0, -2.7), 3.7).y = -0.04.\nDo not write game code or data.",
+ "checks": [
+  "test -f tests/test_stream2_water.gd && grep -q 'water_y_at' tests/test_stream2_water.gd",
+  "out=$(TEST_ONLY=test_stream2_water.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_stream2_water.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
