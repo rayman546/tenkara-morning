@@ -110,7 +110,7 @@ func _ready() -> void:
 	_spawn_npcs(data)
 	if _angler != null:
 		_angler.colliders = _colliders
-	_build_camera()
+	_build_camera(data)
 	_build_foreground(data)
 	_build_fishing_visuals()
 	_mount_hud()
@@ -161,7 +161,9 @@ func _process(delta: float) -> void:
 		look_target = _angler.global_position.lerp(fish_p, 0.45) + Vector3(0.0, _cam_look_y * 0.7, 0.0)
 		desired_offset = _cam_offset + Vector3(0.0, 0.5, 1.2)
 	var target_pos: Vector3 = look_target - Vector3(0.0, _cam_look_y, 0.0) + desired_offset
-	target_pos.y = maxf(target_pos.y, 1.8)
+	# Camera floor is relative to the angler: the camera never sinks below
+	# angler y + 1.8 (was an absolute 1.8, wrong on raised ground).
+	target_pos.y = maxf(target_pos.y, _angler.global_position.y + 1.8)
 	_camera.global_position = _camera.global_position.lerp(target_pos, minf(1.0, delta * 8.0))
 	_camera.look_at(look_target)
 	var dof_idle: bool = f_state != "AIMING" and f_state != "DRIFTING" and f_state != "RISING" and f_state != "FIGHTING"
@@ -1525,12 +1527,21 @@ func _spawn_angler(data: Dictionary) -> void:
 	add_child(_angler)
 
 
-func _build_camera() -> void:
+func _build_camera(data: Dictionary) -> void:
 	_cam_offset = Vector3(
 		0.0,
 		float(Game.tuning.get("cam_base_offset_y", 6.4)),
 		float(Game.tuning.get("cam_base_offset_z", 9.2))
 	)
+	# Optional per-area "camera" override: {"offset_y", "offset_z", "look_y"}.
+	# Absent keys keep the tuning / default values.
+	var cam_cfg: Dictionary = data.get("camera", {})
+	if cam_cfg.has("offset_y"):
+		_cam_offset.y = float(cam_cfg["offset_y"])
+	if cam_cfg.has("offset_z"):
+		_cam_offset.z = float(cam_cfg["offset_z"])
+	if cam_cfg.has("look_y"):
+		_cam_look_y = float(cam_cfg["look_y"])
 	_camera = Camera3D.new()
 	_camera.name = "Camera3D"
 	_camera.fov = float(Game.tuning.get("cam_fov", 32.0))

@@ -18,6 +18,7 @@
 		{"id": "riffle", "min_x": -5.0, "max_x": -1.8, "min_z": -4.6, "max_z": 3.2, "level_x": [0.55, 0.0], "color": [0.22, 0.48, 0.62]},
 		{"id": "lower", "min_x": -1.8, "max_x": 18.0, "min_z": -4.6, "max_z": 5.6, "level": 0.0, "color": [0.22, 0.48, 0.62]}
 	],
+	"camera": {"offset_y": 5.0, "offset_z": 11.0, "look_y": 2.4},
 	"npcs": [],
 	"lanes": [
 		{
