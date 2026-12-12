@@ -1,5 +1,23 @@
 # stream_area_01_terrain — build notes (job 1/3: blockout, reviews 1-2)
 
+## Job 3 (finalise, install, in-game frame)
+
+No script changes: `bk-status` already said READY (5 reviews) and nothing needed fixing.
+
+- `bk-final`: `FINAL assets-src/models/stream_area_01_terrain/out/final/stream_area_01_terrain.glb 366 KB  tris 2492  reviews 5 (vision)`. Final json: not overridden.
+- `tools/terrain-check` on the final glb: **54/54 PASS, 0 FAIL** (heights, slope lines, all 7 sockets).
+- `tools/model-install`: `MODEL-INSTALL {"ok": true, "name": "stream_area_01_terrain", "glb": "game/assets/models/stream_area_01_terrain.glb", "reviews": 5, "review_mode": "vision", "tris": 2492}` — glb + kit.json copied to `game/assets/models/`, bytes identical to out/final.
+
+### In-game frame vs OT2 (ot2_102.jpg), read honestly
+
+`shots/models/stream_area_01_terrain_stream_terrain.png` (vs `shots/models/terrain_cmp.png`, --stats: terrain std 60.5, bright 0.1%):
+- **Colour.** Mine is a warm monochrome of tan/sand/amber under the 06:30 sun: bare gravel ground, brown-tan rock faces, a near-black pool. OT2 is built on colour contrast: saturated green grass caps and moss against deep blue-teal water and near-black rock strata, with a bright silvery-white water band. Nothing in my frame is green, and no water reads teal or bright — every surface sits in the same warm hue family.
+- **Texture.** My gravel reads as a fine, uniform pebble grain spread evenly over the whole spit (procedural noise, no patchiness); my rock faces are smooth mottled slabs with a soft stone pattern. OT2's ground is patchy: grass tufts, bare dirt, dark rock, small stones breaking the surface up at 2-3 scales; its cliff is chunky broken strata with strong per-facet shading. My facets shade softly; OT2's facets read as hard flat planes with crisp light/shadow breaks.
+- **Shape/composition.** Mine is a wide, shallow, near-continuous diorama: the ground fills the frame horizontally, the cliff sits low and distant at the top edge, the water is a dark slit at the bottom right. OT2 is a compact island diorama: a raised land mass with a steep, clearly silhouetted cliff edge dropping into water on three sides, framed by water. My silhouette against the background is almost flat; OT2's is a distinct landform outline.
+- Also: my far half is dark under the area light + tilt-shift vignette, and the pool water has sparkle specks where OT2's water has a broad bright reflection band.
+
+This is a look pass, not a geometry pass: the palette/shader/water work belongs to m8 (it was already listed in the job-2 notes as the m8 scope: textures vs the game's shaders). Described here, not fixed.
+
 ## Job 2 (reviews 3-4): faceted cliff, stepped tiers, broken edges
 
 The job-1 blockout was shaped into an Octopath-style diorama per the ot2_102.jpg reference

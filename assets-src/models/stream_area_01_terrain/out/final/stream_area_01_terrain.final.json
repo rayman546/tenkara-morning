@@ -1,0 +1,12 @@
+{
+ "name": "stream_area_01_terrain",
+ "category": "terrain_piece",
+ "glb_sha": "1885bb15c81ab9ffd5012510f9372e77b3f1f3a10d02227b4ee9ab29b07ce3dc",
+ "script_sha": "8b3e01fe5d1088748b479c5da4369cbb5896b9ef487e8651f878fb836ece30ae",
+ "plan_sha": "8d12378850ab79465f330bfad3e1215129af3752368371222533bbfd824999a1",
+ "reviews": 5,
+ "review_mode": "vision",
+ "tris": 2492,
+ "kb": 366,
+ "finalized_at": 1797035086.2109427
+}
