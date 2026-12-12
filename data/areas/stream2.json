@@ -1,0 +1,102 @@
+{
+	"id": "stream2",
+	"name": "Cedar Brook (upper)",
+	"spawn": [2.5, 0.25, 5.0],
+	"bounds": {
+		"min_x": -17.5,
+		"max_x": 17.5,
+		"min_z": -13.5,
+		"max_z": 13.5
+	},
+	"terrain": {
+		"model": "res://game/assets/models/stream_area_01_terrain.glb",
+		"height": "res://data/areas/stream2_height.json"
+	},
+	"water": {},
+	"waters": [
+		{"id": "upper", "min_x": -18.0, "max_x": -5.0, "min_z": -4.6, "max_z": 3.2, "level": 0.55, "color": [0.22, 0.48, 0.62]},
+		{"id": "riffle", "min_x": -5.0, "max_x": -1.8, "min_z": -4.6, "max_z": 3.2, "level_x": [0.55, 0.0], "color": [0.22, 0.48, 0.62]},
+		{"id": "lower", "min_x": -1.8, "max_x": 18.0, "min_z": -4.6, "max_z": 5.6, "level": 0.0, "color": [0.22, 0.48, 0.62]}
+	],
+	"camera": {"offset_y": 5.0, "offset_z": 11.0, "look_y": 2.4},
+	"npcs": [],
+	"lanes": [
+		{
+			"id": "riffle_west",
+			"name": "West Riffle",
+			"pos": [-4.8, -0.04, -2.0],
+			"points": [[-6.0, -2.2], [-4.8, -2.0], [-3.7, -2.3]],
+			"width": 1.2,
+			"flow_dir": [0.98, 0.15],
+			"current_speed": 1.3,
+			"quality": 1.0
+		},
+		{
+			"id": "boulder_pocket",
+			"name": "Boulder Pocket",
+			"pos": [-2.2, -0.04, -2.3],
+			"points": [[-3.1, -2.1], [-2.2, -2.3], [-1.3, -2.2]],
+			"width": 1.2,
+			"flow_dir": [1.0, 0.0],
+			"current_speed": 0.7,
+			"quality": 1.1
+		},
+		{
+			"id": "mid_seam",
+			"name": "Mid Seam",
+			"pos": [0.0, -0.04, -2.7],
+			"points": [[-1.2, -2.8], [0.0, -2.7], [1.2, -2.9]],
+			"width": 1.2,
+			"flow_dir": [0.99, -0.1],
+			"current_speed": 1.1,
+			"quality": 1.0
+		},
+		{
+			"id": "far_eddy",
+			"name": "Far Eddy",
+			"pos": [1.3, -0.04, -4.6],
+			"points": [[0.2, -4.8], [1.3, -4.6], [2.4, -4.8]],
+			"width": 1.1,
+			"flow_dir": [0.95, 0.3],
+			"current_speed": 0.6,
+			"quality": 1.2
+		},
+		{
+			"id": "tailout_east",
+			"name": "East Tailout",
+			"pos": [3.3, -0.04, -2.5],
+			"points": [[2.2, -2.4], [3.3, -2.5], [4.3, -2.3]],
+			"width": 1.2,
+			"flow_dir": [1.0, 0.0],
+			"current_speed": 0.9,
+			"quality": 0.95
+		},
+		{
+			"id": "deep_pool",
+			"name": "Deep Pool",
+			"pos": [5.2, -0.04, -4.9],
+			"points": [[4.1, -4.7], [5.2, -4.9], [6.2, -4.7]],
+			"width": 1.2,
+			"flow_dir": [1.0, 0.0],
+			"current_speed": 0.5,
+			"quality": 1.25
+		}
+	],
+	"species_caps": {
+		"fish_iwana_t1": 16.0,
+		"fish_ayu_t1": 10.0,
+		"fish_kajika_t1": 8.0,
+		"fish_amago_t2": 12.0,
+		"fish_yamame_t2": 12.0,
+		"fish_char_trophy_t3": 6.0
+	},
+	"trophy": {
+		"species_id": "fish_char_trophy_t3",
+		"season_id": "autumn",
+		"start_hour": 5.0,
+		"end_hour": 8.0
+	},
+	"signposts": [
+		{"id": "to_hub", "label": "Cedar Trading Post", "pos": [16.0, 1.10, 8.5], "target_area": "hub", "target_scene": "res://game/scenes/hub.tscn"}
+	]
+}

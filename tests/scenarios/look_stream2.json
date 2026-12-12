@@ -1,0 +1,1 @@
+{"scene": "res://game/scenes/stream2.tscn", "steps": [{"eval": "Fishing.set('natural_bites_enabled', false)"}, {"wait": 1.0}, {"shot": "stream2_idle"}]}

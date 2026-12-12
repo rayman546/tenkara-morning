@@ -110,7 +110,7 @@ func _ready() -> void:
 	_spawn_npcs(data)
 	if _angler != null:
 		_angler.colliders = _colliders
-	_build_camera()
+	_build_camera(data)
 	_build_foreground(data)
 	_build_fishing_visuals()
 	_mount_hud()
@@ -161,7 +161,9 @@ func _process(delta: float) -> void:
 		look_target = _angler.global_position.lerp(fish_p, 0.45) + Vector3(0.0, _cam_look_y * 0.7, 0.0)
 		desired_offset = _cam_offset + Vector3(0.0, 0.5, 1.2)
 	var target_pos: Vector3 = look_target - Vector3(0.0, _cam_look_y, 0.0) + desired_offset
-	target_pos.y = maxf(target_pos.y, 1.8)
+	# Camera floor is relative to the angler: the camera never sinks below
+	# angler y + 1.8 (was an absolute 1.8, wrong on raised ground).
+	target_pos.y = maxf(target_pos.y, _angler.global_position.y + 1.8)
 	_camera.global_position = _camera.global_position.lerp(target_pos, minf(1.0, delta * 8.0))
 	_camera.look_at(look_target)
 	var dof_idle: bool = f_state != "AIMING" and f_state != "DRIFTING" and f_state != "RISING" and f_state != "FIGHTING"
@@ -1371,7 +1373,68 @@ func _add_box(node_name: String, pos: Vector3, size: Vector3, mat: Material) -> 
 	add_child(mi)
 
 
+## Terrain-model areas (m8): load the baked glb at runtime exactly like
+## tools/gshot_driver.gd _place_model does, and turn every 'waters' entry into
+## a water box whose TOP sits at its level. The riffle (level_x) is one box at
+## the middle level, rotated around z so its top falls from level_x[0] at
+## min_x to level_x[1] at max_x. Areas without 'terrain'/'waters' build as before.
+func _build_terrain_model(terrain: Dictionary) -> void:
+	var path := str(terrain.get("model", ""))
+	if path == "":
+		return
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	if doc.append_from_file(ProjectSettings.globalize_path(path), state) != OK:
+		push_error("AreaBase: cannot load terrain model " + path)
+		return
+	var inst := doc.generate_scene(state) as Node3D
+	if inst == null:
+		push_error("AreaBase: empty terrain scene in " + path)
+		return
+	inst.name = "Terrain"
+	add_child(inst)
+
+
+func _build_waters(data: Dictionary) -> void:
+	var waters: Variant = data.get("waters", null)
+	if not (waters is Array):
+		return
+	var thick := 0.14
+	for raw in waters as Array:
+		if not (raw is Dictionary):
+			continue
+		var w := raw as Dictionary
+		var color := _arr_color(w.get("color", [0.22, 0.48, 0.62]))
+		var min_x := float(w.get("min_x", 0.0))
+		var max_x := float(w.get("max_x", 0.0))
+		var min_z := float(w.get("min_z", 0.0))
+		var max_z := float(w.get("max_z", 0.0))
+		var mid_level: float
+		var level_x: Variant = w.get("level_x", null)
+		if level_x is Array and (level_x as Array).size() >= 2:
+			var l0 := float((level_x as Array)[0])
+			var l1 := float((level_x as Array)[1])
+			mid_level = (l0 + l1) * 0.5
+		else:
+			mid_level = float(w.get("level", 0.0))
+		var pos := Vector3((min_x + max_x) * 0.5, mid_level - thick * 0.5, (min_z + max_z) * 0.5)
+		var box_name := "Water_" + str(w.get("id", ""))
+		_add_box(box_name, pos, Vector3(max_x - min_x, thick, max_z - min_z), SceneLook.water_material(color, "stream"))
+		if level_x is Array and (level_x as Array).size() >= 2:
+			var l0 := float((level_x as Array)[0])
+			var l1 := float((level_x as Array)[1])
+			var span := max_x - min_x
+			if not is_equal_approx(span, 0.0) and not is_equal_approx(l0, l1):
+				var mi := get_node_or_null(box_name) as Node3D
+				if mi != null:
+					mi.rotation_degrees.z = -rad_to_deg(atan((l0 - l1) / span))
+
+
 func _build_terrain(data: Dictionary) -> void:
+	var terrain: Variant = data.get("terrain", null)
+	if terrain is Dictionary and not (terrain as Dictionary).is_empty():
+		_build_terrain_model(terrain as Dictionary)
+		_build_waters(data)
 	if data.has("bank"):
 		var b: Dictionary = data["bank"]
 		_bank_mat = SceneLook.ground_material(_arr_color(b["color"]))
@@ -1454,17 +1517,31 @@ func _spawn_angler(data: Dictionary) -> void:
 	_angler = scene.instantiate() as Angler
 	_angler.name = "Angler"
 	_angler.position = _arr_vec3(data.get("spawn", [0.0, 0.0, 1.4]))
+	_angler.geo = AreaGeo.for_area(data)
+	if _angler.geo.has_terrain():
+		var gy := _angler.geo.ground_y(_angler.position.x, _angler.position.z)
+		if not is_nan(gy):
+			_angler.position.y = gy
 	_angler.bounds = data.get("bounds", {})
 	_angler.wade_bounds = data.get("wade_bounds", {})
 	add_child(_angler)
 
 
-func _build_camera() -> void:
+func _build_camera(data: Dictionary) -> void:
 	_cam_offset = Vector3(
 		0.0,
 		float(Game.tuning.get("cam_base_offset_y", 6.4)),
 		float(Game.tuning.get("cam_base_offset_z", 9.2))
 	)
+	# Optional per-area "camera" override: {"offset_y", "offset_z", "look_y"}.
+	# Absent keys keep the tuning / default values.
+	var cam_cfg: Dictionary = data.get("camera", {})
+	if cam_cfg.has("offset_y"):
+		_cam_offset.y = float(cam_cfg["offset_y"])
+	if cam_cfg.has("offset_z"):
+		_cam_offset.z = float(cam_cfg["offset_z"])
+	if cam_cfg.has("look_y"):
+		_cam_look_y = float(cam_cfg["look_y"])
 	_camera = Camera3D.new()
 	_camera.name = "Camera3D"
 	_camera.fov = float(Game.tuning.get("cam_fov", 32.0))
