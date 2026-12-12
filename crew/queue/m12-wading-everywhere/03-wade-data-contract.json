@@ -1,0 +1,31 @@
+{
+ "id": "wade-data-contract",
+ "title": "Implement 0.55 m wade depth contract and AreaGeo.wadeable_summary check",
+ "size": "M",
+ "worker": "tomato",
+ "vision": false,
+ "deps": [
+  "wade-data-contract-test"
+ ],
+ "owns": [
+  "game/scripts/world/area_geo.gd",
+  "data/tuning.json",
+  "tests/test_stream2_walk.gd"
+ ],
+ "context": [
+  "tests/test_wade_contract.gd",
+  "tests/test_area_geo.gd",
+  "tests/test_stream2_walk.gd",
+  "game/scripts/world/area_geo.gd",
+  "data/tuning.json"
+ ],
+ "brief": "Pillar 2 (Feel it in the rod and line) & Pillar 1 (Read the water). Make tests/test_wade_contract.gd pass while keeping test_area_geo.gd and test_stream2_walk.gd green. Do NOT edit tests/test_wade_contract.gd.\n\n1. data/tuning.json & game/scripts/world/area_geo.gd:\n- Update \"geo_wade_max_depth\" from 0.45 to 0.55 in both data/tuning.json and AreaGeo.DEFAULT_TUNING (and default var _wade_max_depth = 0.55).\n- In tests/test_stream2_walk.gd line ~174 (test_walk_step_wading_limit), update the upper bound from 0.46 to 0.56 so it reflects the new 0.55 m wading depth contract.\n- In AreaGeo, store `_wade_bounds: Dictionary = {}` and `_bounds: Dictionary = {}` from `area` inside `for_area`.\n- Implement `func wadeable_summary(spawn: Vector3) -> Dictionary` returning `{\"wadeable_cells\": int, \"reachable_wadeable_cells\": int, \"max_wade_depth\": float}`:\n  - If `_has_terrain`: scan grid cells (ix, iz) where `0.05 < depth(x, z) <= _wade_max_depth` for `wadeable_cells`. Run a BFS from the grid cell nearest `(spawn.x, spawn.z)` stepping to 4-neighbours `(ix±1, iz)` / `(ix, iz±1)` whenever the target cell has finite ground_y, `depth <= _wade_max_depth`, and `absf(gy_next - gy_cur) <= _max_step + tan(deg_to_rad(_max_slope_deg)) * _cell`. Count every visited cell with `0.05 < depth <= _wade_max_depth` as `reachable_wadeable_cells`, and record the max depth among them in `max_wade_depth`.\n  - If `not _has_terrain`: if `_wade_bounds` is empty or `_old_water` is empty, return `{wadeable_cells: 0, reachable_wadeable_cells: 0, max_wade_depth: 0.0}`. Otherwise verify `_wade_bounds` overlaps `_old_water` in XZ and touches/overlaps `_bounds` (dry bank) in XZ; if both hold, return `{wadeable_cells: 1, reachable_wadeable_cells: 1, max_wade_depth: minf(0.38, _wade_max_depth)}`.\n\nRun test_wade_contract.gd, test_area_geo.gd, test_stream2_walk.gd, and the full suite with TEST_SKIP=test_wading_mechanics.gd.",
+ "checks": [
+  "test:test_wade_contract.gd",
+  "test:test_area_geo.gd",
+  "test:test_stream2_walk.gd",
+  "out=$(TEST_SKIP=test_wading_mechanics.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

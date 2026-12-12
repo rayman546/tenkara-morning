@@ -1,0 +1,30 @@
+{
+ "id": "wading-visual-verify",
+ "title": "Capture and verify wading frames on stream2 and old stream; verify zero golden regressions",
+ "size": "S",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "wading-mechanics-visuals"
+ ],
+ "owns": [
+  "tests/scenarios/wading_verify.json",
+  "docs/art/look-notes/m12-wading.md"
+ ],
+ "context": [
+  "game/scripts/angler.gd",
+  "game/shaders/wade_ripple.gdshader",
+  "tests/scenarios/look_stream2_m11.json",
+  "data/areas/stream2.json",
+  "data/areas/stream.json"
+ ],
+ "brief": "Pillar 2 (Feel it in the rod and line). Verify the new wading visuals in real gshot frames.\n\n1. Write tests/scenarios/wading_verify.json on res://game/scenes/stream2.tscn: move the angler into shallow wadeable water on stream2 (use an eval step to place the angler at a shallow wadeable spot on the lower gravel edge where 0.22 <= geo.depth(x, z) <= 0.40, call _update_wading(), wait 0.5 s) and capture `wade_stream2.png`.\n2. Run `GSHOT_FAST=1 tools/gshot tests/scenarios/wading_verify.json shots/m12/v-1` and OPEN `shots/m12/v-1/wade_stream2.png`. Check literally: are the angler's boots/shins submerged under the water surface (NOT standing on top of the water), and are the concentric waterline ripples visible around his legs?\n3. Write docs/art/look-notes/m12-wading.md with one literal description line for `wade_stream2.png`, the measured depth/position, and any visual issues noticed.\n4. Run the full test suite and the golden diff on stream/pond/hub into a fresh folder (`tools/frame-diff tests/golden/look shots/m12/golden-1`) to prove dry idle frames are byte-identical.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "rm -rf shots/m12/check && GSHOT_FAST=1 tools/gshot tests/scenarios/wading_verify.json shots/m12/check && test -f shots/m12/check/wade_stream2.png",
+  "rm -rf shots/m12/golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m12/golden || exit 1; done; tools/frame-diff tests/golden/look shots/m12/golden",
+  "test -f docs/art/look-notes/m12-wading.md"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

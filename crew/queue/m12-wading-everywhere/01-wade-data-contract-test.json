@@ -1,0 +1,27 @@
+{
+ "id": "wade-data-contract-test",
+ "title": "Failing tests: 0.55 m wade depth contract and bank-connected wadeable shallows on every water area",
+ "size": "S",
+ "worker": "any",
+ "vision": false,
+ "expect_red": true,
+ "deps": [],
+ "owns": [
+  "tests/test_wade_contract.gd"
+ ],
+ "context": [
+  "game/scripts/world/area_geo.gd",
+  "tests/test_area_geo.gd",
+  "data/tuning.json",
+  "data/areas/stream2.json",
+  "data/areas/stream.json",
+  "data/areas/pond.json"
+ ],
+ "brief": "Pillar 2 (Feel it in the rod and line) & Pillar 1 (Read the water). Topher's rule (2026-12-12): every water feature on every map must have bank-connected wadeable shallows (depth <= 0.55 m). Write tests/test_wade_contract.gd (extends RefCounted, test_* methods taking t).\n\nWrite 3 tests (every assert has a message):\n1. test_tuning_wade_max_depth_is_055: assert DataLoader.load_tuning().get(\"geo_wade_max_depth\", 0.0) is near 0.55 (tol 0.001) AND AreaGeo.DEFAULT_TUNING.get(\"geo_wade_max_depth\", 0.0) is near 0.55 (tol 0.001).\n2. test_every_water_area_has_bank_connected_wadeable_shallows: scan res://data/areas/ for every *.json file whose filename does NOT end with \"_height.json\". Load each dict; skip areas with no water (empty \"water\" and empty \"waters\", e.g. hub.json). For every area that has water, build AreaGeo.for_area(area), call geo.wadeable_summary(spawn_vec3) (returns Dictionary with keys \"wadeable_cells\", \"reachable_wadeable_cells\", \"max_wade_depth\"), and assert reachable_wadeable_cells > 0 and max_wade_depth <= 0.551.\n3. test_deep_walled_water_fails_wade_contract: build a tiny synthetic AreaGeo (or subclass/helper) with a 5x5 heightmap where dry bank is at y=0.5 and water is at level=0.0 over bed y=-1.0 (depth 1.0 m > 0.55 m everywhere, zero wadeable shallows). Call geo.wadeable_summary(Vector3(0.0, 0.5, 0.0)) and assert reachable_wadeable_cells == 0.\n\nRun TEST_ONLY=test_wade_contract.gd godot --headless --path . -s tests/run_tests.gd: test 1 must FAIL today (geo_wade_max_depth is 0.45), zero SCRIPT ERROR. Do not edit any other file.",
+ "checks": [
+  "test -f tests/test_wade_contract.gd && grep -c 'func test_' tests/test_wade_contract.gd | grep -qE '^[3-9]'",
+  "out=$(TEST_ONLY=test_wade_contract.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_wade_contract.gd::test_tuning_wade_max_depth_is_055' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

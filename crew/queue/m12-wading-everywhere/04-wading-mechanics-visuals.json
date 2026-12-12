@@ -1,0 +1,31 @@
+{
+ "id": "wading-mechanics-visuals",
+ "title": "Implement angler wade depth, sprite sink, speed taper, ripple collar shader, and water footsteps",
+ "size": "M",
+ "worker": "tomato",
+ "vision": false,
+ "deps": [
+  "wade-state-audio-test",
+  "wade-data-contract"
+ ],
+ "owns": [
+  "game/scripts/angler.gd",
+  "game/scripts/audio/sfx.gd",
+  "game/shaders/wade_ripple.gdshader"
+ ],
+ "context": [
+  "tests/test_wading_mechanics.gd",
+  "game/scripts/angler.gd",
+  "game/scripts/character_sprite.gd",
+  "game/scripts/audio/sfx.gd",
+  "ENVIRONMENT.md"
+ ],
+ "brief": "Pillar 2 (Feel it in the rod and line). Make tests/test_wading_mechanics.gd and the full test suite pass without editing any test file or breaking any old-area golden frame.\n\n1. game/shaders/wade_ripple.gdshader:\n- Spatial shader (`render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;`) for a horizontal waterline ripple collar quad around the angler's boots.\n- Uniforms: `float move_boost = 0.0;` (0 when standing still, 1 when wading/moving), `vec4 ring_color : source_color = vec4(0.82, 0.94, 1.0, 0.72);`.\n- Draws 2-3 soft concentric rings expanding outward from UV center (0.5, 0.5) using `TIME`, fading smoothly to 0 at r > 0.48 and r < 0.08, with stronger/faster rings when `move_boost > 0.5`.\n\n2. game/scripts/angler.gd:\n- Add `var wade_depth: float = 0.0` and `var _wade_ripples: Node3D = null` + `var _wade_ripple_mat: ShaderMaterial = null`.\n- Add `static func wade_speed_multiplier(depth: float, max_depth: float = 0.55) -> float`: returns `lerpf(1.0, 0.6, clampf(depth / maxf(0.01, max_depth), 0.0, 1.0))` (1.0 at depth 0 -> 0.6 at max_depth).\n- In `_ready()`: build `_wade_ripples` (Node3D named \"WadeRipples\", `visible = false`, added as child of Angler) containing a MeshInstance3D (`QuadMesh` size 1.35x1.35, `orientation = PlaneMesh.FACE_Y` or rotated -90 deg on X, `cast_shadow = SHADOW_CASTING_SETTING_OFF`, `material_override = _wade_ripple_mat` using `res://game/shaders/wade_ripple.gdshader`).\n- In `_update_wading()`:\n  - Terrain areas (`geo != null and geo.has_terrain()`): keep `position.y = geo.ground_y(x, z)`, set `wade_depth = clampf(geo.depth(position.x, position.z), 0.0, 0.55)`, `is_wading = wade_depth > 0.05`. Keep `$SpriteLayers.position.y = 0.0` (ground_y already sinks boots under water_level!). Set `_wade_ripples.visible = is_wading`, and when visible position `_wade_ripples.position = Vector3(0.0, wade_depth + 0.02, 0.0)` (right on the water surface!).\n  - Flat areas (`not geo.has_terrain()`): compute `wade_depth` from `wade_bounds`: if `wade_bounds` is non-empty and `position.z < float(wade_bounds.get(\"max_z\", -0.35))`, ramp `t = clampf((max_z - position.z) / maxf(0.2, max_z - min_z), 0.0, 1.0)` and `wade_depth = lerpf(0.06, 0.38, t)`; else `wade_depth = 0.0`. Set `is_wading = wade_depth > 0.05`. Sink `$SpriteLayers.position.y = -wade_depth` when wading (and `0.0` when dry) so boots visibly submerge below the `-0.04` water plane while `position.y` stays `0.0`! Set `_wade_ripples.visible = is_wading`, and when visible place `_wade_ripples.position = Vector3(0.0, -0.02, 0.0)`.\n  - Update `_wade_ripple_mat.set_shader_parameter(\"move_boost\", 1.0 if is_moving else 0.0)`.\n- In `_physics_process`: when `is_wading`, multiply speed by `wade_speed_multiplier(wade_depth, 0.55)`.\n\n3. game/scripts/audio/sfx.gd:\n- Add `\"stream2\": \"amb_stream\"` to `AMBIENCE`.\n- Add `func step_sound_for_angler(angler: Node) -> String`: returns `\"step_water\"` when `bool(angler.get(\"is_wading\"))` is true, else `\"step_grass_%d\" % _step_i`.\n- In `_process(delta)`: trigger footsteps when `bool(angler.get(\"is_moving\"))` OR `Vector2(angler.velocity.x, angler.velocity.z).length() > 0.3`. When playing `\"step_water\"`, record `\"step_water\"` in `played` and use `_sound(\"step_water\")` if present or fallback to `_sound(\"rise_splash\")` at `-10.0` dB, pitch `1.45` so water footsteps are audible immediately.\n\nRun the full test suite and confirm 0 failed and zero SCRIPT ERROR.",
+ "checks": [
+  "test:test_wading_mechanics.gd",
+  "test:test_wade_contract.gd",
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

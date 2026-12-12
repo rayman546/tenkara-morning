@@ -1,0 +1,26 @@
+{
+ "id": "wade-state-audio-test",
+ "title": "Failing tests: angler wade depth, sprite sink, speed taper, ripple collar, and water footsteps",
+ "size": "S",
+ "worker": "any",
+ "vision": false,
+ "expect_red": true,
+ "deps": [],
+ "owns": [
+  "tests/test_wading_mechanics.gd"
+ ],
+ "context": [
+  "game/scripts/angler.gd",
+  "game/scripts/audio/sfx.gd",
+  "tests/test_stream2_walk.gd",
+  "data/areas/stream.json",
+  "data/areas/stream2.json"
+ ],
+ "brief": "Pillar 2 (Feel it in the rod and line). Write tests/test_wading_mechanics.gd (extends RefCounted, test_* methods taking t, freeing every instanced scene with inst.free()).\n\nWrite 4 tests (every assert has a message; check non-null before comparing):\n1. test_angler_wade_speed_tapers_with_depth: call Angler.wade_speed_multiplier(0.0, 0.55) (assert near 1.0, tol 0.01), Angler.wade_speed_multiplier(0.55, 0.55) (assert near 0.6, tol 0.02), and Angler.wade_speed_multiplier(0.275, 0.55) (assert strictly between 0.65 and 0.95).\n2. test_angler_wade_depth_and_sink_flat_area: instance res://game/scenes/stream.tscn, add to root, get Angler. Place angler on dry bank (0.0, 0.0, 1.4), call _update_wading(): assert is_wading == false, wade_depth == 0.0 (tol 0.001), and $SpriteLayers.position.y is near 0.0. Move angler into wade_bounds (0.0, 0.0, -1.1), call _update_wading(): assert is_wading == true, wade_depth > 0.05 and wade_depth <= 0.55, and $SpriteLayers.position.y < -0.05 (sprite sinks into the water, no longer walking on top of it). Move back to (0.0, 0.0, 1.4), call _update_wading(): assert $SpriteLayers.position.y returns near 0.0. Free scene.\n3. test_angler_has_wade_ripple_collar: instance res://game/scenes/stream2.tscn, add to root, get Angler. Assert Angler has child \"WadeRipples\" (Node3D containing a MeshInstance3D). At dry spawn (2.5, 0.25, 5.0), assert WadeRipples.visible == false. Move angler to a shallow wadeable point in stream2 (e.g. search x in 6.0..10.0, z in 0.5..3.5 for 0.10 < geo.depth(x, z) < 0.45), call _update_wading(): assert is_wading == true, wade_depth > 0.10, and WadeRipples.visible == true. Free scene.\n4. test_sfx_plays_water_footsteps_when_wading: assert Sfx.AMBIENCE.get(\"stream2\", \"\") == \"amb_stream\". Instance res://game/scenes/stream.tscn as current scene (or set angler.is_moving = true, angler.is_wading = true), verify Sfx.step_sound_for_angler(angler) returns \"step_water\" when is_wading is true and starts with \"step_grass_\" when is_wading is false.\n\nRun TEST_ONLY=test_wading_mechanics.gd godot --headless --path . -s tests/run_tests.gd: must FAIL today (helpers/nodes don't exist yet), zero SCRIPT ERROR (use has_method / get() safely so tests FAIL cleanly instead of crashing with a script error!). Do not edit any other file.",
+ "checks": [
+  "test -f tests/test_wading_mechanics.gd && grep -c 'func test_' tests/test_wading_mechanics.gd | grep -qE '^[4-9]'",
+  "out=$(TEST_ONLY=test_wading_mechanics.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_wading_mechanics.gd::test_angler_wade_speed_tapers_with_depth' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
