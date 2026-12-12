@@ -1,0 +1,25 @@
+{
+ "id": "tree-line-test",
+ "title": "Failing tests: area trees can be glb models, snapped to the terrain; stream2 has a cedar tree line",
+ "size": "S",
+ "worker": "any",
+ "vision": false,
+ "expect_red": true,
+ "deps": [],
+ "owns": [
+  "tests/test_area_trees.gd"
+ ],
+ "context": [
+  "tests/test_area_stream2.gd",
+  "game/scripts/area_base.gd#_build_terrain",
+  "data/areas/stream2.json",
+  "data/areas/stream.json"
+ ],
+ "brief": "Write tests/test_area_trees.gd (extends RefCounted, test_* methods taking t, like tests/test_area_stream2.gd; copy its _game/_json_file helpers and its scene instancing: load the .tscn, instantiate, add to the SceneTree root, queue_free at the end). Godot axes: y up, z toward the camera.\n\nFeature under test: an entry of an area's \"trees\" list may have \"model\": \"res://game/assets/models/cedar_tree_hd2d.glb\" and an optional \"rot_y\" (degrees). Such a tree is built as a Node3D named \"Tree_<i>\" (i = its index in the list) holding the glb's scene, at pos x/z, y = the terrain height there (AreaGeo.for_area(area).ground_y(x, z)) when the area has terrain, scaled by \"scale\", rotated rot_y around Y. Entries without \"model\" keep building today's cone trees.\n\nTests (each assert with a message; assert a value is non-null before comparing it):\n1. test_stream2_has_cedar_line: data/areas/stream2.json has a \"trees\" list of 6 to 12 entries, every entry has \"model\" == \"res://game/assets/models/cedar_tree_hd2d.glb\", and every pos has z between -14.5 and -11.8 OR |x| >= 15.0 (far tier or the side edges, never in front of the water), and scale between 0.75 and 1.3.\n2. test_stream2_trees_built_on_terrain: instantiate res://game/scenes/stream2.tscn; for each i in the stream2 trees list there is a child node \"Tree_<i>\" that is a Node3D, contains at least one MeshInstance3D (search recursively), and whose global_position.y is within 0.05 of AreaGeo.for_area(<stream2 area dict from Game.load_area('stream2')>).ground_y(x, z) at its own x/z; its scale.x equals the entry's scale within 0.001.\n3. test_stream2_tree_rotation: for every entry with rot_y, Tree_<i>.rotation_degrees.y is within 0.5 of it.\n4. test_old_stream_trees_still_cones: instantiate res://game/scenes/stream.tscn; it has NO child named \"Tree_0\" (the old stream's trees have no model, so they stay cones).\n\nRun the suite: tests 1-3 must FAIL today (stream2.json has no trees), test 4 must pass. Do not edit any other file.",
+ "checks": [
+  "test -f tests/test_area_trees.gd && grep -c 'func test_' tests/test_area_trees.gd | grep -qE '^[4-9]'",
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_area_trees.gd::test_stream2_has_cedar_line' && echo \"$out\" | grep -q 'PASS test_area_trees.gd::test_old_stream_trees_still_cones' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

@@ -1,0 +1,33 @@
+{
+ "id": "tree-line",
+ "title": "stream2 cedar tree line: area trees as glb models snapped to the terrain",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "tree-line-test"
+ ],
+ "owns": [
+  "game/scripts/area_base.gd",
+  "data/areas/stream2.json",
+  "tests/scenarios/look_stream2_trees.json",
+  "docs/art/look-notes/stream2-trees.md"
+ ],
+ "context": [
+  "tests/test_area_trees.gd",
+  "game/scripts/area_base.gd#_build_terrain_model",
+  "game/scripts/world/area_geo.gd",
+  "data/areas/stream2.json",
+  "docs/models/trees/SPEC.md",
+  "docs/art/hd2d-look-target.md"
+ ],
+ "brief": "Make tests/test_area_trees.gd pass: stream2 gets a line of the cedar model (game/assets/models/cedar_tree_hd2d.glb, Topher's pick, 6.4 m tall) along its far tier, the hazy empty band above the cliff in every frame. Read the Octopath reference /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg: a dark band of trees behind the scene gives the diorama its depth.\n\n1. game/scripts/area_base.gd, in the tree loop at the end of _build_terrain (the `for i in range((data.get(\"trees\", [])...` loop): at the top of the loop body, if td has \"model\", build the model tree and `continue`; otherwise the existing cone code runs unchanged. Model tree: load the glb exactly like _build_terrain_model does (GLTFDocument + GLTFState + append_from_file(ProjectSettings.globalize_path(path)) + generate_scene); cache the generated scene per path in a Dictionary so each further tree is `cached.duplicate()` instead of a new load. Wrap it in `var holder := Node3D.new(); holder.name = \"Tree_%d\" % i`, holder.position = pos; if the area has terrain (`var geo := AreaGeo.for_area(data)` once before the loop; `geo.has_terrain()`), holder.position.y = geo.ground_y(pos.x, pos.z); holder.scale = Vector3.ONE * scale; holder.rotation_degrees.y = float(td.get(\"rot_y\", 0.0)); add the model under holder, holder under self. On a load failure push_error and skip that tree.\n2. data/areas/stream2.json: add \"trees\" (8-10 entries), each {\"pos\": [x, 0.0, z], \"scale\": s, \"rot_y\": r, \"model\": \"res://game/assets/models/cedar_tree_hd2d.glb\"}. Far tier: x spread from -16 to 16, gaps 2.5-5 m (uneven, not a picket fence), z between -14.3 and -12.0 (alternate nearer and further), scale 0.8-1.25 (no two neighbours equal), rot_y all different. Optionally 1-2 at the side edges with |x| >= 15.5 and z anywhere. Never in front of the water or the spit.\n3. Write tests/scenarios/look_stream2_trees.json: scene res://game/scenes/stream2.tscn, eval Fishing.set('natural_bites_enabled', false), wait 1.0, shot \"trees_idle\"; eval Fishing.cast_to(Vector3(5.0, 0.0, -0.5)), wait 0.5, shot \"trees_drift\". Render each round into a fresh folder (rm is blocked for you): GSHOT_FAST=1 tools/gshot tests/scenarios/look_stream2_trees.json shots/m10b/trees-<n> and OPEN both frames and ot2_102.jpg. Done when: the trees stand ON the far tier (no floating, no sunk trunks), they read as an uneven line filling the band above the cliff, no tree hides the cliff face or the water, and the angler and the fly are still easy to see. Adjust positions/scales only.\n4. docs/art/look-notes/stream2-trees.md: the final list (pos/scale), one line per frame on what you see, and what still looks off (Topher knows the needles read olive in the dawn light; just note it).\n5. Full suite (test_area_trees.gd all PASS), then the GOLDEN check into a fresh folder: for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m10b/golden-<n> || exit 1; done; tools/frame-diff tests/golden/look shots/m10b/golden-<n> : the old areas must not change.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "rm -rf shots/m10b/golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m10b/golden || exit 1; done; tools/frame-diff tests/golden/look shots/m10b/golden",
+  "test -f tests/scenarios/look_stream2_trees.json && test -f docs/art/look-notes/stream2-trees.md",
+  "git diff --quiet HEAD -- tests/golden/look data/areas/stream.json"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
