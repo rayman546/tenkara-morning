@@ -1,0 +1,9 @@
+{
+ "n": 7,
+ "flaws": "Caps fixed: the squat 0.45x plate caps are gone; moss is now a 1.02x full-size skin shell trimmed below an irregular cut line (world z 1.00/0.60/0.33), hugging each boulder within 1-2 cm, covering the top 30-40% like the reference; cap tops measure 0.030/0.031/0.030 m above their boulder tops; no brim, no rim poking into the background in any of the 6 views (side, front, top, three-quarter, rear, underside all opened). Remaining flaws: (1) pale beige-sage facets show on sun-facing moss quads in ordinary eye-level views (three-quarter, rear, top) - measured, NOT a texture-region bug: tex_stream_grass_bank albedo is near-uniform (mean RGB 117/125/62, p5-p95 R 93-137; no dry-grass region), and shifting the box UVs half a tile (iteration 13) did not move the patch, so it is the sheet/key light on facets tilted toward it; (2) a hairline dark sliver where the open shell rim meets the silhouette in the front view (the 1-2 cm shell overhang seen edge-on, ~1 px at game scale). Base stones unchanged and still in contact: 20/48, 19/48, 13/48 verts inside their boulders (ray-parity, centroid calibration 30/30).",
+ "fixes": "Kept as-is: the pale facets are lighting on light-tilted facets of a uniform-albedo texture - no UV or albedo change can remove them without dulling the whole moss material; the 1-2 cm shell overhang is the same slight moss-over-rock edge the reference shows. Both recorded honestly in docs/models/foreground/bank_boulders_mossy.md instead of being claimed away.",
+ "mode": "vision",
+ "sheet_sha": "c1b5c58e751cfbad49c828a95261214c8120e7ec753846ec47657dc73e86c41d",
+ "script_sha": "dfc4eeb0f3969750c9c2ab17ec6442b33f3497034c28efb36daebe27d4e95b38",
+ "time": 1797103526.8284721
+}

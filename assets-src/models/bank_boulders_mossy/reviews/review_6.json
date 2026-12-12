@@ -1,0 +1,9 @@
+{
+ "n": 6,
+ "flaws": "no new geometry flaws: all three base stones now intersect their boulder (measured on the new draft glb: stone_base_1 20/48 verts inside boulder_tall, stone_base_2 19/48 inside boulder_mid, stone_base_3 13/48 inside boulder_low) and the underside/rear views show no background between any stone and its boulder; moss caps wrap the tops as skins with rims draping down the sides, no brim in any of the six views; the known pale texel patch on the tall cap top remains visible only in the top view, which the 13 deg game camera never uses",
+ "fixes": "no change needed because: the previous review's only actionable flaw (stone_base_3 barely embedded) was fixed by pushing it 0.08 m into boulder_low and this sheet verifies the contact by measurement and by eye on the underside and rear views",
+ "mode": "vision",
+ "sheet_sha": "3dd664af94bb7572d18b0c953b7ee04e91804760ec57cb1b75aa0bfabfc0661a",
+ "script_sha": "5a057e8063463374d7070a595edfd3a8a6894e7cefe55400bd9336027805f77f",
+ "time": 1797101998.1865551
+}
