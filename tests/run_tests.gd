@@ -22,7 +22,44 @@ class TestAssert:
 			failures.append("%sexpected ~%s (+/- %s), got %s" % [prefix, str(expected), str(eps), str(actual)])
 
 
+# Catches runtime errors raised while a test method runs. A GDScript runtime error (float(null), a bad
+# index, a call on null) aborts the test method but leaves its TestAssert empty, so without this the
+# runner printed PASS for a test that never finished. Script and shader errors fail the test; engine
+# errors (push_error, missing resources) are only counted and printed, since some tests provoke them.
+class ErrorTrap extends Logger:
+	var _mutex := Mutex.new()
+	var _script_errs: Array[String] = []
+	var _engine_errs: Array[String] = []
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String,
+			_editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_WARNING:
+			return
+		var text := "%s (%s:%d in %s)" % [rationale if rationale != "" else code, file, line, function]
+		_mutex.lock()
+		if error_type == ERROR_TYPE_SCRIPT or error_type == ERROR_TYPE_SHADER:
+			_script_errs.append(text)
+		else:
+			_engine_errs.append(text)
+		_mutex.unlock()
+
+	func _log_message(_message: String, _error: bool) -> void:
+		pass
+
+	func take() -> Array:
+		_mutex.lock()
+		var out := [_script_errs.duplicate(), _engine_errs.duplicate()]
+		_script_errs.clear()
+		_engine_errs.clear()
+		_mutex.unlock()
+		return out
+
+
+var _trap := ErrorTrap.new()
+
+
 func _initialize() -> void:
+	OS.add_logger(_trap)
 	call_deferred("_run_all")
 
 
@@ -64,6 +101,7 @@ func _run_all() -> void:
 
 	var passed := 0
 	var failed := 0
+	var engine_errors := 0
 
 	# TEST_ONLY=a.gd,b.gd runs just those files; TEST_SKIP=c.gd leaves files out. Crew checks use them so a
 	# job is not failed by another job's deliberately red test (test-first pairs running in parallel).
@@ -84,6 +122,7 @@ func _run_all() -> void:
 			printerr("FAIL %s: could not load or instantiate script" % f)
 			failed += 1
 			continue
+		_trap.take()  # errors from loading the script are reported by the load check above
 		var inst = scr.new()
 		if inst == null:
 			printerr("FAIL %s: new() returned null" % f)
@@ -99,7 +138,14 @@ func _run_all() -> void:
 
 		for mname in methods:
 			var t := TestAssert.new()
+			_trap.take()
 			inst.call(mname, t)
+			var errs: Array = _trap.take()
+			for e in errs[0]:
+				t.failures.append("SCRIPT ERROR: " + e)
+			engine_errors += errs[1].size()
+			for e in errs[1]:
+				print("  note %s::%s engine error: %s" % [f, mname, e])
 			if t.failures.is_empty():
 				passed += 1
 				print("PASS %s::%s" % [f, mname])
@@ -109,6 +155,8 @@ func _run_all() -> void:
 				for err in t.failures:
 					printerr("  - " + err)
 
+	if engine_errors > 0:
+		print("%d engine error(s) logged during tests (not failures)" % engine_errors)
 	print("%d passed, %d failed" % [passed, failed])
 	_done = true
 	quit(1 if failed > 0 else 0)
