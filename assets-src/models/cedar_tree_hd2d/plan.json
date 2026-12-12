@@ -1,0 +1,17 @@
+{
+ "summary": "Hero cedar, HD-2D / Octopath option: 6.4 m tall, bare flaring trunk with root buttresses, four drooping sawtooth bough skirts over dark undersides, leaning needle spire.",
+ "category": "foliage",
+ "parts": [
+  { "name": "root_flare", "size_m": [0.9, 0.9, 0.5] },
+  { "name": "trunk_main", "size_m": [0.5, 0.5, 5.3] },
+  { "name": "lower_stubs", "size_m": [0.7, 0.7, 0.5] },
+  { "name": "bough_tier_0_skirt", "size_m": [2.66, 2.66, 1.35] },
+  { "name": "bough_tier_0_inner", "size_m": [2.24, 2.24, 0.63] },
+  { "name": "bough_tier_0_blades", "size_m": [2.94, 2.94, 0.4] },
+  { "name": "bough_tier_1", "size_m": [2.48, 2.48, 1.55] },
+  { "name": "bough_tier_2", "size_m": [2.08, 2.08, 1.45] },
+  { "name": "bough_tier_3", "size_m": [1.64, 1.64, 1.3] },
+  { "name": "crown_spire", "size_m": [0.75, 0.75, 1.15] }
+ ],
+ "budgets": { "tris_min": 1200, "tris_max": 2200, "materials": 3, "longest_m": [6.1, 6.7] }
+}

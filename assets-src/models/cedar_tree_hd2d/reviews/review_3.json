@@ -1,0 +1,9 @@
+{
+ "n": 3,
+ "flaws": "blade side faces still read lighter grey than the skirt tops under the sheet lighting; tier 0 blade tips leave visible gaps between neighbours; top view silhouette is a regular octagon",
+ "fixes": "accepted, shipped with no script change: grey attributed to sheet lighting on thin faces. NOTE (rewritten after external review): this acceptance papered over a real failure - the blades did not clear the skirt rim (reach shortened by the raised droop) and lower_stubs were vertical and buried; both were fixed after this review.",
+ "mode": "vision",
+ "sheet_sha": "d44db8c1944bcb83c2ae669bbe0a7a08268ed1cbd37d83dd4971ede4b90a14ca",
+ "script_sha": "5ee739e72b13904250897942a6b5d7b55df3d67fd4bd8e1a8be86b15a46aeb1b",
+ "time": 1797054175.6928937
+}

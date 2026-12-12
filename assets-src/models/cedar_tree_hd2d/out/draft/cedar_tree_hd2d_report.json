@@ -1,0 +1,38 @@
+{
+ "name": "cedar_tree_hd2d",
+ "pass": true,
+ "islands": 49,
+ "checks": {
+  "longest_dim_m": {
+   "value": 6.3972,
+   "range": [
+    6.1,
+    6.7
+   ],
+   "ok": true
+  },
+  "tris": {
+   "value": 1456,
+   "max": 2200,
+   "ok": true
+  },
+  "materials": {
+   "value": 3,
+   "max": 3,
+   "ok": true
+  },
+  "detached_islands": {
+   "value": 0,
+   "ok": true,
+   "detail": []
+  },
+  "forward_is_plus_y": {
+   "value": "y -1.364..1.507",
+   "ok": true
+  },
+  "non_manifold_edges": {
+   "value": 0,
+   "info_only": true
+  }
+ }
+}

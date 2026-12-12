@@ -1,0 +1,9 @@
+{
+ "n": 2,
+ "flaws": "blade side faces read washed-out grey against dark green skirts (thin-face UV stretch); tier 1-2 blades still near-horizontal in side views so the middle of the tree looks stubbier than the concept; gaps between blade tips read as separated claws under tier 0 instead of a continuous ragged rim",
+ "fixes": "raised droop on every tier by +3 deg (uniform(10,18)+4*(3-t)+3). NOTE (rewritten after external review): the original log also claimed 'lengthen blade tips slightly past the skirt rim', which was never implemented; the external review later showed that raised droop had shortened blade reach below the skirt rim, and the brief's 10-18 deg was restored.",
+ "mode": "vision",
+ "sheet_sha": "a9f6a39ae640243833e4f5f45489fe599d6207e9be8d15ebda0db15b9fc661a6",
+ "script_sha": "f445c2f6ffa692ce60bd490713bd145b9099653b563ceb0a371d1a946d9f1c85",
+ "time": 1797054155.7537878
+}
