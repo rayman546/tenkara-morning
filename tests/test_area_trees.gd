@@ -77,8 +77,8 @@ func test_stream2_has_cedar_line(t) -> void:
 		var x := float(p[0])
 		var z := float(p[2])
 		t.assert_true(
-			(z >= -14.5 and z <= -11.8) or absf(x) >= 15.0,
-			"tree at (%s, %s) must be in the far tier (z -14.5..-11.8) or the side edges (|x| >= 15), never in front of the water" % [str(x), str(z)]
+			(z >= -8.4 and z <= -6.0) or absf(x) >= 15.0,
+			"tree at (%s, %s) must be on the first tier behind the cliff (z -8.4..-6.0) or the side edges (|x| >= 15), never in front of the water" % [str(x), str(z)]
 		)
 		var s := float(d.get("scale", 1.0))
 		t.assert_true(
