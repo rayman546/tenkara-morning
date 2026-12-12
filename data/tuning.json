@@ -83,6 +83,6 @@
 	"cast_plop_pitch_sloppy": 0.78,
 	"geo_max_step": 0.12,
 	"geo_max_slope_deg": 30.0,
-	"geo_wade_max_depth": 0.45,
+	"geo_wade_max_depth": 0.55,
 	"geo_probe": 0.25
 }
