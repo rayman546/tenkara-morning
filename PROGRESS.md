@@ -734,3 +734,30 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify (for Topher to try by hand)
 - Live feel of raising/lowering the rod tip with Up/Down Arrows, mouse Y, and Right Stick during a drift; visual readability of the hi-vis orange line color and low-tip rod angle in motion; timing and feel of `Q` / RMB / `RB` sasoi taps in slow pockets vs spamming.
+
+## m10c-foreground close-out (2026-12-12, Gemini orchestrator)
+
+### What changed
+- Merged `crew/m10c-foreground/integration` into `main` (`--no-ff`) containing `bank_boulders_mossy` (168 tris, 3 materials) and `fern_clump` (678 tris, 3 materials) **without** `fallen_log_mossy` (per Topher's decision after the 3rd reviewer rejection; to be replaced by a generated asset from Claude).
+- `main` is now 5 commits ahead of `origin/main` (unpushed, awaiting Topher's OK and secret/reference scan).
+
+### What I ran
+- `godot --headless --path . --import` -> exit 0 (imported `bank_boulders_mossy.glb`, `fern_clump.glb`, and their 6 albedo/normal textures cleanly).
+- `godot --headless --path . -s tests/run_tests.gd` -> **232 passed, 0 failed**.
+- Golden frames (`tests/golden/look/`): no regeneration needed because m10c only installs model assets and does not place them in any area scene yet.
+- Verified `crew status` and `git merge-base --is-ancestor crew/m8b-stream2-fish/integration main`: **m8b-stream2-fish is already complete (6/6 merged on 2026-12-11) and already in `main`**.
+
+### Screenshots opened & seen (literal pixel descriptions)
+- `assets-src/models/bank_boulders_mossy/out/final/bank_boulders_mossy_sheet.png`: 6-view sheet of 3 stepped faceted dark charcoal boulders with textured olive moss skins hugging the tops and 3 small base stones in contact.
+- `assets-src/models/fern_clump/out/final/fern_clump_sheet.png`: 6-view sheet of 6 dark-green serrated arching fronds and upright lighter-green grass blades rising from a mossy hummock.
+- `~/Games/vibes/tm-crew/tomato/shots/models/bank_boulders_mossy_stream2.png`: Boulders on the stream2 gravel spit left of the angler; under stream2's current grade (`sun_energy: 9.5`, `glow_intensity: 2.0`) the dark charcoal rock washes out to pale cream/khaki and the olive moss to yellowish-tan.
+- `~/Games/vibes/tm-crew/tomato/shots/models/fern_clump_stream2.png`: Three varied-scale fern clumps sitting grounded on the stream2 gravel spit beside the angler; fronds read mid-green, grass blades pale yellow-green.
+- `~/Games/vibes/tm-crew/tomato/shots/m10b/fix-2/trees_idle.png`: Stream2 idle frame showing 5 identical `cedar_tree_hd2d.glb` copies evenly spaced along the first tier behind the beige cliff, bright blooming horizon behind the trunks, heavy circular black vignette, and a dark foreground ledge/shadow along the bottom edge.
+- `tests/golden/look/golden_stream_idle.png`: Old flat stream golden frame with angler, Old Wren, boulders, and dark water with white glints.
+
+### Label per item
+- **TESTED**: `m10c-foreground` merge (boulders + fern only, no fallen log), Godot `--import`, full test suite (`232 passed, 0 failed`), and verification that `m8b-stream2-fish` is already merged in `main`.
+- **CHANGED**: `PROGRESS.md` (this log entry).
+
+### Could not verify
+- Live in-game placement of `bank_boulders_mossy` and `fern_clump` in `stream2` (not placed yet; planned for m11 / asset-insertion pipeline).
