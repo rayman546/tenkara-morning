@@ -121,6 +121,7 @@ func get_item_texture(item_id: String) -> Texture2D:
 func load_area(area_id: String) -> Dictionary:
 	current_area_id = area_id
 	current_area_data = DataLoader.load_area(area_id)
+	SceneLook.set_area_look(current_area_data.get("look", {}))
 	return current_area_data
 
 

@@ -24,12 +24,24 @@ var sun: DirectionalLight3D = null
 ## ground_material() is called; stays ZERO if no area has been built.
 static var _patch_offset: Vector2 = Vector2.ZERO
 
+## Per-area look overrides (an area json's "look" dictionary): replaces keys of
+## data/look.json inside load_look() while that area is loaded. Empty when no
+## area has set one (Game.load_area calls set_area_look on every area load).
+static var _area_look: Dictionary = {}
+
 
 func _init() -> void:
 	_look = load_look()
 
 
-## Parse data/look.json; empty Dictionary when it is missing or malformed.
+## Store the per-area look overrides (deep copy); every load_look() call then
+## replaces the matching keys of data/look.json with them.
+static func set_area_look(overrides: Dictionary) -> void:
+	_area_look = overrides.duplicate(true)
+
+
+## Parse data/look.json (with any area overrides applied); empty Dictionary
+## when it is missing or malformed.
 ## AgX by default (the HD-2D target); other names still supported for tests.
 static func load_look() -> Dictionary:
 	var f := FileAccess.open(LOOK_PATH, FileAccess.READ)
@@ -38,7 +50,10 @@ static func load_look() -> Dictionary:
 		return {}
 	var parsed: Variant = JSON.parse_string(f.get_as_text())
 	if parsed is Dictionary:
-		return parsed as Dictionary
+		var d: Dictionary = parsed as Dictionary
+		for k in _area_look:
+			d[k] = _area_look[k]
+		return d
 	push_error("SceneLook: %s did not parse to a JSON object" % LOOK_PATH)
 	return {}
 
@@ -393,6 +408,65 @@ static func rock_material() -> ShaderMaterial:
 	sm.set_shader_parameter("base_compress", float(look.get("rock_base_compress", 0.45)))
 	sm.set_shader_parameter("sun_direction", _sun_direction(look))
 	return sm
+
+
+## Rock-family shader material for terrain model surfaces (area_base
+## _apply_terrain_materials): built exactly like rock_material(), but every
+## "rock_*" key is first read as "<kind>_*" (falling back to the "rock_*"
+## value), so a kind can override any rock parameter on its own. The vertex
+## lumps and base cut are always forced off (noise_amount 0.0, base_flat
+## -1000.0) because a terrain mesh is NOT a unit sphere: displacement there
+## would tear holes and seams. Kinds in use: "cliff" (the glTF material
+## "rock"), "gravel", "bed". The old boulders keep rock_material() and the
+## untouched rock_* keys.
+static func terrain_rock_material(kind: String) -> ShaderMaterial:
+	var look := load_look()
+	var sm := ShaderMaterial.new()
+	sm.shader = ROCK_SHADER
+	sm.set_shader_parameter("base_color", _kind_arr_color(look, kind, "base_color", [0.20, 0.21, 0.195]))
+	sm.set_shader_parameter("roughness", _kind_f(look, kind, "roughness", 0.9))
+	sm.set_shader_parameter("texel_density", _kind_f(look, kind, "texel_density", 32.0))
+	sm.set_shader_parameter("cell_scale_m", _kind_f(look, kind, "cell_scale_m", 0.22))
+	sm.set_shader_parameter("cell_nudge", _kind_f(look, kind, "cell_nudge", 0.05))
+	sm.set_shader_parameter("dark_tone", _kind_f(look, kind, "dark_tone", 0.5))
+	sm.set_shader_parameter("light_tone", _kind_f(look, kind, "light_tone", 1.5))
+	sm.set_shader_parameter("crack_amount", _kind_f(look, kind, "crack_amount", 0.7))
+	sm.set_shader_parameter("crack_width", _kind_f(look, kind, "crack_width", 0.17))
+	sm.set_shader_parameter("band_lit", _kind_f(look, kind, "band_lit", 0.45))
+	sm.set_shader_parameter("band_shadow", _kind_f(look, kind, "band_shadow", -0.15))
+	sm.set_shader_parameter("moss_amount", _kind_f(look, kind, "moss_amount", 0.8))
+	sm.set_shader_parameter("moss_up", _kind_f(look, kind, "moss_up", 0.35))
+	sm.set_shader_parameter("moss_tint", _kind_arr_color(look, kind, "moss_tint", [0.24, 0.33, 0.16]))
+	sm.set_shader_parameter("albedo_scale", _kind_f(look, kind, "albedo_scale", 1.0))
+	sm.set_shader_parameter("wet_amount", _kind_f(look, kind, "wet_amount", 0.40))
+	sm.set_shader_parameter("top_lift", _kind_f(look, kind, "top_lift", 0.75))
+	sm.set_shader_parameter("noise_scale", _kind_f(look, kind, "noise_scale", 2.3))
+	# Forced off (terrain meshes are not unit spheres).
+	sm.set_shader_parameter("noise_amount", 0.0)
+	sm.set_shader_parameter("base_flat", -1000.0)
+	sm.set_shader_parameter("base_compress", _kind_f(look, kind, "base_compress", 0.45))
+	sm.set_shader_parameter("sun_direction", _sun_direction(look))
+	return sm
+
+
+## One rock-family parameter for kind: "<kind>_<suffix>" if present, else the
+## "rock_<suffix>" value, else the fallback. Never touches the rock_* keys
+## themselves (they drive the old boulders).
+static func _kind_f(look: Dictionary, kind: String, suffix: String, fallback: float) -> float:
+	var v: Variant = look.get(kind + "_" + suffix, null)
+	if v == null:
+		v = look.get("rock_" + suffix, fallback)
+	return float(v)
+
+
+## Same for a colour parameter (three-number array).
+static func _kind_arr_color(look: Dictionary, kind: String, suffix: String, fallback: Array) -> Color:
+	var a: Variant = look.get(kind + "_" + suffix, null)
+	if a == null:
+		a = look.get("rock_" + suffix, fallback)
+	if a is Array and (a as Array).size() >= 3:
+		return Color(float((a as Array)[0]), float((a as Array)[1]), float((a as Array)[2]))
+	return Color(float(fallback[0]), float(fallback[1]), float(fallback[2]))
 
 
 ## Direction from the water toward the sun: the DirectionalLight3D shines

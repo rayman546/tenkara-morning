@@ -29,29 +29,29 @@
 	"foreground_leaf_darken": 0.55,
 	"foreground_z_jitter_m": 0.3,
 	"water_deep_color": [
-		0.001,
+		0.002,
 		0.008,
-		0.006
+		0.140
 	],
 	"water_shallow_color": [
-		0.003,
-		0.024,
-		0.018
+		0.004,
+		0.016,
+		0.180
 	],
-	"water_glitter_strength": 2.4,
+	"water_glitter_strength": 3.0,
 	"water_glitter_scale": 42.0,
-	"water_glitter_threshold": 0.92,
+	"water_glitter_threshold": 0.86,
 	"water_glitter_bands": 1.0,
-	"water_reflect_strength": 0.02,
-	"water_fresnel_power": 4.0,
-	"water_pattern_blend": 0.3,
-	"water_pond_darken": 1.0,
-	"water_pond_reflect_scale": 0.4,
+	"water_reflect_strength": 1.0,
+	"water_fresnel_power": 0.5,
+	"water_pattern_blend": 1.0,
+	"water_pond_darken": 0.0,
+	"water_pond_reflect_scale": 0.8,
 	"water_flow_speed": 0.3,
 	"water_sky_color": [
-		0.62,
-		0.78,
-		0.86
+		0.0,
+		0.35,
+		1.0
 	],
 	"water_sun_color": [
 		1.0,
@@ -60,10 +60,10 @@
 	],
 	"water_shimmer_speed": 2.2,
 	"water_sun_glint_exponent": 3.0,
-	"water_specular": 0.35,
+	"water_specular": 0.0,
 	"water_glitter_aspect": 2.5,
-	"water_roughness_stream": 0.18,
-	"water_roughness_pond": 0.16,
+	"water_roughness_stream": 0.5,
+	"water_roughness_pond": 0.45,
 	"volumetric_fog_density": 0.0008,
 	"volumetric_fog_albedo": [
 		0.85,
@@ -140,5 +140,34 @@
 	"rock_top_lift": 0.75,
 	"rock_base_flat": -0.26,
 	"rock_base_compress": 0.45,
+	"cliff_base_color": [
+		0.29,
+		0.27,
+		0.235
+	],
+	"cliff_cell_scale_m": 0.45,
+	"cliff_moss_amount": 0.5,
+	"cliff_dark_tone": 0.3,
+	"cliff_light_tone": 1.35,
+	"cliff_cell_nudge": 0.35,
+	"cliff_band_lit": 0.38,
+	"cliff_albedo_scale": 1.8,
+	"gravel_base_color": [
+		0.62,
+		0.58,
+		0.5
+	],
+	"gravel_cell_scale_m": 0.06,
+	"gravel_moss_amount": 0.0,
+	"gravel_crack_amount": 0.3,
+	"gravel_albedo_scale": 1.2,
+	"bed_base_color": [
+		0.3,
+		0.31,
+		0.27
+	],
+	"bed_cell_scale_m": 0.12,
+	"bed_wet_amount": 0.9,
+	"bed_moss_amount": 0.5,
 	"ground_field_bias": 0.0
 }
