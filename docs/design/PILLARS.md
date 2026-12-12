@@ -1,6 +1,6 @@
 # Tenkara Morning: design pillars and non-goals
 
-Status: **DRAFT for Topher to edit.** Written 2026-12-11 by Claude from DESIGN.md, the look target and
+Status: **Topher reviewed 2026-12-11: non-goals kept, crafting and shipping amended.** Written 2026-12-11 by Claude from DESIGN.md, the look target and
 Topher's recorded decisions. `[Topher]` = something he already decided; `[proposed]` = Claude's draft, his to
 keep, change or cut. Once he signs off, this file outranks every brief: a crew job or idea that breaks a
 pillar or hits a non-goal is rejected, however cheap it is to build.
@@ -8,11 +8,10 @@ pillar or hits a non-goal is rejected, however cheap it is to build.
 **Why this exists:** with a local model, adding a feature costs one prompt, so effort no longer filters
 scope. This page is the filter.
 
-## Open question first
+## Shipping `[Topher 2026-12-11]`
 
-- **Ship or not?** DESIGN.md says "Not shipping to Steam; this is a capability test and a framework."
-  Is that still true? If it may ship, AI disclosure on the store page and human-led art direction start to
-  matter, and it is cheaper to know now.
+Maybe, eventually; not decided. Keep the door open: human-led art direction, Topher-edited player-facing text,
+and nothing that would be hard to disclose or defend on a store page.
 
 ## Pillars (every feature must strengthen at least one)
 
@@ -37,11 +36,11 @@ From DESIGN.md `[Topher]`:
 - No hard gates or key items: gear gates softly (a weak tippet snaps on big fish), every area is walkable.
 - Idle fishing never out-earns active play.
 
-Proposed additions `[proposed]`:
+Added `[Topher kept 2026-12-11, "for now": revisit as the game grows]`:
 - No stamina, hunger, thirst or durability meters.
 - No timed fail states (rising tides, countdowns, a fish that escapes on a timer outside a fight).
-- No crafting trees beyond turning insects into flies (DESIGN.md phase 2), and no shop haggling or market
-  simulation.
+- No shop haggling or market simulation. Crafting is fine where it feeds the core loop `[Topher 2026-12-11]`:
+  insects into flies, and cooking fish into meals that give buffs (DESIGN.md long-term vision).
 - No procedural levels: every area is hand-laid (blendkit models from a layout spec).
 - No floating damage-style numbers, combo counters or XP popups.
 - Player-facing prose (NPC lines, journal, UI text) never ships in "AI voice"; Topher writes or edits final text.
