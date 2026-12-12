@@ -761,3 +761,28 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify
 - Live in-game placement of `bank_boulders_mossy` and `fern_clump` in `stream2` (not placed yet; planned for m11 / asset-insertion pipeline).
+
+## m11-frame-the-shot (2026-12-12, Gemini orchestrator)
+
+### What changed
+- Merged `crew/m11-frame-the-shot/integration` into `main` (`--no-ff`) after Topher approved the frames as-is:
+  - `game/scripts/area_base.gd`: GLB prop loading (`Prop_<i>`, snapped to `AreaGeo.ground_y`, non-colliding unless `solid: true`), multi-water dawn mist (`waters` combined bounds), and warm `OmniLight3D` light pools (`PoolLight_<i>`, shadowless).
+  - `data/areas/stream2.json`: per-area `look` overrides fixing the beige wash and horizon bloom (`sun_energy: 2.4`, `glow_intensity: 0.65`, `glow_bloom: 0.06`, `ground_saturation: 0.72`, `cliff_base_color: [0.115, 0.14, 0.17]`, cool mist), measured lower-left/right foreground framing props (`bank_boulders_mossy.glb`, `fern_clump.glb`), 3 warm pool lights, and clustered/varied-scale cedar tree line.
+  - `tests/test_stream2_framing.gd`, `tests/test_stream2_tree_variety.gd`, `tests/scenarios/look_stream2_m11.json`, `docs/art/look-notes/stream2-m11.md`.
+
+### What I ran
+- `crew accept stream2-look-grade` -> accepted cleanly.
+- `git merge --no-ff crew/m11-frame-the-shot/integration` -> clean merge into `main`.
+- `godot --headless --path . -s tests/run_tests.gd` -> **238 passed, 0 failed**.
+- Golden frames (`tests/golden/look/`): verified 0 changed pixels across all 4 old-area golden frames (`stream`, `pond`, `hub`) during job checks.
+
+### Screenshots opened & seen (literal pixel descriptions)
+- `~/Games/vibes/tm-crew/tomato/shots/m11/check/m11_idle.png`: Deep dark stratified cliff with subtle moss, no beige wash or glowing horizon stripe; two clustered cedar groups of varied height; charcoal mossy boulders softly framing bottom-left and ferns bottom-right; crisp non-blooming angler in a warm dawn pool on the spit; dark teal sparkling water with no grey mist seam.
+- `~/Games/vibes/tm-crew/tomato/shots/m11/check/m11_drift.png`: Tapered rod, hi-vis line, and fly clearly readable over the dark teal sparkling water with identical framing and mood.
+
+### Label per item
+- **TESTED**: `m11-frame-the-shot` merge, 238/0 unit tests, 0-px golden diff on old areas, `m11_idle.png` & `m11_drift.png` opened and approved by Topher.
+- **CHANGED**: `PROGRESS.md` (this log entry).
+
+### Could not verify
+- Live interactive walk-through of `stream2` with the new framing props and lighting; optional cooler per-area `sun_color` override in `scene_look.gd` (queued for follow-up after wading).
