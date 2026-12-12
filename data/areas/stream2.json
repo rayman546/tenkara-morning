@@ -24,7 +24,32 @@
 		"dof_band_far_m": 5.0,
 		"dof_idle_band_far_m": 12.0,
 		"dof_far_transition": 4.0,
-		"ground_saturation": 0.2
+		"ground_saturation": 0.72,
+		"sun_energy": 2.4,
+		"glow_intensity": 0.65,
+		"glow_bloom": 0.06,
+		"ambient_energy": 0.28,
+		"sprite_light_scale": 0.82,
+		"vignette_strength": 0.75,
+		"vignette_softness": 0.75,
+		"cliff_albedo_scale": 0.85,
+		"cliff_base_color": [0.115, 0.14, 0.17],
+		"cliff_moss_amount": 0.7,
+		"cliff_moss_tint": [0.18, 0.3, 0.22],
+		"cliff_light_tone": 1.0,
+		"gravel_albedo_scale": 0.75,
+		"ground_light_tone": 1.1,
+		"ground_albedo_scale": 1.05,
+		"ground_highlight_amount": 0.4,
+		"ground_dry_lighten": 1.0,
+		"ground_dark_tone": 0.68,
+		"mist_density": 0.12,
+		"mist_emission_energy": 0.05,
+		"mist_color": [0.75, 0.8, 0.85],
+		"mist_height_m": 0.35,
+		"mist_below_m": 0.3,
+		"mist_edge_fade": 0.85,
+		"mist_margin_m": 5.0
 	},
 	"npcs": [],
 	"trees": [
@@ -38,15 +63,16 @@
 		{"pos": [15.5, 0.0, -13.4], "scale": 1.05, "rot_y": 165.0, "model": "res://game/assets/models/cedar_tree_hd2d.glb"}
 	],
 	"props": [
-		{"model": "res://game/assets/models/bank_boulders_mossy.glb", "pos": [-3.2, 0.0, 5.4], "scale": 0.9, "rot_y": 25.0, "solid": false},
-		{"model": "res://game/assets/models/bank_boulders_mossy.glb", "pos": [-2.0, 0.0, 4.8], "scale": 0.68, "rot_y": -60.0, "solid": false},
-		{"model": "res://game/assets/models/fern_clump.glb", "pos": [5.6, 0.0, 5.0], "scale": 0.85, "rot_y": 40.0, "solid": false},
-		{"model": "res://game/assets/models/fern_clump.glb", "pos": [6.8, 0.0, 5.8], "scale": 0.7, "rot_y": -20.0, "solid": false},
-		{"model": "res://game/assets/models/fern_clump.glb", "pos": [-3.5, 0.0, 6.0], "scale": 0.65, "rot_y": 110.0, "solid": false}
+		{"model": "res://game/assets/models/bank_boulders_mossy.glb", "pos": [-2.3, 0.0, 6.1], "scale": 1.05, "rot_y": 15.0, "solid": false},
+		{"model": "res://game/assets/models/bank_boulders_mossy.glb", "pos": [-1.6, 0.0, 5.9], "scale": 0.6, "rot_y": -55.0, "solid": false},
+		{"model": "res://game/assets/models/fern_clump.glb", "pos": [5.6, 0.0, 6.2], "scale": 1.15, "rot_y": 30.0, "solid": false},
+		{"model": "res://game/assets/models/fern_clump.glb", "pos": [6.6, 0.0, 6.0], "scale": 0.8, "rot_y": -25.0, "solid": false},
+		{"model": "res://game/assets/models/fern_clump.glb", "pos": [5.2, 0.0, 5.9], "scale": 0.65, "rot_y": 110.0, "solid": false}
 	],
 	"lights": [
-		{"pos": [2.5, 2.6, 4.5], "color": [1.0, 0.82, 0.55], "energy": 2.5, "range": 7.5},
-		{"pos": [-2.5, 2.8, -1.5], "color": [1.0, 0.82, 0.55], "energy": 2.5, "range": 7.5}
+		{"pos": [0.8, 2.0, 5.8], "color": [1.0, 0.76, 0.45], "energy": 2.6, "range": 5.5},
+		{"pos": [-9.0, 2.4, -3.8], "color": [1.0, 0.78, 0.48], "energy": 2.4, "range": 6.0},
+		{"pos": [9.0, 1.5, 6.5], "color": [1.0, 0.78, 0.48], "energy": 1.8, "range": 5.0}
 	],
 	"lanes": [
 		{
