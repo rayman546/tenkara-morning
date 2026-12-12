@@ -1,0 +1,9 @@
+{
+ "n": 1,
+ "flaws": "Tiers read as flat wide skirts rather than the puffy rounded cushions on the concept sheet, especially the bottom tier which is very flat; moss collar is barely visible below the widest tier; tier silhouettes are somewhat similar discs despite different sizes.",
+ "fixes": "Raise the rim roundness of each cushion profile so the rim bulges outward before stepping in (rounder shoulder), lower the widest cushion's outer rim slightly, keep 10 profile points and seg counts unchanged; no geometry moves that change the 5.20 m height or 3.0 m width.",
+ "mode": "vision",
+ "sheet_sha": "c09acbd65ee7bcf724d13f391e1f54b3a17af45bee084d85419afecf1663f3ef",
+ "script_sha": "d744f77dfcceb0c179cac80a1da769456bf037ec81f8e6fbadcd632f66cdf949",
+ "time": 1797055878.1917272
+}

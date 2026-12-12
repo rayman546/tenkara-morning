@@ -1,0 +1,38 @@
+{
+ "name": "cedar_tree_cozy_diorama",
+ "pass": true,
+ "islands": 6,
+ "checks": {
+  "longest_dim_m": {
+   "value": 5.2002,
+   "range": [
+    5.0,
+    5.4
+   ],
+   "ok": true
+  },
+  "tris": {
+   "value": 704,
+   "max": 2500,
+   "ok": true
+  },
+  "materials": {
+   "value": 4,
+   "max": 4,
+   "ok": true
+  },
+  "detached_islands": {
+   "value": 0,
+   "ok": true,
+   "detail": []
+  },
+  "forward_is_plus_y": {
+   "value": "y -1.500..1.500",
+   "ok": true
+  },
+  "non_manifold_edges": {
+   "value": 0,
+   "info_only": true
+  }
+ }
+}
