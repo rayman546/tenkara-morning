@@ -1,0 +1,38 @@
+{
+ "name": "cedar_tree_retro_lowpoly",
+ "pass": true,
+ "islands": 20,
+ "checks": {
+  "longest_dim_m": {
+   "value": 7.0,
+   "range": [
+    6.8,
+    7.2
+   ],
+   "ok": true
+  },
+  "tris": {
+   "value": 404,
+   "max": 2500,
+   "ok": true
+  },
+  "materials": {
+   "value": 3,
+   "max": 3,
+   "ok": true
+  },
+  "detached_islands": {
+   "value": 0,
+   "ok": true,
+   "detail": []
+  },
+  "forward_is_plus_y": {
+   "value": "y -1.300..1.300",
+   "ok": true
+  },
+  "non_manifold_edges": {
+   "value": 0,
+   "info_only": true
+  }
+ }
+}

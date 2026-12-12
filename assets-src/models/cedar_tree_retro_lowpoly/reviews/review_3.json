@@ -1,0 +1,9 @@
+{
+ "n": 3,
+ "flaws": "final check: dark undersides now peek between the bright star tips for layered depth; 12-point stars, hex trunk, root flare, sharp spire all read; no floating or hollow parts",
+ "fixes": "underside shadow cones 0.70->0.78 of tier radius so the SHADOW material shows between the star points like the concept drawing",
+ "mode": "vision",
+ "sheet_sha": "fb17a53b71b581eb30461b8b609f659b6687b6831c989df3597378847bca2e7b",
+ "script_sha": "ae76228d723aca7d4ba4c0593cefd912eb3338197693c9df53d07a7f40efb311",
+ "time": 1797057688.1679082
+}
