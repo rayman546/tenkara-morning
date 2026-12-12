@@ -1,0 +1,9 @@
+{
+ "n": 2,
+ "flaws": "seg2 serrations now read as stepped cuts in the top and three-quarter views (fix landed); remaining: the frond tip notch near the seg1 end is only ~0.03 m deep (marginal vs the 0.04 rule); fronds still sit lower than the grass so the star canopy reads mainly from above, not from the side; a few grass blades blow out to near-white in the sheet lighting",
+ "fixes": "deepen the seg1 tip notch to >= 0.04 m (0.85 lobe -0.05 -> -0.04 so the -0.08 tip cut is 0.04 deep) and rotate the yaw constellation a few degrees for a more balanced front view; verify all 6 views and the 3-material/678-tri budget stay put",
+ "mode": "vision",
+ "sheet_sha": "3cce9cabdfd8e219c37f6f549a02b3cbad0ad55f0837de2b9cba20724489ba81",
+ "script_sha": "0e35100a4c3fcc8e832399ca17e4f7a128b60d085f1b9c8595ca65a4c8de9255",
+ "time": 1797099051.7274501
+}

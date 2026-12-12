@@ -1,0 +1,9 @@
+{
+ "n": 3,
+ "flaws": "both serration fixes landed: stepped notches now read on every frond edge in top/three-quarter views and the yaw rotation balanced the star; clump is full and rounded from all 6 views, never a flat card; remaining minor: fronds sit lower than the 0.69 m grass (inherent to the fixed L/elevation numbers), a few grass blades still catch bright specular in sheet lighting",
+ "fixes": "accept: frond/grass height split and blade density are fixed by the job parameters; serration depth now >= 0.04 m everywhere; no further geometry change - proceed to bk-final",
+ "mode": "vision",
+ "sheet_sha": "27d0a591237a385c1a9e1504898cd88d9a299306d7d00ca93e2b6e8a4fd37e2c",
+ "script_sha": "9847a76b52e027055cd1f83b6670d1d68cc053b49310b954448755d8aa83abf5",
+ "time": 1797099075.896508
+}
