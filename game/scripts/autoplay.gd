@@ -272,7 +272,7 @@ static func _natural_point_in_lane(lane: Dictionary, rng: RandomNumberGenerator)
 	var jitter := float(lane.get("width", 1.1)) * 0.2
 	px += rng.randf_range(-jitter, jitter)
 	pz += rng.randf_range(-jitter, jitter)
-	return Vector3(px, -0.04, pz)
+	return Vector3(px, float(lane.get("pos", [0.0, -0.04, 0.0])[1]), pz)
 
 
 static func _natural_stand_pos(area: Dictionary, rng: RandomNumberGenerator, lane_x: float) -> Vector3:

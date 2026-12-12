@@ -34,6 +34,8 @@ var rod_angle_input: float = 0.0
 var _hook_origin: Vector3 = Vector3.ZERO
 var _last_cast_result: Dictionary = {}
 var _sasoi_times: Array[float] = []
+var _geo: AreaGeo
+var _geo_key := ""
 var rod_tip_height: float = 0.70
 var fight_log_path: String = "user://fight_log.jsonl"
 var fight_log_force: bool = false
@@ -162,6 +164,22 @@ func _area_data(area_override: Dictionary = {}) -> Dictionary:
 	if get_tree() != null and get_tree().root.has_node("Game"):
 		return get_tree().root.get_node("Game").current_area_data
 	return {}
+
+
+func _geo_for(area: Dictionary) -> AreaGeo:
+	var key := str(area.get("id", ""))
+	if _geo == null or key != _geo_key:
+		_geo = AreaGeo.for_area(area)
+		_geo_key = key
+	return _geo
+
+
+func water_y_at(x: float, z: float, area_override: Dictionary = {}) -> float:
+	var area := _area_data(area_override)
+	var geo := _geo_for(area)
+	if geo.has_terrain():
+		return geo.water_level(x, z)
+	return -0.04
 
 
 func get_reach() -> float:
@@ -336,6 +354,9 @@ func sample_current(world_pos: Vector3, area_override: Dictionary = {}) -> Vecto
 
 func is_in_water(world_pos: Vector3, area_override: Dictionary = {}) -> bool:
 	var area := _area_data(area_override)
+	var waters: Variant = area.get("waters", null)
+	if waters is Array and not (waters as Array).is_empty():
+		return not is_nan(water_y_at(world_pos.x, world_pos.z, area))
 	if str(area.get("water_shape", "")) == "pond":
 		for raw in area.get("pond_lobes", []):
 			if typeof(raw) != TYPE_DICTIONARY:
@@ -404,6 +425,32 @@ func clamp_aim_point(angler_pos: Vector3, desired_pos: Vector3, reach_m: float, 
 	var diff := target - origin
 	if diff.length() > reach_m and diff.length() > 0.0001:
 		target = origin + diff.normalized() * reach_m
+	var waters: Variant = area.get("waters", null)
+	if waters is Array and not (waters as Array).is_empty():
+		var wy := water_y_at(target.x, target.y, area)
+		if not is_nan(wy):
+			return Vector3(target.x, wy, target.y)
+		var best := Vector3(target.x, 0.0, target.y)
+		var best_d := 99999.0
+		var found := false
+		var step := 0.25
+		var n := int(ceil(reach_m / step))
+		for iz in range(-n, n + 1):
+			for ix in range(-n, n + 1):
+				var cand := Vector2(angler_pos.x + float(ix) * step, angler_pos.z + float(iz) * step)
+				if origin.distance_to(cand) > reach_m:
+					continue
+				var cwy := water_y_at(cand.x, cand.y, area)
+				if is_nan(cwy):
+					continue
+				var d := cand.distance_to(target)
+				if d < best_d:
+					best_d = d
+					best = Vector3(cand.x, cwy, cand.y)
+					found = true
+		if found:
+			return best
+		return Vector3(target.x, 0.0, target.y)
 	target = _clamp_to_water_xz(target, area)
 	diff = target - origin
 	if diff.length() > reach_m and diff.length() > 0.0001:
@@ -787,6 +834,12 @@ func advance_time(dt: float, rod_input: float = 0.0) -> void:
 		var fly_cur := sample_current(drift.fly_pos)
 		var mid_cur := sample_current((drift.fly_pos + aim_pos) * 0.5)
 		drift.step_drift(dt, fly_cur, mid_cur, rod_tip_height, float(line_stats.get("line_length_m", 3.0)), float(line_stats.get("drag_resistance", 1.0)), t)
+		var cur_area := _area_data()
+		var cur_waters: Variant = cur_area.get("waters", null)
+		if cur_waters is Array and not (cur_waters as Array).is_empty():
+			var wy := water_y_at(drift.fly_pos.x, drift.fly_pos.z)
+			if not is_nan(wy):
+				drift.fly_pos.y = wy
 		var cur_lane := lane_at(drift.fly_pos)
 		if cur_lane != "":
 			active_lane_id = cur_lane
