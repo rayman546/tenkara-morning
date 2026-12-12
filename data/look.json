@@ -153,16 +153,18 @@
 	"cliff_light_tone": 1.35,
 	"cliff_cell_nudge": 0.35,
 	"cliff_band_lit": 0.38,
-	"cliff_albedo_scale": 1.8,
+	"cliff_albedo_scale": 1.5,
+	"cliff_strata_stretch": 6.0,
+	"cliff_strata_y": 1.5,
 	"gravel_base_color": [
-		0.62,
-		0.58,
-		0.5
+		0.44,
+		0.41,
+		0.36
 	],
 	"gravel_cell_scale_m": 0.06,
 	"gravel_moss_amount": 0.0,
 	"gravel_crack_amount": 0.3,
-	"gravel_albedo_scale": 1.2,
+	"gravel_albedo_scale": 1.0,
 	"bed_base_color": [
 		0.3,
 		0.31,

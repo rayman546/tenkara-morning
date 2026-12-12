@@ -447,6 +447,11 @@ static func terrain_rock_material(kind: String) -> ShaderMaterial:
 	sm.set_shader_parameter("noise_amount", 0.0)
 	sm.set_shader_parameter("base_flat", -1000.0)
 	sm.set_shader_parameter("base_compress", _kind_f(look, kind, "base_compress", 0.45))
+	# Terrain is never a unit sphere: per-cell tone from the real mesh normal,
+	# plus the horizontal-strata stretch (defaults 1.0/0.0 = the old pattern).
+	sm.set_shader_parameter("use_mesh_normal", true)
+	sm.set_shader_parameter("strata_stretch", _kind_f(look, kind, "strata_stretch", 1.0))
+	sm.set_shader_parameter("strata_y", _kind_f(look, kind, "strata_y", 0.0))
 	sm.set_shader_parameter("sun_direction", _sun_direction(look))
 	return sm
 
