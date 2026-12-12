@@ -6,13 +6,20 @@ extends CharacterBody3D
 var bounds: Dictionary = {}
 var wade_bounds: Dictionary = {}
 var is_wading: bool = false
+var wade_depth: float = 0.0
 var is_moving: bool = false
-var wade_speed_mul: float = 0.75
 var current_anim: String = "idle"
 var facing: Vector2 = Vector2(0.0, 1.0)
 var radius: float = 0.4
 var colliders: Array = []
 var geo: AreaGeo = null
+
+var _wade_ripples: Node3D = null
+var _wade_ripple_mat: ShaderMaterial = null
+
+## Speed taper while wading: 1.0 on dry ground down to 0.6 at `max_depth` metres of water.
+static func wade_speed_multiplier(depth: float, max_depth: float = 0.55) -> float:
+	return lerpf(1.0, 0.6, clampf(depth / maxf(0.01, max_depth), 0.0, 1.0))
 
 
 ## Push `pos` out of every collider (circle: {pos,radius}; box: {pos,size} on xz). Returns the corrected position.
@@ -54,6 +61,7 @@ static func resolve_collisions(pos: Vector3, radius: float, colliders: Array) ->
 					p.z = cp.z + (d2.y / dl2) * min_d
 	return p
 
+@onready var _sprite_layers: Node3D = $SpriteLayers
 @onready var _body: CharacterSprite = $SpriteLayers/Body
 @onready var _hat: Sprite3D = $SpriteLayers/Hat
 @onready var _vest: Sprite3D = $SpriteLayers/Vest
@@ -68,8 +76,28 @@ func _ready() -> void:
 	if FileAccess.file_exists("res://data/tuning.json"):
 		var tuning := DataLoader.load_tuning()
 		base_speed = float(tuning.get("angler_move_speed", base_speed))
-		wade_speed_mul = float(tuning.get("wade_speed_mul", wade_speed_mul))
+	_setup_wade_ripples()
 	setup_character("angler")
+
+
+## The waterline ripple collar under the boots: hidden until wading, positioned by _update_wading().
+func _setup_wade_ripples() -> void:
+	_wade_ripple_mat = ShaderMaterial.new()
+	var shader: Shader = load("res://game/shaders/wade_ripple.gdshader")
+	if shader != null:
+		_wade_ripple_mat.shader = shader
+	_wade_ripples = Node3D.new()
+	_wade_ripples.name = "WadeRipples"
+	_wade_ripples.visible = false
+	var mesh := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.35, 1.35)
+	mesh.mesh = quad
+	mesh.rotation_degrees = Vector3(-90.0, 0.0, 0.0)   # quad lies flat, facing up
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.material_override = _wade_ripple_mat
+	_wade_ripples.add_child(mesh)
+	add_child(_wade_ripples)
 
 
 ## One frame of walking: with terrain it follows the heightmap via AreaGeo.move() (note: the
@@ -124,15 +152,40 @@ static func clamp_to_walkable(pos: Vector3, dry_bounds: Dictionary, shallow_boun
 
 
 func _update_wading() -> void:
-	if geo != null and geo.has_terrain():
+	var has_terrain := geo != null and geo.has_terrain()
+	if has_terrain:
 		# Terrain areas also re-ground y here: it runs every frame (idle and moving alike), so
 		# a collision push or a spawn on a stale y cannot leave the angler floating or sunk.
 		var gy := geo.ground_y(position.x, position.z)
 		if not is_nan(gy):
 			position.y = gy
-		is_wading = geo.depth(position.x, position.z) > 0.05
+		wade_depth = clampf(geo.depth(position.x, position.z), 0.0, 0.55)
+		is_wading = wade_depth > 0.05
+		# ground_y already puts the boots under the water level: no extra sprite sink.
+		if _sprite_layers != null:
+			_sprite_layers.position.y = 0.0
 	else:
-		update_wading_state()
+		# Flat areas: ramp the depth across wade_bounds and sink SpriteLayers so the
+		# boots visibly submerge below the water plane while position.y stays 0.
+		wade_depth = 0.0
+		if not wade_bounds.is_empty() and position.z < float(wade_bounds.get("max_z", -0.35)):
+			var max_z := float(wade_bounds.get("max_z", -0.35))
+			var min_z := float(wade_bounds.get("min_z", -1.35))
+			var t := clampf((max_z - position.z) / maxf(0.2, max_z - min_z), 0.0, 1.0)
+			wade_depth = lerpf(0.06, 0.38, t)
+		is_wading = wade_depth > 0.05
+		if _sprite_layers != null:
+			_sprite_layers.position.y = -wade_depth
+	if _wade_ripples != null:
+		_wade_ripples.visible = is_wading
+		if is_wading:
+			if has_terrain:
+				# Right on the water surface (the ground is `wade_depth` below it).
+				_wade_ripples.position = Vector3(0.0, wade_depth + 0.02, 0.0)
+			else:
+				_wade_ripples.position = Vector3(0.0, -0.02, 0.0)
+	if _wade_ripple_mat != null:
+		_wade_ripple_mat.set_shader_parameter("move_boost", 1.0 if is_moving else 0.0)
 
 
 func update_wading_state() -> void:
@@ -191,7 +244,7 @@ func _physics_process(delta: float) -> void:
 		if get_tree() != null and get_tree().root.has_node("Modifiers"):
 			spd = get_tree().root.get_node("Modifiers").get_stat("move_speed", base_speed)
 		if is_wading:
-			spd *= wade_speed_mul
+			spd *= wade_speed_multiplier(wade_depth, 0.55)
 		var dir_x := ix
 		var dir_z := iz
 		var inv_len := 1.0 / sqrt(dir_x * dir_x + dir_z * dir_z)
