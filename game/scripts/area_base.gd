@@ -470,10 +470,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		var mm := event as InputEventMouseMotion
 		var origin: Vector3 = _camera.project_ray_origin(mm.position)
 		var dir: Vector3 = _camera.project_ray_normal(mm.position)
-		var water_plane := Plane(Vector3.UP, -0.04)
+		var water_plane := Plane(Vector3.UP, 0.0)
 		var hit = water_plane.intersects_ray(origin, dir)
 		if hit != null and st == "IDLE":
-			_aim_desired = hit as Vector3
+			var hit_point := hit as Vector3
+			var wy := Fishing.water_y_at(hit_point.x, hit_point.z)
+			if not is_nan(wy):
+				var wet_plane := Plane(Vector3.UP, wy)
+				var wet_hit = wet_plane.intersects_ray(origin, dir)
+				if wet_hit != null:
+					_aim_desired = wet_hit as Vector3
+					return
+			_aim_desired = hit_point
 
 
 func set_talking_npc(npc_id: String) -> void:

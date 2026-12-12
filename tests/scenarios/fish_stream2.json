@@ -1,0 +1,21 @@
+{
+	"scene": "res://game/scenes/stream2.tscn",
+	"steps": [
+		{"eval": "Fishing.set('natural_bites_enabled', false)"},
+		{"action": "move_up", "hold": 0.8},
+		{"shot": "01_stand"},
+		{"eval": "Game.state_summary()"},
+		{"eval": "Fishing.cast_to(Vector3(5.0, 0.0, -0.5))"},
+		{"wait": 0.5},
+		{"shot": "02_drift"},
+		{"eval": "Game.state_summary()"},
+		{"eval": "Fishing.trigger_rise(\"fish_yamame_t2\", true)"},
+		{"wait": 0.15},
+		{"shot": "03_rise"},
+		{"eval": "Game.state_summary()"},
+		{"eval": "Fishing.strike()"},
+		{"wait": 0.2},
+		{"shot": "04_fight"},
+		{"eval": "Game.state_summary()"}
+	]
+}

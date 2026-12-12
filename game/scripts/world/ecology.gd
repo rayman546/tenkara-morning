@@ -5,6 +5,7 @@ var _caps: Dictionary = {}
 
 
 func _ensure_area(area_id: String) -> void:
+	area_id = DataLoader.ecology_id(area_id)
 	if _caps.has(area_id):
 		return
 	var area := DataLoader.load_area(area_id)
@@ -19,11 +20,13 @@ func reset() -> void:
 
 
 func capacity(area_id: String, species_id: String) -> float:
+	area_id = DataLoader.ecology_id(area_id)
 	_ensure_area(area_id)
 	return float((_caps[area_id] as Dictionary).get(species_id, 20.0))
 
 
 func floor_value(area_id: String, species_id: String) -> float:
+	area_id = DataLoader.ecology_id(area_id)
 	var cap := capacity(area_id, species_id)
 	var ratio := 0.05
 	var min_fl := 2.0
@@ -35,11 +38,13 @@ func floor_value(area_id: String, species_id: String) -> float:
 
 
 func population(area_id: String, species_id: String) -> float:
+	area_id = DataLoader.ecology_id(area_id)
 	_ensure_area(area_id)
 	return float((_pops[area_id] as Dictionary).get(species_id, capacity(area_id, species_id)))
 
 
 func bite_multiplier(area_id: String, species_id: String) -> float:
+	area_id = DataLoader.ecology_id(area_id)
 	var cap := maxf(1.0, capacity(area_id, species_id))
 	var pop := population(area_id, species_id)
 	var min_mul := 0.15
@@ -49,6 +54,7 @@ func bite_multiplier(area_id: String, species_id: String) -> float:
 
 
 func area_bite_multiplier(area_id: String) -> float:
+	area_id = DataLoader.ecology_id(area_id)
 	_ensure_area(area_id)
 	var caps: Dictionary = _caps[area_id]
 	if caps.is_empty():
@@ -60,6 +66,7 @@ func area_bite_multiplier(area_id: String) -> float:
 
 
 func release(area_id: String, species_id: String) -> void:
+	area_id = DataLoader.ecology_id(area_id)
 	_ensure_area(area_id)
 	var cap := capacity(area_id, species_id)
 	var pop := population(area_id, species_id)
@@ -67,6 +74,7 @@ func release(area_id: String, species_id: String) -> void:
 
 
 func keep(area_id: String, species_id: String) -> void:
+	area_id = DataLoader.ecology_id(area_id)
 	_ensure_area(area_id)
 	var fl := floor_value(area_id, species_id)
 	var pop := population(area_id, species_id)
@@ -74,6 +82,7 @@ func keep(area_id: String, species_id: String) -> void:
 
 
 func new_season(area_id: String) -> void:
+	area_id = DataLoader.ecology_id(area_id)
 	_ensure_area(area_id)
 	var r := 0.35
 	if get_tree() != null and get_tree().root.has_node("Game"):

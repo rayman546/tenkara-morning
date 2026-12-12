@@ -24,6 +24,7 @@ func load_data() -> void:
 
 
 func active(area_id: String, season_id: String, hour: float) -> Array[String]:
+	area_id = DataLoader.ecology_id(area_id)
 	var out: Array[String] = []
 	for raw in _hatches:
 		if typeof(raw) != TYPE_DICTIONARY:
@@ -82,6 +83,7 @@ func fly_matches(fly_id: String, insect_id: String) -> bool:
 
 
 func inspect(area_id: String, _method: String) -> Array[String]:
+	area_id = DataLoader.ecology_id(area_id)
 	var season := "spring"
 	var hr := 6.5
 	if get_tree().root.has_node("Clock"):
