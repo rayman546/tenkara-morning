@@ -17,7 +17,7 @@ b.lathe("moss_collar", [(0.0, 0.0), (0.55, 0.0), (0.50, 0.12), (0.30, 0.28), (0.
 
 # stout trunk: 7-sided, tapers 0.26 -> 0.12, slight 3 deg lean; base (z=0) sits inside the collar
 b.cyl("trunk_stout", 0.26, 2.6, (0.0, 0.0, 1.3), BARK, axis="z", verts=7, r2=0.12,
-      rot=(math.radians(3), 0, 0))
+      rot=(3, 0, 0))
 
 # four puffy stepped cushions (rounded rim then cone), seg <= 8 so facets stay flat
 def cushion(name, mat, seg, R, z0, H, rotZ_deg, off_x, tilt_deg):
@@ -26,7 +26,7 @@ def cushion(name, mat, seg, R, z0, H, rotZ_deg, off_x, tilt_deg):
                (R * 0.84, H * 0.38), (R * 0.78, H * 0.42), (R * 0.62, H * 0.48),
                (R * 0.55, H * 0.62), (R * 0.35, H * 0.85), (0.0, H)]
     b.lathe(name, profile, mat, at=(off_x, 0, z0), seg=seg,
-            rot=(math.radians(tilt_deg), 0, math.radians(rotZ_deg)))
+            rot=(tilt_deg, 0, rotZ_deg))
 
 cushion("bough_cushion_1", PINE, 8, 1.50, 1.35, 1.25, 0, 0, 0)
 cushion("bough_cushion_2", PINE, 8, 1.20, 2.25, 1.15, 22.5, 0.08, 3)

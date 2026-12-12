@@ -30,3 +30,28 @@ cream-green with a strong bloom halo on the trunks, so the facets and the moss c
 softer and lighter than the drawing. The faceted flat-shaded look survived intact — facets are
 clearly visible on every tier — but a future pass could darken these albedos (or let Topher swap
 the material colours) if the washed-out read bothers him in the scene.
+
+## Rotation fix
+The original brief wrongly said blendkit `rot=` takes radians; every primitive converts rot
+itself, so the trunk's 3 deg lean, each cushion's tilt and its Z stagger were all passed through
+`math.radians(...)` and came out as fractions of a degree — the cushions sat perfectly straight
+and aligned. Fixed by dropping `math.radians` from every `rot=(...)`: the trunk is now
+`rot=(3, 0, 0)` and each cushion `rot=(tilt_deg, 0, rotZ_deg)` with the table values
+(0, 0), (3, 22.5), (-4, 45), (2, 10). Geometry, profiles and seg counts are unchanged. The
+envelope is near-unchanged, stated honestly: the tree top actually DROPPED a hair (aabb hi
+5.2002 -> 5.1993), while the 5.210 m figure is the z extent because the tilted trunk base now
+reaches 1.05 cm below z=0 (aabb lo 0.0002 -> -0.0105); the base also shifted ~6.7 cm laterally,
+yet still sits buried inside the moss collar (no gap, so no trunk lowering was needed). VERIFY
+passed: 3.000 x 3.000 x 5.210 m, 704 tris, 4 mats.
+
+The rebuild sheet (read), stated plainly: cushion 1 is UNCHANGED (0 deg tilt, 0 deg turn). Cushion
+2 only TILTS (3 deg) — its 22.5 deg Z turn is a no-op on a seg=8 lathe, since 22.5 deg is half a
+facet and the 8-gon outline is identical (the vertex diff is exactly the rigid-rotation chord
+2*R*sin(11.25 deg) = 0.469 m). Only cushion 3 (seg=7, 45 deg) and the cap (seg=6, 10 deg) read
+as turned relative to the tier below them, in the top view. The side view shows the 3 deg trunk
+lean with the base still fully inside the moss collar (no gap). `bk-status`: READY, 4 vision
+reviews (review 4 covers the rotation-fixed script). The new in-game frame
+(`tools/model-shot ... --area stream2 --snap --at "2.4,-1.2;-1.5,-13,30"`, read) shows both
+copies standing on their ground with the near copy's cushions tilted and its top two tiers
+visibly turned instead of stacked straight; the strong morning-sun wash and bloom halo from the
+earlier section are unchanged.
