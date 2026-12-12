@@ -140,5 +140,34 @@
 	"rock_top_lift": 0.75,
 	"rock_base_flat": -0.26,
 	"rock_base_compress": 0.45,
+	"cliff_base_color": [
+		0.29,
+		0.27,
+		0.235
+	],
+	"cliff_cell_scale_m": 0.45,
+	"cliff_moss_amount": 0.5,
+	"cliff_dark_tone": 0.3,
+	"cliff_light_tone": 1.35,
+	"cliff_cell_nudge": 0.35,
+	"cliff_band_lit": 0.38,
+	"cliff_albedo_scale": 1.8,
+	"gravel_base_color": [
+		0.62,
+		0.58,
+		0.5
+	],
+	"gravel_cell_scale_m": 0.06,
+	"gravel_moss_amount": 0.0,
+	"gravel_crack_amount": 0.3,
+	"gravel_albedo_scale": 1.2,
+	"bed_base_color": [
+		0.3,
+		0.31,
+		0.27
+	],
+	"bed_cell_scale_m": 0.12,
+	"bed_wet_amount": 0.9,
+	"bed_moss_amount": 0.5,
 	"ground_field_bias": 0.0
 }

@@ -1401,6 +1401,52 @@ func _build_terrain_model(terrain: Dictionary) -> void:
 		return
 	inst.name = "Terrain"
 	add_child(inst)
+	_apply_terrain_materials(inst)
+
+
+## Replace the exported glTF materials of a terrain model with the game's own
+## shaders, keyed on the original surface material name (grass / rock /
+## gravel / bed): grass takes the ground shader in the season's bank tint (the
+## same colour the Bank box uses, kept in _bank_mat so apply_season_palette
+## retints it with the season); rock takes the rock shader as kind "cliff";
+## gravel and bed take the rock shader with displacement off via
+## SceneLook.terrain_rock_material(nm). Surfaces with any other name keep
+## their exported material.
+func _apply_terrain_materials(terrain_root: Node) -> void:
+	var grass_mat := SceneLook.ground_material(_season_bank_color())
+	if _bank_mat == null:
+		_bank_mat = grass_mat
+	var stack: Array[Node] = [terrain_root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var orig := mi.mesh.surface_get_material(i)
+			var nm := "" if orig == null else orig.resource_name
+			var mat: Material = null
+			match nm:
+				"grass":
+					mat = grass_mat
+				"rock":
+					mat = SceneLook.terrain_rock_material("cliff")
+				"gravel", "bed":
+					mat = SceneLook.terrain_rock_material(nm)
+			if mat != null:
+				mi.set_surface_override_material(i, mat)
+
+
+## The season's bank tint (the colour the Bank box gets in apply_season_palette)
+## for the terrain grass; spring green when Clock has no season bank yet.
+func _season_bank_color() -> Color:
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		var season := (get_tree().root.get_node("Clock") as Node).call("get_season_data") as Dictionary
+		if season.has("bank_color"):
+			return _arr_color(season["bank_color"] as Array)
+	return Color(0.30, 0.52, 0.22)
 
 
 func _build_waters(data: Dictionary) -> void:
