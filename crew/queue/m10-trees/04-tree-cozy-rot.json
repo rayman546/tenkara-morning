@@ -1,0 +1,27 @@
+{
+ "id": "tree-cozy-rot",
+ "title": "Cozy cedar: rotations are degrees (the lean, tilts and stagger came out ~0)",
+ "size": "S",
+ "worker": "tomato",
+ "vision": true,
+ "review": true,
+ "max_attempts": 2,
+ "deps": [],
+ "owns": [
+  "assets-src/models/cedar_tree_cozy_diorama/**",
+  "game/assets/models/cedar_tree_cozy_diorama.*",
+  "docs/models/trees/cedar_tree_cozy_diorama.md"
+ ],
+ "context": [
+  "docs/models/trees/SPEC.md",
+  "assets-src/models/cedar_tree_cozy_diorama/cedar_tree_cozy_diorama.py",
+  "docs/models/trees/cedar_tree_cozy_diorama.md"
+ ],
+ "brief": "The cozy cedar (assets-src/models/cedar_tree_cozy_diorama/cedar_tree_cozy_diorama.py) was built from a brief that wrongly said blendkit rotations are radians. They are DEGREES: every primitive converts rot itself. So the trunk's 3 deg lean, each cushion's tilt and its Z stagger all came out as fractions of a degree, and the cushions sit perfectly straight and aligned. BK=~/Games/blender-assets/blendkit\nSTEP 1. In the script remove every math.radians(...) inside a rot=(...) and pass the plain degree numbers: the trunk rot=(3, 0, 0); each cushion rot=(tilt, 0, rotZ) with the table values (0,0), (3,22.5), (-4,45), (2,10). Change nothing else.\nSTEP 2. `$BK/bk-run assets-src/models/cedar_tree_cozy_diorama`; verify must pass. Then bk-review, READ the sheet, until `$BK/bk-status assets-src/models/cedar_tree_cozy_diorama` says READY (the script changed, so it needs its 3 passes again). In the sheet each cushion must now be visibly turned and tilted relative to the one below, and the trunk base must still be inside the moss collar (a lean can lift one side: if it shows a gap, lower the trunk centre 0.05 m).\nSTEP 3. `$BK/bk-final assets-src/models/cedar_tree_cozy_diorama`, `tools/model-install assets-src/models/cedar_tree_cozy_diorama`, `tools/model-shot game/assets/models/cedar_tree_cozy_diorama.glb --area stream2 --snap --at \"2.4,-1.2;-1.5,-13,30\"` and READ shots/models/cedar_tree_cozy_diorama_stream2.png.\nSTEP 4. Add a 'Rotation fix' section to docs/models/trees/cedar_tree_cozy_diorama.md: what changed and what the new frame shows.",
+ "checks": [
+  "! grep -n 'rot=.*radians' assets-src/models/cedar_tree_cozy_diorama/cedar_tree_cozy_diorama.py",
+  "python3 -c \"import json; s=json.load(open('assets-src/models/cedar_tree_cozy_diorama/out/final/cedar_tree_cozy_diorama.final.json')); assert not s.get('overridden'), s\"",
+  "test -f game/assets/models/cedar_tree_cozy_diorama.glb && cmp -s game/assets/models/cedar_tree_cozy_diorama.glb assets-src/models/cedar_tree_cozy_diorama/out/final/cedar_tree_cozy_diorama.glb",
+  "test -f shots/models/cedar_tree_cozy_diorama_stream2.png && grep -qi 'rotation fix' docs/models/trees/cedar_tree_cozy_diorama.md"
+ ]
+}
