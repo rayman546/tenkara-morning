@@ -1,7 +1,7 @@
 {
  "name": "stream_area_01_terrain",
  "pass": true,
- "islands": 17,
+ "islands": 50,
  "checks": {
   "length_m": {
    "value": 28.0,
@@ -12,7 +12,7 @@
    "ok": true
   },
   "width_m": {
-   "value": 36.0,
+   "value": 36.0001,
    "range": [
     35.9,
     36.1
@@ -20,7 +20,7 @@
    "ok": true
   },
   "height_m": {
-   "value": 6.0,
+   "value": 6.2,
    "range": [
     5.6,
     6.4
@@ -28,7 +28,7 @@
    "ok": true
   },
   "longest_dim_m": {
-   "value": 36.0,
+   "value": 36.0001,
    "range": [
     1.0,
     200.0
@@ -36,7 +36,7 @@
    "ok": true
   },
   "tris": {
-   "value": 344,
+   "value": 2492,
    "max": 3500,
    "ok": true
   },

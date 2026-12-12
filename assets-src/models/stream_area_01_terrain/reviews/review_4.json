@@ -1,0 +1,9 @@
+{
+ "n": 4,
+ "flaws": "after the toe ledges and facet pass the diorama reads broken-edge: cliff parts are chunky beveled blocks with zig-zagged tops, tier 2 steps along X, riffle shelves are broken, ledges break the far water line. Remaining visible flaws: (1) the spit's east/west side edges are still ruler-straight with sharp corners - only its water edge got outline points; (2) the toe ledges read as small separate rectangles standing on the bed rather than shelves attached to the cliff foot; (3) the upper run bed is one flat dark plane (measured area, untouchable in this job); (4) the cliff bevel wears every arris uniformly at 0.03 m",
+ "fixes": "no further geometry change in this job: the straight spit sides and the flat upper-run bed are measured areas frozen by checks.json (spit sides carry the ramp/trail joins, the bed carries the water-plane socket), and attaching the ledges to the cliff would move measured-free but check-verified cliff feet; those reads are left to m8 water placement and decoration",
+ "mode": "vision",
+ "sheet_sha": "aff270ab90e357f37322a155956afb42857c609bf854cbc831e42b4ac031003a",
+ "script_sha": "f35d24163aef34f3a4758e2493e132e16da51f5382de89bd08ae2f149aba51a3",
+ "time": 1797034392.97563
+}

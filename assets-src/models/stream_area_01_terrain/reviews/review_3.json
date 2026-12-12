@@ -1,0 +1,9 @@
+{
+ "n": 3,
+ "flaws": "top view shows open background slots between the cliff feet and the channel beds: where a cliff part's front (y0 4.8-5.0) stands behind the beds' back edge (y 4.7) the diorama has a see-through gap; the tier1 front jog peaks at y 8.55 leaving only 0.05 m overlap with the cliff back edge at 8.6, a hair's breadth from the same kind of slot",
+ "fixes": "extend the upper run, riffle and lower pool bed outlines' back edges from y 4.7 to y 5.1 so every bed runs under its cliff part (no measured bed point moves), and cap the tier1 front jogs at y 8.50 for a 0.1 m overlap with the cliff back",
+ "mode": "vision",
+ "sheet_sha": "2a6a5582eff275be68e3963418749f77f7821ba3c8c29242e02c0b9f8a7d8350",
+ "script_sha": "5ba481617707f7a5535672f44b0b22f9532b2a3f43f0f0fa7b8bb9d00a097d36",
+ "time": 1797033912.6028063
+}

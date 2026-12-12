@@ -1,9 +1,9 @@
 {
  "name": "stream_area_01_terrain",
  "size": [
-  36.0,
+  36.0001,
   28.0,
-  6.0
+  6.2
  ],
  "aabb": {
   "lo": [
@@ -14,7 +14,7 @@
   "hi": [
    18.0,
    14.0,
-   4.5
+   4.7
   ]
  },
  "cell": null,
@@ -112,6 +112,6 @@
   "water_ready",
   "flow_left_to_right"
  ],
- "tris": 344,
+ "tris": 2492,
  "mats": 4
 }
