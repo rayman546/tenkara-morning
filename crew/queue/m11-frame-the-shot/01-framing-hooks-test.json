@@ -1,0 +1,26 @@
+{
+ "id": "framing-hooks-test",
+ "title": "Failing tests: area GLB props, multi-water dawn mist, and warm pool lights on stream2",
+ "size": "S",
+ "worker": "any",
+ "vision": false,
+ "expect_red": true,
+ "deps": [],
+ "owns": [
+  "tests/test_stream2_framing.gd"
+ ],
+ "context": [
+  "tests/test_area_trees.gd",
+  "tests/test_area_stream2.gd",
+  "game/scripts/area_base.gd#_build_props",
+  "game/scripts/area_base.gd#_build_water_mist",
+  "data/areas/stream2.json"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn). Write tests/test_stream2_framing.gd (extends RefCounted, test_* methods taking t, following tests/test_area_trees.gd's helpers and scene instancing: load .tscn, instantiate, add to SceneTree root, inst.free() at the end). Godot axes: x right, y up, z toward the camera.\n\nFeatures under test:\n1. Area \"props\" entries with \"model\": \"res://...glb\" are built as Node3D named \"Prop_<i>\" (i = index in props) containing a MeshInstance3D, snapped to AreaGeo.ground_y(x, z) + float(entry.get(\"y_offset\", 0.0)) when the area has terrain, scaled by float(entry.get(\"scale\", 1.0)), rotated by float(entry.get(\"rot_y\", 0.0)) degrees around Y. Model props are non-colliding unless \"solid\": true.\n2. Multi-water areas (data[\"waters\"] non-empty, data[\"water\"] empty) still get dawn mist: a FogVolume child whose name starts with \"WaterMist\".\n3. Area \"lights\" array builds an OmniLight3D named \"PoolLight_<i>\" for each entry with its pos, color, energy, range, and shadow_enabled == false.\n\nWrite 4 tests (every assert has a message; check non-null before comparing):\n1. test_stream2_model_props: data/areas/stream2.json has a \"props\" array with >= 3 entries using \"res://game/assets/models/bank_boulders_mossy.glb\" and \"res://game/assets/models/fern_clump.glb\" (at least one of each). Instancing res://game/scenes/stream2.tscn produces \"Prop_<i>\" Node3D children with a MeshInstance3D, y within 0.05 of ground_y(x, z) + y_offset, scale.x matching entry scale within 0.001, and rotation_degrees.y matching rot_y within 0.5 (wrapped modulo 360).\n2. test_stream2_has_water_mist: instancing res://game/scenes/stream2.tscn produces at least one FogVolume child whose name starts with \"WaterMist\".\n3. test_stream2_has_warm_light_pools: data/areas/stream2.json has a \"lights\" array of 1 to 4 entries; instancing res://game/scenes/stream2.tscn builds OmniLight3D \"PoolLight_<i>\" for each entry with light_energy > 0, omni_range > 0, and shadow_enabled == false.\n4. test_old_areas_unchanged: instancing res://game/scenes/stream.tscn has NO \"Prop_0\", NO \"PoolLight_0\", and still has a FogVolume named \"WaterMist\".\n\nRun TEST_ONLY=test_stream2_framing.gd godot --headless --path . -s tests/run_tests.gd: tests 1-3 must FAIL today, test 4 must PASS, zero SCRIPT ERROR. Do not edit any other file.",
+ "checks": [
+  "test -f tests/test_stream2_framing.gd && grep -c 'func test_' tests/test_stream2_framing.gd | grep -qE '^[4-9]'",
+  "out=$(TEST_ONLY=test_stream2_framing.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_stream2_framing.gd::test_stream2_model_props' && echo \"$out\" | grep -q 'PASS test_stream2_framing.gd::test_old_areas_unchanged' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

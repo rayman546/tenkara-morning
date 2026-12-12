@@ -1,0 +1,23 @@
+{
+ "id": "tree-variety-test",
+ "title": "Failing tests: stream2 cedar tree line has varied scales and clustered spacing",
+ "size": "S",
+ "worker": "any",
+ "vision": false,
+ "expect_red": true,
+ "deps": [],
+ "owns": [
+  "tests/test_stream2_tree_variety.gd"
+ ],
+ "context": [
+  "tests/test_area_trees.gd",
+  "data/areas/stream2.json"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn). Today all 9 cedars in data/areas/stream2.json sit in a tight 1.20-1.30 scale band at even ~4 m fencepost spacing. Write tests/test_stream2_tree_variety.gd (extends RefCounted, test_* methods taking t, reading res://data/areas/stream2.json directly like tests/test_area_trees.gd).\n\nWrite 2 tests (every assert has a message):\n1. test_stream2_trees_vary_in_scale: read \"trees\" from data/areas/stream2.json; collect all float(entry.get(\"scale\", 1.0)); assert count >= 6 and (max_scale - min_scale) >= 0.35 (while every scale remains in [0.75, 1.30] per test_area_trees.gd).\n2. test_stream2_trees_form_clusters: take the sorted x coordinates of all stream2 trees on the first tier (z >= -8.4 and z <= -6.0); compute consecutive dx gaps between neighbours; assert there is at least one tight pair (dx <= 3.0 m) AND at least one breathing gap (dx >= 4.8 m) so the treeline reads as natural groves instead of evenly spaced fenceposts.\n\nRun TEST_ONLY=test_stream2_tree_variety.gd godot --headless --path . -s tests/run_tests.gd: both tests must FAIL on today's stream2.json (scale spread is 0.10, dx is 2.75..5.0), zero SCRIPT ERROR. Do not edit any other file.",
+ "checks": [
+  "test -f tests/test_stream2_tree_variety.gd && grep -c 'func test_' tests/test_stream2_tree_variety.gd | grep -qE '^[2-9]'",
+  "out=$(TEST_ONLY=test_stream2_tree_variety.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_stream2_tree_variety.gd::test_stream2_trees_vary_in_scale' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

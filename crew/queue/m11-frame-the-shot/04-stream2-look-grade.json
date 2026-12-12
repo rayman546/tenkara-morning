@@ -1,0 +1,33 @@
+{
+ "id": "stream2-look-grade",
+ "title": "Frame the shot on stream2: fix beige wash, tune warm light pools, mist, and foreground props",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "stream2-scene-hooks"
+ ],
+ "owns": [
+  "data/areas/stream2.json",
+  "tests/scenarios/look_stream2_m11.json",
+  "docs/art/look-notes/stream2-m11.md"
+ ],
+ "context": [
+  "docs/art/hd2d-look-target.md",
+  "docs/art/look-notes/stream2-trees.md",
+  "docs/models/foreground/bank_boulders_mossy.md",
+  "data/look.json",
+  "data/areas/stream2.json",
+  "tests/scenarios/look_stream2_trees.json"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn). Read docs/art/hd2d-look-target.md first. Reference frames you can open: /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg (water/trees/pools of light) and ot1_02.jpg (mist/dawn banks). Do NOT touch data/look.json or any old area file: ALL tuning lives inside data/areas/stream2.json (its \"look\", \"props\", \"lights\", and \"trees\" blocks), so stream/pond/hub golden frames stay byte-identical.\n\nProblems to fix on stream2 (verified from m10b/m10c frames):\n1. Beige wash & horizon bloom: global data/look.json has sun_energy 9.5, glow_intensity 2.0, glow_bloom 0.14, and stream2.json had ground_saturation 0.2. That washes dark charcoal boulders (bank_boulders_mossy.glb) into pale cream/khaki, turns the cliff beige, blooms the angler's shoulders white, and creates a bright glowing horizon stripe behind the cedar trunks. In stream2.json's \"look\" dict, tune:\n   - sun_energy down into 2.0..4.5 (try starting at 3.2)\n   - glow_intensity down into 0.5..1.1 (try 0.8), glow_bloom 0.04..0.09 (try 0.06)\n   - ground_saturation up into 0.55..0.85 (try 0.72)\n   - ambient_energy 0.12..0.28, sprite_light_scale 0.70..0.95 (so the angler stays crisp, not washed or dark)\n   - vignette_strength 0.65..0.92, vignette_softness 0.65..0.85 (keep moody corners without a harsh black keyhole)\n   - cliff_albedo_scale / gravel_albedo_scale / mist_density / mist_emission_energy as needed so the cliff reads as cool dawn stone and mist hugs the water without blowing out the background.\n   Keep stream2.json's existing approved DOF keys (dof_band_far_m, dof_idle_band_far_m, dof_far_transition: 4.0) intact.\n2. Frame the shot with real props: adjust \"props\" (bank_boulders_mossy.glb and fern_clump.glb, grounded on stream2 terrain) so they frame the left and right lower edges/spit corners nicely (like ot1_02/ot2_102) without blocking the angler, the reach ring center, or the water view. Note: stream2.json has no \"foreground\" key, so _foreground is empty and will not hide props.\n3. Warm light pools in cool shadows: tune \"lights\" (1..4 PoolLight entries, shadow_enabled false) so warm golden dawn pools land on the angler's gravel spit and the water/cliff seam against cooler shaded surroundings.\n4. Natural cedar tree line: keep trees passing both test_area_trees.gd and test_stream2_tree_variety.gd, framed cleanly above the cliff.\n\nLoop (at most 6 rounds):\n- Create tests/scenarios/look_stream2_m11.json (based on look_stream2_trees.json) that captures two frames: m11_idle.png (initial idle view on stream2) and m11_drift.png (after casting into the Deep Pool so we verify fly/line readability).\n- Each round render into a fresh folder (rm is blocked): GSHOT_FAST=1 tools/gshot tests/scenarios/look_stream2_m11.json shots/m11/r-<n>\n- OPEN both m11_idle.png and m11_drift.png alongside ot2_102.jpg and ot1_02.jpg. Describe literally what still differs (boulder charcoal vs khaki, moss olive vs yellow, horizon bloom, mist, tree silhouettes, warm pools, fly/line visibility) and adjust stream2.json.\n- Write docs/art/look-notes/stream2-m11.md: every before->after key in stream2.json, one literal line per final frame, and what still differs from the reference.\n- Run the full test suite and verify the golden diff on stream/pond/hub into a fresh folder (tools/frame-diff tests/golden/look shots/m11/golden-<n> -> all OK).",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "rm -rf shots/m11/check && GSHOT_FAST=1 tools/gshot tests/scenarios/look_stream2_m11.json shots/m11/check && test -f shots/m11/check/m11_idle.png && test -f shots/m11/check/m11_drift.png",
+  "rm -rf shots/m11/golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m11/golden || exit 1; done; tools/frame-diff tests/golden/look shots/m11/golden",
+  "test -f docs/art/look-notes/stream2-m11.md",
+  "python3 -c \"import json,sys;d=json.load(open('data/areas/stream2.json'));lk=d.get('look',{});sys.exit(0 if 1.5<=float(lk.get('sun_energy',9.5))<=5.5 and float(lk.get('ground_saturation',0.2))>=0.45 and float(lk.get('glow_intensity',2.0))<=1.3 else 1)\""
+ ],
+ "review": true,
+ "max_attempts": 3
+}

@@ -1,0 +1,33 @@
+{
+ "id": "stream2-scene-hooks",
+ "title": "Implement area GLB props, multi-water mist, pool lights, and varied stream2 treeline",
+ "size": "M",
+ "worker": "tomato",
+ "vision": false,
+ "deps": [
+  "framing-hooks-test",
+  "tree-variety-test"
+ ],
+ "owns": [
+  "game/scripts/area_base.gd",
+  "data/areas/stream2.json"
+ ],
+ "context": [
+  "tests/test_stream2_framing.gd",
+  "tests/test_stream2_tree_variety.gd",
+  "tests/test_area_trees.gd",
+  "game/scripts/area_base.gd#_build_props",
+  "game/scripts/area_base.gd#_build_water_mist",
+  "game/scripts/area_base.gd#_build_terrain",
+  "data/areas/stream2.json"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn). Make tests/test_stream2_framing.gd, tests/test_stream2_tree_variety.gd, and the full test suite pass without touching any test file or any old area.\n\n1. game/scripts/area_base.gd:\n- In _build_props(data): cache GLB models per path using GLTFDocument (exact same pattern as model trees in _build_terrain). For each prop entry i with non-empty \"model\": create Node3D named \"Prop_%d\" % i, set position to _arr_vec3(p.get(\"pos\", [0,0,0])), and if geo.has_terrain() snap position.y to geo.ground_y(pos.x, pos.z) + float(p.get(\"y_offset\", 0.0)) (when not is_nan). Set scale = Vector3.ONE * float(p.get(\"scale\", 1.0)) and rotation_degrees.y = float(p.get(\"rot_y\", 0.0)). Add duplicated model as child \"Model\". Entries without \"model\" keep the existing _add_box behaviour.\n- In _build_colliders(data): skip any prop entry that has non-empty \"model\" unless bool(p.get(\"solid\", false)) is true (foreground decor must not trap the angler).\n- In _build_water_mist(data): keep existing data[\"water\"] path unchanged. When data[\"water\"] is empty and data.get(\"waters\", []) is non-empty, compute the combined min_x/max_x/min_z/max_z across all dicts in \"waters\" and their average surface y (using \"level\" or mean of \"level_x\"), then call _look.build_mist(self, Vector3(cx, avg_y - 0.1, cz), Vector3(max_x - min_x, 0.2, max_z - min_z)).\n- Add _build_lights(data) and call it in _ready() right after _build_props(data): for each dict i in data.get(\"lights\", []), create OmniLight3D named \"PoolLight_%d\" % i, position = _arr_vec3(ld.get(\"pos\", [0,2,0])), light_color = _arr_color(ld.get(\"color\", [1.0, 0.85, 0.62])), light_energy = float(ld.get(\"energy\", 2.0)), omni_range = float(ld.get(\"range\", 6.0)), omni_attenuation = float(ld.get(\"attenuation\", 1.5)), shadow_enabled = false.\n\n2. data/areas/stream2.json:\n- Add a \"props\" array with starter framing props (at least 2 bank_boulders_mossy.glb and 3 fern_clump.glb along the near-bank/spit edges, e.g. x in [-3.5..-1.8] and [5.5..7.5], z in [4.5..6.2], varied scale 0.65..1.0 and rot_y, solid: false). Do not place props on top of spawn [2.5, 0.25, 5.0].\n- Add a \"lights\" array with 2 warm dawn pool lights (e.g. one over the gravel spit/angler stance [2.5, 2.6, 4.5] and one over the riffle/cliff seam [-2.5, 2.8, -1.5], warm amber [1.0, 0.82, 0.55], energy 2.5, range 7.5).\n- Update \"trees\" (keeping 6..12 entries, model cedars, z in [-8.4..-6.0] or |x| >= 15.0, scale in [0.75..1.30] so test_area_trees.gd stays green) to break up fencepost uniformity: vary scales across 0.80..1.30 (spread >= 0.40) and group the first-tier trees into natural 2-3 tree clusters with tight pairs (dx <= 2.8 m) and open breathing gaps (dx >= 5.0 m).\n\nRun the full test suite and confirm 0 failed and zero SCRIPT ERROR.",
+ "checks": [
+  "test:test_stream2_framing.gd",
+  "test:test_stream2_tree_variety.gd",
+  "test:test_area_trees.gd",
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
