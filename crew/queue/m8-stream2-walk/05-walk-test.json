@@ -1,27 +1,28 @@
 {
- "id": "walk-test",
- "title": "Failing test: the angler walks on stream2's terrain (ramp, cliffs, wading)",
- "size": "S",
- "worker": "tomato",
- "expect_red": true,
- "deps": [
-  "area"
- ],
- "owns": [
-  "tests/test_stream2_walk.gd"
- ],
- "context": [
-  "tests/test_area_stream2.gd",
-  "game/scripts/angler.gd",
-  "game/scripts/world/area_geo.gd",
-  "docs/models/stream_area_01_terrain/SPEC.md",
-  "tests/test_b9_full_loop.gd"
- ],
- "brief": "Write tests/test_stream2_walk.gd (must FAIL now). COORDINATES: everything in this milestone is in GODOT axes: x right (downstream), y up, z TOWARD the camera. The terrain spec (docs/models/stream_area_01_terrain/SPEC.md) is in Blender axes: Godot (x, y, z) = Blender (x, z, -y). Example: the spawn socket Blender (2.5, -5.0, 0.25) is Godot (2.5, 0.25, 5.0). The angler gets a new pure static helper in angler.gd: static func walk_step(pos: Vector3, dir: Vector2, speed: float, dt: float, geo: AreaGeo, bounds: Dictionary, wade_bounds: Dictionary) -> Vector3, which moves pos by dir.normalized()*speed*dt: with geo.has_terrain() it uses geo.move() and then clamps x/z to bounds; without terrain it does exactly what _physics_process does today (step + clamp_to_walkable). Test it with geo = AreaGeo.for_area(Game.load_area('stream2')), speed 3.0, dt 1/60, by calling it in a loop (simulate N frames): 1) DOWN THE RAMP: start (5.5, 1.10, 9.0) on the trail, dir (0, -1) for 90 frames: ends with z < 5.6 and y within 0.05 of 0.25 (on the spit), and y never changes by more than 0.1 between two frames. 2) UP THE RAMP: from (5.5, 0.25, 5.2), dir (0, 1), 90 frames: y ends within 0.05 of 1.10. 3) RISER BEHIND THE SPIT: from (0.0, 0.25, 5.0), dir (0, 1) (toward the camera), 60 frames: z never exceeds 8.4 and y stays within 0.05 of 0.25. 4) TRAIL EDGE ABOVE THE UPPER RUN: from (-10.0, 1.10, 6.0), dir (0, -1), 120 frames: z stays > 2.5 and y stays within 0.05 of 1.10 (a 0.75 m drop into the stream bed). 5) WADING LIMIT: from (8.0, 0.25, 3.0) on the spit, dir (0, -1), 120 frames: it may walk down the gravel edge into shallow water, but at the end geo.depth(x, z) <= 0.46 and z > 0.5. 6) OLD AREA: with AreaGeo.for_area(Game.load_area('stream')) and stream's bounds/wade_bounds, walk_step from (0,0,1.4) dir (1,0), speed 3.0, dt 1/60 (one frame) == (0.05, 0, 1.4) within 0.001 (same as before). 7) In the scene: instantiate stream2.tscn; after the area is ready, area._angler.geo (a new property) is not null and has_terrain() is true; for stream.tscn it is false. Do not write game code.",
- "checks": [
-  "grep -q walk_step tests/test_stream2_walk.gd",
-  "out=$(TEST_ONLY=test_stream2_walk.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_stream2_walk.gd::' && ! echo \"$out\" | grep -q 'could not load'"
- ],
- "review": true,
- "max_attempts": 3
+  "id": "walk-test",
+  "title": "Failing test: the angler walks on stream2's terrain (ramp, cliffs, wading)",
+  "size": "S",
+  "worker": "tomato",
+  "expect_red": true,
+  "deps": [
+    "area",
+    "area-fix"
+  ],
+  "owns": [
+    "tests/test_stream2_walk.gd"
+  ],
+  "context": [
+    "tests/test_area_stream2.gd",
+    "game/scripts/angler.gd",
+    "game/scripts/world/area_geo.gd",
+    "docs/models/stream_area_01_terrain/SPEC.md",
+    "tests/test_b9_full_loop.gd"
+  ],
+  "brief": "Write tests/test_stream2_walk.gd (must FAIL now). COORDINATES: everything in this milestone is in GODOT axes: x right (downstream), y up, z TOWARD the camera. The terrain spec (docs/models/stream_area_01_terrain/SPEC.md) is in Blender axes: Godot (x, y, z) = Blender (x, z, -y). Example: the spawn socket Blender (2.5, -5.0, 0.25) is Godot (2.5, 0.25, 5.0). The angler gets a new pure static helper in angler.gd: static func walk_step(pos: Vector3, dir: Vector2, speed: float, dt: float, geo: AreaGeo, bounds: Dictionary, wade_bounds: Dictionary) -> Vector3, which moves pos by dir.normalized()*speed*dt: with geo.has_terrain() it uses geo.move() and then clamps x/z to bounds; without terrain it does exactly what _physics_process does today (step + clamp_to_walkable). Test it with geo = AreaGeo.for_area(Game.load_area('stream2')), speed 3.0, dt 1/60, by calling it in a loop (simulate N frames): 1) DOWN THE RAMP: start (5.5, 1.10, 9.0) on the trail, dir (0, -1) for 90 frames: ends with z < 5.6 and y within 0.05 of 0.25 (on the spit), and y never changes by more than 0.1 between two frames. 2) UP THE RAMP: from (5.5, 0.25, 5.2), dir (0, 1), 90 frames: y ends within 0.05 of 1.10. 3) RISER BEHIND THE SPIT: from (0.0, 0.25, 5.0), dir (0, 1) (toward the camera), 60 frames: z never exceeds 8.4 and y stays within 0.05 of 0.25. 4) TRAIL EDGE ABOVE THE UPPER RUN: from (-10.0, 1.10, 6.0), dir (0, -1), 120 frames: z stays > 2.5 and y stays within 0.05 of 1.10 (a 0.75 m drop into the stream bed). 5) WADING LIMIT: from (8.0, 0.25, 3.0) on the spit, dir (0, -1), 120 frames: it may walk down the gravel edge into shallow water, but at the end geo.depth(x, z) <= 0.46 and z > 0.5. 6) OLD AREA: with AreaGeo.for_area(Game.load_area('stream')) and stream's bounds/wade_bounds, walk_step from (0,0,1.4) dir (1,0), speed 3.0, dt 1/60 (one frame) == (0.05, 0, 1.4) within 0.001 (same as before). 7) In the scene: instantiate stream2.tscn; after the area is ready, area._angler.geo (a new property) is not null and has_terrain() is true; for stream.tscn it is false. Do not write game code.",
+  "checks": [
+    "grep -q walk_step tests/test_stream2_walk.gd",
+    "out=$(TEST_ONLY=test_stream2_walk.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_stream2_walk.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+  ],
+  "review": true,
+  "max_attempts": 3
 }
