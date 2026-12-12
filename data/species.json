@@ -24,7 +24,7 @@
 			"seasons": ["spring", "summer", "autumn"],
 			"active_hours": [6.0, 19.0],
 			"preferred_flies": ["kebari", "subsurface"],
-			"preferred_lanes": ["riffle_west", "riffle_east", "mid_seam"],
+			"preferred_lanes": ["riffle_west", "riffle_east", "mid_seam", "riffle_tongue", "riffle_plunge", "upper_head"],
 			"sprite": "res://game/assets/fish/fish_ayu_t1.png"
 		},
 		{
@@ -38,7 +38,7 @@
 			"seasons": ["spring", "summer", "autumn"],
 			"active_hours": [5.0, 21.0],
 			"preferred_flies": ["kebari", "nymph", "subsurface"],
-			"preferred_lanes": ["riffle_west", "riffle_east", "pocket_boulder"],
+			"preferred_lanes": ["riffle_west", "riffle_east", "pocket_boulder", "riffle_tongue", "riffle_plunge"],
 			"sprite": "res://game/assets/fish/fish_kajika_t1.png"
 		},
 		{
