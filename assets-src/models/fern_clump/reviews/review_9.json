@@ -1,0 +1,9 @@
+{
+ "n": 9,
+ "flaws": "seg1 frond lobes read well now: sharp alternating V-notches visible in top and three-quarter views; remaining minor: one or two grass blades catch bright specular near white in the sheet lighting; fronds still lower than the 0.69 m grass (fixed by job parameters); mound rim visible as a bare ring where frond roots sit",
+ "fixes": "keep the 0.09/0.03 V-notch alternation as the final edge treatment; the remaining notes are accepted (specular and height split are fixed parameters, bare rim reads as soil); proceed to the next review pass",
+ "mode": "vision",
+ "sheet_sha": "fd651d4af6efe263a7ba4834885b065fce47a7acf7506f93b90642f835894da5",
+ "script_sha": "2014eb69902c5d73b753276975f122428bda8f62af7900e7a417b44ff5049cbd",
+ "time": 1797104406.7098958
+}

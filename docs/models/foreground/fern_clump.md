@@ -1,6 +1,6 @@
 # fern_clump — final notes
 
-Built with blendkit (category `foliage`, 3 vision reviews, READY). Final: **678 tris, 3 materials**
+Built with blendkit (category `foliage`, 5 vision reviews, READY). Final: **678 tris, 3 materials**
 (`mound_moss` = tex_stream_grass_bank tile 1.0, `fern_frond` (0.05, 0.20, 0.08), `grass_blade` (0.22, 0.40, 0.07)),
 final box **0.970 x 1.008 x 0.713 m**, 29 parts, 0 detached. Origin at the ground centre under the mound.
 Installed: `tools/model-install` -> `game/assets/models/fern_clump.glb` (+ `.kit.json`).
@@ -44,12 +44,30 @@ The mound in the reference is a broad dark rock-and-soil slab; ours is a smaller
 mostly hides behind the foliage at game distance. The overall read — chunky flat-shaded foreground
 filler breaking the bottom frame edge — matches the reference's intent.
 
-## Loop state note
+## Fix-up pass (unstick the review loop and re-stamp)
 
-After `bk-final` the temporary debug dump and two comment lines were removed from the script (geometry
-proven unchanged: the rebuilt draft glb is byte-identical to `out/final/fern_clump.glb` and the 6-view
-sheet md5 is identical), and `bk-review` was used a few too many times without a sheet change, which
-poisoned the loop's "each review covers a different sheet" gate (`reviews/review_5.json`,
-`review_6.json`, `review_7.json` are duplicates of review 4's sheet). The geometry, reviews 1-3 and
-the final stamp describe exactly the shipped model; only the loop bookkeeping needs the three
-duplicate review files removed before `bk-status` can say READY again.
+Four duplicate reviews were removed with `bk-review --withdraw`: 7/6/5 first, then review **4** —
+review 4 itself duplicated review 3's sheet, so reviews 5/6/7 were not the only copies. A later
+`bk-review` pass found the loop still stuck on that last duplicate; withdrawing review 4 made the gate
+print READY (only claimed after `bk-status` printed it). Before the withdrawal, `bk-status` had also
+required a real script change before a fresh review, so the one improvement from the
+fix-up brief was made: the seg1 frond lobes had been reading as stair steps, and the notch points now
+**alternate half-width 0.09 (lobe) / 0.03 (notch)** instead of the shallower 0.07/0.03/0.09/0.04 mix,
+so every seg1 notch is a sharp V (depth 0.06 m, still >= 0.04 rule) that reads as a fern leaflet in the
+top and three-quarter views. Sizes, colours, elevations, grass and the -28 deg constellation are
+untouched. New sheet read and reviewed (review 9): clump full and rounded from all 6 views, sharp V
+serrations visible, fronds green, mound grounded. After withdrawing review 4, `bk-status` printed
+READY and `bk-final` re-stamped against the cleaned review set (**678 tris** — the V change only moves
+existing outline points — 5 reviews, 3 materials, 29 parts, 0 detached); `tools/model-install` copied it
+to `game/assets/models/fern_clump.glb` and `bk-status` confirms READY.
+
+The in-game frame quoted above was re-shot after the re-stamp and re-read: same grounded, varied
+three-copy placement, fronds green under the warm stream2 light (slightly muted by that area's
+temperature grade, which is m11's lighting work, not compensated for here).
+
+## Loop state note (historical)
+
+Earlier in the build, `bk-review` was used a few too many times without a sheet change, which poisoned
+the loop's "each review covers a different sheet" gate with duplicate reviews (4, 5, 6 and 7, all later
+withdrawn via `bk-review --withdraw`). The withdrawn files described the same geometry the reviews
+already covered; review 9 and the final stamp now cover the exact shipped model.

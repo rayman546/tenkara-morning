@@ -1,9 +1,0 @@
-{
- "n": 6,
- "flaws": "third re-review: no new flaws; minor accepted notes unchanged (fronds lower than the 0.69 m grass per fixed parameters, occasional bright specular on blades in sheet lighting only)",
- "fixes": "accept and proceed to bk-final; the shipped script is now exactly the reviewed one",
- "mode": "vision",
- "sheet_sha": "27d0a591237a385c1a9e1504898cd88d9a299306d7d00ca93e2b6e8a4fd37e2c",
- "script_sha": "ca08393469bb8b960c628e84bc24a19b4d30e00743f307fe03e3f2b3af1b6288",
- "time": 1797099188.0969615
-}

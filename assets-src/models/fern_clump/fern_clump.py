@@ -37,10 +37,10 @@ for i, (yaw0, L, p1, p2, roff) in enumerate(fronds):
     root = (roff * math.cos(ra), roff * math.sin(ra), 0.06)
     L1, L2 = 0.55 * L, 0.50 * L
     d1 = dirv(p1, yaw)
-    # review 2: tip notch deepened to >= 0.04 m (0.85 lobe -0.05 -> -0.04)
-    o1 = [(0, -0.02), (L1 * 0.3, -0.07), (L1 * 0.45, -0.03), (L1 * 0.7, -0.09),
-          (L1 * 0.85, -0.04), (L1 + 0.03, -0.08), (L1 + 0.03, 0.08), (L1 * 0.85, 0.04),
-          (L1 * 0.7, 0.09), (L1 * 0.45, 0.03), (L1 * 0.3, 0.07), (0, 0.02)]
+    # fix-up: lobe/notch points alternate half-width 0.09/0.03 so every notch is a sharp V (depth 0.06 >= 0.04 rule)
+    o1 = [(0, -0.02), (L1 * 0.3, -0.09), (L1 * 0.45, -0.03), (L1 * 0.7, -0.09),
+          (L1 * 0.85, -0.03), (L1 + 0.03, -0.08), (L1 + 0.03, 0.08), (L1 * 0.85, 0.03),
+          (L1 * 0.7, 0.09), (L1 * 0.45, 0.03), (L1 * 0.3, 0.09), (0, 0.02)]
     b.prism("frond%d_a" % i, o1, 0.035, FROND, at=root, axis="z", rot=(roll, -p1, yaw))
     root2 = add3(root, d1, L1)
     d2 = dirv(p2, yaw)

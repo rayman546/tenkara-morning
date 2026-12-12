@@ -1,9 +1,0 @@
-{
- "n": 7,
- "flaws": "re-review after removing the debug dump: sheet md5 identical to the reviewed build, no new flaws in any of the 6 views",
- "fixes": "no change needed because the edit was comment-only (sheet byte-identical); 678 tris, 3 mats, 0 detached, serrations >= 0.04 m",
- "mode": "vision",
- "sheet_sha": "27d0a591237a385c1a9e1504898cd88d9a299306d7d00ca93e2b6e8a4fd37e2c",
- "script_sha": "34118cd4bfb16c0cc96d683181b69dc9eb87d6f5f396e914d7896a358403a536",
- "time": 1797099204.6672769
-}
