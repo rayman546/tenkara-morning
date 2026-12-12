@@ -80,5 +80,9 @@
 	"cast_plop_db_sloppy": 2.5,
 	"cast_plop_pitch_perfect": 1.18,
 	"cast_plop_pitch_good": 1.0,
-	"cast_plop_pitch_sloppy": 0.78
+	"cast_plop_pitch_sloppy": 0.78,
+	"geo_max_step": 0.12,
+	"geo_max_slope_deg": 30.0,
+	"geo_wade_max_depth": 0.45,
+	"geo_probe": 0.25
 }
