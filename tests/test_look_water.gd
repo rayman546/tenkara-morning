@@ -72,6 +72,27 @@ func test_water_material_parameters_come_from_look_json(t) -> void:
 		t.assert_near(float(pm.get_shader_parameter("flow_speed")), 0.0, 0.0001, "pond flow_speed must be 0.0 (still water)")
 
 
+func test_sun_band_parameters_come_from_look_json(t) -> void:
+	var look := _load_look(t)
+	if look.is_empty():
+		return
+	t.assert_true(look.has("water_sun_band_strength"), "data/look.json must contain key 'water_sun_band_strength'")
+	t.assert_true(look.has("water_sun_band_exponent"), "data/look.json must contain key 'water_sun_band_exponent'")
+	for kind in ["stream", "pond"]:
+		var mat: Variant = SceneLook.water_material(Color(0.2, 0.45, 0.6), kind)
+		var sm := _shader_mat(t, mat, "water material for '%s' must be a ShaderMaterial" % kind)
+		if sm == null or sm.shader == null:
+			continue
+		var band: Variant = sm.get_shader_parameter("sun_band_strength")
+		var band_exp: Variant = sm.get_shader_parameter("sun_band_exponent")
+		t.assert_true(band != null, "%s water material must have a non-null sun_band_strength parameter" % kind)
+		t.assert_true(band_exp != null, "%s water material must have a non-null sun_band_exponent parameter" % kind)
+		if band == null or band_exp == null:
+			continue
+		t.assert_near(float(band), float(look.get("water_sun_band_strength", 0.0)), 0.0001, "%s sun_band_strength must come from look.json water_sun_band_strength" % kind)
+		t.assert_near(float(band_exp), float(look.get("water_sun_band_exponent", 6.0)), 0.0001, "%s sun_band_exponent must come from look.json water_sun_band_exponent" % kind)
+
+
 func test_stream_scene_has_water_node_with_shader_material(t) -> void:
 	var scene := load("res://game/scenes/stream.tscn") as PackedScene
 	t.assert_true(scene != null, "stream.tscn must load")

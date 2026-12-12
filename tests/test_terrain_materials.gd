@@ -193,3 +193,53 @@ func test_terrain_rock_material_gravel_color_matches_look_json(t) -> void:
 		t.assert_near(g.r, want.r, 0.001, "gravel base_color red must match gravel_base_color[0]")
 		t.assert_near(g.g, want.g, 0.001, "gravel base_color green must match gravel_base_color[1]")
 		t.assert_near(g.b, want.b, 0.001, "gravel base_color blue must match gravel_base_color[2]")
+
+
+# 6) SceneLook.terrain_rock_material("cliff") must turn the terrain-mode
+# uniform use_mesh_normal on and read the strata stretch from look.json's
+# cliff_strata_stretch (the per-cell tone uses the real face normal and the
+# cells stretch into horizontal strata on the cliff).
+func test_terrain_cliff_material_uses_mesh_normal_and_strata(t) -> void:
+	var inst := SceneLook.new()
+	var mat: Variant = inst.call("terrain_rock_material", "cliff")
+	t.assert_true(mat is ShaderMaterial, "SceneLook.terrain_rock_material('cliff') must return a ShaderMaterial")
+	if not (mat is ShaderMaterial):
+		return
+	var sm := mat as ShaderMaterial
+	var use_mesh: Variant = sm.get_shader_parameter("use_mesh_normal")
+	t.assert_true(use_mesh != null, "the cliff material must have a use_mesh_normal parameter")
+	t.assert_true(use_mesh == true, "the cliff terrain material must set use_mesh_normal to true")
+	var f := FileAccess.open("res://data/look.json", FileAccess.READ)
+	t.assert_true(f != null, "data/look.json must be readable")
+	if f == null:
+		return
+	var look: Variant = JSON.parse_string(f.get_as_text())
+	t.assert_true(look is Dictionary, "data/look.json must parse to a JSON object")
+	if not (look is Dictionary):
+		return
+	var want_stretch_raw: Variant = (look as Dictionary).get("cliff_strata_stretch", null)
+	t.assert_true(want_stretch_raw is float or want_stretch_raw is int, "data/look.json must have a numeric cliff_strata_stretch")
+	if want_stretch_raw == null:
+		return
+	var want_stretch := float(want_stretch_raw)
+	var got_stretch: Variant = sm.get_shader_parameter("strata_stretch")
+	t.assert_true(got_stretch != null, "the cliff material must have a strata_stretch parameter")
+	if got_stretch != null:
+		t.assert_near(float(got_stretch), want_stretch, 0.001, "the cliff strata_stretch must equal look.json cliff_strata_stretch")
+
+
+# 7) The boulder material (SceneLook.rock_material(), which is how every
+# Boulder_ prop gets its rock shader) must leave use_mesh_normal at its
+# default of false, so boulder shading is byte-for-byte unchanged.
+func test_boulder_material_keeps_unit_sphere_normal(t) -> void:
+	var inst := SceneLook.new()
+	var mat: Variant = inst.call("rock_material")
+	t.assert_true(mat is ShaderMaterial, "SceneLook.rock_material() must return a ShaderMaterial")
+	if not (mat is ShaderMaterial):
+		return
+	var sm := mat as ShaderMaterial
+	var use_mesh: Variant = sm.get_shader_parameter("use_mesh_normal")
+	t.assert_true(
+		use_mesh == null or use_mesh == false,
+		"the boulder rock_material() must leave use_mesh_normal false/unset (unit-sphere tone unchanged); got %s" % str(use_mesh)
+	)

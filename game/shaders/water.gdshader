@@ -23,6 +23,8 @@ uniform float fresnel_power : hint_range(1.0, 16.0) = 4.0;
 uniform float pattern_blend : hint_range(0.0, 1.0) = 0.16;
 uniform float pond_darken : hint_range(0.0, 1.0) = 0.55;
 uniform float pond_reflect_scale : hint_range(0.0, 1.0) = 0.5;
+uniform float sun_band_strength = 0.0;
+uniform float sun_band_exponent = 6.0;
 
 varying vec3 world_pos;
 varying vec3 cam_pos;
@@ -68,7 +70,11 @@ void fragment() {
 
 	// Fresnel lift toward the sky at grazing angles, scaled down on still water.
 	float refl = reflect_strength * (1.0 - still * (1.0 - pond_reflect_scale));
-	vec3 col = mix(base, sky_color.rgb, fres * refl);
+	// Real water reflects the sky without being lit by it: the reflection is
+	// emission (unlit), never mixed into the albedo (docs/art/look-notes/
+	// water-retune-2.md). Mixing it into the albedo let the warm dawn light
+	// paint the reflection khaki/olive.
+	vec3 refl_col = sky_color.rgb * fres * refl;
 
 	// Sun glitter: sparse tiny cells from a high-frequency hash, thresholded
 	// and twinkling with TIME; clumped into drifting bands and brighter where
@@ -85,11 +91,13 @@ void fragment() {
 	float sun_glint = pow(max(dot(R, normalize(sun_direction)), 0.0), sun_glint_exponent);
 	float sunward = 0.3 + 1.4 * sun_glint;
 
-	col += sun_color.rgb * sparkle * glitter_strength * sunward * 2.0;
 
-	ALBEDO = col;
-	// Hot emission so the glow/DOF pass turns the sparkles into bokeh.
-	EMISSION = sun_color.rgb * sparkle * glitter_strength * sunward;
+	ALBEDO = base;
+	// Emission carries everything that must not be lit like paint: the sky
+	// reflection, the hot sparkle cells (the glow/DOF pass turns them into
+	// bokeh) and a broad warm sun sheen toward the sun direction.
+	EMISSION = refl_col + sun_color.rgb * sparkle * glitter_strength * sunward * 2.0;
+	EMISSION += sun_color.rgb * pow(max(dot(R, normalize(sun_direction)), 0.0), sun_band_exponent) * sun_band_strength * (0.6 + 0.4 * twinkle);
 	ROUGHNESS = surface_roughness;
 	SPECULAR = specular_amount;
 	METALLIC = 0.0;
