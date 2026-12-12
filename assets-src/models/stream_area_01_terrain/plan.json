@@ -1,55 +1,34 @@
 {
- "summary": "Blockout shell of the stream_area_01 (stream2) ground: 36x28 m diorama with trail terrace, gravel casting spit with ramp, upper run + riffle + lower pool channel, cut cliff and two grassy terraces.",
+ "summary": "Octopath-style diorama shell of the stream_area_01 (stream2) ground: 36x28 m block with jagged-edged trail terrace, gravel casting spit with ramp and a bevel that follows its water edge, upper run + broken riffle + lower pool channel, a 7-part faceted cut cliff and two grassy terraces (tier 2 stepped in 6 slabs), with 5 toe ledges at the cliff foot. No skirt part: every block simply runs down to z -1.5.",
  "category": "terrain_piece",
  "parts": [
-  {
-   "name": "foreground lip",
-   "size_m": [36.0, 2.6, 2.6]
-  },
-  {
-   "name": "trail terrace",
-   "size_m": [36.0, 8.3, 2.6]
-  },
-  {
-   "name": "gravel spit",
-   "size_m": [14.0, 6.0, 1.75]
-  },
-  {
-   "name": "spit water edge",
-   "size_m": [14.0, 0.9, 0.65]
-  },
-  {
-   "name": "ramp",
-   "size_m": [3.0, 3.0, 1.1]
-  },
-  {
-   "name": "upper run bed",
-   "size_m": [13.0, 8.0, 1.85]
-  },
-  {
-   "name": "riffle",
-   "size_m": [3.2, 8.0, 1.85]
-  },
-  {
-   "name": "lower pool bed",
-   "size_m": [19.9, 10.4, 1.3]
-  },
-  {
-   "name": "cut cliff",
-   "size_m": [36.0, 4.0, 3.6]
-  },
-  {
-   "name": "tier 1",
-   "size_m": [36.0, 2.6, 3.9]
-  },
-  {
-   "name": "tier 2",
-   "size_m": [36.0, 3.0, 6.0]
-  },
-  {
-   "name": "skirt",
-   "size_m": [36.0, 28.0, 1.5]
-  }
+  {"name": "foreground lip", "size_m": [36.0, 2.6, 2.6]},
+  {"name": "trail terrace (rock + grass cap, jagged water edges)", "size_m": [36.0, 8.75, 2.6]},
+  {"name": "gravel spit (rock + gravel cap, jagged water edge)", "size_m": [14.0, 6.1, 1.75]},
+  {"name": "spit water-edge bevel (7 wedges following the jagged edge)", "size_m": [14.3, 1.2, 0.65]},
+  {"name": "ramp", "size_m": [3.0, 3.0, 1.1]},
+  {"name": "upper run bed", "size_m": [13.0, 8.4, 1.85]},
+  {"name": "riffle (3 shelves broken into 9 slabs)", "size_m": [3.2, 8.4, 1.85]},
+  {"name": "lower pool bed", "size_m": [19.9, 10.8, 1.3]},
+  {"name": "cliff_0", "size_m": [5.4, 4.4, 3.4]},
+  {"name": "cliff_1", "size_m": [5.4, 4.1, 3.65]},
+  {"name": "cliff_2", "size_m": [5.4, 4.5, 3.9]},
+  {"name": "cliff_3", "size_m": [5.4, 4.0, 3.55]},
+  {"name": "cliff_4", "size_m": [5.4, 4.3, 3.8]},
+  {"name": "cliff_5", "size_m": [5.4, 4.6, 3.45]},
+  {"name": "cliff_6", "size_m": [5.4, 4.15, 3.7]},
+  {"name": "tier 1 (rock + grass cap, 5-jog front edge)", "size_m": [36.0, 2.7, 3.9]},
+  {"name": "tier2_0 (rock + grass cap)", "size_m": [6.17, 3.0, 5.95]},
+  {"name": "tier2_1 (rock + grass cap)", "size_m": [6.17, 3.08, 6.2]},
+  {"name": "tier2_2 (rock + grass cap)", "size_m": [6.17, 2.95, 5.8]},
+  {"name": "tier2_3 (rock + grass cap)", "size_m": [6.17, 3.05, 6.05]},
+  {"name": "tier2_4 (rock + grass cap)", "size_m": [6.17, 2.92, 5.75]},
+  {"name": "tier2_5 (rock + grass cap)", "size_m": [6.17, 3.0, 6.1]},
+  {"name": "toe_0 (ledge tied to cliff foot)", "size_m": [3.0, 0.95, 1.9]},
+  {"name": "toe_1 (ledge tied to cliff foot)", "size_m": [2.2, 1.05, 1.55]},
+  {"name": "toe_2 (ledge tied to cliff foot)", "size_m": [3.4, 1.0, 1.75]},
+  {"name": "toe_3 (ledge tied to cliff foot)", "size_m": [2.6, 0.55, 1.45]},
+  {"name": "toe_4 (ledge tied to cliff foot)", "size_m": [3.8, 0.95, 1.65]}
  ],
  "budgets": {
   "tris": 3500,

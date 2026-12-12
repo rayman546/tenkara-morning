@@ -1,5 +1,69 @@
 # stream_area_01_terrain — build notes (job 1/3: blockout, reviews 1-2)
 
+## Job 2 (reviews 3-4): faceted cliff, stepped tiers, broken edges
+
+The job-1 blockout was shaped into an Octopath-style diorama per the ot2_102.jpg reference
+(chunky rock faces, grass lips on top, nothing ruler-straight). Every step kept the slab() helper
+and the rock-plus-cap rule, and `tools/terrain-check` was re-run after every single change: all
+54 checks PASS on every run below. Budget ended at 2492 tris (job said 1800-3500; the blockout's
+344 was "too blocky", so the facet pass added outline points on the cliff/tier fronts and worn
+bevels on the cliff parts — the same treatment the ramp already had, varied 0.020-0.050 m per part).
+A reviewer pass after review 4 re-landed three items in run 9 (see below).
+
+### Runs (continued)
+
+| Run | tris | terrain-check FAIL | what changed |
+|---|---|---|---|
+| 3 | 444 | 0 (54/54 PASS) | Step A: the single cliff slab replaced by 7 overlapping back-leaning rock prisms across x (5.4 m wide, 0.3 m overlap, tops 1.90-2.40 with neighbours >= 0.15 apart, y0 4.4-5.0 so the front jogs). |
+| 4 | 692 | 0 (54/54 PASS) | Step B: tier 2 split into 5 slabs along x (rock + grass cap each, 0.2 m overlap, tops 4.30-4.70, front edges y 10.90-11.10); tier 1 front edge gets inward-only jogs at y 8.40-8.50 (outward jogs past the cliff's 8.6 back edge would open see-through slots). |
+| 5 | 788 | 0 (54/54 PASS) | Step C: 6 outline points on the trail's water-side edges and 6 on the spit's water edge, each moved at most 0.45 m TOWARD the water; the y -8.5 trail edge and the ramp untouched; caps share the rocks' outlines. |
+| 6 | 788 | 0 (54/54 PASS) | Review 3 fix: the beds' back edges extended y 4.7 -> 5.1 (upper run, all riffle shelves, lower pool) so every bed runs under its cliff part — closes the open slots review 3 found; no measured bed point moves. Tier 1 jogs capped at 8.50 for a 0.1 m overlap with the cliff back. |
+| 7 | 920 | 0 (54/54 PASS) | Step D: each riffle shelf broken into 3 overlapping slabs (tops within 0.04 of 0.35/0.10/-0.15, split edges share their jitter so the 0.3 m overlap survives, corners jittered up to 0.22 m). |
+| 8 | 2460 | 0 (54/54 PASS) | Step E + facet pass: 5 toe ledges; cliff tops get 3 zig points (+-0.04 m) and one bulge on the leaning face each, plus 0.03 m bevels; tier 1 front to 15 shallow points; tier 2 to 6 slabs with 8-point fronts (tops 4.25-4.70). |
+| 9 | 2492 | 0 (54/54 PASS) | Reviewer pass on run 8: tier 1 front reduced to 5 REAL jogs between y 8.40 and 8.90 (0.5 m deep) with every cliff part's back edge extended 8.6 -> 9.0 to cover the outward jogs (nothing measured up there); the spit bevel rebuilt as 7 rotated wedges that follow the jagged water edge instead of one straight prism buried under the cap jogs; cliff bevel wear varied per part (0.020-0.050 m); toe ledges tied to the cliff foot (each back edge runs under the cliff part in front of it). plan.json parts table rewritten to match the model (7 cliff parts, 6 tier-2 slabs, 5 toe ledges; the standalone "skirt" entry dropped - it was never a part, every block just runs to z -1.5). |
+
+### Reviews 3-4
+
+- **Review 3** (after step C) flagged, confirmed by zooming the top view: open background slots
+  between the cliff feet and the channel beds wherever a cliff part's front (y0 4.8-5.0) stood
+  behind the beds' back edge (4.7) — see-through gaps in the diorama — and the tier 1 jog peak at
+  8.55 left only 0.05 m overlap with the cliff back. Fixed in run 6 (beds extended to 5.1,
+  jogs capped at 8.50); the re-run top view shows the cliff feet meeting the beds in a jagged
+  shadow line with no gaps.
+- **Review 4** (after step E) flagged: the spit's east/west side edges still ruler-straight; the
+  toe ledges reading as separate rectangles on the bed; the upper-run bed one flat plane; the
+  uniform 0.03 m cliff bevel. Its `--fixes` at the time declined everything, claiming the spit
+  sides and bed were frozen by checks.json — that reason was WRONG (checks.json only holds
+  interior spit points plus the y -3 / y -4 slope lines, and the bevel width was this job's own
+  choice). Corrected by run 9 + review 5.
+- **Review 5** (after run 9) confirmed the three review-4 items landed: tier 1's jogs are now
+  0.5 m deep with the cliff backs covering them, the spit bevel follows the jagged water edge
+  (no buried bevel, no raw 0.13 m lip), the ledges are tied to the cliff foot and the bevel wear
+  varies. Remaining flaws recorded in the review: 0.08 m gravel tabs at the 7 spit-edge wedge
+  corners, square (unjogged-mid) tier-1 notch transitions, the x 8.5 ledge protruding only
+  ~0.15 m from its y0 4.4 cliff foot, and the flat measured upper-run bed. All sub-10 cm reads
+  or measured; no further change. `bk-status`: READY (5 reviews).
+
+### In-game frame (`model-shot --terrain`, job 2)
+
+`shots/models/stream_area_01_terrain_stream_terrain.png`: the angler stands ON the gravel spit at
+the spawn socket, not sunk, with the trail riser edge shading the strip behind him; to his right
+the spit's now-irregular water edge drops into the dark pool; upper-left the cliff reads as
+chunky beveled rock blocks with jagged tops under the morning light, tier grass lips above them.
+Reads much more like the reference than the job-1 box. The 06:30 light and the tilt-shift vignette
+make the far half of the blockout dark — that is the area light, not the geometry.
+
+### Still looks wrong (for m8 / a later look pass)
+- The spit's side edges are still straight (not frozen by checks.json — they were simply left
+  straight in run 9; rocks at the corners in m8 will hide them).
+- 0.08 m gravel tabs poke past the spit cap corners where the edge wedges overlap.
+- Tier 1's outward jog transitions are single straight slopes with no mid facet.
+- The x 8.5 toe ledge protrudes only ~0.15 m from its cliff foot; water at 0.0/0.28/0.55 will
+  merge the ledges into the shoreline anyway.
+- Upper-run bed is flat between riffle and trail (this one IS measured, by checks.json).
+
+## Job 1 (blockout, reviews 1-2)
+
 ## Runs
 
 | Run | tris | terrain-check FAIL | what changed |
