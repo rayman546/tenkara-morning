@@ -1,0 +1,27 @@
+{
+ "id": "tree-cozy",
+ "title": "Cedar Option 2 (Cozy diorama): 5.2 m, 4 puffy faceted cushions, 600-1200 tris, 4 flat colours",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "review": true,
+ "max_attempts": 2,
+ "deps": [],
+ "owns": [
+  "assets-src/models/cedar_tree_cozy_diorama/**",
+  "game/assets/models/cedar_tree_cozy_diorama.*",
+  "docs/models/trees/cedar_tree_cozy_diorama.md"
+ ],
+ "context": [
+  "docs/models/trees/SPEC.md",
+  "AGENTS.md"
+ ],
+ "brief": "Build ONE hero cedar tree with blendkit: Option 2, Cozy diorama (middle on the sheet). This is a RECIPE: do the steps in order. READ FIRST: docs/models/trees/SPEC.md, the concept sheet docs/models/trees/concept_sheet.jpg (READ it; your tree is the one named in the title), and AGENTS.md section '3D models: blendkit'. Run every command from the repo root. BK=~/Games/blender-assets/blendkit\n\nSTEP 1. `$BK/bk-start foliage cedar_tree_cozy_diorama assets-src/models/cedar_tree_cozy_diorama`. Fill assets-src/models/cedar_tree_cozy_diorama/plan.json: summary (one sentence), one part per row of the part list below (name + size_m [x, y, z] in metres), budgets from the title.\n\nSTEP 2. Replace the template body of assets-src/models/cedar_tree_cozy_diorama/cedar_tree_cozy_diorama.py (keep its import lines and the OUT line). API notes: `b.cyl(name, r, length, at, mat, axis=\"z\", verts=N, r2=top_radius, rot=(rx,ry,rz))` centres its length on `at`, so a part from z0 to z1 has at=(x, y, (z0+z1)/2) and length z1-z0. `b.lathe(name, [(radius, z), ...], mat, at=(x,y,z0), seg=N, rot=...)` spins the profile around Z starting at at. `b.prism(name, outline, length, mat, at, axis, rot)`. Rotations are in radians (use math.radians). Keep seg/verts at 8 or fewer on foliage so faces stay flat-shaded (blendkit smooths only below 40 deg). End with: `ob = b.finish(origin=(0, 0, 0))`, `wear(ob, ...)`, `verify(ob, ...)`, export_glb and contact_sheet as in the template.\n- Materials (exactly these 4, flat colours): BARK = b.mat(\"diorama_bark\", (0.42, 0.27, 0.16), 0, 0.9); MOSS = b.mat(\"diorama_moss\", (0.35, 0.49, 0.23), 0, 0.9); PINE = b.mat(\"diorama_pine_mid\", (0.20, 0.40, 0.25), 0, 0.85); SUN = b.mat(\"diorama_pine_sunlit\", (0.27, 0.50, 0.29), 0, 0.85).\n- moss_collar: lathe MOSS, seg=7, at=(0,0,0), profile [(0.0,0.0),(0.55,0.0),(0.50,0.12),(0.30,0.28),(0.0,0.28)].\n- trunk_stout: cyl BARK, axis=\"z\", verts=7, r 0.26, r2 0.12, length 2.6, at=(0.0, 0.0, 1.3), rot=(radians(3), 0, 0) (a 3 deg lean). Its base must be inside the collar.\n- 4 cushions. Each is a lathe with a stepped puffy profile (a rounded rim, then a cone): profile for radius R and height H = [(0.0,0.0),(R*0.75,0.0),(R,H*0.12),(R*0.97,H*0.28),(R*0.72,H*0.45),(R*0.35,H*0.85),(0.0,H)]. (name, mat, seg, R, z0, H, rotZ deg, offset x, tilt deg): (bough_cushion_1, PINE, 8, 1.50, 1.35, 1.25, 0, 0, 0), (bough_cushion_2, PINE, 8, 1.20, 2.25, 1.15, 22.5, 0.08, 3), (bough_cushion_3, SUN, 7, 0.88, 3.10, 1.05, 45, -0.05, -4), (bough_cap, SUN, 6, 0.55, 4.00, 1.20, 10, 0.03, 2). at=(offset x, 0, z0), rot=(radians(tilt), 0, radians(rotZ)). Top of the tree = 5.20 m.\n- After finish: wear(ob, 0.25, seed=4201, bottom_dirt=0.2, tint=(0.35, 0.30, 0.25)). verify(ob, dict(longest=(5.0, 5.4), mats_max=4), preset=\"foliage\").\nSTEP 3. Too few tris: add a second rim step to each profile. Too many: lower seg on the cap.\nSTEP 4. `$BK/bk-run assets-src/models/cedar_tree_cozy_diorama` until verify passes. Then the review loop: `$BK/bk-review assets-src/models/cedar_tree_cozy_diorama`, READ the 6-view sheet, list every visible flaw (floating or hollow parts, gaps between tiers and trunk, smooth blobs where facets should be, tiers that all look identical), fix the script, bk-run, bk-review again. Repeat until `$BK/bk-status assets-src/models/cedar_tree_cozy_diorama` says READY (3 passes).\nSTEP 5. `$BK/bk-final assets-src/models/cedar_tree_cozy_diorama` then `tools/model-install assets-src/models/cedar_tree_cozy_diorama`.\nSTEP 6. `tools/model-shot game/assets/models/cedar_tree_cozy_diorama.glb --area stream2 --snap --at \"2.4,-1.2;-1.5,-13,30\"` and READ the frame (shots/models/cedar_tree_cozy_diorama_stream2.png). The near copy must stand ON the gravel beside the angler (base not floating, not sunk), about 3-4x his height; the far copy must stand on the far tier above the cliff. If the trunk floats or sinks, your origin is wrong: fix the script, not the shot.\nSTEP 7. Write docs/models/trees/cedar_tree_cozy_diorama.md: final tris and materials, what each of your 3 reviews fixed, one honest paragraph on how the in-game frame compares to its concept-sheet drawing.",
+ "checks": [
+  "python3 -c \"import json; d=json.load(open('assets-src/models/cedar_tree_cozy_diorama/plan.json')); assert len(d['summary']) >= 20 and len(d['parts']) >= 5, d\"",
+  "python3 -c \"import json; s=json.load(open('assets-src/models/cedar_tree_cozy_diorama/out/final/cedar_tree_cozy_diorama.final.json')); assert not s.get('overridden'), s\"",
+  "python3 -c \"import json; t=json.load(open('assets-src/models/cedar_tree_cozy_diorama/out/final/cedar_tree_cozy_diorama_report.json'))['checks']['tris']['value']; assert 600 <= t <= 1200, t\"",
+  "test -f game/assets/models/cedar_tree_cozy_diorama.glb && cmp -s game/assets/models/cedar_tree_cozy_diorama.glb assets-src/models/cedar_tree_cozy_diorama/out/final/cedar_tree_cozy_diorama.glb",
+  "test -f shots/models/cedar_tree_cozy_diorama_stream2.png && test -f docs/models/trees/cedar_tree_cozy_diorama.md"
+ ]
+}
