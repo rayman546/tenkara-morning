@@ -1,0 +1,9 @@
+{
+ "n": 3,
+ "flaws": "Silhouette now matches the concept (4 puffy tiers, stout trunk, moss collar). Remaining minor: underside taper only slightly visible at this resolution; top view shows a dark pine facet cluster in the middle which is just the mid-green material, not a hole.",
+ "fixes": "No further geometry changes needed; accepted current profile. Approved as-is: 704 tris, 4 mats, 0 detached, 5.20 m x 3.00 m.",
+ "mode": "vision",
+ "sheet_sha": "cbbe5f8f92daf3c0d66a874a3c205e3bc288eab9f1d718cefdb33829a1b6d65c",
+ "script_sha": "f84c8a492a6ecae6635cb8e83f997054ecbe487a5d2b0009c426bf50cd17a1ff",
+ "time": 1797055944.767642
+}

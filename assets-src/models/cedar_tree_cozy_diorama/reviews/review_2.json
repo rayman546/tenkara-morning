@@ -1,0 +1,9 @@
+{
+ "n": 2,
+ "flaws": "Bottom tier underside still reads as a flat disc in the side views; moss collar is thin and mostly hidden by the widest tier from eye level; cap tier facets look slightly small compared to the chunky concept tip.",
+ "fixes": "Profile-only tweak on the widest cushion: added one inward step under its rim so the underside tapers like the puffy concept instead of a flat disc; kept R=1.50 and H=1.25, height 5.20 m and width 3.00 m, all seg counts unchanged.",
+ "mode": "vision",
+ "sheet_sha": "e4abdbba94a20e8d1dd5f1af668c6ede870c95bf32eb7162b9cd62ff10860ffd",
+ "script_sha": "54a451b26925e615b33e9d5896d58d9e47735df2f660b076cb73fb595fc2e656",
+ "time": 1797055925.918224
+}
