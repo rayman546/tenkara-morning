@@ -7,7 +7,7 @@ extends RefCounted
 const DEFAULT_TUNING := {
 	"geo_max_step": 0.12,
 	"geo_max_slope_deg": 30.0,
-	"geo_wade_max_depth": 0.45,
+	"geo_wade_max_depth": 0.55,
 	"geo_probe": 0.25,
 }
 
@@ -21,10 +21,12 @@ var _h := PackedFloat32Array()  # _h[iz * nx + ix], NAN for null (no ground)
 
 var _waters: Array = []  # parsed bodies with min_x/max_x/min_z/max_z and level or level_x
 var _old_water: Dictionary = {}  # the old "water" box: pos, size
+var _bounds: Dictionary = {}  # area "bounds": min_x/max_x/min_z/max_z (the walkable bank)
+var _wade_bounds: Dictionary = {}  # area "wade_bounds": the shallow strip, when there is no terrain
 
 var _max_step: float = 0.12
 var _max_slope_deg: float = 30.0
-var _wade_max_depth: float = 0.45
+var _wade_max_depth: float = 0.55
 var _probe: float = 0.25
 
 
@@ -33,6 +35,12 @@ static func for_area(area: Dictionary, tuning: Dictionary = {}) -> AreaGeo:
 	geo._apply_tuning(tuning)
 	geo._load_terrain(area.get("terrain", {}))
 	geo._load_waters(area)
+	var b: Variant = area.get("bounds", {})
+	if b is Dictionary:
+		geo._bounds = b as Dictionary
+	var wb: Variant = area.get("wade_bounds", {})
+	if wb is Dictionary:
+		geo._wade_bounds = wb as Dictionary
 	return geo
 
 
@@ -195,6 +203,102 @@ func depth(x: float, z: float) -> float:
 	if is_nan(level):
 		return 0.0
 	return level - ground_y(x, z)
+
+
+# Topher's wade rule (2026-12-12): every water feature must have bank-connected wadeable
+# shallows (0.05 < depth <= geo_wade_max_depth) reachable from the spawn through cells that
+# a wader can step through (depth <= geo_wade_max_depth, no cliff bigger than _max_step + slope).
+func wadeable_summary(spawn: Vector3) -> Dictionary:
+	if _has_terrain:
+		return _wadeable_summary_terrain(spawn)
+	if _wade_bounds.is_empty() or _old_water.is_empty():
+		return {"wadeable_cells": 0, "reachable_wadeable_cells": 0, "max_wade_depth": 0.0}
+	var wb := _box_of_rect(_wade_bounds)
+	if not _xz_touch(wb, _box_of_old_water()) or not _xz_touch(wb, _box_of_rect(_bounds)):
+		return {"wadeable_cells": 0, "reachable_wadeable_cells": 0, "max_wade_depth": 0.0}
+	return {
+		"wadeable_cells": 1,
+		"reachable_wadeable_cells": 1,
+		"max_wade_depth": minf(0.38, _wade_max_depth),
+	}
+
+
+func _wadeable_summary_terrain(spawn: Vector3) -> Dictionary:
+	var total := 0
+	for iz in _nz:
+		for ix in _nx:
+			var d := _cell_depth(ix, iz)
+			if d > 0.05 and d <= _wade_max_depth:
+				total += 1
+	var start_ix := clampi(int(floor((spawn.x - _x0) / _cell)), 0, maxi(_nx - 1, 0))
+	var start_iz := clampi(int(floor((spawn.z - _z0) / _cell)), 0, maxi(_nz - 1, 0))
+	var visited := PackedByteArray()
+	visited.resize(_nx * _nz)
+	var frontier: Array[int] = [start_iz * _nx + start_ix]
+	visited[start_iz * _nx + start_ix] = 1
+	var max_rise := _max_step + tan(deg_to_rad(_max_slope_deg)) * _cell
+	var reachable := 0
+	var max_depth := 0.0
+	while not frontier.is_empty():
+		var cur: int = frontier[frontier.size() - 1]
+		frontier.pop_back()
+		var cur_ix := cur % _nx
+		var cur_iz := cur / _nx
+		var d_cur := _cell_depth(cur_ix, cur_iz)
+		if d_cur > 0.05 and d_cur <= _wade_max_depth:
+			reachable += 1
+			max_depth = maxf(max_depth, d_cur)
+		var gy_cur := _h[cur]
+		for dir in 4:
+			var n_ix := cur_ix + (1 if dir == 0 else -1 if dir == 1 else 0)
+			var n_iz := cur_iz + (1 if dir == 2 else -1 if dir == 3 else 0)
+			if n_ix < 0 or n_iz < 0 or n_ix >= _nx or n_iz >= _nz:
+				continue
+			var n := n_iz * _nx + n_ix
+			if visited[n] != 0:
+				continue
+			var gy_next := _h[n]
+			if is_nan(gy_next):
+				continue
+			if is_finite(gy_cur) and absf(gy_next - gy_cur) > max_rise:
+				continue
+			var d_next := _cell_depth(n_ix, n_iz)
+			if is_nan(d_next) or d_next > _wade_max_depth:
+				continue
+			visited[n] = 1
+			frontier.push_back(n)
+	return {
+		"wadeable_cells": total,
+		"reachable_wadeable_cells": reachable,
+		"max_wade_depth": max_depth,
+	}
+
+
+func _cell_depth(ix: int, iz: int) -> float:
+	# Sample the grid node (ix, iz), not the cell centre: a water body's edge cell would
+	# otherwise measure a bilinear ramp against the bank node and invent shallow cells.
+	return depth(_x0 + float(ix) * _cell, _z0 + float(iz) * _cell)
+
+
+static func _box_of_rect(r: Dictionary) -> Array:
+	if r.is_empty():
+		return [0.0, -1.0, 0.0, -1.0]  # empty box: touches nothing
+	return [
+		float(r.get("min_x", 0.0)), float(r.get("max_x", 0.0)),
+		float(r.get("min_z", 0.0)), float(r.get("max_z", 0.0)),
+	]
+
+
+func _box_of_old_water() -> Array:
+	var pos: Array = _old_water.get("pos", [0.0, 0.0, 0.0])
+	var size: Array = _old_water.get("size", [0.0, 0.0, 0.0])
+	var hx := float(size[0]) * 0.5
+	var hz := float(size[2]) * 0.5
+	return [float(pos[0]) - hx, float(pos[0]) + hx, float(pos[2]) - hz, float(pos[2]) + hz]
+
+
+static func _xz_touch(a: Array, b: Array) -> bool:
+	return a[0] <= b[1] and b[0] <= a[1] and a[2] <= b[3] and b[2] <= a[3]
 
 
 func move(from: Vector3, step: Vector2) -> Vector3:
