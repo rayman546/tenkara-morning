@@ -1,0 +1,22 @@
+{
+ "id": "look-area-test",
+ "title": "Failing test: per-area look overrides ('look' in the area json)",
+ "size": "S",
+ "worker": "tomato",
+ "expect_red": true,
+ "owns": [
+  "tests/test_look_area.gd"
+ ],
+ "context": [
+  "game/scripts/world/scene_look.gd#load_look",
+  "data/look.json",
+  "tests/test_r3_drift_drag.gd#_autoload"
+ ],
+ "brief": "Write tests/test_look_area.gd (extends RefCounted). The feature does not exist yet: the tests must FAIL now.\n\nTHE FEATURE: an area json may carry a \"look\" dictionary that overrides keys of data/look.json while that area is loaded. SceneLook gets `static func set_area_look(overrides: Dictionary) -> void`; after it, SceneLook.load_look() returns data/look.json with those keys replaced (other keys untouched). Game.load_area(id) calls SceneLook.set_area_look(area.get(\"look\", {})), so loading an area without \"look\" clears any earlier override.\n\nTests (one test_ function each; get Game via the root node like other tests):\n1) SceneLook has the method: check (load(\"res://game/scripts/world/scene_look.gd\") as Script).get_script_method_list() contains \"set_area_look\"; if not, assert_true(false, \"SceneLook.set_area_look missing\") and return.\n2) SceneLook.set_area_look({\"dof_idle_band_far_m\": 99.0}); load_look()[\"dof_idle_band_far_m\"] == 99.0; load_look()[\"sun_energy\"] equals the value in data/look.json (read the file yourself with JSON.parse_string). Then set_area_look({}) and load_look()[\"dof_idle_band_far_m\"] equals data/look.json's value again.\n3) Through Game: write nothing to data; instead g.load_area(\"stream\") then assert load_look() equals the parsed data/look.json exactly (old areas have no \"look\"). Then call SceneLook.set_area_look({\"water_flow_speed\": 7.0}), then g.load_area(\"pond\"), and assert load_look()[\"water_flow_speed\"] equals data/look.json's value (load_area cleared the override).\nDo not write game code or data.",
+ "checks": [
+  "grep -q set_area_look tests/test_look_area.gd",
+  "out=$(TEST_ONLY=test_look_area.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_look_area.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

@@ -1,0 +1,23 @@
+{
+ "id": "terrain-mats-test",
+ "title": "Failing test: stream2's terrain surfaces use the game's rock/ground shaders",
+ "size": "S",
+ "worker": "msi",
+ "expect_red": true,
+ "owns": [
+  "tests/test_terrain_materials.gd"
+ ],
+ "context": [
+  "game/scripts/area_base.gd#_build_terrain_model",
+  "game/scripts/world/scene_look.gd#rock_material",
+  "game/scripts/world/scene_look.gd#ground_material",
+  "tests/test_area_stream2.gd"
+ ],
+ "brief": "Write tests/test_terrain_materials.gd (extends RefCounted). The feature does not exist yet: the tests must FAIL now.\n\nTODAY: stream2's terrain model (node \"Terrain\" under the stream2 scene) keeps the glTF materials it was exported with (named rock, grass, gravel, bed), which look washed out. THE FEATURE: after loading the model, area_base gives each mesh surface the game's own shader by the surface material's name:\n- grass -> SceneLook.ground_material(<the season bank colour>) (shader res://game/shaders/ground.gdshader)\n- rock -> SceneLook.terrain_rock_material(\"cliff\") (the cliff gets its own keys, separate from the old boulders); gravel -> SceneLook.terrain_rock_material(\"gravel\"); bed -> SceneLook.terrain_rock_material(\"bed\"). terrain_rock_material(kind) returns the rock shader (res://game/shaders/rock.gdshader) with displacement OFF: shader parameter noise_amount = 0.0 and base_flat = -1000.0 (the boulder lumps and base cut would tear the terrain), and base_color from look.json key \"<kind>_base_color\".\nThe surface override goes on the MeshInstance3D: mi.get_surface_override_material(i).\n\nTests (load the scene like tests/test_area_stream2.gd does; find the \"Terrain\" node and walk its MeshInstance3D descendants; for each surface i, the ORIGINAL material name is mi.mesh.surface_get_material(i).resource_name):\n1) every surface of every terrain MeshInstance3D has a non-null surface override material that is a ShaderMaterial; all four names (rock, grass, gravel, bed) were seen at least once.\n2) grass surfaces use the ground shader; rock/gravel/bed use the rock shader (compare .shader.resource_path).\n3) on every rock/gravel/bed override: noise_amount == 0.0 and base_flat <= -999.0 (get_shader_parameter).\n4) the rock, gravel and bed overrides have three different base_color values (they are tinted separately).\n5) SceneLook.terrain_rock_material(\"gravel\").get_shader_parameter(\"base_color\") equals Color from data/look.json \"gravel_base_color\" (read the json yourself), eps 0.001 per channel. If SceneLook has no terrain_rock_material method (check the script method list), assert_true(false, ...) and return.\nDo not write game code or data.",
+ "checks": [
+  "grep -q terrain_rock_material tests/test_terrain_materials.gd",
+  "out=$(TEST_ONLY=test_terrain_materials.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_terrain_materials.gd::' && ! echo \"$out\" | grep -q 'could not load'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

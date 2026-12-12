@@ -1,0 +1,35 @@
+{
+ "id": "water",
+ "title": "Water reads as water everywhere: retune look.json water_* and update the stream/pond goldens",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "terrain-mats"
+ ],
+ "owns": [
+  "data/look.json",
+  "tests/golden/look/golden_stream_idle.png",
+  "tests/golden/look/golden_stream_drift.png",
+  "tests/golden/look/golden_pond_idle.png",
+  "tests/scenarios/look_water_all.json",
+  "docs/art/look-notes/water-retune.md"
+ ],
+ "context": [
+  "docs/art/hd2d-look-target.md",
+  "game/shaders/water.gdshader",
+  "game/scripts/world/scene_look.gd#water_material",
+  "tests/test_look_water.gd",
+  "data/look.json"
+ ],
+ "brief": "Read docs/art/hd2d-look-target.md first: the target is Octopath Traveler's HD-2D look (a diorama through a macro lens, pools of warm light, rich colour against cool shadow).\n\nTopher's call (2026-12-11): the water changes EVERYWHERE (old stream, pond, stream2). Today it renders near-black (water_deep_color ~0.001-0.008, water_shallow_color ~0.003-0.024, water_reflect_strength 0.02) with sparse white specks: on stream2's big pool it reads as a hole, not water. The target is Octopath Traveler 2's water: deep teal-blue (not black), the sky's light reflected toward the far side, and a broad band of warm sun glitter on the surface toward the light; still darker than the banks so the diorama reads.\n\nYou may change ONLY the values of existing water_* keys in data/look.json (no new keys, no shader edits). Starting points to try first: water_deep_color [0.010, 0.045, 0.055], water_shallow_color [0.03, 0.12, 0.13], water_reflect_strength 0.18, water_pattern_blend 0.25, water_glitter_threshold 0.86, water_glitter_strength 2.8. Then tune by looking.\n\n1. Write tests/scenarios/look_water_all.json for stream2: scene res://game/scenes/stream2.tscn, natural bites off, wait 1.0, shot \"water_stream2\"; eval Fishing.cast_to(Vector3(5.0, 0.0, -0.5)), wait 0.5, shot \"water_stream2_drift\". Each round, render it AND the existing golden scenarios for the old areas into one fresh folder: tools/gshot tests/scenarios/look_water_all.json shots/m9/water-<n> && for a in stream pond; do tools/gshot tests/scenarios/look_golden_$a.json shots/m9/water-<n> || exit 1; done\n2. OPEN every frame each round (stream2 idle + drift, old stream idle + drift, pond). The water must read as water in all of them: teal not black, reflection visible, glitter in a band not scattered specks, the fly and rise rings still easy to see on it.\n3. When it looks right: copy the new old-stream and pond frames over tests/golden/look/golden_stream_idle.png, golden_stream_drift.png and golden_pond_idle.png (cp from your render folder). Do not touch golden_hub_idle.png (the hub has no water) or tolerance.json.\n4. Write docs/art/look-notes/water-retune.md: before/after numbers, one line per frame on what you see.\n5. Full suite (tests/test_look_water.gd checks the material reads look.json; it must still pass), then the GOLDEN check (rm is blocked for you, so render into a fresh folder each time: for a in stream pond hub; do tools/gshot tests/scenarios/look_golden_$a.json shots/m9/golden-<n> || exit 1; done; tools/frame-diff tests/golden/look shots/m9/golden-<n>): now all four must be OK.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "rm -rf shots/m9/golden && for a in stream pond hub; do tools/gshot tests/scenarios/look_golden_$a.json shots/m9/golden || exit 1; done; tools/frame-diff tests/golden/look shots/m9/golden",
+  "test -f tests/scenarios/look_water_all.json && test -f docs/art/look-notes/water-retune.md",
+  "git diff --quiet HEAD -- tests/golden/look/golden_hub_idle.png tests/golden/look/tolerance.json",
+  "! git diff HEAD -- data/look.json | grep -E '^[-+][[:space:]]*\"' | grep -vE '^[-+][[:space:]]*\"water_'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
