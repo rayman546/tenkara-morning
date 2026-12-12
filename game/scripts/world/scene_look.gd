@@ -24,12 +24,24 @@ var sun: DirectionalLight3D = null
 ## ground_material() is called; stays ZERO if no area has been built.
 static var _patch_offset: Vector2 = Vector2.ZERO
 
+## Per-area look overrides (an area json's "look" dictionary): replaces keys of
+## data/look.json inside load_look() while that area is loaded. Empty when no
+## area has set one (Game.load_area calls set_area_look on every area load).
+static var _area_look: Dictionary = {}
+
 
 func _init() -> void:
 	_look = load_look()
 
 
-## Parse data/look.json; empty Dictionary when it is missing or malformed.
+## Store the per-area look overrides (deep copy); every load_look() call then
+## replaces the matching keys of data/look.json with them.
+static func set_area_look(overrides: Dictionary) -> void:
+	_area_look = overrides.duplicate(true)
+
+
+## Parse data/look.json (with any area overrides applied); empty Dictionary
+## when it is missing or malformed.
 ## AgX by default (the HD-2D target); other names still supported for tests.
 static func load_look() -> Dictionary:
 	var f := FileAccess.open(LOOK_PATH, FileAccess.READ)
@@ -38,7 +50,10 @@ static func load_look() -> Dictionary:
 		return {}
 	var parsed: Variant = JSON.parse_string(f.get_as_text())
 	if parsed is Dictionary:
-		return parsed as Dictionary
+		var d: Dictionary = parsed as Dictionary
+		for k in _area_look:
+			d[k] = _area_look[k]
+		return d
 	push_error("SceneLook: %s did not parse to a JSON object" % LOOK_PATH)
 	return {}
 
