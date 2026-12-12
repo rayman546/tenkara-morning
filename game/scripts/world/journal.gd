@@ -11,6 +11,7 @@ func record(fish: Dictionary, area_id: String = "") -> void:
 		a = get_tree().root.get_node("Game").current_area_id
 	if a == "":
 		a = "stream"
+	a = DataLoader.ecology_id(a)
 	if not _entries_by_area.has(a):
 		_entries_by_area[a] = []
 	(_entries_by_area[a] as Array).append(fish.duplicate(true))
@@ -27,6 +28,7 @@ func record(fish: Dictionary, area_id: String = "") -> void:
 
 
 func biggest(area_id: String) -> Dictionary:
+	area_id = DataLoader.ecology_id(area_id)
 	return (_biggest_by_area.get(area_id, {}) as Dictionary).duplicate(true)
 
 
