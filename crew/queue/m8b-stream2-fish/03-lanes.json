@@ -2,7 +2,7 @@
  "id": "lanes",
  "title": "stream2 casting lanes from the terrain; riffle species prefer the new riffle lanes",
  "size": "S",
- "worker": "msi",
+ "worker": "any",
  "deps": [
   "eco"
  ],

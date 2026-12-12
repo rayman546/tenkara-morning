@@ -1,6 +1,11 @@
 shots/
 .godot/
-*.import
+# Godot .import sidecars ARE committed (they hold import settings, e.g. audio loop mode).
+# Only folders hidden from Godot by .gdignore are excluded.
+assets-src/**/*.import
+crew/**/*.import
+docs/**/*.import
+research/**/*.import
 assets-src/sprites/daytest/raw/
 assets-src/sprites/daytest/blender_raw/
 .superpowers/
