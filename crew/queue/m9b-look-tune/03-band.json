@@ -1,0 +1,32 @@
+{
+ "id": "band",
+ "title": "stream2: remove the neon-green glowing band along the cliff tops",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "cliff"
+ ],
+ "owns": [
+  "data/areas/stream2.json",
+  "tests/scenarios/look_stream2_band.json",
+  "docs/art/look-notes/stream2-band.md"
+ ],
+ "context": [
+  "docs/art/hd2d-look-target.md",
+  "docs/art/look-notes/stream2-dof.md",
+  "game/scripts/world/scene_look.gd",
+  "data/areas/stream2.json",
+  "data/look.json"
+ ],
+ "brief": "Read docs/art/hd2d-look-target.md first: the target is Octopath Traveler's HD-2D look (a diorama through a macro lens, pools of warm light, rich colour against cool shadow). Reference frames you can open: /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg (water), ot1_02.jpg and ot2_096.jpg (stone and banks).\n\nIn stream2's idle and drift frames a bright neon-green glowing band runs along the top of the cliff tiers, under the sky. Nothing in the Octopath references glows like that. Likely causes, in order: (1) the glow/bloom pass picking up sunlit grass on the tier tops, smeared by the far depth-of-field blur; (2) the grass shader's highlight on those far slopes; (3) the sky/fog colour meeting the grass. Find which before changing anything.\n\nstream2.json has a \"look\" dict (today only dof_* keys) that overrides data/look.json keys for this area only (SceneLook.set_area_look merges it into load_look). You fix this ONLY by adding keys to that dict: any glow_*, ground_*, fog_* or dof_* key that already exists in data/look.json. Do not edit data/look.json, shaders or scripts.\n\n1. Write tests/scenarios/look_stream2_band.json: scene res://game/scenes/stream2.tscn, eval Fishing.set('natural_bites_enabled', false), wait 1.0, shot \"band_idle\"; eval Fishing.cast_to(Vector3(5.0, 0.0, -0.5)), wait 0.5, shot \"band_drift\".\n2. Diagnose: render it (GSHOT_FAST=1 tools/gshot tests/scenarios/look_stream2_band.json shots/m9b/band-<n>, fresh folder each time). Then try ONE override at a time and render again: glow_intensity 0.0 (if the band disappears, it is bloom); then put glow back and try the ground highlight keys; write down what each did.\n3. Fix with the smallest override that removes the neon band and keeps the rest of the frame warm (prefer raising glow_hdr_threshold or lowering glow_bloom for this area over turning glow off). OPEN band_idle and band_drift every round; the cliff must stay readable.\n4. Write docs/art/look-notes/stream2-band.md: the cause you found (with the experiment that showed it), the override chosen, one line per frame.\n5. Full suite, then the GOLDEN check (fresh folder): the old areas must not change.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "rm -rf shots/m9b/golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m9b/golden || exit 1; done; tools/frame-diff tests/golden/look shots/m9b/golden",
+  "test -f tests/scenarios/look_stream2_band.json && test -f docs/art/look-notes/stream2-band.md",
+  "git diff --quiet HEAD -- data/look.json tests/golden/look",
+  "python3 -c \"import json,sys;L=json.load(open('data/look.json'));a=json.load(open('data/areas/stream2.json')).get('look',{});sys.exit(0 if a and all(k in L for k in a) else 1)\""
+ ],
+ "review": true,
+ "max_attempts": 3
+}

@@ -1,0 +1,36 @@
+{
+ "id": "cliff",
+ "title": "Cliff and gravel: per-face shading for terrain rock, horizontal strata, gravel toned down",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "water"
+ ],
+ "owns": [
+  "game/shaders/rock.gdshader",
+  "game/scripts/world/scene_look.gd",
+  "data/look.json",
+  "tests/test_terrain_materials.gd",
+  "docs/art/look-notes/stream2-materials-2.md"
+ ],
+ "context": [
+  "docs/art/hd2d-look-target.md",
+  "docs/art/look-notes/stream2-materials.md",
+  "game/shaders/rock.gdshader",
+  "game/scripts/world/scene_look.gd#terrain_rock_material",
+  "tests/test_terrain_materials.gd",
+  "data/look.json"
+ ],
+ "brief": "Read docs/art/hd2d-look-target.md first: the target is Octopath Traveler's HD-2D look (a diorama through a macro lens, pools of warm light, rich colour against cool shadow). Reference frames you can open: /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg (water), ot1_02.jpg and ot2_096.jpg (stone and banks).\n\nstream2's cliff (glTF material \"rock\", shaded by SceneLook.terrain_rock_material(\"cliff\") with game/shaders/rock.gdshader) has three problems, and the gravel spit has one:\n(a) Dark rectangles on the right-hand cliff blocks. Cause: rock.gdshader picks each stone cell's tone from the normal of a UNIT SPHERE centred on the object origin (the block in fragment() that builds n_cell from inverse(MODEL_MATRIX) and wn from it). That is right for boulders (unit spheres) and wrong for terrain: on a flat cliff face, cells whose sphere direction points away from the sun go dark at random.\n(b) The pattern reads as crazy paving (round flagstone cells), not layered rock. Target: horizontal strata, cells much wider than tall on the vertical faces, like ot1_02.jpg's stone.\n(c) A cliff tone/colour that reads as stone in warm dawn light, not flat beige.\n(d) The gravel spit under the angler is blown out to almost white (gravel_base_color [0.62, 0.58, 0.5], gravel_albedo_scale 1.2).\n\nBOULDERS MUST NOT CHANGE: every new shader uniform's default must reproduce today's output exactly, and you must not change any rock_* key in data/look.json. The golden check proves it (the old stream and pond have boulders).\n\nSteps:\n1. rock.gdshader: add `uniform bool use_mesh_normal = false;`. Add `varying vec3 world_normal;` and in vertex() set it from the final NORMAL: `world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);` (after any displacement edits NORMAL). In fragment(), where `wn` is computed from the unit sphere, keep that code but then: `if (use_mesh_normal) { wn = normalize(world_normal); }` so the per-cell tone becomes the face's real light plus the cell nudge.\n2. rock.gdshader strata: add `uniform float strata_stretch = 1.0;` and `uniform float strata_y = 0.0;`. Where cs_p is computed, replace `vec2 cs_p = (wc + y_shear) / cell;` with: `vec2 cs_p = (wc + y_shear) / cell; cs_p.x /= max(strata_stretch, 0.01); cs_p.y += world_pos.y * strata_y / cell;` With the defaults this is the same value as before. With strata_stretch > 1 cells widen along x (stream2's cliff runs along x); strata_y > 0 makes cells change with height, giving horizontal bands on vertical faces. Do the same to the cell-centre reconstruction (`cc`/`wc_c`) only if the tone looks wrong without it; say in the note what you did.\n3. SceneLook.terrain_rock_material(kind): set use_mesh_normal true (terrain is never a unit sphere, like noise_amount which is already forced off there), and read strata_stretch and strata_y with _kind_f (defaults 1.0 and 0.0). Do NOT change rock_material() or any boulder path.\n4. data/look.json new keys: cliff_strata_stretch 3.0, cliff_strata_y 1.5 (starting points). Then tune cliff_* and gravel_* values by looking. Gravel starting point: gravel_base_color [0.44, 0.41, 0.36], gravel_albedo_scale 1.0.\n5. tests/test_terrain_materials.gd: add one test that terrain_rock_material(\"cliff\") has use_mesh_normal == true and strata_stretch equal to look.json cliff_strata_stretch, and one that the boulder material from rock_material (read how boulders get theirs in scene_look.gd) leaves use_mesh_normal false/unset. Assert a parameter is non-null before comparing it.\n6. Each round render into a fresh folder: GSHOT_FAST=1 tools/gshot tests/scenarios/look_stream2_mats.json shots/m9b/cliff-<n> && GSHOT_FAST=1 tools/gshot tests/scenarios/look_water_all.json shots/m9b/cliff-<n> . OPEN mats_idle, mats_near and water_stream2_drift plus ot1_02.jpg every round. Done when: no dark rectangles, the cliff reads as layered stone, the gravel is clearly lighter than the water but not white, and the cliff stays readable behind the drift.\n7. Write docs/art/look-notes/stream2-materials-2.md: what caused each problem, every value changed, one line per frame.\n8. Full suite, then the GOLDEN check into a fresh folder: for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m9b/golden-<n> || exit 1; done; tools/frame-diff tests/golden/look shots/m9b/golden-<n> ; all four must be OK (if one fails, a default is not a no-op: fix the shader, never the golden).",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "rm -rf shots/m9b/golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m9b/golden || exit 1; done; tools/frame-diff tests/golden/look shots/m9b/golden",
+  "test -f docs/art/look-notes/stream2-materials-2.md",
+  "git diff --quiet HEAD -- tests/golden/look",
+  "! git diff HEAD -- data/look.json | grep -E '^[-+][[:space:]]*\"' | grep -vE '^[-+][[:space:]]*\"(cliff_|gravel_)'",
+  "grep -q 'use_mesh_normal' game/shaders/rock.gdshader && grep -q 'strata_stretch' game/shaders/rock.gdshader"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

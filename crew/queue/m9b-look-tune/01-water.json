@@ -1,0 +1,33 @@
+{
+ "id": "water",
+ "title": "Water: from flat sky-blue to dark teal with a sun-glitter band (water_* values only)",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [],
+ "owns": [
+  "data/look.json",
+  "tests/golden/look/golden_stream_idle.png",
+  "tests/golden/look/golden_stream_drift.png",
+  "tests/golden/look/golden_pond_idle.png",
+  "docs/art/look-notes/water-retune-2.md"
+ ],
+ "context": [
+  "docs/art/hd2d-look-target.md",
+  "docs/art/look-notes/water-retune.md",
+  "game/shaders/water.gdshader",
+  "game/scripts/world/scene_look.gd#water_material",
+  "data/look.json"
+ ],
+ "brief": "Read docs/art/hd2d-look-target.md first: the target is Octopath Traveler's HD-2D look (a diorama through a macro lens, pools of warm light, rich colour against cool shadow). Reference frames you can open: /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg (water), ot1_02.jpg and ot2_096.jpg (stone and banks).\n\nm9 fixed the near-black water but overshot: every area's water is now a flat, saturated sky-blue (like a swimming pool) that mirrors one colour. Topher approved m9 as a foundation; this job brings the water to the target. Causes, from data/look.json today: water_sky_color [0.0, 0.35, 1.0] is pure saturated blue; water_reflect_strength 1.0 and water_fresnel_power 0.5 make the whole surface a mirror of it; water_specular 0.0 removed the sun highlight; water_deep_color/water_shallow_color are blue with almost no green.\n\nTarget (open ot2_102.jpg): deep teal-navy water, clearly DARKER than the banks, the sky's light only toward the far side, and a broad band of warm sun glitter. Teal, not blue: in water_deep_color and water_shallow_color the green channel must be at least 0.6x the blue channel.\n\nYou may change ONLY the values of existing water_* keys in data/look.json (no new keys, no shader edits). Starting values to try FIRST, then tune by looking: water_sky_color [0.42, 0.55, 0.62], water_reflect_strength 0.35, water_fresnel_power 3.0, water_pattern_blend 0.35, water_specular 0.3, water_roughness_stream 0.22, water_roughness_pond 0.2, water_deep_color [0.012, 0.05, 0.065], water_shallow_color [0.035, 0.11, 0.125], water_pond_darken 0.5, water_pond_reflect_scale 0.5. Keep water_glitter_* as they are unless the glitter band is missing.\n\n1. Each round render into a fresh folder (rm is blocked for you): GSHOT_FAST=1 tools/gshot tests/scenarios/look_water_all.json shots/m9b/water-<n> && for a in stream pond; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m9b/water-<n> || exit 1; done\n2. OPEN every frame each round (water_stream2, water_stream2_drift, golden_stream_idle, golden_stream_drift, golden_pond_idle) and ot2_102.jpg. Each must show: teal water darker than the bank beside it, NOT flat (visible light/dark variation across the surface), a glitter band, and the fly and line easy to see in the drift frames. Run python3 tools/look_stats.py on the frames if you want numbers, but your eyes decide.\n3. When it looks right: cp the new golden_stream_idle.png, golden_stream_drift.png and golden_pond_idle.png from your folder over tests/golden/look/. Do not touch golden_hub_idle.png or tolerance.json.\n4. Write docs/art/look-notes/water-retune-2.md: every value changed (before -> after), one line per frame on what you see, and what is still off.\n5. Full suite, then the GOLDEN check into a fresh folder: for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m9b/golden-<n> || exit 1; done; tools/frame-diff tests/golden/look shots/m9b/golden-<n> ; all four must be OK.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "rm -rf shots/m9b/golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m9b/golden || exit 1; done; tools/frame-diff tests/golden/look shots/m9b/golden",
+  "test -f docs/art/look-notes/water-retune-2.md",
+  "git diff --quiet HEAD -- tests/golden/look/golden_hub_idle.png tests/golden/look/tolerance.json",
+  "! git diff HEAD -- data/look.json | grep -E '^[-+][[:space:]]*\"' | grep -vE '^[-+][[:space:]]*\"water_'",
+  "python3 -c \"import json,sys;d=json.load(open('data/look.json'));sys.exit(0 if all(d[k][1]>=0.6*d[k][2] for k in ('water_deep_color','water_shallow_color')) else 1)\""
+ ],
+ "review": true,
+ "max_attempts": 3
+}
