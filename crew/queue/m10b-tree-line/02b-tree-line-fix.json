@@ -1,0 +1,35 @@
+{
+ "id": "tree-line-fix",
+ "title": "stream2 tree line: move it to the first tier just behind the cliff (z -8.4..-6), keep the DOF",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "data/areas/stream2.json",
+  "docs/art/look-notes/stream2-trees.md",
+  "game/scripts/area_base.gd",
+  "tests/scenarios/look_stream2_trees.json",
+  "tests/test_area_trees.gd"
+ ],
+ "context": [
+  "tests/test_area_trees.gd",
+  "game/scripts/area_base.gd#_build_terrain_model",
+  "game/scripts/world/area_geo.gd",
+  "data/areas/stream2.json",
+  "docs/models/trees/SPEC.md",
+  "docs/art/hd2d-look-target.md"
+ ],
+ "brief": "Your tree-line work (area_base.gd model trees, the scenario, the notes) is good and stays. Ruling on your question: NO dof_far_transition change. The real problem was placement, and it was the orchestrator's mistake: the brief put the trees at world z -14.3..-12 (the SECOND tier, 27-30 m from the camera), so only the trunks show at the top edge and the far blur dissolves them. Earlier previews that looked right put trees at z = -8 in WORLD coordinates (the angler spawns at z +5): the FIRST tier, whose top surface runs from the cliff lip (z about -5) back to z about -8.6 at height 2.4.\n\n1. tests/test_area_trees.gd, test_stream2_has_cedar_line: change the far-band rule to: every pos has z between -8.4 and -6.0 OR |x| >= 15.0. Change nothing else in the test file.\n2. data/areas/stream2.json trees: move every far tree to z between -8.4 and -6.0 (alternate nearer and further; keep your x spread, scales and rot_y). Leave the \"look\" dict exactly as it is on main (dof_far_transition 4.0).\n3. Render into a fresh folder: GSHOT_FAST=1 tools/gshot tests/scenarios/look_stream2_trees.json shots/m10b/fix-<n> and OPEN both frames plus /home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg. Done when the canopies are inside the frame and read as trees above the cliff (soft is fine, a smear is not), trunks stand on the tier (snapped, not floating), and no tree covers the water, the fly or the angler. If a tree near the cliff lip hides too much of the cliff face, move it back toward -8.4.\n4. Update docs/art/look-notes/stream2-trees.md: new positions, one line per frame, and drop the dof_far_transition request.\n5. Full suite, then the GOLDEN check into a fresh folder (old areas unchanged).",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "rm -rf shots/m10b/golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m10b/golden || exit 1; done; tools/frame-diff tests/golden/look shots/m10b/golden",
+  "test -f tests/scenarios/look_stream2_trees.json && test -f docs/art/look-notes/stream2-trees.md",
+  "git diff --quiet HEAD -- tests/golden/look data/areas/stream.json",
+  "python3 -c \"import json;l=json.load(open('data/areas/stream2.json'))['look'];assert l.get('dof_far_transition')==4.0, l\""
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "tree-line-test"
+ ],
+ "base_branch": "crew/m10b-tree-line/tree-line"
+}
