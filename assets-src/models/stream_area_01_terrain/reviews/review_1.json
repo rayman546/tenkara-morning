@@ -1,0 +1,9 @@
+{
+ "n": 1,
+ "flaws": "Blockout is fully rectilinear: trail step at x=11/y=-5.6 and channel banks are ruler-straight right angles (job 2 will facet them); the ramp reads as a plain wedge box pressed into the spit with flat vertical side walls at x=4 and x=7 that drop to z=0 and look half-buried; the tier fronts and cliff face are single flat walls; no gaps or floating bits, caps sit flush on the rock risers, everything matches layout.png in plan position and height",
+ "fixes": "Soften the ramp: add a small edge bevel (0.03) to its prism so the side walls read as worn gravel instead of a buried box, keeping the top slope 1.10->0.25 and the y -8.5 start exact",
+ "mode": "vision",
+ "sheet_sha": "19f65b0ecdc5b62caa5a9bdb4fb407254e90557bc794350d4c31266e9f5f38a6",
+ "script_sha": "0b50f64c0858f7ebd05e8b2e6c6062b86d8917352ec27afc7b7dc334d7002b79",
+ "time": 1797033268.2001426
+}

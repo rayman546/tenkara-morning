@@ -1,0 +1,9 @@
+{
+ "n": 5,
+ "flaws": "run 9 fixes the three review-4 items but new/remaining visible flaws: (1) the spit water-edge wedges leave small gravel tabs poking past the cap corners where neighbours overlap (0.08 m fins at each of the 7 corners); (2) tier 1's outward jogs at y 8.9 read as square notches - the jog transitions are single straight slopes with no mid facet; (3) the toe ledge at x 8.5 only protrudes ~0.15 m from its cliff foot (y0 4.4), so from 31 degrees it still reads mostly as a bed rectangle; (4) the upper-run bed remains one flat plane (measured, genuinely frozen this time)",
+ "fixes": "landed in this run: tier 1 front now has 5 real 0.5 m jogs (y 8.4/8.9) with the cliff backs extended to y 9.0 to cover them; the spit bevel is rebuilt as 7 rotated wedges following the jagged water edge; cliff bevel wear varies per part (0.020-0.050 m); toe ledges are tied to the cliff foot (backs run under the part in front). No further change: the remaining items are sub-10 cm reads or the measured bed",
+ "mode": "vision",
+ "sheet_sha": "63ead8b66279f1c81350e049c7dd0aa21534685143ffc64db29d9c1fb0deffe1",
+ "script_sha": "8b3e01fe5d1088748b479c5da4369cbb5896b9ef487e8651f878fb836ece30ae",
+ "time": 1797034984.3192453
+}
