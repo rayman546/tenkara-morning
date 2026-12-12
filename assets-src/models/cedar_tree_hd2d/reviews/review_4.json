@@ -1,0 +1,9 @@
+{
+ "n": 4,
+ "flaws": "blade lower-edge notches read shallow at game scale (0.02-0.05 R deep), so the ragged rim softens at distance; gaps between the 8 blade tips under tier 0 still read as separate claws",
+ "fixes": "deepen the blade notches to 0.06-0.09 R below the notch tips; gaps accepted: inherent to 8 blades per tier at 45 deg spacing",
+ "mode": "vision",
+ "sheet_sha": "19127e6f7aba5d567383082c0cbfc7c02f9a78d92c611afb7859fd64703948ee",
+ "script_sha": "9a7c7a193cb97d0b007c5f019ec315040db1e9ffc7a4fa93be36c6d576bf6721",
+ "time": 1797054550.292661
+}

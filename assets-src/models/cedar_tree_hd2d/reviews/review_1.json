@@ -1,0 +1,9 @@
+{
+ "n": 1,
+ "flaws": "bottom view: blades read as thin regular spokes, sawtooth notches barely visible; lower tier blades stick out horizontally like spikes instead of drooping under the skirt; root flares are thin planks, not chunky buttresses",
+ "fixes": "deepened the blade notches (9-point outline with alternating deep/shallow cuts); added tier-dependent droop uniform(10,18)+4*(3-t) so lower tiers droop harder; root flares changed to 0.14 m quad outlines with an inner heel buried in the trunk. NOTE (rewritten after external review): the original log also claimed 'vary blade length per tier', which was never implemented.",
+ "mode": "vision",
+ "sheet_sha": "e3dfe75d43520ee3e1a1d1d99bd931139324e4d256e945ba721aa6bb30e557c8",
+ "script_sha": "63b2b6117e9230a33e0e8d23eb45682d3c9eb4a7d6dfbf958955041e57dbeb73",
+ "time": 1797054090.0797043
+}

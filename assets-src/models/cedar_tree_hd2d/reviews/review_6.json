@@ -1,0 +1,9 @@
+{
+ "n": 6,
+ "flaws": "blade side faces still read lighter grey than the skirt tops under sheet lighting; tier 0 blade tips leave visible gaps between neighbours; top view silhouette is a regular octagon",
+ "fixes": "no change needed because: grey is sheet lighting on thin prism faces (in-game the needle texture and vertex-colour wear dominate); the tip gaps and the 8-facet phase are inherent to the recipe's 8 blades and 8-segment lathes and read as raggedness at the game's 32 px/m; stubs and blade reach were re-measured from the glb: stubs max radius 0.314 m vs bark 0.17 m, every tier's blades clear the rim",
+ "mode": "vision",
+ "sheet_sha": "2196480afac4d7b27977d5cfae9d5649bb590d304c7d6b6983adbc9abdec0f24",
+ "script_sha": "a8edf54dfb485e6423073cbedc0f6c380889dd316216ba8f75de5e0835c3de3a",
+ "time": 1797054941.2947428
+}
