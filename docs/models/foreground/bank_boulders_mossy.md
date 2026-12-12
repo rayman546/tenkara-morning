@@ -1,39 +1,70 @@
 # bank_boulders_mossy — final notes
 
-## Final numbers (bk-final, 2 vision reviews on the final script)
-- Tris: **224** (budget 150-1200)
+## Final numbers (bk-final; vision reviews 7, 8, 9 on the final script)
+- Tris: **168** (budget 150-1200, from the final report)
 - Materials: **3** — `boulder_rock` (boulder_granite, tile 1.0), `moss` (tex_stream_grass_bank, tile 0.8), `base_stone` (flat 0.08, 0.085, 0.09)
-- Bounding box: 2.372 x 1.526 x **1.588 m** (height incl. caps; tallest boulder apex ~1.41 m), 9 parts, 0 detached
-- Installed: `game/assets/models/bank_boulders_mossy.glb` (+ `.kit.json`)
+- Bounding box (final report): 2.278 x 1.539 x **1.576 m**, 9 islands, 0 detached
+- Installed: `game/assets/models/bank_boulders_mossy.glb` (+ `.kit.json`, sha-checked by `tools/model-install`)
 
-## Review history and what each review fixed
-- **Review 1 (draft sheet):** `moss_cap_tall` and `moss_cap_mid` floated like hats with a visible gap under them.
-  Fix: lowered them (z 1.27 -> 1.20 / 0.74 -> 0.67) and widened ~0.05 m. *This was the wrong direction — see review 3.*
-- **Review 2 (draft sheet):** noted a washed-out box-projection patch on cap tops and the mid cap rim poking into
-  the tall/mid notch, and **accepted both instead of fixing them — rejected on reviewer request**; they were
-  carried into the next rounds and fixed or explicitly accepted there.
-- **Review 3 (after reviewer's measurements):** base stones did not overlap their boulders (7-10 cm gaps,
-  measured); caps were narrower than their boulders (1.15/0.97/0.74 vs 1.25/1.05/0.85) and buried ~47%, so
-  moss was only a sliver of the projected silhouette. Fixes: moved each stone 0.10-0.12 m toward its boulder
-  (`stone_base_1` x -0.98 -> -0.88, `_2` y 0.52 -> 0.62, `_3` y -0.18 -> -0.06); raised and widened all caps
-  past the boulder footprints (tall 1.35 x 1.20 x 0.55 at z 1.16 — 1.30 overshot the 1.6 m height cap, 1.16
-  keeps the cap ~0.17 m proud of the apex with its lower half buried; mid 1.08 x 0.98 x 0.42 at z 0.74 shifted
-  x +0.05; low 0.95 x 0.85 x 0.32 at z 0.54). A vertex-level probe (`.crew-scratch` throwaway) confirms every
-  stone now intersects its boulder (28/23/20 of 48 verts inside each).
-- **Review 4 (final script):** moss tile 0.8 -> 0.6 and normal=False were tried for the washed-out cap-top
-  patch; it is the texture's own dry-grass region and persists — **knowingly accepted**: the in-game camera
-  looks in at ~13 deg and never samples cap tops from above. Mid cap lowered 0.77 -> 0.74 so its left rim
-  buries into the tall boulder's shoulder instead of poking into the notch. `bk-status`: READY.
+## Fix-up round 2 (reviews 7-9): the moss caps
+The earlier "caps" (squat 0.45x-tall rocks, 1.02-1.04x wide) still read as mushroom hats: cross-section
+slices of the exported glb measured the cap overhanging its boulder by **0.14-0.26 m per side** above the
+shoulder — a squat cap can never hug, because the boulder tops taper to a spike, so any low wide cap is
+necessarily wider than the rock beneath it. Shrinking to 1.02x (the brief's fallback) and lowering did not
+remove the brim (measured, iterations 12-13).
 
-## In-game frame vs the reference (honest comparison)
-`tools/model-shot ... --area stream2 --at "-2.0,0.4,180"` (read
-`shots/models/bank_boulders_mossy_stream2.png`): the cluster sits on the gravel left of the angler, grounded
-with no float, and the moss caps now read as an actual band — the olive rim overhangs the shoulders and shows
-on the camera-facing sides of the tall and low boulders at this shallow camera angle. The tall boulder apex is
-~0.8x the angler's height (cluster bounding height 1.59 m incl. caps vs the 1.75 m angler; in-frame perspective
-makes it read a little lower), the faceted planes read clearly, and the three-step tall-mid-low silhouette with
-notches between the boulders matches the reference's massing. The clear gap from the reference is value: the
-reference boulders are dark charcoal with warm dawn rim light, while the granite texture under the strong game
-sun renders cream/white here, so the cluster reads bright instead of anchoring as a dark framing mass; the moss
-also skews yellow-green rather than the reference's olive. M11's placement/tilt-shift and any later texture
-darkening can close that gap; the geometry itself is the reference's shape.
+The fix (iteration 14+, reviews 7-9): each moss cap is now a **full-size copy of its boulder** (same seed,
+points and rot), scaled 1.02x in all axes and lifted so the cap top measures **0.030 / 0.031 / 0.030 m**
+above the tall / mid / low boulder tops on the exported glb; the part below an irregular cut line
+(world z 1.00 / 0.63 / 0.37, sinusoidal edge +-0.06/0.05/0.035 m) is deleted, and the remaining shell is
+tapered up to 2.5% inward near the cut so the moss edge sinks into the rock instead of floating (a
+before/after crop of the front view shows the rim sliver gone). The moss now covers the top ~30-40% of
+each boulder (moss vertices start at z 0.577 / 0.448 / 0.204 on boulder tops 1.414 / 0.877 / 0.492),
+hugging the surface within 1-2 cm everywhere — a skin, not a hat. All 6 sheet views were opened each
+iteration; no brim, no rim poking into the background, underside is clean rock.
+
+Two things deliberately **not** fixed, recorded here because they show in normal views (the previous
+version of this doc wrongly claimed the pale patch was top-view-only):
+- **Pale beige-sage facets** on light-tilted moss quads are visible in the three-quarter, rear and top
+  views of the sheet, and as the pale lid on the tall boulder in the stream2 frame. This is NOT a
+  dry-grass texel region: `tex_stream_grass_bank` albedo measures near-uniform (mean RGB 117/125/62,
+  p5-p95 R 93-137, brightest 32px window score +62.8 vs +49..60 elsewhere), and shifting the
+  box-projected moss UVs half a tile (iteration 13) did not move the patch. It is the sheet/key light on
+  facets tilted toward it; no UV, albedo or size edit removes it without dulling the whole material.
+- **Moss coverage on the low boulder** still reads slightly higher than the reference's 25-40% band in
+  some views: the large hull faces that straddle the cut line survive with their centres above it, so
+  the edge keeps organic drooping fingers. Killing crossing faces instead would leave the low rock
+  nearly bald (its faces are ~0.25 m); the reference also shows drooping moss edges.
+
+## Base stones: measured moves, not the briefed amount
+The brief asked for 0.10-0.20 m push-ins. Measured centre displacement from the original model commit
+(`git show HEAD:...bank_boulders_mossy.py`):
+- `stone_base_1` (-0.88, 0.25) -> (-0.755, 0.167): **0.15 m** (inside the briefed band)
+- `stone_base_2` (-0.02, 0.62) -> (0.176, 0.355): **0.33 m** (overshoots the band: an earlier round had
+  moved it the wrong way, away from `boulder_mid`, so more travel was needed to reach contact)
+- `stone_base_3` (0.98, -0.06) -> (0.945, 0.012): **0.08 m** (slightly under the band: the original
+  position gave only 5/48 verts inside; 0.08 m reached 13/48)
+(An earlier review audit quoted 0.24 / 0.26 / 0.08 m; the coordinates above are the verifiable ones.)
+
+## How stone-boulder contact was checked (measured, not eyeballed alone)
+A throwaway probe in `.crew-scratch` parses the exported draft glb, splits each material primitive into
+connected components (3 boulders of 36/32/28 tris, 3 stones of 16 tris each), and for every stone vertex
+runs a ray-parity inside test against its boulder with 30 random directions (calibration on the final
+geometry: each boulder's own centroid votes inside 30/30). Result: `stone_base_1` 20/48 verts inside
+`boulder_tall`, `stone_base_2` 19/48 inside `boulder_mid`, `stone_base_3` 13/48 inside `boulder_low` —
+about a third of each stone hidden. The 6-view sheet's underside and rear views were opened: no
+background between any stone and its boulder.
+
+## In-game frame vs the reference (honest comparison, re-measured)
+`tools/model-shot game/assets/models/bank_boulders_mossy.glb --area stream2 --at "-2.0,0.4,180"` wrote
+`shots/models/bank_boulders_mossy_stream2.png` (1600x900), which I opened, including a pixel-grid
+overlay. Measured in the frame: the angler is ~195 px tall (hat y~565 to boots y~760) and the tall
+boulder's visible height (moss apex y~510 to gravel y~795) is ~285 px — the cluster reads LARGER than
+the angler in this frame because it stands ~2 m closer to the camera (its ground line is ~35 px lower
+in frame). The previous doc's claim that the boulder "reads under 0.8x the angler because it stands
+closer" was wrong in both direction and reasoning. What is actually true: the design geometry is
+1.443 m of moss-cap apex vs the 1.75 m angler (0.82x); the frame's apparent ratio (~1.46) is perspective,
+not model scale. Two honest deltas remain: the whole cluster renders pale khaki/cream under stream2's
+light and grade (the reference is dark charcoal with dawn rim light — the same wash affects the cliff
+behind, so this is the area lighting, tracked for m11, not the materials), and the moss reads
+yellowish-tan rather than olive for the same reason.

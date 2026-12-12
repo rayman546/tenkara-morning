@@ -1,0 +1,9 @@
+{
+ "n": 5,
+ "flaws": "moss caps now wrap the boulder tops like skins with no brim in side/front/three-quarter views (fix from brief verified); stone_base_1 (20/48 verts inside boulder_tall) and stone_base_2 (19/48 inside boulder_mid) now touch; stone_base_3 is only marginally embedded (5/48 verts inside boulder_low, 3.6 cm from the closest outer facet) so background can peek at the junction on the underside view; top view still shows the pale washed patch on the tall cap (box-projected dry-grass texel region, a view the 13 deg game camera never uses, recorded before and knowingly kept)",
+ "fixes": "push stone_base_3 0.08 m toward boulder_low centre (script x 0.98->0.945, y -0.06->0.012) so ~1/4 of it hides inside like the other two stones",
+ "mode": "vision",
+ "sheet_sha": "b28963beec70e69e42f786a4c36b79fa6f8f52251f4db858b87c8c32857b4e92",
+ "script_sha": "78b6bc5d477127d125144830dbdb4d74a520f31ccb5a50ea0b3fe7e3934b4cc8",
+ "time": 1797101960.1803544
+}

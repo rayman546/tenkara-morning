@@ -1,0 +1,9 @@
+{
+ "n": 8,
+ "flaws": "Iteration 19, all 6 views opened. Fixed since review 7: the shell rim is now tapered up to 2.5% inward near the cut line so the moss edge sinks into the rock - before/after crops of the front view show the floating grey rim sliver is gone. Remaining flaws: (1) the low boulder still carries more moss than the reference's 25-40% band (its moss vertices reach down z 0.146 on a rock whose top is 0.492, and the mid boulder's moss sits slightly lower than the ref either); (2) carried from review 7: pale beige-sage facets on light-tilted moss quads in eye-level views - texture albedo measured near-uniform (mean RGB 117/125/62, p5-p95 R 93-137, no dry-grass region) and the half-tile UV shift of iteration 13 did not move the patch, so it is key-light shading on facets tilted toward it, documented in the md rather than chased.",
+ "fixes": "Taper applied (rim anchored into the rock, verified on before/after crops). Next iteration: raise the mid cut 0.60 to 0.63 and the low cut 0.33 to 0.37 world z so moss coverage matches the reference band.",
+ "mode": "vision",
+ "sheet_sha": "de4e253acba8567761622643331cdf5920147b8ae7fdd44bd0cffb0a8848dd0c",
+ "script_sha": "58aae07c9331b6fcd538a28ba8d04c9ebac361bcb1d2dab3b3e71af93fcaf0da",
+ "time": 1797103668.518868
+}

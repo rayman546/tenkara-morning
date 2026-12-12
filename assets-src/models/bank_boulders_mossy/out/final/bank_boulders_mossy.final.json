@@ -1,12 +1,12 @@
 {
  "name": "bank_boulders_mossy",
  "category": "large_prop",
- "glb_sha": "8ff7204b2f5d390fd77f1e99b27b0315231b4ea2b82903ef96027b92ae773ca6",
- "script_sha": "a0e30b6e2ea08c3eb72f8891dc6688bdad7869ae7247a0612447afdb48c3a0e0",
- "plan_sha": "693aea7c93826df8fb63e47a30c4ad26d781afec1598cf2c005affceecbe6834",
- "reviews": 2,
+ "glb_sha": "f8d5697482363a5a6d71573f5ee7d3f4142424964b55e5cd8f6e4c094a7f79b5",
+ "script_sha": "104a1bc39fcbc2ca16dc7d60c2ec6284900dfd9989e63780513c8da100602a1e",
+ "plan_sha": "2a1501e8ae673e7219a82ff0aa0e465f9461abe4d095e6646bf110a378858c1a",
+ "reviews": 3,
  "review_mode": "vision",
- "tris": 224,
- "kb": 127,
- "finalized_at": 1797098078.9142578
+ "tris": 168,
+ "kb": 120,
+ "finalized_at": 1797103823.678254
 }

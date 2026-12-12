@@ -1,0 +1,9 @@
+{
+ "n": 9,
+ "flaws": "Iteration 20 (the cut raise actually landed this run), all 6 views opened. Moss now covers the top ~30-40% of each boulder, matching the reference band: moss vertices start at z 0.577 (tall, top 1.414), 0.448 (mid, top 0.877), 0.204 (low, top 0.492); cap tops 0.030/0.031/0.030 m above their boulders; rim tapered into the rock (no sliver in front/three-quarter); underside is clean rock; base stones unchanged, 20/19/13 of 48 verts inside their boulders. Remaining, accepted and documented: pale beige-sage facets on light-tilted moss quads in eye-level views - tex albedo measured near-uniform (mean RGB 117/125/62, p5-p95 R 93-137) and a half-tile UV shift (iteration 13) did not move the patch, so it is key-light shading, not a dry-grass texel region.",
+ "fixes": "Nothing further to change: the last open item is lighting on a uniform-albedo texture, which no geometry/UV/albedo edit fixes without dulling the material; recorded honestly in docs/models/foreground/bank_boulders_mossy.md.",
+ "mode": "vision",
+ "sheet_sha": "4c7790818bcde3807a434b52e57fb56243df015e4ab6917598ae91a26cf4a1a8",
+ "script_sha": "104a1bc39fcbc2ca16dc7d60c2ec6284900dfd9989e63780513c8da100602a1e",
+ "time": 1797103820.430365
+}

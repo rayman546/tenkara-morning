@@ -1,13 +1,13 @@
 {
- "summary": "Foreground framing cluster of three stepped faceted boulders (tall, mid, low, left to right) with chunky moss caps draping over the tops and three dark base stones tucked at their feet.",
+ "summary": "Foreground framing cluster of three stepped faceted boulders (tall, mid, low, left to right) whose tops carry moss skins - full-size 1.02x copies of each boulder, lifted ~0.03 m and trimmed below an irregular cut line so the moss hugs the rock instead of sitting on it like a hat - plus three dark base stones tucked a third into their boulders.",
  "category": "large_prop",
  "parts": [
   {"name": "boulder_tall", "size_m": [1.25, 1.15, 1.55]},
   {"name": "boulder_mid", "size_m": [1.05, 0.95, 1.00]},
   {"name": "boulder_low", "size_m": [0.85, 0.75, 0.65]},
-  {"name": "moss_cap_tall", "size_m": [1.35, 1.20, 0.55]},
-  {"name": "moss_cap_mid", "size_m": [1.08, 0.98, 0.42]},
-  {"name": "moss_cap_low", "size_m": [0.95, 0.85, 0.32]},
+  {"name": "moss_cap_tall", "size_m": [1.275, 1.173, 1.581]},
+  {"name": "moss_cap_mid", "size_m": [1.071, 0.969, 1.02]},
+  {"name": "moss_cap_low", "size_m": [0.867, 0.765, 0.663]},
   {"name": "stone_base_1", "size_m": [0.36, 0.30, 0.24]},
   {"name": "stone_base_2", "size_m": [0.32, 0.28, 0.22]},
   {"name": "stone_base_3", "size_m": [0.28, 0.24, 0.18]}

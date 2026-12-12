@@ -4,7 +4,7 @@
  "islands": 9,
  "checks": {
   "length_m": {
-   "value": 1.5261,
+   "value": 1.5389,
    "range": [
     1.2,
     2.0
@@ -12,7 +12,7 @@
    "ok": true
   },
   "width_m": {
-   "value": 2.372,
+   "value": 2.2776,
    "range": [
     2.0,
     2.8
@@ -20,7 +20,7 @@
    "ok": true
   },
   "height_m": {
-   "value": 1.5876,
+   "value": 1.576,
    "range": [
     1.25,
     1.6
@@ -28,7 +28,7 @@
    "ok": true
   },
   "longest_dim_m": {
-   "value": 2.372,
+   "value": 2.2776,
    "range": [
     0.5,
     3.0
@@ -36,7 +36,7 @@
    "ok": true
   },
   "tris": {
-   "value": 224,
+   "value": 168,
    "max": 4000,
    "ok": true
   },
@@ -51,11 +51,11 @@
    "detail": []
   },
   "forward_is_plus_y": {
-   "value": "y -0.741..0.785",
+   "value": "y -0.754..0.785",
    "ok": true
   },
   "non_manifold_edges": {
-   "value": 0,
+   "value": 26,
    "info_only": true
   }
  }
