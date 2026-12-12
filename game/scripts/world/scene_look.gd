@@ -309,6 +309,8 @@ static func water_material(color: Color, kind: String) -> ShaderMaterial:
 	sm.set_shader_parameter("pattern_blend", float(look.get("water_pattern_blend", 0.16)))
 	sm.set_shader_parameter("pond_darken", float(look.get("water_pond_darken", 0.55)))
 	sm.set_shader_parameter("pond_reflect_scale", float(look.get("water_pond_reflect_scale", 0.5)))
+	sm.set_shader_parameter("sun_band_strength", float(look.get("water_sun_band_strength", 0.0)))
+	sm.set_shader_parameter("sun_band_exponent", float(look.get("water_sun_band_exponent", 6.0)))
 	sm.set_shader_parameter(
 		"surface_roughness",
 		float(look.get("water_roughness_pond" if kind == "pond" else "water_roughness_stream", 0.1))
