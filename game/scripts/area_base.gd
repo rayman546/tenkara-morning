@@ -102,6 +102,7 @@ func _ready() -> void:
 	_build_pond_details(data)
 	_build_water_mist(data)
 	_build_props(data)
+	_build_lights(data)
 	_build_signposts(data)
 	_build_current_seams(data)
 	_build_camp_chair(data)
@@ -754,16 +755,78 @@ func _build_pond_details(data: Dictionary) -> void:
 
 
 func _build_props(data: Dictionary) -> void:
+	# Prop entries with a "model" are glb props (e.g. stream2's framing boulders
+	# and ferns): one load per path, cached and duplicated per entry, snapped to
+	# the terrain like the model trees in _build_terrain.
+	var geo := AreaGeo.for_area(data)
+	var model_cache: Dictionary = {}
+	var i := 0
 	for raw in data.get("props", []):
 		if typeof(raw) != TYPE_DICTIONARY:
+			i += 1
 			continue
 		var p := raw as Dictionary
-		_add_box(
-			str(p.get("name", "Prop")),
-			_arr_vec3(p.get("pos", [0.0, 0.5, 0.0])),
-			_arr_vec3(p.get("size", [1.0, 1.0, 1.0])),
-			_mat(_arr_color(p.get("color", [0.5, 0.4, 0.3])), 0.9)
-		)
+		var model_path := str(p.get("model", ""))
+		if model_path != "":
+			var cached: Node3D = null
+			if model_cache.has(model_path):
+				cached = model_cache[model_path] as Node3D
+			else:
+				var pdoc := GLTFDocument.new()
+				var pstate := GLTFState.new()
+				if pdoc.append_from_file(ProjectSettings.globalize_path(model_path), pstate) != OK:
+					push_error("AreaBase: cannot load prop model " + model_path)
+					i += 1
+					continue
+				cached = pdoc.generate_scene(pstate) as Node3D
+				if cached == null:
+					push_error("AreaBase: empty prop scene in " + model_path)
+					i += 1
+					continue
+				model_cache[model_path] = cached
+			var holder := Node3D.new()
+			holder.name = "Prop_%d" % i
+			holder.position = _arr_vec3(p.get("pos", [0.0, 0.0, 0.0]))
+			if geo.has_terrain():
+				var gy := geo.ground_y(holder.position.x, holder.position.z)
+				if not is_nan(gy):
+					holder.position.y = gy + float(p.get("y_offset", 0.0))
+			holder.scale = Vector3.ONE * float(p.get("scale", 1.0))
+			holder.rotation_degrees.y = float(p.get("rot_y", 0.0))
+			var model := cached.duplicate() as Node3D
+			model.name = "Model"
+			holder.add_child(model)
+			add_child(holder)
+		else:
+			_add_box(
+				str(p.get("name", "Prop")),
+				_arr_vec3(p.get("pos", [0.0, 0.5, 0.0])),
+				_arr_vec3(p.get("size", [1.0, 1.0, 1.0])),
+				_mat(_arr_color(p.get("color", [0.5, 0.4, 0.3])), 0.9)
+			)
+		i += 1
+
+
+## Warm dawn light pools (pillar 3): one shadowless OmniLight3D per "lights"
+## entry, so the gravel spit / cliff seam read as lit spots at dawn.
+func _build_lights(data: Dictionary) -> void:
+	var lights: Variant = data.get("lights", [])
+	if not (lights is Array):
+		return
+	for i in range((lights as Array).size()):
+		var raw: Variant = (lights as Array)[i]
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var ld := raw as Dictionary
+		var li := OmniLight3D.new()
+		li.name = "PoolLight_%d" % i
+		li.position = _arr_vec3(ld.get("pos", [0.0, 2.0, 0.0]))
+		li.light_color = _arr_color(ld.get("color", [1.0, 0.85, 0.62]))
+		li.light_energy = float(ld.get("energy", 2.0))
+		li.omni_range = float(ld.get("range", 6.0))
+		li.omni_attenuation = float(ld.get("attenuation", 1.5))
+		li.shadow_enabled = false
+		add_child(li)
 
 
 func _build_colliders(data: Dictionary) -> void:
@@ -772,6 +835,10 @@ func _build_colliders(data: Dictionary) -> void:
 		if typeof(raw) != TYPE_DICTIONARY:
 			continue
 		var p: Dictionary = raw
+		# Foreground decor (model props) must not trap the angler: only a
+		# solid: true model prop gets a collider.
+		if str(p.get("model", "")) != "" and not bool(p.get("solid", false)):
+			continue
 		var pos: Vector3 = _arr_vec3(p.get("pos", [0.0, 0.5, 0.0]))
 		var sz: Vector3 = _arr_vec3(p.get("size", [1.0, 1.0, 1.0]))
 		_colliders.append({"type": "box", "pos": Vector3(pos.x, 0.0, pos.z), "size": Vector3(sz.x, 0.0, sz.z)})
@@ -1313,12 +1380,41 @@ func _update_seams(delta: float) -> void:
 ## (stream box, pond lobes, any future shape) — the single place the mist is
 ## built, so no area can silently miss it.
 func _build_water_mist(data: Dictionary) -> void:
-	if not data.has("water"):
+	if data.has("water") and not (data["water"] as Dictionary).is_empty():
+		var w: Dictionary = data["water"]
+		_look.build_mist(self, _arr_vec3(w["pos"]), _arr_vec3(w["size"]))
 		return
-	var w: Dictionary = data["water"]
-	if w.is_empty():
+	# Multi-water areas ("waters", no single water box): one mist volume over
+	# the combined water footprint at the average surface level.
+	var waters: Variant = data.get("waters", null)
+	if not (waters is Array) or (waters as Array).is_empty():
 		return
-	_look.build_mist(self, _arr_vec3(w["pos"]), _arr_vec3(w["size"]))
+	var min_x := INF
+	var max_x := -INF
+	var min_z := INF
+	var max_z := -INF
+	var level_sum := 0.0
+	var n := 0
+	for raw in waters as Array:
+		if not (raw is Dictionary):
+			continue
+		var w := raw as Dictionary
+		min_x = minf(min_x, float(w.get("min_x", 0.0)))
+		max_x = maxf(max_x, float(w.get("max_x", 0.0)))
+		min_z = minf(min_z, float(w.get("min_z", 0.0)))
+		max_z = maxf(max_z, float(w.get("max_z", 0.0)))
+		var level_x: Variant = w.get("level_x", null)
+		if level_x is Array and (level_x as Array).size() >= 2:
+			level_sum += (float((level_x as Array)[0]) + float((level_x as Array)[1])) * 0.5
+		else:
+			level_sum += float(w.get("level", 0.0))
+		n += 1
+	if n == 0:
+		return
+	var avg_y := level_sum / float(n)
+	var cx := (min_x + max_x) * 0.5
+	var cz := (min_z + max_z) * 0.5
+	_look.build_mist(self, Vector3(cx, avg_y - 0.1, cz), Vector3(max_x - min_x, 0.2, max_z - min_z))
 
 
 ## The blurred foreground strip (foreground-props job, hd2d-look-target trait
