@@ -1,0 +1,34 @@
+{
+ "summary": "A rounded HD-2D foreground fern clump: 6 serrated arching fronds in two tiers and 8 tapered grass blades rooted on a low soil-and-moss mound.",
+ "category": "foliage",
+ "parts": [
+  {
+   "name": "mound_base",
+   "size_m": [0.64, 0.64, 0.14]
+  },
+  {
+   "name": "fern_frond_outer",
+   "size_m": [0.57, 0.20, 0.36],
+   "count": 3
+  },
+  {
+   "name": "fern_frond_inner",
+   "size_m": [0.47, 0.17, 0.40],
+   "count": 3
+  },
+  {
+   "name": "grass_blade_tall",
+   "size_m": [0.42, 0.42, 0.70],
+   "count": 4
+  },
+  {
+   "name": "grass_blade_mid",
+   "size_m": [0.34, 0.34, 0.56],
+   "count": 4
+  }
+ ],
+ "budgets": {
+  "tris": [400, 1500],
+  "materials": [1, 3]
+ }
+}

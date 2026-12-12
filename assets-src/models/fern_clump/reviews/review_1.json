@@ -1,0 +1,9 @@
+{
+ "n": 1,
+ "flaws": "fronds read as short flat paddles hugging the mound, not the arching star canopy of the reference; serrated notches invisible from the side, frond planks read as detached boards; grass reads as sparse chunky sticks dominating the silhouette; side and rear views look lopsided, one side of the star emptier than the other",
+ "fixes": "deepen seg2 serration notches to 0.04m+ per the notch-depth rule, raise frond roots slightly so seg1 launches clearer above the mound rim, vary grass blade yaw slightly for density; re-run and re-check all 6 views against fern_clump_ref.jpg",
+ "mode": "vision",
+ "sheet_sha": "bca6a8b0afdfbf8950352b9b5fce1bccf6e801ab97b7f5067a7b3213d7d245f4",
+ "script_sha": "36b24629d020f538945a0936c28be820d641ff5168f27c77b322b9688e92b817",
+ "time": 1797098954.5680356
+}
