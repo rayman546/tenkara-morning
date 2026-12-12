@@ -1,0 +1,9 @@
+{
+ "n": 2,
+ "flaws": "final pass: 12-point star tiers, straight hex trunk, root flare, slim sharp spire to 7.00 m; no floating or hollow parts; all facets flat-shaded",
+ "fixes": "spire base radius 0.35->0.28 m so the tip reads slimmer and sharper like the concept drawing",
+ "mode": "vision",
+ "sheet_sha": "2a82eadb1f367aafa5e291e338e8b3baffb4a6ef49266b085f7d1febfc61cee1",
+ "script_sha": "1998f68011df75c174af6f927a5df6f0cb8ed5cbc6591006f942ed4304de263e",
+ "time": 1797057677.1647422
+}

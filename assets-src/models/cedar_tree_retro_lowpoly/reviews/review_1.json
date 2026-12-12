@@ -1,0 +1,9 @@
+{
+ "n": 1,
+ "flaws": "no floating or hollow parts; 12-point stars read in top view; tiers overlap trunk with no gaps",
+ "fixes": "none needed for pass 1; watch tier-to-tier gaps and bark texture visibility at the base",
+ "mode": "vision",
+ "sheet_sha": "480cfc78bb2d330d5a97a065ea48ba57f73615007c14c7de3129dc1f1d38c875",
+ "script_sha": "d0967288d7a6c2f6c8355c8b2b8b1d0fbb9c69d0918a19f83148564bff534591",
+ "time": 1797057360.4687078
+}

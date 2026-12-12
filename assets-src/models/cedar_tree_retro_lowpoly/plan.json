@@ -1,0 +1,17 @@
+{
+ "summary": "Retro low-poly cedar: 7.0 m tall with a straight 6-sided trunk, three root spurs, and six crisp 12-point star tiers stacked to a spire tip.",
+ "category": "foliage",
+ "parts": [
+  {"name": "root_spur_1", "size_m": [0.14, 0.52, 0.55]},
+  {"name": "root_spur_2", "size_m": [0.14, 0.52, 0.55]},
+  {"name": "root_spur_3", "size_m": [0.14, 0.52, 0.55]},
+  {"name": "trunk_hex", "size_m": [0.38, 0.38, 5.8]},
+  {"name": "tier_star_1", "size_m": [2.6, 2.6, 1.3]},
+  {"name": "tier_star_2", "size_m": [2.24, 2.24, 1.25]},
+  {"name": "tier_star_3", "size_m": [1.9, 1.9, 1.2]},
+  {"name": "tier_star_4", "size_m": [1.5, 1.5, 1.15]},
+  {"name": "tier_star_5", "size_m": [1.1, 1.1, 1.1]},
+  {"name": "spire_tip", "size_m": [0.7, 0.7, 1.2]}
+ ],
+ "budgets": {"tris_min": 350, "tris_max": 1500, "materials_max": 3}
+}
