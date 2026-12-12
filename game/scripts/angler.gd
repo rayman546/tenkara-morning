@@ -12,6 +12,7 @@ var current_anim: String = "idle"
 var facing: Vector2 = Vector2(0.0, 1.0)
 var radius: float = 0.4
 var colliders: Array = []
+var geo: AreaGeo = null
 
 
 ## Push `pos` out of every collider (circle: {pos,radius}; box: {pos,size} on xz). Returns the corrected position.
@@ -71,6 +72,38 @@ func _ready() -> void:
 	setup_character("angler")
 
 
+## One frame of walking: with terrain it follows the heightmap via AreaGeo.move() (note: the
+## water-depth limit from AreaGeo is then the wading stop — wade_bounds only clamps x/z, the
+## depth rule lives inside geo.move()); otherwise the plain step + clamp_to_walkable the angler
+## used before terrain existed. `dir` is used as-is (callers pass a unit vector or a zero vector).
+static func walk_step(pos: Vector3, dir: Vector2, speed: float, dt: float, geo: AreaGeo, bounds: Dictionary, wade_bounds: Dictionary) -> Vector3:
+	var step := dir * speed * dt
+	var p := pos
+	if geo != null and geo.has_terrain():
+		p = geo.move(p, step)
+		var pre_clamp := p
+		# Clamp only the axes bounds actually names: no silent data defaults.
+		if bounds.has("min_x"):
+			p.x = maxf(p.x, float(bounds["min_x"]))
+		if bounds.has("max_x"):
+			p.x = minf(p.x, float(bounds["max_x"]))
+		if bounds.has("min_z"):
+			p.z = maxf(p.z, float(bounds["min_z"]))
+		if bounds.has("max_z"):
+			p.z = minf(p.z, float(bounds["max_z"]))
+		if p.x != pre_clamp.x or p.z != pre_clamp.z:
+			# A clamp that bites moves the angler off the heightmap: re-ground y (keep the old
+			# y if the clamped spot has no ground).
+			var gy := geo.ground_y(p.x, p.z)
+			if not is_nan(gy):
+				p.y = gy
+	else:
+		p.x += step.x
+		p.z += step.y
+		p = clamp_to_walkable(p, bounds, wade_bounds)
+	return p
+
+
 static func clamp_to_walkable(pos: Vector3, dry_bounds: Dictionary, shallow_bounds: Dictionary) -> Vector3:
 	var p := pos
 	if dry_bounds.is_empty():
@@ -88,6 +121,18 @@ static func clamp_to_walkable(pos: Vector3, dry_bounds: Dictionary, shallow_boun
 	p.x = clampf(p.x, float(dry_bounds.get("min_x", -7.5)), float(dry_bounds.get("max_x", 7.5)))
 	p.z = clampf(p.z, dry_min_z, dry_max_z)
 	return p
+
+
+func _update_wading() -> void:
+	if geo != null and geo.has_terrain():
+		# Terrain areas also re-ground y here: it runs every frame (idle and moving alike), so
+		# a collision push or a spawn on a stale y cannot leave the angler floating or sunk.
+		var gy := geo.ground_y(position.x, position.z)
+		if not is_nan(gy):
+			position.y = gy
+		is_wading = geo.depth(position.x, position.z) > 0.05
+	else:
+		update_wading_state()
 
 
 func update_wading_state() -> void:
@@ -152,15 +197,13 @@ func _physics_process(delta: float) -> void:
 		var inv_len := 1.0 / sqrt(dir_x * dir_x + dir_z * dir_z)
 		dir_x *= inv_len
 		dir_z *= inv_len
-		position.x += dir_x * spd * delta
-		position.z += dir_z * spd * delta
-		position = clamp_to_walkable(position, bounds, wade_bounds)
+		position = walk_step(position, Vector2(dir_x, dir_z), spd, delta, geo, bounds, wade_bounds)
 		if not colliders.is_empty():
 			position = resolve_collisions(position, radius, colliders)
-		update_wading_state()
+		_update_wading()
 		set_facing(Vector2(dir_x, dir_z))
 		play("wade" if is_wading else "walk")
 	else:
 		is_moving = false
-		update_wading_state()
+		_update_wading()
 		play("idle")

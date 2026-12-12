@@ -1515,9 +1515,9 @@ func _spawn_angler(data: Dictionary) -> void:
 	_angler = scene.instantiate() as Angler
 	_angler.name = "Angler"
 	_angler.position = _arr_vec3(data.get("spawn", [0.0, 0.0, 1.4]))
-	if data.has("terrain"):
-		var geo := AreaGeo.for_area(data)
-		var gy := geo.ground_y(_angler.position.x, _angler.position.z)
+	_angler.geo = AreaGeo.for_area(data)
+	if _angler.geo.has_terrain():
+		var gy := _angler.geo.ground_y(_angler.position.x, _angler.position.z)
 		if not is_nan(gy):
 			_angler.position.y = gy
 	_angler.bounds = data.get("bounds", {})
