@@ -1,0 +1,9 @@
+{
+ "n": 5,
+ "flaws": "all 32 blade tips end at exactly 1.05R, so the rim has a repeating uniform cadence up close",
+ "fixes": "seeded per-blade tip length: scale each blade outline's x by uniform(1.00, 1.10) so tips vary between 1.05R and 1.16R",
+ "mode": "vision",
+ "sheet_sha": "3bd5f4aaa859b41068c96d9fbda28693709e9ade171437640400d22b56b734fb",
+ "script_sha": "ef17afefb6ff3d539c6f713d4540a1d92257855bb91deeb03000ff7203780c61",
+ "time": 1797054673.9171674
+}

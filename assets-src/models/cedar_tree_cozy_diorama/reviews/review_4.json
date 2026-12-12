@@ -1,0 +1,9 @@
+{
+ "n": 4,
+ "flaws": "Rotation fix applied: trunk now leans 3 deg, cushions tilted 0/3/-4/2 deg and Z-rotated 0/22.5/45/10 deg (previously all ~0 due to a radians/degrees mixup). Sheet read: side view shows the trunk lean with the base still fully inside the moss collar (no gap, though the base shifted ~6.7 cm laterally and one rim side now sits 1.05 cm below z=0); in the top view only the seg=7 cushion (45 deg) and the seg=6 cap (10 deg) read as turned - the seg=8 cushion's 22.5 deg Z turn is a half-facet no-op, so cushion 2 shows tilt only and cushion 1 is unchanged (0 deg, 0 deg); cap cushion dark facet cluster is the mid-green material as approved in review 3. No new flaws.",
+ "fixes": "Removed math.radians inside every rot=(...): rot=(3,0,0) on the trunk and rot=(tilt_deg,0,rotZ_deg) per cushion, using the table values (0,0),(3,22.5),(-4,45),(2,10). Geometry, profiles, seg counts and envelope unchanged; verify PASS 3.000x3.000x5.210 m, 704 tris, 4 mats.",
+ "mode": "vision",
+ "sheet_sha": "20270d4be4e22008ede888b9e270f8587574883f126623ff3e15f5ca8c851439",
+ "script_sha": "77929ed4ee42a85be1fe82ff42edd65ee002c029de4859422060094ab5fc9bb6",
+ "time": 1797057859.498645
+}

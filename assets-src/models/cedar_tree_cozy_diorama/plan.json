@@ -1,0 +1,13 @@
+{
+ "summary": "Cozy diorama cedar: 5.2 m tree with a stout 7-sided leaning trunk, a moss collar at the base, and four puffy flat-shaded cushion tiers stacked to a point.",
+ "category": "foliage",
+ "parts": [
+  {"name": "moss_collar", "size_m": [1.1, 1.1, 0.28]},
+  {"name": "trunk_stout", "size_m": [0.52, 0.52, 2.6]},
+  {"name": "bough_cushion_1", "size_m": [3.0, 3.0, 1.25]},
+  {"name": "bough_cushion_2", "size_m": [2.4, 2.4, 1.15]},
+  {"name": "bough_cushion_3", "size_m": [1.76, 1.76, 1.05]},
+  {"name": "bough_cap", "size_m": [1.1, 1.1, 1.2]}
+ ],
+ "budgets": {"tris_min": 600, "tris_max": 1200, "materials_max": 4}
+}
