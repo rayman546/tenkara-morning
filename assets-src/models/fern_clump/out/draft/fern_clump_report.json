@@ -1,0 +1,62 @@
+{
+ "name": "fern_clump",
+ "pass": true,
+ "islands": 29,
+ "checks": {
+  "length_m": {
+   "value": 1.0081,
+   "range": [
+    0.7,
+    1.25
+   ],
+   "ok": true
+  },
+  "width_m": {
+   "value": 0.9696,
+   "range": [
+    0.7,
+    1.25
+   ],
+   "ok": true
+  },
+  "height_m": {
+   "value": 0.7126,
+   "range": [
+    0.55,
+    0.85
+   ],
+   "ok": true
+  },
+  "longest_dim_m": {
+   "value": 1.0081,
+   "range": [
+    0.2,
+    20.0
+   ],
+   "ok": true
+  },
+  "tris": {
+   "value": 678,
+   "max": 2500,
+   "ok": true
+  },
+  "materials": {
+   "value": 3,
+   "max": 3,
+   "ok": true
+  },
+  "detached_islands": {
+   "value": 0,
+   "ok": true,
+   "detail": []
+  },
+  "forward_is_plus_y": {
+   "value": "y -0.457..0.551",
+   "ok": true
+  },
+  "non_manifold_edges": {
+   "value": 0,
+   "info_only": true
+  }
+ }
+}

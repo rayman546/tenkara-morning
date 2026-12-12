@@ -1,0 +1,12 @@
+{
+ "name": "fern_clump",
+ "category": "foliage",
+ "glb_sha": "81f1db8177dd20bc533a6b0f09cc6c2087d05bc7e1fa8a3b732fdba71ea402d4",
+ "script_sha": "9847a76b52e027055cd1f83b6670d1d68cc053b49310b954448755d8aa83abf5",
+ "plan_sha": "dadc62c76ac0aca06cc0a3ec6beb00c5c52ad7905a7b928f84db40e7fbe3b8a5",
+ "reviews": 3,
+ "review_mode": "vision",
+ "tris": 678,
+ "kb": 114,
+ "finalized_at": 1797099077.9865916
+}

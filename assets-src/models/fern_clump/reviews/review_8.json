@@ -1,0 +1,9 @@
+{
+ "n": 8,
+ "flaws": "reviewed the 6-view sheet after the 2 deg yaw retune (YAW0 -28 -> -26): clump still full and rounded from every side, serrated frond edges and stepped notches read in the top and three-quarter views, fronds clearly green against the neutral studio light, mound grounded, no floating parts",
+ "fixes": "keep -26 (still passes forward_is_plus_y with margin, front view slightly more balanced); no geometry change beyond the yaw retune",
+ "mode": "vision",
+ "sheet_sha": "06dcd159fbf74934af1dda826fb9d721ea03281eb616429ad4aeabe01ee4c339",
+ "script_sha": "edf7eaca9679e0bad397e65efe14a2b8dbd7bf073d85e7ff9764d0ef2d0c83a2",
+ "time": 1797099240.8768892
+}
