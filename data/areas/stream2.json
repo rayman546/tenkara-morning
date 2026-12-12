@@ -1,5 +1,6 @@
 {
 	"id": "stream2",
+	"ecology_id": "stream",
 	"name": "Cedar Brook (upper)",
 	"spawn": [2.5, 0.25, 5.0],
 	"bounds": {
