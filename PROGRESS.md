@@ -908,3 +908,34 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify
 - Live interactive walk-around across all 16 lots and camera occlusion behind tall south-side buildings (T5 addresses occlusion; Claude runs the in-game walk test after T1-T3).
+
+
+## m15-town-tiles — Cedar Town 64 px/m ground tile pass (2026-12-12, Gemini orchestrator)
+
+### What changed
+- Committed Claude's uncommitted tile pipeline files (`tools/tile-install`, `data/palette_master.gpl`, `docs/art/pixel-pipeline-findings.md`, `AGENTS.md`) onto `crew/m15-town-tiles/integration` after verifying the baseline test suite.
+- Ran 3 crew jobs (`town-tiles-test`, `town-tiles`, `town-tiles-detile`) on `tomato` — all 3 passed checks, received `cloud` `APPROVE`, and merged into `crew/m15-town-tiles/integration` (see `crew/reports/m15-town-tiles.md`).
+- Installed all 10 ground tiles via `tools/tile-install ~/Games/vibes/tenkara-reference/trellis-test/out/tiles/tiles_final` (`grass_a`, `grass_b`, `road_dirt_a`, `road_dirt_b`, `road_cobble`, `plaza_flag`, `lot_pad`, `shore_mud`, `rock_face`, `pond_bed`) into `game/assets/textures/tiles/` with lossless import (`compress/mode=0`, `detect_3d/compress_to=0`, `mipmaps/generate=false`, 100% pixels in `data/palette_master.gpl`).
+- Added `game/shaders/terrain_tile.gdshader` (`filter_nearest`, `repeat_enable`, world-space XZ UVs at 1 tile/m, zero RGB `mix(`) with:
+  - Material id mapping in `data/areas/town.json` (`terrain.tiles`) wired through `AreaBase._apply_terrain_materials`: `grass` (`grass_a`/`grass_b`), `road` (`road_cobble` inside `inner_radius_m = 18.0` and `road_dirt_a`/`road_dirt_b` on outer spokes/trail), `plaza` (`plaza_flag`), `pad` (`lot_pad`), `shore` (`shore_mud`), `rock` (`rock_face`), `bed` (`pond_bed`).
+  - `use_detile`: organic noise-warped ~1.35 m patches with 0/90/180/270 deg rotation + texel-snapped 1/64 m offsets for `grass`, `pad`, `shore`, `rock`, `bed` (kept off for `plaza` so flagstones stay straight).
+  - `use_spoke_uv`: projects outer `road_dirt` UVs along the nearest of the 4 radial spoke axes with texel-snapped segment phase offsets so wheel ruts run along every road spoke instead of perpendicular.
+- Added `tests/test_town_tiles.gd`, `tests/scenarios/town_m15_tiles.json`, and `docs/art/look-notes/town-m15-tiles.md`.
+- Kept `cedar_town_terrain` at 1 `MeshInstance3D` with 7 surfaces = 7 draw calls (1 per material id).
+
+### What I ran
+- Full headless test suite in `/home/tomato/Games/vibes/tm-crew/_integration`: `258 passed, 0 failed`.
+- `GSHOT_FAST=1` golden `tools/frame-diff` on `stream`, `pond`, and `hub`: `FRAME-DIFF OK` on all 4 golden frames (`hub` keeps its old look).
+- Motion shimmer check via `tools/frame-diff`: `04_motion_a` vs `04_motion_return` = `0.0119` mean (`79 px`, angler idle sway only); `04_motion_a` vs `04_motion_b` (0.04 m east step) = `3.7582` mean, world-locked with crisp texels and no shimmer.
+- Opened and visually inspected all final v2 `gshot` frames and copied them to `~/Games/vibes/tenkara-reference/review/2026-12-12-m15-town-tiles/`:
+  - `01_spawn_west_road.png`: `HOUSE` (`b_house_b`) pad shows organic non-repeating `lot_pad` patches (1 m wallpaper grid eliminated), mottled `grass_a`/`grass_b`, and foreground east-west dirt road with wheel ruts running horizontally along the road.
+  - `02_square_plaza_cobble.png`: crisp running-bond `plaza_flag` flagstones across the square, `road_cobble` on the north spoke transitioning cleanly to `road_dirt` past `18 m`, and organic mottled grass flanks.
+  - `03_pond_edge.png`: east-west dirt road with horizontal ruts, mottled grass strip, organic `shore_mud` bank, and sparkling teal pond water over `pond_bed`.
+  - `04_motion_a.png` & `04_motion_b.png`: 0.04 m east shift; ground texels stay crisp and locked to world coordinates with no shimmer.
+
+### Label per item
+- **TESTED**: All 10 tiles installed via `tools/tile-install`, lossless/palette/7-surface-draw-call checks (`tests/test_town_tiles.gd`), `terrain_tile.gdshader` (`use_detile` + `use_spoke_uv`), `data/areas/town.json`, `AreaBase._apply_terrain_materials`, `258 passed, 0 failed`, `GSHOT_FAST=1` golden frame-diffs (`stream`, `pond`, `hub`), motion shimmer check, and all 5 opened v2 `gshot` screenshots.
+- **CHANGED**: `PROGRESS.md` (this milestone log).
+
+### Could not verify
+- Live interactive walk-around across all 8 road spokes and `rock_face` steep slopes (Claude will run the interactive walk test after T3).
