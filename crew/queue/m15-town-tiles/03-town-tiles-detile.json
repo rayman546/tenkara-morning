@@ -1,0 +1,32 @@
+{
+ "id": "town-tiles-detile",
+ "title": "Break 1m grid repetition on organic tiles and align road_dirt wheel ruts along spoke directions",
+ "size": "S",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "town-tiles"
+ ],
+ "owns": [
+  "game/shaders/terrain_tile.gdshader",
+  "game/scripts/area_base.gd",
+  "data/areas/town.json",
+  "docs/art/look-notes/town-m15-tiles.md"
+ ],
+ "context": [
+  "tests/test_town_tiles.gd",
+  "game/shaders/terrain_tile.gdshader",
+  "game/scripts/area_base.gd#_apply_terrain_materials",
+  "data/areas/town.json",
+  "docs/art/look-notes/town-m15-tiles.md"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn). Orchestrator visual review of shots/m15_tiles/01_spawn_west_road.png and 03_pond_edge.png caught two tiling flaws:\n(a) lot_pad and grass_a show an obvious 1 m x 1 m wallpaper grid across large areas;\n(b) road_dirt_a/b wheel ruts run north-south (perpendicular across the east-west road like railroad ties) and repeat every 1 m.\nFix both in terrain_tile.gdshader while keeping tests/test_town_tiles.gd green (7 draw calls, filter_nearest, repeat_enable, NO `mix(` colour blending, 100% palette_master.gpl colours).\n\n1. In `game/shaders/terrain_tile.gdshader`:\n- Add `uniform bool use_detile = false;` and `uniform bool use_spoke_uv = false;`.\n- Keep `vec2 q = (floor(world_pos.xz * 64.0) + 0.5) / 64.0;` (world texel centre at 64 px/m).\n- When `use_spoke_uv` (outer dirt roads/trail, i.e. outside `inner_radius_m` cobble): find the nearest of the 4 spoke axes `a0=(1,0)`, `a1=(0,1)`, `a2=normalize(vec2(1,1))`, `a3=normalize(vec2(1,-1))` by maximizing `abs(dot(normalize(q + vec2(0.0001)), ai))`. Let `along = dot(q, best_a)` and `across = dot(q, vec2(-best_a.y, best_a.x))`. Since wheel ruts in `road_dirt_a/b.png` run along V (`uv.y`), set `uv = vec2(across, along)`, plus a texel-snapped phase offset per irregular ~1.8 m segment `float seg = floor(along * 0.55 + (n - 0.5) * 1.4); uv.y += floor(hash21(vec2(seg, 7.7)) * 64.0) / 64.0;` so ruts run ALONG every road spoke without 1 m repeat. (Keep `road_cobble` inside `inner_radius_m` on plain `world_pos.xz`.)\n- When `use_detile` (enabled for `grass`, `pad`, `shore`, `rock`, `bed`; FALSE for `plaza` so `plaza_flag` keeps straight flagstones): warp `q` by smooth value noise `vec2 w = q + vec2(vnoise(q * 0.85) - 0.5, vnoise(q * 0.85 + vec2(19.3, 41.7)) - 0.5) * 1.35; vec2 cid = floor(w / 1.35);` to form organic curved ~1.4 m patches (never straight grid lines). Per `cid`, rotate `uv` by 0/90/180/270 deg (`int r = int(floor(hash21(cid + vec2(5.3, 1.7)) * 4.0)) % 4;`) and add a texel-snapped offset `floor(vec2(hash21(cid + vec2(11.1, 23.7)), hash21(cid + vec2(37.9, 17.3))) * 64.0) / 64.0`.\n2. Wire `detile: true` on `grass`, `pad`, `shore`, `rock`, `bed` (and `spoke_uv: true` on `road`) in `data/areas/town.json` and `AreaBase._apply_terrain_materials`.\n3. Re-run `GSHOT_FAST=1 tools/gshot tests/scenarios/town_m15_tiles.json shots/m15_tiles_v2`, READ all frames, verify the 1 m grid on `lot_pad`/`grass` and the perpendicular ruts on `road_dirt` are gone with zero motion shimmer, and update `docs/art/look-notes/town-m15-tiles.md`.",
+ "checks": [
+  "out=$(TEST_ONLY=test_town_tiles.gd,test_town_buildings.gd,test_area_town.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "suite",
+  "tools/crew-check gshot tests/scenarios/town_m15_tiles.json --fast --expect area_id:town",
+  "rm -rf shots/m15_golden2 && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m15_golden2 || exit 1; done; tools/frame-diff tests/golden/look shots/m15_golden2"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
