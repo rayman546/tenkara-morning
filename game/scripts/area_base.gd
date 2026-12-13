@@ -397,7 +397,10 @@ func _update_context_hint(_delta: float) -> void:
 			return
 	var sp := _nearest_signpost(2.0)
 	if not sp.is_empty():
-		_hud.call("set_context_hint", "E travel to %s" % str(sp.get("label", "area")))
+		if str(sp.get("status", "open")) == "closed":
+			_hud.call("set_context_hint", str(sp.get("message", str(sp.get("label", "Trail")) + " — not open yet")))
+		else:
+			_hud.call("set_context_hint", "E travel to %s" % str(sp.get("label", "area")))
 		return
 	var nid := _nearest_npc(2.5)
 	if nid != "":
@@ -444,8 +447,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
 		var sp := _nearest_signpost(2.0)
 		if not sp.is_empty():
-			Game.travel_to(str(sp.get("target_scene", "res://game/scenes/hub.tscn")))
-			get_viewport().set_input_as_handled()
+			# Closed exits never travel (Pillar 5: "not open yet", not a lock).
+			if str(sp.get("status", "open")) != "closed":
+				Game.travel_to(str(sp.get("target_scene", "res://game/scenes/hub.tscn")))
+				get_viewport().set_input_as_handled()
 			return
 		var nid := _nearest_npc(2.8)
 		if nid != "":
@@ -683,11 +688,17 @@ func _build_signposts(data: Dictionary) -> void:
 	_signposts.clear()
 	var post_mat := _mat(Color(0.42, 0.28, 0.15), 0.9)
 	var board_mat := _mat(Color(0.68, 0.54, 0.34), 0.85)
+	var geo := AreaGeo.for_area(data)
 	for raw in data.get("signposts", []):
 		if typeof(raw) != TYPE_DICTIONARY:
 			continue
 		var sp := raw as Dictionary
 		var p := _arr_vec3(sp.get("pos", [0.0, 0.0, 1.5]))
+		# Snap the post to the terrain surface (json pos[1] is the fallback).
+		if geo.has_terrain():
+			var gy := geo.ground_y(p.x, p.z)
+			if is_finite(gy):
+				p.y = gy
 		_add_box("SignPost_" + str(sp.get("id", "")), p + Vector3(0.0, 0.45, 0.0), Vector3(0.12, 0.9, 0.12), post_mat)
 		_add_box("SignBoard_" + str(sp.get("id", "")), p + Vector3(0.0, 0.82, 0.0), Vector3(0.75, 0.28, 0.08), board_mat)
 		var entry := sp.duplicate(true)
@@ -1008,8 +1019,32 @@ func _build_colliders(data: Dictionary) -> void:
 	for raw in data.get("signposts", []):
 		if typeof(raw) != TYPE_DICTIONARY:
 			continue
-		var sp: Vector3 = _arr_vec3((raw as Dictionary).get("pos", [0.0, 0.0, 1.5]))
-		_colliders.append({"type": "circle", "pos": Vector3(sp.x, 0.0, sp.z), "radius": 0.22})
+		var sp: Dictionary = raw
+		var p: Vector3 = _arr_vec3(sp.get("pos", [0.0, 0.0, 1.5]))
+		_colliders.append({"type": "circle", "pos": Vector3(p.x, 0.0, p.z), "radius": 0.22})
+		# Closed exits get a barrier box across the 3.3 m road (the post alone
+		# only reaches 0.62 m). Placed so the barrier's inward face lands 0.7 m
+		# toward the plaza: the angler is stopped at the sign, probes past the
+		# post still push, and 1.6 m inward stays clear (Pillar 5: no hard locks).
+		if str(sp.get("status", "open")) == "closed":
+			var rot_y := float(sp.get("rot_y", 0.0))
+			var d := Vector2(-p.x, -p.z)
+			if d.length_squared() > 0.0001:
+				d = d.normalized()
+			else:
+				d = Vector2(0.0, 1.0)
+			var ang := deg_to_rad(rot_y)
+			var ca := cos(ang)
+			var sa := sin(ang)
+			# Box axes in XZ: local x -> (ca, -sa), local z -> (sa, ca).
+			var extent: float = absf(d.dot(Vector2(ca, -sa))) * 1.7 + absf(d.dot(Vector2(sa, ca))) * 0.4
+			var off := 0.7 - extent
+			_colliders.append({
+				"type": "box",
+				"pos": Vector3(p.x + d.x * off, 0.0, p.z + d.y * off),
+				"size": Vector3(3.4, 0.0, 0.8),
+				"rot_y": rot_y,
+			})
 	for raw in data.get("boulders", []):
 		if typeof(raw) != TYPE_DICTIONARY:
 			continue
