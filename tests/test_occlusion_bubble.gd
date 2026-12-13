@@ -81,6 +81,38 @@ func _is_occlusion_path(path: String) -> bool:
 	return path == OCCLUSION_SHADER_PATH or path == OCCLUSION_DOUBLE_SHADER_PATH
 
 
+# Strip // and /* */ comments from shader source so substring checks cannot pass on
+# a name that only appears in a comment.
+func _strip_comments(text: String) -> String:
+	var out := ""
+	var i := 0
+	var n := text.length()
+	while i < n:
+		var two := text.substr(i, 2)
+		if two == "//":
+			while i < n and text[i] != "\n":
+				i += 1
+		elif two == "/*":
+			i += 2
+			while i + 1 < n and text.substr(i, 2) != "*/":
+				i += 1
+			i += 2
+		else:
+			out += text[i]
+			i += 1
+	return out
+
+
+# Count non-overlapping occurrences of a substring.
+func _occurrences(haystack: String, needle: String) -> int:
+	var count := 0
+	var idx := haystack.find(needle)
+	while idx >= 0:
+		count += 1
+		idx = haystack.find(needle, idx + needle.length())
+	return count
+
+
 # A global shader parameter as a float; fails the test (and returns INF) when the
 # parameter is not set or is not a float, instead of raising a script error on null.
 func _global_float(t, param: String) -> float:
@@ -112,11 +144,13 @@ func _mat_float(t, sm: ShaderMaterial, param: String) -> float:
 	return float(v)
 
 
-# 1) The two cutout shaders exist and load, both declare the two global uniforms, guard
-# the shadow pass with PROJECTION_MATRIX[3][3], discard pixels and dither with FRAGCOORD;
-# the single-pass shader culls back faces, the double-pass one disables culling. And
-# project.godot declares the [shader_globals] section with player_world_pos and
-# occlusion_active.
+# 1) The two cutout shaders exist and load, both declare the two global uniforms and
+# the two bubble-shape uniforms (cutout_screen_fraction, cutout_core_ratio), compute
+# the cutout as a normalized screen-space ellipse (no aspect-ratio scaling via
+# VIEWPORT_SIZE), guard the shadow pass with PROJECTION_MATRIX[3][3], discard pixels,
+# dither with FRAGCOORD and use diffuse_burley; the single-pass shader culls back
+# faces, the double-pass one disables culling. And project.godot declares the
+# [shader_globals] section with player_world_pos and occlusion_active.
 func test_shader_files_and_global_uniform_declared(t) -> void:
 	var godot_text := _text_file(t, "res://project.godot")
 	if godot_text != "":
@@ -142,11 +176,49 @@ func test_shader_files_and_global_uniform_declared(t) -> void:
 			"%s must declare 'global uniform vec3 player_world_pos'" % path)
 		t.assert_true(text.contains("global uniform float occlusion_active"),
 			"%s must declare 'global uniform float occlusion_active'" % path)
+		var code := _strip_comments(text)
+		t.assert_true(code.contains("uniform float cutout_screen_fraction"),
+			"%s must declare 'uniform float cutout_screen_fraction'" % path)
+		t.assert_true(code.contains("uniform float cutout_core_ratio"),
+			"%s must declare 'uniform float cutout_core_ratio'" % path)
+		# Declared AND used: each name must appear beyond its declaration (comment-free),
+		# so a declare-only shader cannot pass.
+		t.assert_true(_occurrences(code, "cutout_screen_fraction") >= 2,
+			"%s must use cutout_screen_fraction in the cutout distance math, not just declare it" % path)
+		t.assert_true(_occurrences(code, "cutout_core_ratio") >= 2,
+			"%s must use cutout_core_ratio in the cutout ellipse math, not just declare it" % path)
+		# No aspect-ratio scaling: VIEWPORT_SIZE or SCREEN_PIXEL_SIZE.x both give it.
+		t.assert_true(not code.contains("VIEWPORT_SIZE"),
+			"%s must compute the normalized screen-space ellipse without aspect-ratio scaling (VIEWPORT_SIZE must not appear in the cutout distance math)" % path)
+		t.assert_true(not code.contains("SCREEN_PIXEL_SIZE.x"),
+			"%s must not use SCREEN_PIXEL_SIZE.x (the same aspect-ratio math)" % path)
+		# Positive checks: the distance normalizes FRAGCOORD by the screen height (y
+		# only), and both uniforms feed the ellipse math outside their declarations.
+		var normalized := false
+		var frac_used := false
+		var core_used := false
+		for stmt: String in code.split(";", false):
+			if stmt.contains("FRAGCOORD") and (stmt.contains("SCREEN_PIXEL_SIZE.y") or stmt.contains("screen_height")):
+				normalized = true
+			if stmt.contains("uniform"):
+				continue
+			if stmt.contains("cutout_screen_fraction"):
+				frac_used = true
+			if stmt.contains("cutout_core_ratio"):
+				core_used = true
+		t.assert_true(normalized,
+			"%s must normalize FRAGCOORD by the screen height in the cutout distance math" % path)
+		t.assert_true(frac_used,
+			"%s must let cutout_screen_fraction feed the inside/edge decision" % path)
+		t.assert_true(core_used,
+			"%s must let cutout_core_ratio feed the inside/edge decision" % path)
 		t.assert_true(text.contains("PROJECTION_MATRIX[3][3]"),
 			"%s must guard the shadow pass with PROJECTION_MATRIX[3][3]" % path)
 		t.assert_true(text.contains("discard"), "%s must use discard for the cutout" % path)
 		t.assert_true(text.contains("FRAGCOORD"),
 			"%s must use FRAGCOORD for ordered dithering" % path)
+		t.assert_true(text.contains("diffuse_burley"),
+			"%s must keep diffuse_burley in its render_mode" % path)
 
 	if FileAccess.file_exists(OCCLUSION_SHADER_PATH):
 		var single_text := _text_file(t, OCCLUSION_SHADER_PATH)
@@ -239,13 +311,14 @@ func test_town_buildings_use_occlusion_shader_and_global_uniform(t) -> void:
 				var albedo: Variant = sm.get_shader_parameter("albedo_texture")
 				t.assert_true(albedo is Texture2D,
 					"%s must set an albedo_texture on the cutout material" % where)
-				var outer := _mat_float(t, sm, "cutout_outer_radius")
-				var inner := _mat_float(t, sm, "cutout_inner_radius")
-				t.assert_true(inner > 0.0,
-					"%s must have cutout_inner_radius > 0.0 (got %s)" % [where, str(inner)])
-				t.assert_true(outer > inner,
-					"%s must have cutout_outer_radius > cutout_inner_radius (%s vs %s)"
-					% [where, str(outer), str(inner)])
+				var fraction := _mat_float(t, sm, "cutout_screen_fraction")
+				t.assert_true(fraction >= 0.30 and fraction <= 0.50,
+					"%s cutout_screen_fraction must be in [0.30, 0.50] (got %s)" % [where, str(fraction)])
+				t.assert_near(fraction, 0.40, 0.005,
+					"%s cutout_screen_fraction must be ~0.40" % where)
+				var core := _mat_float(t, sm, "cutout_core_ratio")
+				t.assert_near(core, 0.60, 0.01,
+					"%s cutout_core_ratio must be ~0.60" % where)
 
 	# Regression: the town terrain keeps terrain_tile.gdshader, never the cutout shader.
 	var terrain := area.get_node_or_null("Terrain")
@@ -306,10 +379,22 @@ func test_stream2_trees_and_props_use_occlusion_shader(t) -> void:
 			if mi.mesh == null:
 				continue
 			for si in mi.mesh.get_surface_count():
-				var sp := _shader_path_of(_drawn_material(mi, si))
-				t.assert_true(_is_occlusion_path(sp),
-					"Tree_%d surface %d must use an occlusion cutout shader (got '%s')"
+				var mat := _drawn_material(mi, si)
+				var sp := _shader_path_of(mat)
+				t.assert_eq(sp, OCCLUSION_DOUBLE_SHADER_PATH,
+					"Tree_%d surface %d must use the double-sided occlusion cutout shader (got '%s')"
 					% [i, si, sp])
+				if not (mat is ShaderMaterial):
+					t.assert_true(false, "Tree_%d surface %d must draw through a ShaderMaterial" % [i, si])
+					continue
+				var sm := mat as ShaderMaterial
+				var where := "Tree_%d surface %d" % [i, si]
+				var fraction := _mat_float(t, sm, "cutout_screen_fraction")
+				t.assert_near(fraction, 0.40, 0.005,
+					"%s cutout_screen_fraction must be ~0.40 (same as the town buildings)" % where)
+				var core := _mat_float(t, sm, "cutout_core_ratio")
+				t.assert_near(core, 0.60, 0.01,
+					"%s cutout_core_ratio must be ~0.60 (same as the town buildings)" % where)
 	for i in range(5):
 		var holder := area.get_node_or_null("Prop_%d" % i)
 		t.assert_true(holder is Node3D, "the stream2 scene must have a 'Prop_%d' node" % i)
@@ -323,10 +408,22 @@ func test_stream2_trees_and_props_use_occlusion_shader(t) -> void:
 			if mi.mesh == null:
 				continue
 			for si in mi.mesh.get_surface_count():
-				var sp := _shader_path_of(_drawn_material(mi, si))
-				t.assert_true(_is_occlusion_path(sp),
-					"Prop_%d surface %d must use an occlusion cutout shader (got '%s')"
+				var mat := _drawn_material(mi, si)
+				var sp := _shader_path_of(mat)
+				t.assert_eq(sp, OCCLUSION_DOUBLE_SHADER_PATH,
+					"Prop_%d surface %d must use the double-sided occlusion cutout shader (got '%s')"
 					% [i, si, sp])
+				if not (mat is ShaderMaterial):
+					t.assert_true(false, "Prop_%d surface %d must draw through a ShaderMaterial" % [i, si])
+					continue
+				var sm := mat as ShaderMaterial
+				var where := "Prop_%d surface %d" % [i, si]
+				var fraction := _mat_float(t, sm, "cutout_screen_fraction")
+				t.assert_near(fraction, 0.40, 0.005,
+					"%s cutout_screen_fraction must be ~0.40 (same as the town buildings)" % where)
+				var core := _mat_float(t, sm, "cutout_core_ratio")
+				t.assert_near(core, 0.60, 0.01,
+					"%s cutout_core_ratio must be ~0.60 (same as the town buildings)" % where)
 
 	# Regression: no terrain surface may pick up a cutout shader; the baked terrain keeps
 	# its existing shaders (surface 0 is the 'rock' material on rock.gdshader, the grass
@@ -408,4 +505,101 @@ func test_hub_props_and_season_palette_compatible(t) -> void:
 			"the hub leaf material must use the occlusion cutout shader (got '%s')" % sp)
 
 	area.free()
+	_restore_stream(t)
+
+
+# 5) The bubble size is data, not literals: data/tuning.json carries
+# occlusion_screen_fraction / occlusion_core_ratio / occlusion_depth_margin_m, and the
+# area_base occlusion wrapper reads Game.tuning at wrap time (proved by changing the
+# tuning values, instantiating a fresh scene and reading the wrapped materials).
+func test_occlusion_bubble_driven_by_tuning_json(t) -> void:
+	var text := _text_file(t, "res://data/tuning.json")
+	var tuning: Variant = null
+	if text != "":
+		tuning = JSON.parse_string(text)
+	t.assert_true(tuning is Dictionary, "data/tuning.json must parse to a Dictionary")
+	if tuning is Dictionary:
+		var dict := tuning as Dictionary
+		var sf: Variant = dict.get("occlusion_screen_fraction", null)
+		t.assert_true(sf is float,
+			"data/tuning.json must carry a float occlusion_screen_fraction (got %s)" % str(sf))
+		if sf is float:
+			t.assert_true(float(sf) >= 0.30 and float(sf) <= 0.50,
+				"data/tuning.json occlusion_screen_fraction must be in [0.30, 0.50] (got %s)" % str(sf))
+			t.assert_near(float(sf), 0.40, 0.005,
+				"data/tuning.json occlusion_screen_fraction must be ~0.40")
+		var cr: Variant = dict.get("occlusion_core_ratio", null)
+		t.assert_true(cr is float,
+			"data/tuning.json must carry a float occlusion_core_ratio (got %s)" % str(cr))
+		if cr is float:
+			t.assert_near(float(cr), 0.60, 0.01,
+				"data/tuning.json occlusion_core_ratio must be ~0.60")
+		var dm: Variant = dict.get("occlusion_depth_margin_m", null)
+		t.assert_true(dm is float and float(dm) > 0.0,
+			"data/tuning.json occlusion_depth_margin_m must be a float > 0.0 (got %s)" % str(dm))
+
+	# Prove AreaBase reads Game.tuning (not literals): load the scene FIRST (a failed
+	# load must fail the whole test, not silently skip the proof), then swap the
+	# values, wrap a fresh scene, read the wrapped material parameters, restore.
+	var scene := load("res://game/scenes/stream2.tscn") as PackedScene
+	t.assert_true(scene != null, "res://game/scenes/stream2.tscn must load")
+	if scene == null:
+		return
+	var g := _game()
+	t.assert_true(g != null, "Game autoload missing")
+	if g == null:
+		_restore_stream(t)
+		return
+	var tuning_dict: Dictionary = g.get("tuning")
+	t.assert_true(not tuning_dict.is_empty(), "Game.tuning must be loaded at startup")
+	if tuning_dict.is_empty():
+		_restore_stream(t)
+		return
+	var had_sf := tuning_dict.has("occlusion_screen_fraction")
+	var had_cr := tuning_dict.has("occlusion_core_ratio")
+	var saved_sf: Variant = tuning_dict.get("occlusion_screen_fraction", null)
+	var saved_cr: Variant = tuning_dict.get("occlusion_core_ratio", null)
+	tuning_dict["occlusion_screen_fraction"] = 0.33
+	tuning_dict["occlusion_core_ratio"] = 0.55
+
+	var area := scene.instantiate() as Node3D
+	t.assert_true(area != null, "stream2.tscn must instantiate")
+	var checked := false
+	if area != null:
+		(Engine.get_main_loop() as SceneTree).root.add_child(area)
+		for i in range(8):
+			var holder := area.get_node_or_null("Tree_%d" % i) as Node3D
+			if holder == null or checked:
+				continue
+			var mis: Array = []
+			_collect_mesh_instances(holder, mis)
+			for mraw in mis:
+				var mi := mraw as MeshInstance3D
+				if mi.mesh == null or checked:
+					continue
+				for si in mi.mesh.get_surface_count():
+					var mat := _drawn_material(mi, si)
+					if not (mat is ShaderMaterial):
+						continue
+					var sm := mat as ShaderMaterial
+					t.assert_near(_mat_float(t, sm, "cutout_screen_fraction"), 0.33, 0.001,
+						"wrapped Tree_%d material cutout_screen_fraction must follow Game.tuning['occlusion_screen_fraction'] = 0.33" % i)
+					t.assert_near(_mat_float(t, sm, "cutout_core_ratio"), 0.55, 0.001,
+						"wrapped Tree_%d material cutout_core_ratio must follow Game.tuning['occlusion_core_ratio'] = 0.55" % i)
+					checked = true
+					break
+		if not checked:
+			t.assert_true(false,
+				"at least one wrapped tree material must be readable to check Game.tuning")
+		area.free()
+
+	# Restore Game.tuning and the reference area's look.
+	if had_sf:
+		tuning_dict["occlusion_screen_fraction"] = saved_sf
+	else:
+		tuning_dict.erase("occlusion_screen_fraction")
+	if had_cr:
+		tuning_dict["occlusion_core_ratio"] = saved_cr
+	else:
+		tuning_dict.erase("occlusion_core_ratio")
 	_restore_stream(t)
