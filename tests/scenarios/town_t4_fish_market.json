@@ -1,0 +1,12 @@
+{"scene": "res://game/scenes/town.tscn", "steps": [
+	{"eval": "Game.get_tree().current_scene.get_node(\"Angler\").set(\"position\", Vector3(-22.0, 0.35, -0.85))"},
+	{"wait": 1.0},
+	{"shot": "01_fishmonger_porch"},
+	{"eval": "Game.open_ask_panel(\"fishmonger\")"},
+	{"wait": 0.4},
+	{"shot": "02_talk_panel_sell_btn"},
+	{"eval": "Game.get_tree().current_scene.get_node(\"AskPanel\").open_shop_from_talk()"},
+	{"wait": 0.4},
+	{"shot": "03_sell_fish_ui"},
+	{"eval": "Game.state_summary()"}
+]}

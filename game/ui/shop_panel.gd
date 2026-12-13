@@ -14,6 +14,10 @@ extends CanvasLayer
 @onready var _preview_desc: Label = $ShopBox/VBox/Body/PreviewPanel/VBox/PreviewDesc
 
 var _sel: int = 0
+## The scene rect of ShopBox (full trading-post size); the sell-only modes
+## shrink the panel to a fraction of it so it reads as a counter, not an
+## empty window.
+var _box_full := Rect2()
 
 
 func _ready() -> void:
@@ -22,12 +26,44 @@ func _ready() -> void:
 	var close_btn := get_node_or_null("ShopBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
+	if _panel != null:
+		_box_full = Rect2(_panel.offset_left, _panel.offset_top,
+				_panel.offset_right - _panel.offset_left, _panel.offset_bottom - _panel.offset_top)
 	refresh()
 
 
 func open() -> void:
+	open_mode("full")
+
+
+## Open the shop panel. "full" is the hub trading post (catalog + sell); a
+## shop_role mode like "fish_market" is sell-only: no catalog, no buy preview.
+func open_mode(mode: String = "full") -> void:
 	if _panel != null:
 		_panel.visible = true
+	var sell_only: bool = mode != "full"
+	if _panel != null and _box_full.size != Vector2.ZERO:
+		# Sell-only: a compact counter panel; full: the scene's own rect.
+		if sell_only:
+			_panel.offset_left = _box_full.position.x
+			_panel.offset_top = _box_full.position.y
+			_panel.offset_right = _box_full.position.x + 520.0
+			_panel.offset_bottom = _box_full.position.y + 240.0
+		else:
+			_panel.offset_left = _box_full.position.x
+			_panel.offset_top = _box_full.position.y
+			_panel.offset_right = _box_full.position.x + _box_full.size.x
+			_panel.offset_bottom = _box_full.position.y + _box_full.size.y
+	if _catalog_scroll != null:
+		_catalog_scroll.visible = not sell_only
+	var catalog_label := get_node_or_null("ShopBox/VBox/Body/LeftCol/CatalogLabel") as Label
+	if catalog_label != null:
+		catalog_label.visible = not sell_only
+	var title := get_node_or_null("ShopBox/VBox/Header/TitleLabel") as Label
+	if title != null:
+		title.text = "Cedar Town Fish Market" if sell_only else "Cedar Trading Post"
+	if _preview_panel != null:
+		_preview_panel.visible = not sell_only
 	refresh()
 
 

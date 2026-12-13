@@ -102,6 +102,17 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 	if shop_dir != "":
 		facts.append("Shop directions: " + shop_dir)
 
+	# Fish-market NPC (Cedar Town): the tier base prices behind every fish sale.
+	if str(npc.get("shop_role", "")) == "fish_market":
+		var tier_prices: Array = []
+		if get_tree() != null and get_tree().root.has_node("Game"):
+			tier_prices = get_tree().root.get_node("Game").tuning.get("economy_tier_base_prices", [])
+		if not tier_prices.is_empty():
+			var tp_strs: Array[String] = []
+			for i in tier_prices.size():
+				tp_strs.append("Tier %d: %d coins" % [i + 1, int(tier_prices[i])])
+			facts.append("Cedar Town Fish Market base prices by size tier: " + "; ".join(tp_strs) + ", scaled by fish size.")
+
 	# Facts every "free" question may need, added when they apply to this NPC.
 	if area_id == "hub":
 		# Rod ladder for the shopkeeper: insert first so the tier order of this

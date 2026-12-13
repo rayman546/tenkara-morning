@@ -59,6 +59,9 @@ var _area_data_cache: Dictionary = {}
 var _tip_hint_zone: String = "good"
 
 var _npcs: Dictionary = {}
+## Cache of NPC id -> shop_role from data/npc/<id>.json, read once per id
+## (the context hint asks for it every frame).
+var _npc_shop_roles: Dictionary = {}
 var _colliders: Array = []
 var _talking_npc: CharacterSprite = null
 var _signposts: Array[Dictionary] = []
@@ -128,7 +131,7 @@ func _ready() -> void:
 	_build_camera(data)
 	_build_foreground(data)
 	_build_fishing_visuals()
-	_mount_hud()
+	_mount_hud(data)
 	_area_data_cache = data
 	_lanes = data.get("lanes", [])
 	apply_season_palette()
@@ -328,6 +331,19 @@ func _action_label(kind: String) -> String:
 	return ""
 
 
+## The shop_role of an NPC from its data json ("" when the NPC has no shop).
+## Cached per NPC id: _update_context_hint asks this every frame.
+func _npc_shop_role(npc_id: String) -> String:
+	if _npc_shop_roles.has(npc_id):
+		return str(_npc_shop_roles[npc_id])
+	var path := "res://data/npc/%s.json" % npc_id
+	var role := ""
+	if FileAccess.file_exists(path):
+		role = str(DataLoader.load_dict(path, []).get("shop_role", ""))
+	_npc_shop_roles[npc_id] = role
+	return role
+
+
 func _update_context_hint(_delta: float) -> void:
 	if _angler != null:
 		var f_chk := get_tree().root.get_node("Fishing") if get_tree().root.has_node("Fishing") else null
@@ -407,6 +423,8 @@ func _update_context_hint(_delta: float) -> void:
 		var hint := "E talk"
 		if area_id == "hub":
 			hint = "E talk · B shop"
+		elif _npc_shop_role(nid) == "fish_market":
+			hint = "E talk · B sell fish"
 		_hud.call("set_context_hint", hint)
 		return
 	if not _lanes.is_empty():
@@ -442,6 +460,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			_shop_panel.call("close")
 		else:
 			_shop_panel.call("open")
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("shop") and _shop_panel != null and _npc_shop_role(_nearest_npc(2.5)) != "":
+		var tsb := _shop_panel.get_node_or_null("ShopBox") as Control
+		if tsb != null and tsb.visible:
+			_shop_panel.call("close")
+		else:
+			_shop_panel.call("open_mode", _npc_shop_role(_nearest_npc(2.5)))
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("interact"):
@@ -651,7 +677,10 @@ func _on_fishing_state_changed(st: String) -> void:
 		_angler.play("idle")
 
 
-func _mount_hud() -> void:
+## Mount the per-area HUD layers. The ShopPanel rides along in the hub (the
+## trading post sells everything) and in any area whose NPCs run a shop (the
+## town fish market is sell-only); the other areas keep the old hub-only rule.
+func _mount_hud(data: Dictionary) -> void:
 	var hud_scene: PackedScene = load("res://game/ui/fishing_hud.tscn")
 	if hud_scene != null:
 		_hud = hud_scene.instantiate()
@@ -661,7 +690,13 @@ func _mount_hud() -> void:
 		_ask_panel = ask_scene.instantiate()
 		_ask_panel.name = "AskPanel"
 		add_child(_ask_panel)
-	if area_id == "hub":
+	var want_shop := area_id == "hub"
+	if not want_shop:
+		for raw in data.get("npcs", []):
+			if _npc_shop_role(str(raw)) != "":
+				want_shop = true
+				break
+	if want_shop:
 		var shop_scene: PackedScene = load("res://game/ui/shop_panel.tscn")
 		if shop_scene != null:
 			_shop_panel = shop_scene.instantiate()
@@ -1068,10 +1103,30 @@ func _spawn_npcs(data: Dictionary) -> void:
 		add_child(cs)
 		cs.setup(str(npc_data.get("character_sprite", npc_id)))
 		cs.position = _arr_vec3(npc_data.get("spawn", [1.8, 0.0, 1.2]))
-		cs.set_facing(Vector2(-1.0, 0.0))
+		# Terrain areas (Cedar Town): drop the NPC onto the ground surface.
+		var npc_geo := AreaGeo.for_area(data)
+		if npc_geo.has_terrain():
+			var ngy := npc_geo.ground_y(cs.position.x, cs.position.z)
+			if is_finite(ngy):
+				cs.position.y = ngy
+		var facing: Array = npc_data.get("facing", [-1.0, 0.0])
+		cs.set_facing(Vector2(float(facing[0]), float(facing[1])))
 		cs.play("idle")
 		_npcs[npc_id] = cs
-		_colliders.append({"type": "circle", "pos": Vector3(cs.position.x, 0.0, cs.position.z), "radius": 0.5})
+		# An NPC standing at a lot door (the fish-market porch) must not block
+		# the door: no collider when a Door_ marker is within a metre.
+		var door_nearby := false
+		for raw_lot in data.get("lots", []):
+			if typeof(raw_lot) != TYPE_DICTIONARY:
+				continue
+			var door := get_node_or_null("Door_" + str((raw_lot as Dictionary).get("id", ""))) as Node3D
+			if door != null and Vector2(
+					cs.position.x - door.global_position.x,
+					cs.position.z - door.global_position.z).length() <= 1.0:
+				door_nearby = true
+				break
+		if not door_nearby:
+			_colliders.append({"type": "circle", "pos": Vector3(cs.position.x, 0.0, cs.position.z), "radius": 0.5})
 
 
 func _build_fishing_visuals() -> void:
