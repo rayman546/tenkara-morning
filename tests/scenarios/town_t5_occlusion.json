@@ -1,0 +1,13 @@
+{"scene": "res://game/scenes/town.tscn", "steps": [
+	{"eval": "Town/Angler.set(\"global_position\", Vector3(-20.21, 0.35, -12.6))"},
+	{"wait": 0.8},
+	{"shot": "01_behind_fish_market"},
+	{"eval": "Town.perf_summary()"},
+	{"eval": "Town/Angler.set(\"global_position\", Vector3(-11.14, 0.35, -27.8))"},
+	{"wait": 0.8},
+	{"shot": "02_behind_museum"},
+	{"eval": "Town/Angler.set(\"global_position\", Vector3(-20.21, 0.324, -2.11))"},
+	{"wait": 0.8},
+	{"shot": "03_in_front_solid"},
+	{"eval": "Game.state_summary()"}
+]}
