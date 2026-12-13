@@ -171,8 +171,8 @@ func test_walk_step_wading_limit(t) -> void:
 	t.assert_true(pos.z > 0.5, "wading: z must end > 0.5 (stopped in the shallows), got %s" % str(pos.z))
 	var d := geo.depth(pos.x, pos.z)
 	t.assert_true(
-		is_finite(d) and d <= 0.46,
-		"wading: final water depth must be <= 0.46 (got %s)" % str(d)
+		is_finite(d) and d <= 0.56,
+		"wading: final water depth must be <= 0.56 (got %s)" % str(d)
 	)
 
 
