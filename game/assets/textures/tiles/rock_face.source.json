@@ -1,0 +1,7 @@
+{
+ "name": "rock_face",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/tiles/tiles_final/rock_face.png",
+ "sha256": "f5cb30c315a092d0668b6287019520f0a4d3f54013adcbd848d72de895790de6",
+ "source": "procedural (make_tiles.py) or Nano Banana (nano_import.py): see tiles_final/README.md",
+ "installed_by": "tools/tile-install"
+}

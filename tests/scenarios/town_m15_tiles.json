@@ -1,0 +1,21 @@
+{"scene": "res://game/scenes/town.tscn", "steps": [
+	{"eval": "get_tree().current_scene.get('_angler').set_position(Vector3(-35.56, 0.3, -0.9))"},
+	{"wait": 1.5},
+	{"shot": "01_spawn_west_road"},
+	{"eval": "get_tree().current_scene.get('_angler').set_position(Vector3(0.0, 0.3, -5.5))"},
+	{"wait": 1.5},
+	{"shot": "02_square_plaza_cobble"},
+	{"eval": "get_tree().current_scene.get('_angler').set_position(Vector3(-38.0, 0.3, 3.0))"},
+	{"wait": 1.5},
+	{"shot": "03_pond_edge"},
+	{"eval": "get_tree().current_scene.get('_angler').set_position(Vector3(-35.56, 0.3, -0.9))"},
+	{"wait": 2.0},
+	{"shot": "04_motion_a"},
+	{"eval": "get_tree().current_scene.get('_angler').set_position(Vector3(-35.52, 0.3, -0.9))"},
+	{"wait": 2.0},
+	{"shot": "04_motion_b"},
+	{"eval": "get_tree().current_scene.get('_angler').set_position(Vector3(-35.56, 0.3, -0.9))"},
+	{"wait": 2.0},
+	{"shot": "04_motion_return"},
+	{"eval": "Game.state_summary()"}
+]}

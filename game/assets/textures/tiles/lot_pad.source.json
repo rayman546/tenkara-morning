@@ -1,0 +1,7 @@
+{
+ "name": "lot_pad",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/tiles/tiles_final/lot_pad.png",
+ "sha256": "976ce28889fae4db94647882e8c228e743faeba12c9b93cb31c8e91ba4ba491e",
+ "source": "procedural (make_tiles.py) or Nano Banana (nano_import.py): see tiles_final/README.md",
+ "installed_by": "tools/tile-install"
+}

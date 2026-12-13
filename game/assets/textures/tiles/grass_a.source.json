@@ -1,0 +1,7 @@
+{
+ "name": "grass_a",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/tiles/tiles_final/grass_a.png",
+ "sha256": "9025ed049a1182706e5f893e9058ef5563a8edbf79fc5f0702a2d5e98269ff88",
+ "source": "procedural (make_tiles.py) or Nano Banana (nano_import.py): see tiles_final/README.md",
+ "installed_by": "tools/tile-install"
+}

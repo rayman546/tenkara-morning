@@ -1643,7 +1643,7 @@ func _build_terrain_model(terrain: Dictionary) -> void:
 		return
 	inst.name = "Terrain"
 	add_child(inst)
-	_apply_terrain_materials(inst)
+	_apply_terrain_materials(inst, terrain)
 
 
 ## Replace the exported glTF materials of a terrain model with the game's own
@@ -1654,7 +1654,15 @@ func _build_terrain_model(terrain: Dictionary) -> void:
 ## gravel and bed take the rock shader with displacement off via
 ## SceneLook.terrain_rock_material(nm). Surfaces with any other name keep
 ## their exported material.
-func _apply_terrain_materials(terrain_root: Node) -> void:
+##
+## When the area's terrain dict carries a "tiles" map (Cedar Town), each named
+## surface instead gets a terrain_tile.gdshader ShaderMaterial that paints it
+## with its 64 px/m world-space ground tiles (see _apply_tile_materials).
+func _apply_terrain_materials(terrain_root: Node, terrain: Dictionary) -> void:
+	var tiles: Variant = terrain.get("tiles", null)
+	if tiles is Dictionary:
+		_apply_tile_materials(terrain_root, tiles as Dictionary)
+		return
 	var grass_mat := SceneLook.ground_material(_season_bank_color())
 	if _bank_mat == null:
 		_bank_mat = grass_mat
@@ -1679,6 +1687,62 @@ func _apply_terrain_materials(terrain_root: Node) -> void:
 					mat = SceneLook.terrain_rock_material(nm)
 			if mat != null:
 				mi.set_surface_override_material(i, mat)
+
+
+const TILE_DIR := "res://game/assets/textures/tiles/"
+const TERRAIN_TILE_SHADER := "res://game/shaders/terrain_tile.gdshader"
+
+
+## One terrain_tile.gdshader ShaderMaterial per surface name in `tiles` (the
+## glTF material name is the key). Each entry takes tile_a (required), optional
+## tile_b (noise patches), optional tile_inner (inner-radius texture) and the
+## boolean/float switches the shader declares. Surfaces not listed keep their
+## exported material.
+func _apply_tile_materials(terrain_root: Node, tiles: Dictionary) -> void:
+	var shader := load(TERRAIN_TILE_SHADER) as Shader
+	if shader == null:
+		push_error("AreaBase: cannot load " + TERRAIN_TILE_SHADER)
+		return
+	var stack: Array[Node] = [terrain_root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for i in mi.mesh.get_surface_count():
+			var orig := mi.mesh.surface_get_material(i)
+			var nm := "" if orig == null else orig.resource_name
+			if not tiles.has(nm):
+				continue
+			var spec := tiles[nm] as Dictionary
+			if spec == null or not spec.has("tile_a"):
+				continue
+			var sm := ShaderMaterial.new()
+			sm.shader = shader
+			sm.set_shader_parameter("tile_a", _tile_texture(spec["tile_a"]))
+			if spec.has("tile_b"):
+				sm.set_shader_parameter("tile_b", _tile_texture(spec["tile_b"]))
+			if spec.has("tile_inner"):
+				sm.set_shader_parameter("tile_inner", _tile_texture(spec["tile_inner"]))
+			for flag: String in ["use_patch_b", "use_inner_radius", "use_triplanar"]:
+				if spec.has(flag):
+					sm.set_shader_parameter(flag, bool(spec[flag]))
+			if spec.has("inner_radius_m"):
+				sm.set_shader_parameter("inner_radius_m", float(spec["inner_radius_m"]))
+			if spec.has("patch_scale_m"):
+				sm.set_shader_parameter("patch_scale_m", float(spec["patch_scale_m"]))
+			if spec.has("surface_roughness"):
+				sm.set_shader_parameter("surface_roughness", float(spec["surface_roughness"]))
+			mi.set_surface_override_material(i, sm)
+
+
+func _tile_texture(file_name: String) -> Texture2D:
+	var tex := load(TILE_DIR + file_name) as Texture2D
+	if tex == null:
+		push_error("AreaBase: missing ground tile " + TILE_DIR + file_name)
+	return tex
 
 
 ## The season's bank tint (the colour the Bank box gets in apply_season_palette)
