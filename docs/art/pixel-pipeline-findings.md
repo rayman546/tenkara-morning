@@ -4,6 +4,7 @@ Source: Topher's Drive dossier "Local LLM + ComfyUI to HD-2D Pixel Art Pipeline 
 ## 1. One master palette (Claude builds, everyone obeys)
 - Problem: `tools/sheet-chop` and `pixelify` quantize each asset to its own 24-32 colours, so props, tiles and sprites drift apart.
 - Rule: a single locked `data/palette_master.gpl` (48-64 colours, 4-step hue-shifted ramps: cool-tinted shadow -> mid -> warm base -> golden highlight, taken from the approved sprite sheets). Map every asset to it by nearest colour in **Oklab**, lightness weight 1.2-1.5, **no dithering**.
+- **BUILT 2026-12-12: `data/palette_master.gpl` (68 colours: +4 neutral stone/slate greys 2026-12-12, uncommitted).** 48 = k-means (Oklab) of Cast n Chill's morning/dusk/autumn Steam screenshots (warm amber/rust, cool blue-purple shadows, cream); 16 = hand-ramped muted greens and waters (grass x6, pine x4, water x4, sage, mist) because the extraction has no real greens. Lospec AAP-64 was the fallback (too neon). Cast n Chill colours are statistical samples, not copied art; reference screenshots are NOT in the repo.
 - Owner: Claude (tools/ and the Colab pixel-ify scripts). Crew job later: extend `tools/sprite_check.py` with a mixel/palette-membership check.
 
 ## 2. Texel density: 64 px per metre on every 3D surface

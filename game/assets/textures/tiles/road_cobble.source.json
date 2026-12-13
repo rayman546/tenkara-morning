@@ -1,0 +1,7 @@
+{
+ "name": "road_cobble",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/tiles/tiles_final/road_cobble.png",
+ "sha256": "b76bc80987a6da17e3f4a090ee8bef766fc8d2cfb2c5996856ed2bf9c34f4472",
+ "source": "procedural (make_tiles.py) or Nano Banana (nano_import.py): see tiles_final/README.md",
+ "installed_by": "tools/tile-install"
+}

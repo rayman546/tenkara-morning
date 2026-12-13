@@ -1,0 +1,37 @@
+{
+ "id": "town-tiles",
+ "title": "Install 10 master-palette ground tiles, wire 64 px/m world-UV terrain_tile shader on town, verify gshot & motion stability",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "town-tiles-test"
+ ],
+ "owns": [
+  "game/assets/textures/tiles/**",
+  "game/shaders/terrain_tile.gdshader",
+  "game/scripts/area_base.gd",
+  "data/areas/town.json",
+  "tests/scenarios/town_m15_tiles.json",
+  "docs/art/look-notes/town-m15-tiles.md"
+ ],
+ "context": [
+  "tests/test_town_tiles.gd",
+  "data/areas/town.json",
+  "data/palette_master.gpl",
+  "game/scripts/area_base.gd#_build_terrain_model",
+  "game/scripts/area_base.gd#_apply_terrain_materials",
+  "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/tiles/tiles_final/README.md"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn). Make tests/test_town_tiles.gd and the full test suite pass without touching any test file or old area.\n\nSTEP 1 (Install & import tiles):\n- Read /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/tiles/tiles_final/README.md.\n- Run `tools/tile-install /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/tiles/tiles_final --dry-run`, then run it without `--dry-run` (do NOT copy by hand).\n- Run `godot --headless --path . --import` and confirm every `game/assets/textures/tiles/*.png.import` has `compress/mode=0` and `mipmaps/generate=false`.\n\nSTEP 2 (World-space 64 px/m shader `game/shaders/terrain_tile.gdshader`):\n- `shader_type spatial; render_mode cull_back;` with uniforms:\n  `tile_a`, `tile_b`, `tile_inner` (`sampler2D : source_color, filter_nearest, repeat_enable`), `bool use_patch_b = false`, `bool use_inner_radius = false`, `float inner_radius_m = 18.0`, `bool use_triplanar = false`, `float patch_scale_m = 3.5`, `float surface_roughness : hint_range(0.0, 1.0) = 0.95`.\n- Compute `world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz` and `world_nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz)`.\n- World-space UV at 1 tile per metre (64 px = 1 m): `vec2 uv = world_pos.xz;` when `!use_triplanar || abs(world_nrm.y) > 0.55`, else dominant-axis `abs(world_nrm.x) > abs(world_nrm.z) ? world_pos.zy : world_pos.xy`.\n- Quantize lookup coords to the 1/64 m texel grid (`vec2 q = (floor(world_pos.xz * 64.0) + 0.5) / 64.0;`) and evaluate 2-octave value noise `n` in `[0,1]` at `q / patch_scale_m` (you may use `fract`/`floor`/arithmetic smooth interpolation inside scalar noise `n`, NEVER `mix(` on RGB colours!).\n- Select ONE texture by boolean branch (zero colour blending so every pixel stays in `palette_master.gpl`):\n  - if `use_inner_radius && (length(q) + (n - 0.5) * 1.2 < inner_radius_m)` -> `texture(tile_inner, uv).rgb`\n  - else if `use_patch_b && (n > 0.52)` -> `texture(tile_b, uv).rgb`\n  - else -> `texture(tile_a, uv).rgb`.\n- Set `ROUGHNESS = surface_roughness; METALLIC = 0.0; SPECULAR = 0.08;`.\n\nSTEP 3 (Wire `data/areas/town.json` & `AreaBase._apply_terrain_materials`):\n- In `data/areas/town.json` under `terrain`, add `\"tiles\"`: `grass` (`tile_a` `grass_a.png`, `tile_b` `grass_b.png`), `road` (`tile_a` `road_dirt_a.png`, `tile_b` `road_dirt_b.png`, `tile_inner` `road_cobble.png`, `inner_radius_m` 18.0), `plaza` (`tile_a` `plaza_flag.png`), `pad` (`tile_a` `lot_pad.png`), `shore` (`tile_a` `shore_mud.png`), `rock` (`tile_a` `rock_face.png`, `triplanar` true), `bed` (`tile_a` `pond_bed.png`).\n- In `game/scripts/area_base.gd`, pass `terrain` dict into `_apply_terrain_materials(inst, terrain)`: when `terrain.has(\"tiles\")`, build one `ShaderMaterial` (`terrain_tile.gdshader`) per surface name; when absent (`stream2`), keep exact existing procedural shaders. Run `godot --headless --path . --import`.\n\nSTEP 4 (Verify with `tools/gshot` & motion check):\n- Create `tests/scenarios/town_m15_tiles.json` on `res://game/scenes/town.tscn` capturing:\n  1) `01_spawn_west_road` at `(-35.56, 0.3, -0.9)` (dirt road, grass_a/b patches, HOUSE lot_pad);\n  2) `02_square_plaza_cobble` at `(0.0, 0.3, -5.5)` (plaza_flag + road_cobble on N/NW/NE spokes);\n  3) `03_pond_edge` at `(-38.0, 0.3, 3.0)` (shore_mud, pond water/pond_bed, grass, dirt road);\n  4) `04_motion_a` at `(-35.56, 0.3, -0.9)`, `04_motion_b` shifted `0.04 m` east `(-35.52, 0.3, -0.9)` (a few screen px apart), and `04_motion_return` back at `(-35.56, 0.3, -0.9)`, ending with `eval \"Game.state_summary()\"`.\n- Run `GSHOT_FAST=1 tools/gshot tests/scenarios/town_m15_tiles.json shots/m15_tiles`, READ all frames, run `tools/frame-diff` / shift comparison on `04_motion_a` vs `04_motion_b` and `04_motion_return`, and write `docs/art/look-notes/town-m15-tiles.md` (frame descriptions, repeat/shimmer check, 7 draw-call count).",
+ "checks": [
+  "for t in grass_a grass_b road_dirt_a road_dirt_b road_cobble plaza_flag lot_pad shore_mud rock_face pond_bed; do test -f game/assets/textures/tiles/${t}.png && test -f game/assets/textures/tiles/${t}.source.json || exit 1; done",
+  "out=$(TEST_ONLY=test_town_tiles.gd,test_town_buildings.gd,test_area_town.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "suite",
+  "tools/crew-check gshot tests/scenarios/town_m15_tiles.json --fast --expect area_id:town",
+  "rm -rf shots/m15_golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m15_golden || exit 1; done; tools/frame-diff tests/golden/look shots/m15_golden",
+  "exists:docs/art/look-notes/town-m15-tiles.md"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
