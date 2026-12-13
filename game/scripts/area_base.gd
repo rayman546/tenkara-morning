@@ -78,7 +78,12 @@ var _env: Environment = null
 var _sun: DirectionalLight3D = null
 var _bank_mat: ShaderMaterial = null
 var _far_bank_mat: ShaderMaterial = null
-var _leaf_mat: StandardMaterial3D = null
+var _leaf_mat: Material = null
+# Occlusion-bubble shader wrappers, keyed by the original Material (m16-t5).
+var _occlusion_mat_cache: Dictionary = {}
+# Headless-testable mirror of the occlusion globals (m16-t5).
+var _occlusion_active: bool = false
+var _occlusion_player_pos: Vector3 = Vector3.ZERO
 var _foreground: ForegroundProps = null
 var _seams: Array[MeshInstance3D] = []
 
@@ -90,6 +95,13 @@ func _enter_tree() -> void:
 	_dof_dist_smooth = -1.0
 	_dof_subject_smooth = -1.0
 	_dof_idle_blend = -1.0
+
+
+## The occlusion bubble reads the player position from global shader params
+## (project.godot [shader_globals]); clear the flag when the area leaves the tree.
+func _exit_tree() -> void:
+	RenderingServer.global_shader_parameter_set("occlusion_active", 0.0)
+	_occlusion_active = false
 
 
 func _ready() -> void:
@@ -109,6 +121,7 @@ func _ready() -> void:
 	_build_camp_chair(data)
 	_build_colliders(data)
 	_spawn_angler(data)
+	_update_occlusion_uniform()
 	_spawn_npcs(data)
 	if _angler != null:
 		_angler.colliders = _colliders
@@ -144,6 +157,7 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if _angler == null or _camera == null:
 		return
+	_update_occlusion_uniform()
 	_process_aim_and_cast(delta)
 	_mouse_prev_y = _mouse_screen_pos.y
 	var look_target: Vector3 = _angler.global_position + Vector3(0.0, _cam_look_y, 0.0)
@@ -797,13 +811,14 @@ func _build_props(data: Dictionary) -> void:
 			var model := cached.duplicate() as Node3D
 			model.name = "Model"
 			holder.add_child(model)
+			_apply_occlusion_to_subtree(holder)
 			add_child(holder)
 		else:
 			_add_box(
 				str(p.get("name", "Prop")),
 				_arr_vec3(p.get("pos", [0.0, 0.5, 0.0])),
 				_arr_vec3(p.get("size", [1.0, 1.0, 1.0])),
-				_mat(_arr_color(p.get("color", [0.5, 0.4, 0.3])), 0.9)
+				_wrap_occlusion_material(_mat(_arr_color(p.get("color", [0.5, 0.4, 0.3])), 0.9))
 			)
 		i += 1
 
@@ -862,6 +877,7 @@ func _build_lots(data: Dictionary) -> void:
 			model.position.y = -aabb.position.y * s + float(lot.get("y_offset", -0.06))
 			holder.add_child(model)
 			holder.rotation_degrees.y = float(lot.get("model_rot_y", 0.0))
+			_apply_occlusion_to_subtree(holder)
 			add_child(holder)
 		else:
 			var h := float(lot.get("height_m", 4.0))
@@ -900,6 +916,7 @@ func _build_lots(data: Dictionary) -> void:
 			dm.mesh = dbm
 			dm.material_override = _mat(Color(0.22, 0.15, 0.10), 0.9)
 			holder.add_child(dm)
+			_apply_occlusion_to_subtree(holder)
 			add_child(holder)
 		var dm3 := Marker3D.new()
 		dm3.name = "Door_" + id
@@ -1488,7 +1505,9 @@ func apply_season_palette() -> void:
 	if _far_bank_mat != null and season.has("bank_color"):
 		_far_bank_mat.set_shader_parameter("base_color", _arr_color(season["bank_color"]).darkened(0.15))
 	if _leaf_mat != null and season.has("foliage_color"):
-		_leaf_mat.albedo_color = _arr_color(season["foliage_color"])
+		if _leaf_mat is ShaderMaterial:
+			(_leaf_mat as ShaderMaterial).set_shader_parameter(
+				"albedo_color", _arr_color(season["foliage_color"]))
 	if _foreground != null and season.has("foliage_color"):
 		_foreground.apply_foliage(_arr_color(season["foliage_color"]))
 
@@ -1621,6 +1640,101 @@ func _add_box(node_name: String, pos: Vector3, size: Vector3, mat: Material) -> 
 	mi.material_override = mat
 	mi.position = pos
 	add_child(mi)
+
+
+## Perf readout for the occlusion-bubble gshot scenarios (m16-t5): the scenario
+## evaluator cannot name the Performance singleton, so it reads the monitors
+## through a method on the area root instead.
+func perf_summary() -> Dictionary:
+	return {
+		"fps": Performance.get_monitor(Performance.TIME_FPS),
+		"draw_calls": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		"primitives": Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+	}
+
+
+## The screen-space occlusion bubble (m16-t5): a ShaderMaterial twin of `orig`
+## that keeps the original look (albedo, texture, vertex colour, PBR values,
+## alpha scissor) and dithers a hole around the player when the fragment hides
+## them. Materials with culling disabled get the double-sided twin so both
+## faces stay readable. Wrapped materials are cached: every instance that
+## shared one original shares one wrapper (and one shader pipeline).
+func _wrap_occlusion_material(orig: Material) -> ShaderMaterial:
+	if orig is ShaderMaterial:
+		return orig as ShaderMaterial
+	if _occlusion_mat_cache.has(orig):
+		return _occlusion_mat_cache[orig] as ShaderMaterial
+	var cull := BaseMaterial3D.CULL_BACK
+	if orig is BaseMaterial3D:
+		cull = (orig as BaseMaterial3D).cull_mode
+	var sm := ShaderMaterial.new()
+	var shader_path := "res://game/shaders/occlusion_cutout.gdshader"
+	if cull == BaseMaterial3D.CULL_DISABLED:
+		shader_path = "res://game/shaders/occlusion_cutout_double.gdshader"
+	sm.shader = load(shader_path) as Shader
+	if orig is BaseMaterial3D:
+		var b := orig as BaseMaterial3D
+		# The shader's albedo_color is a source_color uniform (sRGB in, linear
+		# inside); BaseMaterial3D.albedo_color is already linear, so hand it over
+		# pre-converted to keep the wrapped look pixel-identical.
+		sm.set_shader_parameter("albedo_color", b.albedo_color)
+		sm.set_shader_parameter("albedo_texture", b.albedo_texture)
+		sm.set_shader_parameter("use_albedo_texture", b.albedo_texture != null)
+		sm.set_shader_parameter("use_vertex_color", b.vertex_color_use_as_albedo)
+		var scissor_t := b.alpha_scissor_threshold
+		sm.set_shader_parameter("use_alpha_scissor", scissor_t > 0.0)
+		sm.set_shader_parameter("alpha_scissor_threshold", scissor_t)
+		sm.set_shader_parameter("roughness_value", b.roughness)
+		sm.set_shader_parameter("metallic_value", b.metallic)
+		sm.set_shader_parameter("specular_value", b.metallic_specular)
+		sm.set_shader_parameter("cutout_inner_radius", 0.11)
+		sm.set_shader_parameter("cutout_outer_radius", 0.20)
+		sm.set_shader_parameter("depth_margin_m", 0.35)
+	_occlusion_mat_cache[orig] = sm
+	return sm
+
+
+## Wrap every material drawn by a subtree (material_override first, else each
+## surface material): buildings, trees and props occlude the player, terrain,
+## water, the angler and NPCs never do.
+func _apply_occlusion_to_subtree(root: Node) -> void:
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		if mi.material_override != null:
+			mi.material_override = _wrap_occlusion_material(mi.material_override)
+			continue
+		for si in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(si)
+			if m == null:
+				continue
+			mi.set_surface_override_material(si, _wrap_occlusion_material(m))
+
+
+## Feed the occlusion shader globals: the bubble centres on the angler's chest
+## (feet + 0.9 m) and is only live while an area with the bubble is on screen.
+func _update_occlusion_uniform() -> void:
+	if _angler == null:
+		return
+	var chest := _angler.global_position + Vector3(0.0, 0.9, 0.0)
+	RenderingServer.global_shader_parameter_set("player_world_pos", chest)
+	RenderingServer.global_shader_parameter_set("occlusion_active", 1.0)
+	_occlusion_active = true
+	_occlusion_player_pos = chest
+
+
+## Headless-testable getters (m16-t5): the same values as the shader globals.
+func is_occlusion_active() -> bool:
+	return _occlusion_active
+
+
+func get_occlusion_player_pos() -> Vector3:
+	return _occlusion_player_pos
 
 
 ## Terrain-model areas (m8): load the baked glb at runtime exactly like
@@ -1845,8 +1959,8 @@ func _build_terrain(data: Dictionary) -> void:
 		mi.scale = Vector3(2.0 * sr, 1.4 * sr, 2.0 * sr)
 		add_child(mi)
 
-	var trunk_mat := _mat(Color(0.36, 0.25, 0.16), 0.95)
-	_leaf_mat = _mat(Color(0.16, 0.36, 0.22), 0.9)
+	var trunk_mat := _wrap_occlusion_material(_mat(Color(0.36, 0.25, 0.16), 0.95))
+	_leaf_mat = _wrap_occlusion_material(_mat(Color(0.16, 0.36, 0.22), 0.9))
 	var geo := AreaGeo.for_area(data)
 	var tree_model_cache: Dictionary = {}
 	for i in range((data.get("trees", []) as Array).size()):
@@ -1883,6 +1997,7 @@ func _build_terrain(data: Dictionary) -> void:
 			var model := cached.duplicate() as Node3D
 			model.name = "Model"
 			holder.add_child(model)
+			_apply_occlusion_to_subtree(holder)
 			add_child(holder)
 			continue
 		var trunk := MeshInstance3D.new()
