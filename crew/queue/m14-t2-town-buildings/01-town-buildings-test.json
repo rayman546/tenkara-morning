@@ -1,0 +1,27 @@
+{
+ "id": "town-buildings-test",
+ "title": "Failing test: Cedar Town T2 buildings install, 64 px/m texel check, 16 lot placements, door sockets, and colliders",
+ "size": "S",
+ "worker": "tomato",
+ "expect_red": true,
+ "deps": [],
+ "owns": [
+  "tests/test_town_buildings.gd"
+ ],
+ "context": [
+  "tests/test_area_town.gd",
+  "tests/test_b9_polish.gd",
+  "data/areas/town.json",
+  "game/assets/models/cedar_town_terrain.kit.json",
+  "game/scripts/area_base.gd",
+  "game/scripts/angler.gd",
+  "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/MANIFEST-buildings.md"
+ ],
+ "brief": "Pillars 3 (A diorama at dawn) and 5 (walkable diorama). Write failing unit tests in tests/test_town_buildings.gd (extends RefCounted) for Cedar Town T2 buildings and lots. Do NOT write game code or install models; tests must fail cleanly now without syntax or load errors. Always restore Game.load_area('stream') before returning from tests that load 'town'.\n\nWrite these 4 tests using real production call paths:\n1) test_seven_buildings_installed_with_source_and_texel_density(t): For all 7 building names ['b_fish_market', 'b_rod_shop', 'b_line_shop', 'b_fly_shop', 'b_house_a', 'b_house_b', 'b_house_c'] with target heights {b_fish_market: 5.5, b_rod_shop: 7.0, b_line_shop: 4.5, b_fly_shop: 5.0, b_house_a: 6.0, b_house_b: 6.0, b_house_c: 6.0}: assert FileAccess.file_exists('res://game/assets/models/%s.glb') and '...source.json'. Parse source.json: assert kind == 'building' and 'TRELLIS' in str(source). Load the GLB with GLTFDocument + GLTFState to measure its local MeshInstance3D AABB (w, h, d) and embedded/surface albedo texture width/height (or check extracted texture pngs via DirAccess if GLTF material texture is present). Scale dimensions by target_h / max(0.001, h), compute surface_area = 2.0 * (sw*sh + sd*sh + sw*sd), and assert texture side >= 512 and effective texel density (tex_side / sqrt(surface_area)) is in [32.0, 128.0] (within 2x of 64 px/m per Pipeline Rule 2).\n2) test_town_lots_schema_and_door_sockets(t): Game.load_area('town') has 'lots' Array of exactly 16 entries covering L1..L15 and HOUSE with unique ids. Verify model assignments: L12 -> b_fish_market.glb (target_height_m ~5.5), L4 -> b_rod_shop.glb (~7.0), L5 -> b_line_shop.glb (~4.5), L6 -> b_fly_shop.glb (~5.0); resident lots [L1, L3, L7, L8, L9, L11, L15] and HOUSE each use one of b_house_a/b/c.glb (~6.0) with all 3 house variants used; reserved lots [L2, L10, L13, L14] have no 'model' (or empty) and carry height_m > 0 and color [r,g,b]. Every lot's 'door' [x,y,z] matches 'door_' + id in res://game/assets/models/cedar_town_terrain.kit.json converted Blender (bx, by, bz) -> Godot (bx, bz, -by) within 0.05.\n3) test_town_scene_builds_lots_doors_and_triangle_budget(t): Instantiate res://game/scenes/town.tscn, add to SceneTree.root. For every lot id in area.lots: assert child 'Lot_' + id exists as Node3D containing at least one MeshInstance3D whose world AABB bottom y is in [-0.2, 0.55] and top y is within 0.6 m of 0.40 + expected_height; assert child 'Door_' + id exists as Marker3D within 0.05 of the lot's door position. Count total triangles across Terrain and all Lot_* MeshInstance3D meshes (via mesh.surface_get_arrays(s)[Mesh.ARRAY_INDEX].size() / 3 or ARRAY_VERTEX.size() / 3) and assert total_tris <= 250000 (ENVIRONMENT.md budget). Free the scene.\n4) test_town_lot_colliders_block_buildings_and_keep_doors_clear(t): Instantiate res://game/scenes/town.tscn, add to root, read area._colliders. Test Angler.resolve_collisions: a point at L12 centre (-20.21, 0.4, -7.11) and at 45-degree rotated lot L6 centre (20.71, 0.4, 10.09) are each pushed out by > 1.0 m; meanwhile every single lot's Door_<id> world position is NOT moved (distance <= 0.01) by resolve_collisions with angler radius 0.4. Free the scene.",
+ "checks": [
+  "exists:tests/test_town_buildings.gd",
+  "out=$(TEST_ONLY=test_town_buildings.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_town_buildings.gd::' && ! echo \"$out\" | grep -q 'could not load' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

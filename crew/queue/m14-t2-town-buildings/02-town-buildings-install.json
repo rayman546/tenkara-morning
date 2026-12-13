@@ -1,0 +1,32 @@
+{
+ "id": "town-buildings-install",
+ "title": "Install all 7 Cedar Town building GLBs via model-install --external and verify door orientations with model-shot",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "town-buildings-test"
+ ],
+ "owns": [
+  "game/assets/models/b_fish_market.*",
+  "game/assets/models/b_rod_shop.*",
+  "game/assets/models/b_line_shop.*",
+  "game/assets/models/b_fly_shop.*",
+  "game/assets/models/b_house_a.*",
+  "game/assets/models/b_house_b.*",
+  "game/assets/models/b_house_c.*",
+  "docs/art/look-notes/town-t2-building-orientations.md"
+ ],
+ "context": [
+  "tests/test_town_buildings.gd",
+  "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/MANIFEST-buildings.md"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn). Install the 7 delivered Cedar Town buildings from ~/Games/vibes/tenkara-reference/trellis-test/out/pixelified/ using tools/model-install --external, import them in Godot, and verify every building's front-door orientation using tools/model-shot.\n\nSTEP 1 (Install & import):\n- First dry-run on b_fish_market_px.glb, then install all 7 models without --dry-run:\n  for m in b_fish_market b_rod_shop b_line_shop b_fly_shop b_house_a b_house_b b_house_c; do\n    tools/model-install --external /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/${m}_px.glb --kind building --source \"SDXL + TRELLIS + pixelify\"\n  done\n  (Note: --name defaults to stripping _px, producing game/assets/models/<m>.glb and <m>.source.json.)\n- Run `godot --headless --path . --import`.\n\nSTEP 2 (Verify front-door orientation of each building in-engine):\n- Remember TRELLIS models have no canonical forward axis. For EACH of the 7 installed models, run:\n  tools/model-shot game/assets/models/<m>.glb --area hub --at \"-2.6,-3.2,0,3.2;2.6,-3.2,90,3.2\" --out shots/t2_orient\n  (Left copy is rot_y=0 deg; right copy is rot_y=90 deg CCW from above; camera sits at +Z looking toward -Z, so a door facing the camera is pointing along +Z.)\n- READ all 7 rendered PNGs in shots/t2_orient/ (if a building's door faces away in both 0 and 90, also check 180 and 270 so you are 100% certain).\n\nSTEP 3 (Record exact orientations):\n- Write docs/art/look-notes/town-t2-building-orientations.md with a table listing for each of the 7 buildings:\n  1) What you literally saw in the model-shot frame (roof, awning/porch, where the front door faces at rot_y=0 and rot_y=90);\n  2) The local forward vector of its front door at rot_y=0 (e.g. +Z, -Z, +X, -X, or exact angle);\n  3) The exact Godot rotation_degrees.y needed to make its front door face South (+Z), North (-Z), East (+X), West (-X), SE (+0.707,+0.707), SW (-0.707,+0.707), NW (-0.707,-0.707), NE (+0.707,-0.707).\n\nDo NOT edit data/areas/town.json or game/scripts/ in this job (the next job places the buildings).",
+ "checks": [
+  "for m in b_fish_market b_rod_shop b_line_shop b_fly_shop b_house_a b_house_b b_house_c; do test -f game/assets/models/${m}.glb && test -f game/assets/models/${m}.source.json || exit 1; done",
+  "out=$(TEST_ONLY=test_town_buildings.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'PASS test_town_buildings.gd::test_seven_buildings_installed_with_source_and_texel_density' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "exists:docs/art/look-notes/town-t2-building-orientations.md"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

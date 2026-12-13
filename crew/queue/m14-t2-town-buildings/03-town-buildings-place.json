@@ -1,0 +1,38 @@
+{
+ "id": "town-buildings-place",
+ "title": "Build AreaBase lot placement, rotated box colliders, and populate all 16 Cedar Town lots",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "town-buildings-install"
+ ],
+ "owns": [
+  "game/scripts/area_base.gd",
+  "game/scripts/angler.gd",
+  "data/areas/town.json",
+  "tests/scenarios/town_t2_verify.json",
+  "docs/art/look-notes/town-t2-buildings.md"
+ ],
+ "context": [
+  "tests/test_town_buildings.gd",
+  "docs/art/look-notes/town-t2-building-orientations.md",
+  "data/areas/town.json",
+  "game/assets/models/cedar_town_terrain.kit.json",
+  "game/scripts/area_base.gd#_build_props",
+  "game/scripts/area_base.gd#_build_colliders",
+  "game/scripts/angler.gd#resolve_collisions",
+  "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/town_hub/town_layout_v2.json",
+  "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/MANIFEST-buildings.md"
+ ],
+ "brief": "Pillars 3 (A diorama at dawn) and 5 (walkable diorama). Make tests/test_town_buildings.gd and the full test suite pass without touching any test file or old area (hub, stream, pond, stream2).\n\nSTEP 1 (Rotated box collisions in game/scripts/angler.gd):\n- In Angler.resolve_collisions: for ctype == 'box', read optional rot_y_deg := float(c.get('rot_y', 0.0)). When absf(rot_y_deg) > 0.001, transform (p.x - cp.x, p.z - cp.z) into the box's local XZ frame by rotating by +deg_to_rad(rot_y_deg) (inverse of Godot Y-up CCW rotation: lx = dx*cos - dz*sin, lz = dx*sin + dz*cos; verify against Basis(Vector3.UP, deg_to_rad(rot_y_deg))), clamp to [-hx, hx] x [-hz, hz], push out by radius in local XZ, and rotate back to world XZ. When rot_y == 0 keep exact existing behaviour.\n\nSTEP 2 (Lot builder & colliders in game/scripts/area_base.gd):\n- Add _build_lots(data) and call it in _ready() right after _build_props(data):\n  - Cache loaded GLB scenes per model path (same GLTFDocument pattern as _build_props).\n  - Helper to compute merged local AABB across all MeshInstance3D descendants of a Node3D (combining each MeshInstance3D's transform relative to the root with its mesh.get_aabb()).\n  - For each lot dict in data.get('lots', []):\n    - Create Node3D 'Lot_' + id at _arr_vec3(lot['pos']), snapping y to geo.ground_y(pos.x, pos.z) when geo.has_terrain() and finite.\n    - If lot has non-empty 'model': duplicate cached scene as child 'Model', compute local AABB, scale uniformly by s = float(lot.get('target_height_m', 0.0)) / maxf(0.001, aabb.size.y) (if target_height_m > 0 else float(lot.get('scale', 1.0))), set model.scale = Vector3.ONE * s, model.position.y = -aabb.position.y * s + float(lot.get('y_offset', -0.06)) (tucking the thin base chunk into the 0.40 m lot pad), and set holder.rotation_degrees.y = float(lot.get('model_rot_y', 0.0)).\n    - Else (reserved gray-box lot): create MeshInstance3D 'Box' with BoxMesh size (w*0.84, h, d*0.84) positioned at (0, h*0.5, 0) with _mat(_arr_color(lot['color']), 0.9), set holder.rotation_degrees.y = float(lot.get('rot_y', 0.0)), plus a small dark-wood door marker box on the face toward door.\n    - Add a Marker3D child directly on the area named 'Door_' + id at _arr_vec3(lot['door']).\n- In _build_colliders(data): for each lot in data.get('lots', []), append {'type': 'box', 'pos': Vector3(pos.x, 0.0, pos.z), 'size': Vector3(w * 0.78, 0.0, d * 0.78), 'rot_y': float(lot.get('rot_y', 0.0))} (leaves ~1 m margin so every Door_<id> socket stays 100% clear).\n\nSTEP 3 (Populate data/areas/town.json 'lots'):\n- Add all 16 lots (L1..L15 + HOUSE) from town_layout_v2.json (Godot pos = [bx, 0.4, -by], size = [9.9, 9.2], rot_y = angle_ccw — verify 45 deg diagonal lots align parallel to diagonal roads in gshot!) and door sockets from cedar_town_terrain.kit.json (Godot door = [bx, bz, -by], door_dir = [dx, -dy]).\n- Model assignments:\n  - L12 (fish_market): b_fish_market.glb, target_height_m 5.5\n  - L4 (rod_store): b_rod_shop.glb, target_height_m 7.0, y_offset -0.10 (hides thin dark base plane)\n  - L5 (line_store): b_line_shop.glb, target_height_m 4.5\n  - L6 (fly_store): b_fly_shop.glb, target_height_m 5.0\n  - HOUSE (player_home_later): b_house_b.glb, target_height_m 6.0\n  - Resident homes: L1=b_house_a, L3=b_house_c, L7=b_house_a, L8=b_house_b, L9=b_house_c, L11=b_house_a, L15=b_house_c (all target_height_m 6.0)\n  - Reserved gray-box lots (no model): L2 (inn_kitchen_later, height_m 6.5, color [0.68, 0.48, 0.30]), L10 (outfit_shop_later, height_m 5.0, color [0.40, 0.50, 0.62]), L13 (pet_store_later, height_m 5.0, color [0.58, 0.56, 0.36]), L14 (museum_later, height_m 6.5, color [0.54, 0.52, 0.58]).\n- Set each modeled lot's model_rot_y using docs/art/look-notes/town-t2-building-orientations.md so every building's front door faces its lot's door socket!\n\nSTEP 4 (Visual verification via gshot):\n- Create tests/scenarios/town_t2_verify.json on res://game/scenes/town.tscn capturing 4 frames:\n  1) wait 0.8 -> shot '01_west_house_fish' (move to Vector3(-28.0, 0.3, 1.5), wait 0.8 so both HOUSE and L12 Fish Market show clearly facing the west road);\n  2) move to Vector3(28.0, 0.3, 1.5), wait 0.8 -> shot '02_east_tackle_shops' (L4 Rod Shop & L5 Line Shop facing the east road);\n  3) move to Vector3(16.0, 0.3, 14.5), wait 0.8 -> shot '03_se_fly_shop' (L6 Fly Shop rotated 45 deg facing SE road);\n  4) move to Vector3(-15.5, 0.3, -19.0), wait 0.8 -> shot '04_nw_reserved_museum' (L14 gray-box museum + NW road); end with eval 'Game.state_summary()'.\n- Run `GSHOT_FAST=1 tools/gshot tests/scenarios/town_t2_verify.json shots/t2_town`, READ all 4 frames, verify every visible building sits grounded on its pad and its door faces its road (adjust model_rot_y or y_offset if any building faces sideways/backwards or floats!), and write docs/art/look-notes/town-t2-buildings.md.",
+ "checks": [
+  "out=$(TEST_ONLY=test_town_buildings.gd,test_area_town.gd,test_wade_contract.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "suite",
+  "tools/crew-check gshot tests/scenarios/town_t2_verify.json --fast --expect area_id:town",
+  "rm -rf shots/t2_golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/t2_golden || exit 1; done; tools/frame-diff tests/golden/look shots/t2_golden",
+  "exists:docs/art/look-notes/town-t2-buildings.md"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
