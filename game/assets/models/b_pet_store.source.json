@@ -1,0 +1,9 @@
+{
+ "name": "b_pet_store",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/b_pet_store_px.glb",
+ "sha256": "10262355d97d37dca5642ff5c69a4749b72574f9149dbbf50cd496419f21446a",
+ "tris": 7000,
+ "kind": "building",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}

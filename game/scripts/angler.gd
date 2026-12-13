@@ -33,21 +33,55 @@ static func resolve_collisions(pos: Vector3, radius: float, colliders: Array) ->
 			var sz: Vector3 = c["size"]
 			var hx: float = sz.x * 0.5
 			var hz: float = sz.z * 0.5
-			var cx: float = clampf(p.x, cp.x - hx, cp.x + hx)
-			var cz: float = clampf(p.z, cp.z - hz, cp.z + hz)
-			var d: Vector2 = Vector2(p.x - cx, p.z - cz)
-			var dl: float = d.length()
-			if dl < radius:
-				if dl < 0.0001:
-					var ox: float = hx + radius - absf(p.x - cp.x)
-					var oz: float = hz + radius - absf(p.z - cp.z)
-					if ox <= oz:
-						p.x = cp.x + (hx + radius) if p.x >= cp.x else cp.x - (hx + radius)
+			var rot_y_deg: float = float(c.get("rot_y", 0.0))
+			if absf(rot_y_deg) > 0.001:
+				# Rotated box (town lots): work in the box's local XZ frame. World =
+				# Basis(Vector3.UP, rad) * local, so local = inverse rotation of the
+				# offset (lx = dx*cos - dz*sin, lz = dx*sin + dz*cos).
+				var ang := deg_to_rad(rot_y_deg)
+				var ca := cos(ang)
+				var sa := sin(ang)
+				var dx0: float = p.x - cp.x
+				var dz0: float = p.z - cp.z
+				var lx: float = dx0 * ca - dz0 * sa
+				var lz: float = dx0 * sa + dz0 * ca
+				var clx: float = clampf(lx, -hx, hx)
+				var clz: float = clampf(lz, -hz, hz)
+				var ddx: float = lx - clx
+				var ddz: float = lz - clz
+				var dll: float = sqrt(ddx * ddx + ddz * ddz)
+				if dll < radius:
+					if dll < 0.0001:
+						var ox: float = hx + radius - absf(lx)
+						var oz: float = hz + radius - absf(lz)
+						if ox <= oz:
+							lx = (hx + radius) if lx >= 0.0 else -(hx + radius)
+							lz = clz
+						else:
+							lz = (hz + radius) if lz >= 0.0 else -(hz + radius)
+							lx = clx
 					else:
-						p.z = cp.z + (hz + radius) if p.z >= cp.z else cp.z - (hz + radius)
-				else:
-					p.x = cx + (d.x / dl) * radius
-					p.z = cz + (d.y / dl) * radius
+						lx = clx + (ddx / dll) * radius
+						lz = clz + (ddz / dll) * radius
+					# Back to world XZ (inverse of Basis(Vector3.UP, ang)).
+					p.x = cp.x + lx * ca + lz * sa
+					p.z = cp.z - lx * sa + lz * ca
+			else:
+				var cx: float = clampf(p.x, cp.x - hx, cp.x + hx)
+				var cz: float = clampf(p.z, cp.z - hz, cp.z + hz)
+				var d: Vector2 = Vector2(p.x - cx, p.z - cz)
+				var dl: float = d.length()
+				if dl < radius:
+					if dl < 0.0001:
+						var ox0: float = hx + radius - absf(p.x - cp.x)
+						var oz0: float = hz + radius - absf(p.z - cp.z)
+						if ox0 <= oz0:
+							p.x = cp.x + (hx + radius) if p.x >= cp.x else cp.x - (hx + radius)
+						else:
+							p.z = cp.z + (hz + radius) if p.z >= cp.z else cp.z - (hz + radius)
+					else:
+						p.x = cx + (d.x / dl) * radius
+						p.z = cz + (d.y / dl) * radius
 		else:
 			var cr: float = float(c.get("radius", 0.3))
 			var d2: Vector2 = Vector2(p.x - cp.x, p.z - cp.z)

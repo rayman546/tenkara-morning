@@ -1,0 +1,9 @@
+{
+ "name": "b_inn_kitchen",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/b_inn_kitchen_px.glb",
+ "sha256": "7f9066a93227e757efd7eb09cdb68ad706db1cecadfe9ef67684236c4fcdc60c",
+ "tris": 8000,
+ "kind": "building",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}
