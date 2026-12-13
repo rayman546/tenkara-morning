@@ -1,0 +1,9 @@
+{
+ "name": "b_fly_shop",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/b_fly_shop_px.glb",
+ "sha256": "93c3570f4f82a26b1bd6f936da840fea82db9e2be5b68fb1e23f181baeba89d9",
+ "tris": 7999,
+ "kind": "building",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}
