@@ -181,17 +181,38 @@ func test_town_buildings_use_occlusion_shader_and_global_uniform(t) -> void:
 		return
 	root.add_child(area)
 
-	var active := _global_float(t, "occlusion_active")
-	if active != INF:
-		t.assert_near(active, 1.0, 0.01,
-			"occlusion_active must be 1.0 while the town is live")
 	var angler := area.get_node_or_null("Angler") as Node3D
 	t.assert_true(angler != null, "the town scene must contain the 'Angler' node")
+	var want := Vector3.ZERO
 	if angler != null:
-		var want := angler.global_position + Vector3(0.0, 0.9, 0.0)
-		var got := _global_vec3(t, "player_world_pos")
-		t.assert_near(got.distance_to(want), 0.0, 0.15,
-			"player_world_pos must track the angler's chest (angler.global_position + 0.9 m up)")
+		want = angler.global_position + Vector3(0.0, 0.9, 0.0)
+	# Under --headless the dummy renderer returns null from global_shader_parameter_get
+	# even after global_shader_parameter_set(), so fall back to the area's own query
+	# methods when the global parameter is unreadable.
+	if RenderingServer.global_shader_parameter_get("occlusion_active") != null:
+		var active := _global_float(t, "occlusion_active")
+		if active != INF:
+			t.assert_near(active, 1.0, 0.01,
+				"occlusion_active must be 1.0 while the town is live")
+		if angler != null:
+			var got := _global_vec3(t, "player_world_pos")
+			t.assert_near(got.distance_to(want), 0.0, 0.15,
+				"player_world_pos must track the angler's chest (angler.global_position + 0.9 m up)")
+	else:
+		t.assert_true(area.has_method("is_occlusion_active"),
+			"the town area must expose is_occlusion_active() for the dummy renderer")
+		if area.has_method("is_occlusion_active"):
+			t.assert_true(area.call("is_occlusion_active") == true,
+				"is_occlusion_active() must return true while the town is live")
+		t.assert_true(area.has_method("get_occlusion_player_pos"),
+			"the town area must expose get_occlusion_player_pos() for the dummy renderer")
+		if area.has_method("get_occlusion_player_pos") and angler != null:
+			var ppos: Variant = area.call("get_occlusion_player_pos")
+			t.assert_true(ppos is Vector3,
+				"get_occlusion_player_pos() must return a Vector3 (got %s)" % str(ppos))
+			if ppos is Vector3:
+				t.assert_true((ppos as Vector3).distance_to(want) <= 0.15,
+					"get_occlusion_player_pos() must be within 0.15 m of the angler's chest")
 
 	for lot_id: String in LOT_IDS:
 		var lot := area.get_node_or_null("Lot_" + lot_id)
@@ -244,10 +265,11 @@ func test_town_buildings_use_occlusion_shader_and_global_uniform(t) -> void:
 					"town Terrain surface %d must NOT use an occlusion cutout shader" % si)
 
 	area.free()
-	var after := _global_float(t, "occlusion_active")
-	if after != INF:
-		t.assert_near(after, 0.0, 0.01,
-			"occlusion_active must reset to 0.0 after the town scene is freed")
+	if RenderingServer.global_shader_parameter_get("occlusion_active") != null:
+		var after := _global_float(t, "occlusion_active")
+		if after != INF:
+			t.assert_near(after, 0.0, 0.01,
+				"occlusion_active must reset to 0.0 after the town scene is freed")
 	_restore_stream(t)
 
 
