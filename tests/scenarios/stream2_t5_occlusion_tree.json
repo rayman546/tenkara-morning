@@ -1,6 +1,6 @@
 {"scene": "res://game/scenes/stream2.tscn", "steps": [
-	{"eval": "Stream2/Angler.set(\"global_position\", Vector3(-2.9, 0.0, -9.2))"},
-	{"wait": 0.8},
+	{"eval": "Stream2/Angler.set(\"global_position\", Vector3(-2.9, geo.ground_y(-2.9, -9.2), -9.2))"},
+	{"wait": 1.5},
 	{"shot": "01_behind_cedar_tree"},
 	{"eval": "Game.state_summary()"}
 ]}

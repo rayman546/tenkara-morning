@@ -81,6 +81,9 @@ var _far_bank_mat: ShaderMaterial = null
 var _leaf_mat: Material = null
 # Occlusion-bubble shader wrappers, keyed by the original Material (m16-t5).
 var _occlusion_mat_cache: Dictionary = {}
+# Headless-testable mirror of the occlusion globals (m16-t5).
+var _occlusion_active: bool = false
+var _occlusion_player_pos: Vector3 = Vector3.ZERO
 var _foreground: ForegroundProps = null
 var _seams: Array[MeshInstance3D] = []
 
@@ -98,6 +101,7 @@ func _enter_tree() -> void:
 ## (project.godot [shader_globals]); clear the flag when the area leaves the tree.
 func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set("occlusion_active", 0.0)
+	_occlusion_active = false
 
 
 func _ready() -> void:
@@ -1717,9 +1721,20 @@ func _apply_occlusion_to_subtree(root: Node) -> void:
 func _update_occlusion_uniform() -> void:
 	if _angler == null:
 		return
-	RenderingServer.global_shader_parameter_set(
-		"player_world_pos", _angler.global_position + Vector3(0.0, 0.9, 0.0))
+	var chest := _angler.global_position + Vector3(0.0, 0.9, 0.0)
+	RenderingServer.global_shader_parameter_set("player_world_pos", chest)
 	RenderingServer.global_shader_parameter_set("occlusion_active", 1.0)
+	_occlusion_active = true
+	_occlusion_player_pos = chest
+
+
+## Headless-testable getters (m16-t5): the same values as the shader globals.
+func is_occlusion_active() -> bool:
+	return _occlusion_active
+
+
+func get_occlusion_player_pos() -> Vector3:
+	return _occlusion_player_pos
 
 
 ## Terrain-model areas (m8): load the baked glb at runtime exactly like

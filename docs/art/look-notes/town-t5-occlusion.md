@@ -27,17 +27,19 @@ the leaf albedo in sync through the shader.
   roofline/wall fragments around the angler get dithered holes and his sprite
   stays readable; shot 03 (in front, nothing between camera and angler) is a
   solid control frame with no holes. Shadows under the buildings unchanged.
-- `stream2_t5_occlusion_tree`: cedars at (-2.9, 0, -9.2) show the bubble on the
-  trunk/foliage behind the angler; canopy silhouette intact.
+- `stream2_t5_occlusion_tree`: cedars at (-2.9, 2.4, -9.2) — the angler's Y is
+  snapped to the cliff-top terrain height (`geo.ground_y`), not 0 — show the
+  bubble on the trunk/foliage behind the angler; he reads through the dithered
+  cutout; canopy silhouette intact.
 - Perf (`Town.perf_summary()` in the town scenario): 85 draw calls, 816 534
   primitives — same primitive count as the un-wrapped build (zero added
   triangles; the cutout is fragment-side only).
 
-## Known rough edge (hub golden)
-`golden_hub_idle.png` diffs mean 0.234 / 530 px (limit 0.05 / 500) with the
-wrapped props: a minimal albedo+roughness ShaderMaterial renders sun-lit box
-tops ~8 % darker than the identical StandardMaterial3D in this engine build
-(engine-side parity gap, reproduced with cutout code removed). Untouched-baseline
-hub renders match the golden (0.027 / 0 px), pond and stream goldens pass with
-the wrap in place. Needs a tolerance bump or an engine-side fix — not solvable
-inside the shader's uniform set.
+## Lighting parity (fixed 2026-12-13)
+The ~8 % darker sun-lit faces came from the light-model default: StandardMaterial3D
+uses `diffuse_burley` + `specular_schlick_ggx`, while a custom spatial shader defaults
+to `diffuse_lambert`. Both cutout shaders now declare
+`render_mode ..., diffuse_burley, specular_schlick_ggx`, which brings them to exact
+parity: `golden_hub_idle`, `golden_pond_idle`, `golden_stream_idle` and
+`golden_stream_drift` all diff mean 0.000 / 0 px against the goldens with no
+tolerance changes (`tools/frame-diff tests/golden/look`).

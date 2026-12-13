@@ -3,7 +3,7 @@
 // it so the angler stays readable (pillars 3 + 5). The hole only exists in the
 // perspective camera pass; the ortho sun shadow pass keeps full coverage.
 shader_type spatial;
-render_mode cull_back;
+render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 global uniform vec3 player_world_pos;
 global uniform float occlusion_active;

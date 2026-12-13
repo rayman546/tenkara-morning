@@ -2,7 +2,7 @@
 // occlusion bubble, but for materials whose cull mode is disabled (thin props,
 // foliage cards, double-sided stalls), so both faces stay readable.
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 global uniform vec3 player_world_pos;
 global uniform float occlusion_active;
