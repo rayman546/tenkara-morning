@@ -102,6 +102,7 @@ func _ready() -> void:
 	_build_pond_details(data)
 	_build_water_mist(data)
 	_build_props(data)
+	_build_lots(data)
 	_build_lights(data)
 	_build_signposts(data)
 	_build_current_seams(data)
@@ -807,6 +808,139 @@ func _build_props(data: Dictionary) -> void:
 		i += 1
 
 
+## Town lots (pillar 3 A diorama): one Node3D 'Lot_<id>' per "lots" entry at the
+## lot position (snapped to the terrain when there is one). With a "model" the
+## cached glb is duplicated inside, scaled so its height equals "target_height_m"
+## (else "scale"), its base dropped onto the pad ("y_offset") and the holder
+## turned by "model_rot_y" so the building's front door faces its door socket.
+## Without a model the lot is a reserved gray box ("height_m", "color") with a
+## small dark-wood door marker on the face toward the door. A Marker3D
+## 'Door_<id>' is added directly on the area at the lot's door position.
+func _build_lots(data: Dictionary) -> void:
+	var lots: Variant = data.get("lots", [])
+	if not (lots is Array):
+		return
+	var geo := AreaGeo.for_area(data)
+	var model_cache: Dictionary = {}
+	for raw in lots as Array:
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var lot := raw as Dictionary
+		var id := str(lot.get("id", ""))
+		if id == "":
+			continue
+		var pos := _arr_vec3(lot["pos"])
+		if geo.has_terrain():
+			var gy := geo.ground_y(pos.x, pos.z)
+			if not is_nan(gy):
+				pos.y = gy
+		var holder := Node3D.new()
+		holder.name = "Lot_" + id
+		holder.position = pos
+		var model_path := str(lot.get("model", ""))
+		if model_path != "":
+			var cached: Node3D = null
+			if model_cache.has(model_path):
+				cached = model_cache[model_path] as Node3D
+			else:
+				var doc := GLTFDocument.new()
+				var state := GLTFState.new()
+				if doc.append_from_file(ProjectSettings.globalize_path(model_path), state) != OK:
+					push_error("AreaBase: cannot load lot model " + model_path)
+					continue
+				cached = doc.generate_scene(state) as Node3D
+				if cached == null:
+					push_error("AreaBase: empty lot scene in " + model_path)
+					continue
+				model_cache[model_path] = cached
+			var aabb := _model_local_aabb(cached)
+			var model := cached.duplicate() as Node3D
+			model.name = "Model"
+			var target_h := float(lot.get("target_height_m", 0.0))
+			var s := (target_h / maxf(0.001, aabb.size.y)) if target_h > 0.0 else float(lot.get("scale", 1.0))
+			model.scale = Vector3.ONE * s
+			model.position.y = -aabb.position.y * s + float(lot.get("y_offset", -0.06))
+			holder.add_child(model)
+			holder.rotation_degrees.y = float(lot.get("model_rot_y", 0.0))
+			add_child(holder)
+		else:
+			var h := float(lot.get("height_m", 4.0))
+			var szv: Array = lot.get("size", [9.9, 9.2]) as Array
+			var w := float(szv[0])
+			var dp := float(szv[1])
+			var box_mat := _mat(_arr_color(lot.get("color", [0.62, 0.56, 0.50])), 0.9)
+			var mi := MeshInstance3D.new()
+			mi.name = "Box"
+			var bm := BoxMesh.new()
+			bm.size = Vector3(w * 0.84, h, dp * 0.84)
+			mi.mesh = bm
+			mi.material_override = box_mat
+			mi.position = Vector3(0.0, h * 0.5, 0.0)
+			holder.add_child(mi)
+			var rot_y := float(lot.get("rot_y", 0.0))
+			holder.rotation_degrees.y = rot_y
+			# Small dark-wood door marker on the face toward the door socket.
+			var door_p := _arr_vec3(lot["door"])
+			var ang := deg_to_rad(rot_y)
+			var ca := cos(ang)
+			var sa := sin(ang)
+			var wx := door_p.x - pos.x
+			var wz := door_p.z - pos.z
+			var ldx := wx * ca - wz * sa
+			var ldz := wx * sa + wz * ca
+			var dm := MeshInstance3D.new()
+			dm.name = "DoorMarker"
+			var dbm := BoxMesh.new()
+			if absf(ldx) >= absf(ldz):
+				dbm.size = Vector3(0.14, 1.8, 0.9)
+				dm.position = Vector3((w * 0.42 + 0.05) * signf(ldx), 0.9, 0.0)
+			else:
+				dbm.size = Vector3(0.9, 1.8, 0.14)
+				dm.position = Vector3(0.0, 0.9, (dp * 0.42 + 0.05) * signf(ldz))
+			dm.mesh = dbm
+			dm.material_override = _mat(Color(0.22, 0.15, 0.10), 0.9)
+			holder.add_child(dm)
+			add_child(holder)
+		var dm3 := Marker3D.new()
+		dm3.name = "Door_" + id
+		dm3.position = _arr_vec3(lot["door"])
+		add_child(dm3)
+	# The cached templates were only ever duplicated (the duplicates share their
+	# refcounted meshes/materials); free them so a headless run does not leak
+	# their renderer RIDs at exit.
+	for k in model_cache.keys():
+		(model_cache[k] as Node).free()
+
+
+## Union of the local-space AABBs of every MeshInstance3D under `root`, each
+## mesh's own AABB transformed by its transform relative to the scene root
+## (the same frame _model_aabb uses in the tests).
+func _model_local_aabb(root: Node) -> AABB:
+	var lo := Vector3(INF, INF, INF)
+	var hi := Vector3(-INF, -INF, -INF)
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for ch in n.get_children():
+			stack.append(ch)
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var la := mi.get_aabb()
+		var xf := mi.transform
+		for i in 8:
+			var corner := Vector3(
+				la.position.x if (i & 1) == 0 else la.end.x,
+				la.position.y if (i & 2) == 0 else la.end.y,
+				la.position.z if (i & 4) == 0 else la.end.z)
+			var wc: Vector3 = xf * corner
+			lo = lo.min(wc)
+			hi = hi.max(wc)
+	if hi.x < lo.x:
+		return AABB()
+	return AABB(lo, hi - lo)
+
+
 ## Warm dawn light pools (pillar 3): one shadowless OmniLight3D per "lights"
 ## entry, so the gravel spit / cliff seam read as lit spots at dawn.
 func _build_lights(data: Dictionary) -> void:
@@ -842,6 +976,18 @@ func _build_colliders(data: Dictionary) -> void:
 		var pos: Vector3 = _arr_vec3(p.get("pos", [0.0, 0.5, 0.0]))
 		var sz: Vector3 = _arr_vec3(p.get("size", [1.0, 1.0, 1.0]))
 		_colliders.append({"type": "box", "pos": Vector3(pos.x, 0.0, pos.z), "size": Vector3(sz.x, 0.0, sz.z)})
+	for raw in data.get("lots", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var lot: Dictionary = raw
+		var lp: Vector3 = _arr_vec3(lot["pos"])
+		var lsz: Array = lot.get("size", [9.9, 9.2]) as Array
+		_colliders.append({
+			"type": "box",
+			"pos": Vector3(lp.x, 0.0, lp.z),
+			"size": Vector3(float(lsz[0]) * 0.78, 0.0, float(lsz[1]) * 0.78),
+			"rot_y": float(lot.get("rot_y", 0.0)),
+		})
 	for raw in data.get("signposts", []):
 		if typeof(raw) != TYPE_DICTIONARY:
 			continue
