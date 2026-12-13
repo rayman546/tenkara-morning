@@ -2,7 +2,7 @@
  "id": "town-terrain-test",
  "title": "Failing test: Cedar Town area terrain, walk/wade contract, sockets, and import defaults",
  "size": "S",
- "worker": "any",
+ "worker": "tomato",
  "expect_red": true,
  "deps": [],
  "owns": [
