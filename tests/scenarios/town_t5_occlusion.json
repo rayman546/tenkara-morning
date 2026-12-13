@@ -9,5 +9,8 @@
 	{"eval": "Town/Angler.set(\"global_position\", Vector3(-20.21, 0.324, -2.11))"},
 	{"wait": 0.8},
 	{"shot": "03_in_front_solid"},
+	{"eval": "Town/Angler.set(\"global_position\", Vector3(-16.2, 0.35, -11.8))"},
+	{"wait": 0.8},
+	{"shot": "04_corner_edge"},
 	{"eval": "Game.state_summary()"}
 ]}
