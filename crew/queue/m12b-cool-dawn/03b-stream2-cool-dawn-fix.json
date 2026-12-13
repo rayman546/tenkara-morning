@@ -1,0 +1,31 @@
+{
+  "id": "stream2-cool-dawn-fix",
+  "title": "Fix-up: Cool stream2's dawn sun and cliff shadows using per-area sun_color override",
+  "size": "M",
+  "worker": "tomato",
+  "owns": [
+    "data/areas/stream2.json",
+    "docs/art/look-notes/stream2-m12b-cool.md"
+  ],
+  "context": [
+    "docs/art/hd2d-look-target.md",
+    "docs/art/look-notes/stream2-m11.md",
+    "data/areas/stream2.json",
+    "tests/scenarios/look_stream2_m11.json"
+  ],
+  "brief": "Orchestrator recipe for this fix-up (you HAVE permission to tune BOTH \"look\" AND \"lights\" inside data/areas/stream2.json; do not touch data/look.json, data/seasons.json, or any old area):\n1. Pull `gravel_light_tone` down from 2.6 into 1.8..2.1 and `sun_energy` down from 3.0 into 2.4..2.7 (keep `gravel_albedo_scale` around 0.80..0.90) so the gravel spit stops washing out to flat beige-white.\n2. Set `sun_color` to `[0.90, 0.88, 0.84]` (or `[0.92, 0.88, 0.82]`) so the cliff stays cool dawn slate.\n3. Pull `sprite_light_scale` down from 1.0 to `0.85..0.90` so the angler's shirt sleeves stop blowing to chalky white.\n4. Pull `ground_saturation` down from 0.9 to `0.75..0.80` so the cliff-top grass stays natural olive.\n5. You MAY raise/adjust the spit `PoolLight_0` in `stream2.json`'s `lights` array (e.g., warm amber `[1.0, 0.74, 0.42]`, energy `3.2..4.5`, range `5.5..7.0`, positioned cleanly near the angler's spit without blooming his hat) so a warm golden pool pops clearly against the cooler shaded gravel and slate cliff.\n6. Run 1-3 rounds: `GSHOT_FAST=1 tools/gshot tests/scenarios/look_stream2_m11.json shots/m12b/fix-<n>`, OPEN both `m11_idle.png` and `m11_drift.png` beside `ot2_102.jpg` and `ot1_02.jpg`, update `docs/art/look-notes/stream2-m12b-cool.md` with honest literal frame descriptions, and verify full test suite + golden diff (`frame-diff` all 4 OK, 0 changed px).",
+  "checks": [
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "rm -rf shots/m12b/check && GSHOT_FAST=1 tools/gshot tests/scenarios/look_stream2_m11.json shots/m12b/check && test -f shots/m12b/check/m11_idle.png && test -f shots/m12b/check/m11_drift.png",
+    "rm -rf shots/m12b/golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m12b/golden || exit 1; done; tools/frame-diff tests/golden/look shots/m12b/golden",
+    "test -f docs/art/look-notes/stream2-m12b-cool.md",
+    "python3 -c \"import json,sys;d=json.load(open('data/areas/stream2.json'));lk=d.get('look',{});sc=lk.get('sun_color',[]);sys.exit(0 if len(sc)==3 and float(sc[2])>=0.65 else 1)\""
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "cool-sun-override"
+  ],
+  "vision": true,
+  "base_branch": "crew/m12b-cool-dawn/stream2-cool-dawn"
+}
