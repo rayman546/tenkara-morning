@@ -1648,6 +1648,7 @@ func _add_box(node_name: String, pos: Vector3, size: Vector3, mat: Material) -> 
 func perf_summary() -> Dictionary:
 	return {
 		"fps": Performance.get_monitor(Performance.TIME_FPS),
+		"frame_ms": Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
 		"draw_calls": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 		"primitives": Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
 	}
@@ -1672,6 +1673,11 @@ func _wrap_occlusion_material(orig: Material) -> ShaderMaterial:
 	if cull == BaseMaterial3D.CULL_DISABLED:
 		shader_path = "res://game/shaders/occlusion_cutout_double.gdshader"
 	sm.shader = load(shader_path) as Shader
+	# Bubble size is data (m17 bubble-size): read from Game.tuning at wrap time,
+	# never hard-coded literals.
+	var frac := float(Game.tuning.get("occlusion_screen_fraction", 0.40))
+	var core := float(Game.tuning.get("occlusion_core_ratio", 0.60))
+	var depth_m := float(Game.tuning.get("occlusion_depth_margin_m", 0.35))
 	if orig is BaseMaterial3D:
 		var b := orig as BaseMaterial3D
 		# The shader's albedo_color is a source_color uniform (sRGB in, linear
@@ -1687,9 +1693,9 @@ func _wrap_occlusion_material(orig: Material) -> ShaderMaterial:
 		sm.set_shader_parameter("roughness_value", b.roughness)
 		sm.set_shader_parameter("metallic_value", b.metallic)
 		sm.set_shader_parameter("specular_value", b.metallic_specular)
-		sm.set_shader_parameter("cutout_inner_radius", 0.11)
-		sm.set_shader_parameter("cutout_outer_radius", 0.20)
-		sm.set_shader_parameter("depth_margin_m", 0.35)
+	sm.set_shader_parameter("cutout_screen_fraction", frac)
+	sm.set_shader_parameter("cutout_core_ratio", core)
+	sm.set_shader_parameter("depth_margin_m", depth_m)
 	_occlusion_mat_cache[orig] = sm
 	return sm
 

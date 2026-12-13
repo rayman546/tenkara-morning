@@ -84,5 +84,8 @@
 	"geo_max_step": 0.12,
 	"geo_max_slope_deg": 30.0,
 	"geo_wade_max_depth": 0.55,
-	"geo_probe": 0.25
+	"geo_probe": 0.25,
+	"occlusion_screen_fraction": 0.40,
+	"occlusion_core_ratio": 0.60,
+	"occlusion_depth_margin_m": 0.35
 }
