@@ -237,13 +237,13 @@ func test_town_scene_signposts_hints_and_barrier_colliders(t) -> void:
 				"'%s' barrier must push the angler > 0.3 m out of the signpost (moved %.3f m)"
 					% [id, pushed.distance_to(at_sign)])
 			var probe := _inward_point(sign_xz, 0.9)
-			var probe3 := Vector3(probe.x, 0.0, probe.y)
+			var probe3 := Vector3(probe.x, 0.0, probe.z)
 			var probe_moved := Angler.resolve_collisions(probe3, radius, colliders as Array)
 			t.assert_true(probe_moved.distance_to(probe3) > 0.02,
 				"0.9 m inward of '%s' is past the signpost post's 0.62 m reach and must still be pushed by the barrier (moved %.3f m)"
 					% [id, probe_moved.distance_to(probe3)])
 			var inward := _inward_point(sign_xz, 1.6)
-			var inward3 := Vector3(inward.x, 0.0, inward.y)
+			var inward3 := Vector3(inward.x, 0.0, inward.z)
 			var moved := Angler.resolve_collisions(inward3, radius, colliders as Array)
 			t.assert_true(moved.distance_to(inward3) <= 0.02,
 				"1.6 m inward of '%s' toward the plaza must be clear (moved %.3f m)"
