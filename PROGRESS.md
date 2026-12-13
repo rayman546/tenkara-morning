@@ -939,3 +939,40 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify
 - Live interactive walk-around across all 8 road spokes and `rock_face` steep slopes (Claude will run the interactive walk test after T3).
+
+
+## m16-t5-occlusion-bubble — Screen-space dithered occlusion cutout shader (2026-12-13, Gemini orchestrator)
+
+### What changed (on `crew/m16-t5-occlusion-bubble/integration`, awaiting Topher's OK to merge into `main`)
+- **Pillars served**: Pillar 3 (*A diorama at dawn*) and Pillar 5 (*Unhurried, never punished* — the angler stays readable behind tall buildings, trees, and props without hiding the surrounding diorama or losing shadows).
+- Added `[shader_globals]` in `project.godot`: `player_world_pos` (`vec3`) and `occlusion_active` (`float`).
+- Added `game/shaders/occlusion_cutout.gdshader` (`render_mode cull_back, diffuse_burley, specular_schlick_ggx;`) and `game/shaders/occlusion_cutout_double.gdshader` (`render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;`):
+  - For any fragment nearer the camera than `player_world_pos` (`frag_depth < player_depth - 0.35 m`), computes aspect-corrected screen-space distance from the player's projected position and discards inside a 4x4 Bayer ordered-dithered circle (`cutout_inner_radius = 0.11`, `cutout_outer_radius = 0.20` of half-height) while keeping the outer facade solid.
+  - Guards the cutout with `PROJECTION_MATRIX[3][3] < 0.5` so the orthographic `DirectionalLight3D` shadow pass never discards and all building/tree shadows stay 100% intact.
+  - Declares `diffuse_burley, specular_schlick_ggx` to match `StandardMaterial3D` lighting parity (0.000 mean diff on all golden frames).
+  - Adds **0 triangles** and **0 extra draw calls** (fragment-only cutout with cached per-original `ShaderMaterial` wrappers).
+- Wired `AreaBase` (`game/scripts/area_base.gd`): `_wrap_occlusion_material` + `_apply_occlusion_to_subtree` on all lot buildings, GLB & cone trees, and GLB & box props (never on terrain, water, angler, or NPCs); updated `apply_season_palette()` for `ShaderMaterial` `_leaf_mat`; updated `player_world_pos` (angler feet + 0.9 m) and `occlusion_active` in `_ready()`, `_process()`, and `_exit_tree()`, plus headless-testable getters (`is_occlusion_active()`, `get_occlusion_player_pos()`), and `perf_summary()`.
+- Added `tests/test_occlusion_bubble.gd` (4 tests), `tests/scenarios/town_t5_occlusion.json`, `tests/scenarios/stream2_t5_occlusion_tree.json`, and `docs/art/look-notes/town-t5-occlusion.md`.
+
+### What I ran
+- Full headless test suite in `/home/tomato/Games/vibes/tm-crew/_integration` (`godot --headless --path . --import` then `godot --headless --path . -s tests/run_tests.gd`): **262 passed, 0 failed**.
+- `GSHOT_FAST=1` golden `tools/frame-diff` on `stream`, `pond`, and `hub`:
+  - `golden_hub_idle.png`: `mean 0.000 (max 0.05), changed px 0 (max 500)` — **OK**
+  - `golden_pond_idle.png`: `mean 0.000 (max 0.25), changed px 0 (max 1500)` — **OK**
+  - `golden_stream_idle.png`: `mean 0.000 (max 0.6), changed px 0 (max 13000)` — **OK**
+  - `golden_stream_drift.png`: `mean 0.000 (max 0.75), changed px 0 (max 13000)` — **OK**
+- `GSHOT_FAST=1 tools/gshot` on `tests/scenarios/town_t5_occlusion.json` (`EVAL {"draw_calls":85.0,"fps":2.0,"primitives":816534.0}`, note `fps` is `GSHOT_FAST` fixed-step rate; `85` draw calls <= 450 cap, `0` added triangles) and `tests/scenarios/stream2_t5_occlusion_tree.json`.
+- Copied all 4 review frames to `~/Games/vibes/tenkara-reference/review/2026-12-13-m16-t5-occlusion/`.
+
+### Screenshots opened and seen
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m16-t5-occlusion/01_behind_fish_market.png`: Angler stands behind L12 (`b_fish_market`); a soft dithered circular tunnel cuts cleanly through the blurred foreground gable roof so the angler and grass behind the shop are clearly readable, while the building's diagonal shadow across the grass and angler remains intact.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m16-t5-occlusion/02_behind_museum.png`: Angler stands behind L14 (`b_museum`); a circular dithered opening through the dark foreground roof reveals the full angler silhouette on the grass/pad edge with the building shadow still cast across the ground.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m16-t5-occlusion/03_in_front_solid.png`: Control shot with angler standing in front of L12 (`Door_L12`); the entire fish market stall, awning, posts, and crates render completely solid with crisp pixel textures and zero cutout holes.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m16-t5-occlusion/01_behind_cedar_tree.png`: Angler stands on the cliff top in `stream2` behind `Tree_4` (`cedar_tree_hd2d.glb`); the trunk and lower canopy dither away in a soft bubble around the angler while the upper cedar silhouette and the full pine-shaped shadow on the cliff wall behind him stay intact.
+
+### Label per item
+- **TESTED**: `project.godot` `[shader_globals]`, `game/shaders/occlusion_cutout.gdshader`, `game/shaders/occlusion_cutout_double.gdshader`, `AreaBase` material wrapping + global uniform updates + season palette compatibility (`tests/test_occlusion_bubble.gd`), full suite (262/0), all 4 golden frame-diffs (0.000 mean / 0 px), draw-call/primitive perf check (85 draw calls, 0 added triangles), and all 4 opened `gshot` frames.
+- **CHANGED**: `PROGRESS.md` (this milestone log).
+
+### Could not verify
+- Live interactive walk-around frame timing on RX 6700 XT at 1440p60 (offline `GSHOT_FAST=1` verified draw calls = 85 and unchanged primitive count; interactive feel/radius tuning is for Topher's eye).

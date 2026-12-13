@@ -1,0 +1,23 @@
+{
+ "id": "occlusion-bubble-test-fix",
+ "title": "Fix-up test: handle headless dummy renderer returning null from RenderingServer.global_shader_parameter_get",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [
+  "occlusion-bubble-test"
+ ],
+ "owns": [
+  "tests/test_occlusion_bubble.gd"
+ ],
+ "context": [
+  "tests/test_occlusion_bubble.gd"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn) and Pillar 5 (Unhurried, never punished). Under Godot --headless (dummy renderer), RenderingServer.global_shader_parameter_get() always returns Variant() (null) even after global_shader_parameter_set() is called. Update ONLY tests/test_occlusion_bubble.gd so test_town_buildings_use_occlusion_shader_and_global_uniform works cleanly under both real and headless dummy renderers:\n- Keep all existing shader/material/terrain assertions untouched.\n- In _global_float / _global_vec3 (or in test_town_buildings_use_occlusion_shader_and_global_uniform):\n  - When RenderingServer.global_shader_parameter_get('occlusion_active') != null, assert it is near 1.0 (and player_world_pos is within 0.15 m of angler.global_position + Vector3(0, 0.9, 0), and resets to 0.0 after area.free()).\n  - When RenderingServer.global_shader_parameter_get('occlusion_active') == null (dummy renderer), assert area.has_method('is_occlusion_active') and area.call('is_occlusion_active') == true, and area.has_method('get_occlusion_player_pos') and (area.call('get_occlusion_player_pos') as Vector3).distance_to(angler.global_position + Vector3(0, 0.9, 0)) <= 0.15.\n  - After area.free(), if RenderingServer.global_shader_parameter_get('occlusion_active') != null, assert it is near 0.0.\n- Do NOT edit any production file. Tests must still FAIL cleanly on the current integration branch without syntax or load errors.",
+ "checks": [
+  "contains:tests/test_occlusion_bubble.gd:is_occlusion_active",
+  "contains:tests/test_occlusion_bubble.gd:get_occlusion_player_pos",
+  "out=$(TEST_ONLY=test_occlusion_bubble.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_occlusion_bubble.gd::' && ! echo \"$out\" | grep -q 'could not load' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

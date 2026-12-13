@@ -1,0 +1,38 @@
+{
+  "id": "occlusion-bubble-fix",
+  "title": "Fix-up: diffuse_burley parity for hub golden, headless getter fallback, and stream2 tree angler cliff height",
+  "size": "M",
+  "worker": "tomato",
+  "owns": [
+    "project.godot",
+    "game/shaders/occlusion_cutout.gdshader",
+    "game/shaders/occlusion_cutout_double.gdshader",
+    "game/scripts/area_base.gd",
+    "tests/scenarios/town_t5_occlusion.json",
+    "tests/scenarios/stream2_t5_occlusion_tree.json",
+    "docs/art/look-notes/town-t5-occlusion.md"
+  ],
+  "context": [
+    "tests/test_occlusion_bubble.gd",
+    "game/shaders/occlusion_cutout.gdshader",
+    "game/shaders/occlusion_cutout_double.gdshader",
+    "game/scripts/area_base.gd#_process",
+    "tests/scenarios/stream2_t5_occlusion_tree.json"
+  ],
+  "brief": "Pillar 3 (A diorama at dawn) and Pillar 5 (Unhurried, never punished). Starting from your previous snapshot, make these 4 targeted fixes (do NOT touch tests/golden/look/tolerance.json or tests/test_occlusion_bubble.gd):\n\n1) Fix hub golden parity: StandardMaterial3D defaults to diffuse_burley, while custom spatial shaders default to diffuse_lambert (~8% darker on rough sun-lit faces). Change `render_mode` in BOTH shaders:\n   - `game/shaders/occlusion_cutout.gdshader`: `render_mode cull_back, diffuse_burley, specular_schlick_ggx;`\n   - `game/shaders/occlusion_cutout_double.gdshader`: `render_mode cull_disabled, diffuse_burley, specular_schlick_ggx;`\n   Verify `golden_hub_idle.png`, `golden_stream_*`, and `golden_pond_idle.png` ALL pass `tools/frame-diff tests/golden/look` with zero tolerance changes.\n\n2) Add headless-testable getters to `game/scripts/area_base.gd`: store `_occlusion_active: bool = false` and `_occlusion_player_pos: Vector3 = Vector3.ZERO`, set them in `_update_occlusion_uniform()` and clear `_occlusion_active = false` in `_exit_tree()`, and add `func is_occlusion_active() -> bool` and `func get_occlusion_player_pos() -> Vector3` so `tests/test_occlusion_bubble.gd` passes under `--headless`.\n\n3) Fix `tests/scenarios/stream2_t5_occlusion_tree.json`: snap the angler's Y to terrain height instead of 0.0 (at z=-9.2 the cliff top is ~2.5 m, so y=0.0 put the angler underground!). Use `var a = get_tree().current_scene.get('_angler'); a.global_position = Vector3(-2.9, a.geo.ground_y(-2.9, -9.2), -9.2)` (and wait 1.5s so the camera settles behind Tree_4).\n\n4) Re-run `GSHOT_FAST=1 tools/gshot` for both scenarios, OPEN and READ all 4 frames (confirm angler is visible through the dithered tree cutout in `01_behind_cedar_tree.png` and through both buildings in `town_t5_occlusion`), and update `docs/art/look-notes/town-t5-occlusion.md` (remove the old hub-golden rough-edge note once frame-diff passes).",
+  "checks": [
+    "out=$(TEST_ONLY=test_occlusion_bubble.gd,test_town_buildings.gd,test_town_tiles.gd,test_area_trees.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "suite",
+    "tools/crew-check gshot tests/scenarios/town_t5_occlusion.json --fast --expect area_id:town",
+    "tools/crew-check gshot tests/scenarios/stream2_t5_occlusion_tree.json --fast --expect area_id:stream2",
+    "rm -rf shots/m16_golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m16_golden || exit 1; done; tools/frame-diff tests/golden/look shots/m16_golden",
+    "exists:docs/art/look-notes/town-t5-occlusion.md"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "occlusion-bubble-test-fix"
+  ],
+  "vision": true,
+  "base_branch": "crew/m16-t5-occlusion-bubble/occlusion-bubble"
+}

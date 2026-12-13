@@ -1,0 +1,41 @@
+{
+ "id": "occlusion-bubble",
+ "title": "Implement screen-space dithered occlusion bubble shader on buildings, trees, and props with gshot & perf verification",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "occlusion-bubble-test"
+ ],
+ "owns": [
+  "project.godot",
+  "game/shaders/occlusion_cutout.gdshader",
+  "game/shaders/occlusion_cutout_double.gdshader",
+  "game/scripts/area_base.gd",
+  "tests/scenarios/town_t5_occlusion.json",
+  "tests/scenarios/stream2_t5_occlusion_tree.json",
+  "docs/art/look-notes/town-t5-occlusion.md"
+ ],
+ "context": [
+  "tests/test_occlusion_bubble.gd",
+  "project.godot",
+  "game/scripts/area_base.gd#_process",
+  "game/scripts/area_base.gd#_build_lots",
+  "game/scripts/area_base.gd#_build_props",
+  "game/scripts/area_base.gd#_build_terrain",
+  "game/scripts/area_base.gd#apply_season_palette",
+  "data/areas/town.json",
+  "data/areas/stream2.json"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn) and Pillar 5 (Unhurried, never punished). Make tests/test_occlusion_bubble.gd and the full test suite pass with zero golden-frame regressions and zero added triangles.\n\nSTEP 1 (project.godot): Do NOT touch [autoload]. Append at end:\n[shader_globals]\nplayer_world_pos={\"type\": \"vec3\", \"value\": Vector3(0, 0, 0)}\nocclusion_active={\"type\": \"float\", \"value\": 0.0}\n\nSTEP 2 (Shaders: game/shaders/occlusion_cutout.gdshader with `render_mode cull_back;` and occlusion_cutout_double.gdshader with `render_mode cull_disabled;`):\n- `shader_type spatial;`\n- Uniforms: `global uniform vec3 player_world_pos;`, `global uniform float occlusion_active;`, `uniform vec4 albedo_color : source_color = vec4(1.0);`, `uniform sampler2D albedo_texture : source_color, filter_nearest, repeat_enable;`, `uniform bool use_albedo_texture = false;`, `uniform bool use_vertex_color = false;`, `uniform bool use_alpha_scissor = false;`, `uniform float alpha_scissor_threshold : hint_range(0.0, 1.0) = 0.5;`, `uniform float roughness_value : hint_range(0.0, 1.0) = 0.95;`, `uniform float metallic_value : hint_range(0.0, 1.0) = 0.0;`, `uniform float specular_value : hint_range(0.0, 1.0) = 0.5;`, `uniform float cutout_inner_radius : hint_range(0.02, 0.35) = 0.11;`, `uniform float cutout_outer_radius : hint_range(0.05, 0.45) = 0.20;`, `uniform float depth_margin_m : hint_range(0.0, 2.0) = 0.35;`.\n- In `fragment()`:\n  1) `vec4 tex = use_albedo_texture ? texture(albedo_texture, UV) : vec4(1.0);` If `use_alpha_scissor && (tex.a * albedo_color.a) < alpha_scissor_threshold` -> `discard;`. `vec3 col = albedo_color.rgb * tex.rgb; if (use_vertex_color) { col *= COLOR.rgb; }`.\n  2) Cutout ONLY in perspective pass (guard `PROJECTION_MATRIX[3][3] < 0.5` so ortho sun shadows stay intact):\n     `if (occlusion_active > 0.5 && PROJECTION_MATRIX[3][3] < 0.5)` -> `vec4 p_view = VIEW_MATRIX * vec4(player_world_pos, 1.0); float player_depth = -p_view.z; float frag_depth = -VERTEX.z;` If `player_depth > 0.1 && frag_depth < player_depth - depth_margin_m`: project `p_clip = PROJECTION_MATRIX * p_view` and `f_clip = PROJECTION_MATRIX * vec4(VERTEX, 1.0)`; if both `.w > 0.001`: `vec2 d_ndc = f_clip.xy/f_clip.w - p_clip.xy/p_clip.w; float aspect = VIEWPORT_SIZE.x / max(1.0, VIEWPORT_SIZE.y); float dist = length(vec2(d_ndc.x * aspect, d_ndc.y) * 0.5);` If `dist < cutout_outer_radius`: `float t = clamp((dist - cutout_inner_radius) / max(0.001, cutout_outer_radius - cutout_inner_radius), 0.0, 1.0);` Evaluate 4x4 Bayer ordered dither at `ivec2(floor(FRAGCOORD.xy * 0.5)) & 3`; `if (t < (bayer + 0.5) / 16.0) { discard; }`.\n  3) `ALBEDO = col; ROUGHNESS = roughness_value; METALLIC = metallic_value; SPECULAR = specular_value;`.\n\nSTEP 3 (game/scripts/area_base.gd):\n- Change `var _leaf_mat: StandardMaterial3D = null` -> `var _leaf_mat: Material = null`; in `apply_season_palette()` use `set_shader_parameter(\"albedo_color\", fc)` when `_leaf_mat is ShaderMaterial`.\n- Add `_occlusion_mat_cache: Dictionary = {}`, `_wrap_occlusion_material(orig: Material) -> ShaderMaterial` (copies albedo_color/albedo_texture/vertex_color_use_as_albedo/roughness/metallic/metallic_specular/alpha_scissor; chooses `occlusion_cutout_double.gdshader` if `cull_mode == CULL_DISABLED` else `occlusion_cutout.gdshader`; caches by `orig`), and `_apply_occlusion_to_subtree(root: Node)` (wraps `material_override` or every surface material on every `MeshInstance3D`).\n- Apply to: every lot holder in `_build_lots` (GLB and fallback box), every GLB tree holder and cone tree (`trunk_mat`, `_leaf_mat`) in `_build_terrain`, every GLB prop holder and box prop in `_build_props`. Never apply to Terrain, water, angler, or NPCs.\n- Add `_update_occlusion_uniform()` setting `player_world_pos = _angler.global_position + Vector3(0.0, 0.9, 0.0)` and `occlusion_active = 1.0`; call in `_ready()` after `_spawn_angler` and in `_process()`. In `_exit_tree()`, set `occlusion_active = 0.0`. Run `godot --headless --path . --import`.\n\nSTEP 4 (gshot & perf):\n- `tests/scenarios/town_t5_occlusion.json` (`town.tscn`): `01_behind_fish_market` at `(-20.21, 0.35, -12.6)` + eval `{fps, draw_calls, primitives}` via `Performance.get_monitor`; `02_behind_museum` at `(-11.14, 0.35, -27.8)`; `03_in_front_solid` at `(-20.21, 0.324, -2.11)`; end with `eval \"Game.state_summary()\"`.\n- `tests/scenarios/stream2_t5_occlusion_tree.json` (`stream2.tscn`): `01_behind_cedar_tree` at `(-2.9, ground_y, -9.2)`; end with `eval \"Game.state_summary()\"`.\n- Run both via `GSHOT_FAST=1 tools/gshot`, OPEN all 4 frames, verify cutout + shadows + solid control + golden frame-diff, and write `docs/art/look-notes/town-t5-occlusion.md`.",
+ "checks": [
+  "out=$(TEST_ONLY=test_occlusion_bubble.gd,test_town_buildings.gd,test_town_tiles.gd,test_area_trees.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "suite",
+  "tools/crew-check gshot tests/scenarios/town_t5_occlusion.json --fast --expect area_id:town",
+  "tools/crew-check gshot tests/scenarios/stream2_t5_occlusion_tree.json --fast --expect area_id:stream2",
+  "rm -rf shots/m16_golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m16_golden || exit 1; done; tools/frame-diff tests/golden/look shots/m16_golden",
+  "exists:docs/art/look-notes/town-t5-occlusion.md"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

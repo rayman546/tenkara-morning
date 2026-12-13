@@ -1,0 +1,26 @@
+{
+ "id": "occlusion-bubble-test",
+ "title": "Failing test: screen-space occlusion cutout shader, global player_world_pos uniform, and building/tree/prop material wiring",
+ "size": "S",
+ "worker": "tomato",
+ "expect_red": true,
+ "deps": [],
+ "owns": [
+  "tests/test_occlusion_bubble.gd"
+ ],
+ "context": [
+  "project.godot",
+  "game/scripts/area_base.gd#_build_lots",
+  "game/scripts/area_base.gd#_build_props",
+  "game/scripts/area_base.gd#_build_terrain",
+  "game/scripts/area_base.gd#apply_season_palette",
+  "tests/test_town_tiles.gd"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn) and Pillar 5 (Unhurried, never punished — the player stays readable behind tall buildings and trees). Write failing unit tests in tests/test_occlusion_bubble.gd (extends RefCounted) for milestone m16-t5-occlusion-bubble. Do NOT edit project.godot, shaders, or game code; tests must fail cleanly now without syntax or load errors. Always restore Game.load_area('stream') before returning.\n\nWrite these 4 tests using real production call paths:\n1) test_shader_files_and_global_uniform_declared(t): Read res://project.godot as text and assert it contains '[shader_globals]', 'player_world_pos=', and 'occlusion_active='. Assert FileAccess.file_exists and load() as Shader succeed for both 'res://game/shaders/occlusion_cutout.gdshader' and 'res://game/shaders/occlusion_cutout_double.gdshader'. Read both shader files as text: assert both declare 'global uniform vec3 player_world_pos', 'global uniform float occlusion_active', guard the shadow pass with 'PROJECTION_MATRIX[3][3]', use 'discard', and use 'FRAGCOORD' for ordered dithering; assert occlusion_cutout.gdshader has 'cull_back' and occlusion_cutout_double.gdshader has 'cull_disabled'.\n2) test_town_buildings_use_occlusion_shader_and_global_uniform(t): Game.load_area('town'); instantiate res://game/scenes/town.tscn into SceneTree.root. Assert RenderingServer.global_shader_parameter_get('occlusion_active') is near 1.0 (tol 0.01) and player_world_pos (Vector3) is within 0.15 m of angler.global_position + Vector3(0.0, 0.9, 0.0). For all 16 Lot_* children (Lot_L1..Lot_L15, Lot_HOUSE), walk every MeshInstance3D: assert every surface uses a ShaderMaterial (via get_surface_override_material(si) or material_override) whose shader.resource_path is 'res://game/shaders/occlusion_cutout.gdshader' or 'res://game/shaders/occlusion_cutout_double.gdshader', with albedo_texture != null and cutout_outer_radius > cutout_inner_radius and cutout_inner_radius > 0.0. Also assert Terrain MeshInstance3D surfaces still use terrain_tile.gdshader (NOT occlusion_cutout). Free the town scene and assert RenderingServer.global_shader_parameter_get('occlusion_active') resets to near 0.0.\n3) test_stream2_trees_and_props_use_occlusion_shader(t): Game.load_area('stream2'); instantiate res://game/scenes/stream2.tscn into SceneTree.root. Assert every MeshInstance3D under Tree_0..Tree_7 and Prop_0..Prop_4 has a ShaderMaterial using occlusion_cutout.gdshader or occlusion_cutout_double.gdshader on every surface. Assert Terrain surface 0 still uses ground.gdshader (NOT occlusion_cutout). Free the scene.\n4) test_hub_props_and_season_palette_compatible(t): Game.load_area('hub'); instantiate res://game/scenes/hub.tscn into SceneTree.root. Assert ShopCounter and FishMarketStall MeshInstance3D nodes use a ShaderMaterial with occlusion_cutout.gdshader. Call area.apply_season_palette() and assert it completes cleanly without error (and _leaf_mat is a ShaderMaterial using occlusion_cutout.gdshader). Free the scene and restore Game.load_area('stream').",
+ "checks": [
+  "exists:tests/test_occlusion_bubble.gd",
+  "out=$(TEST_ONLY=test_occlusion_bubble.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_occlusion_bubble.gd::' && ! echo \"$out\" | grep -q 'could not load' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
