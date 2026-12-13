@@ -8,6 +8,8 @@
 
 - **The crew** (local Qwen4 on Tomato, msilaptop, Beelink via `tools/crew`): builds the meat and bones from a job queue. If you are asked to orchestrate the local crew, read `CREW.md`.
 
+- **Sprite animation** (`~/Projects/sprite-kit`, added 2026-12-13): fish swim/hooked animations are made by the same local crew in that repo. Queue them with `tools/new-fish-batch`; see "Animated sprites" in `AGENTS.md`. 3D models still come from Claude via Colab/TRELLIS.
+
 Long-term backlog and open decisions: `ROADMAP.md` (tick boxes only, do not add/remove items).
 
 ## State on 2026-12-09
