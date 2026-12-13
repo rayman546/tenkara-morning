@@ -162,3 +162,7 @@ texture={
 "mipmaps/generate": false,
 "process/fix_alpha_border": true
 }
+
+[shader_globals]
+player_world_pos={"type": "vec3", "value": Vector3(0, 0, 0)}
+occlusion_active={"type": "float", "value": 0.0}
