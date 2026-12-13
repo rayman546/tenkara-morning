@@ -1,0 +1,7 @@
+{
+ "name": "plaza_flag",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/tiles/tiles_final/plaza_flag.png",
+ "sha256": "47b0eb9ae26d1447e0c29793fb267e365826fe675a7793889f99241b7b89824b",
+ "source": "procedural (make_tiles.py) or Nano Banana (nano_import.py): see tiles_final/README.md",
+ "installed_by": "tools/tile-install"
+}

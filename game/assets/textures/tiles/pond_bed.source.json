@@ -1,0 +1,7 @@
+{
+ "name": "pond_bed",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/tiles/tiles_final/pond_bed.png",
+ "sha256": "4753915303bbd44ee8077806b655e0f3aeac1fbdefe0e60cdfe9d0632f8897ee",
+ "source": "procedural (make_tiles.py) or Nano Banana (nano_import.py): see tiles_final/README.md",
+ "installed_by": "tools/tile-install"
+}

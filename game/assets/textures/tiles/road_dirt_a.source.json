@@ -1,0 +1,7 @@
+{
+ "name": "road_dirt_a",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/tiles/tiles_final/road_dirt_a.png",
+ "sha256": "457e63d4a6591b12d292a2cbd61037cc833be323896f540cbdd8e71efb81eb66",
+ "source": "procedural (make_tiles.py) or Nano Banana (nano_import.py): see tiles_final/README.md",
+ "installed_by": "tools/tile-install"
+}

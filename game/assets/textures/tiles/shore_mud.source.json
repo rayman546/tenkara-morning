@@ -1,0 +1,7 @@
+{
+ "name": "shore_mud",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/tiles/tiles_final/shore_mud.png",
+ "sha256": "2f21c315e8e6963b3b11bd136d0050e34799a4a7c9a76e87da400ad0987ff01f",
+ "source": "procedural (make_tiles.py) or Nano Banana (nano_import.py): see tiles_final/README.md",
+ "installed_by": "tools/tile-install"
+}
