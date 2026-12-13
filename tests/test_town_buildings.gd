@@ -1,6 +1,6 @@
 extends RefCounted
 # Failing tests for the Cedar Town T2 buildings (pillar 3 A diorama / pillar 5 walkable):
-# the 7 TRELLIS building models (install + source stamp + 64 px/m texel density), the 16
+# the 11 TRELLIS building models (install + source stamp + 64 px/m texel density), the 16
 # lot placements with door sockets from the terrain kit, the town.tscn Lot_/Door_ nodes
 # with the triangle budget, and the lot colliders that block buildings but keep doors clear.
 # These tests fail cleanly while data/areas/town.json has no 'lots', res://game/scenes/town.tscn
@@ -25,10 +25,15 @@ const BUILDING_TARGET_H := {
 	"b_house_a": 6.0,
 	"b_house_b": 6.0,
 	"b_house_c": 6.0,
+	"b_inn_kitchen": 6.5,
+	"b_outfit_shop": 5.0,
+	"b_pet_store": 5.0,
+	"b_museum": 6.5,
 }
 const BUILDING_NAMES: Array[String] = [
 	"b_fish_market", "b_rod_shop", "b_line_shop", "b_fly_shop",
 	"b_house_a", "b_house_b", "b_house_c",
+	"b_inn_kitchen", "b_outfit_shop", "b_pet_store", "b_museum",
 ]
 
 # lot -> building model and its target height (MANIFEST-buildings.md).
@@ -40,7 +45,13 @@ const SHOP_LOTS := {
 }
 const RESIDENT_LOTS: Array[String] = ["L1", "L3", "L7", "L8", "L9", "L11", "L15", "HOUSE"]
 const HOUSE_MODELS: Array[String] = ["b_house_a", "b_house_b", "b_house_c"]
-const RESERVED_LOTS: Array[String] = ["L2", "L10", "L13", "L14"]
+# lot -> building model and its target height for the former reserved (gray-box) lots.
+const RESERVED_LOTS := {
+	"L2": {"model": "b_inn_kitchen", "target_h": 6.5},
+	"L10": {"model": "b_outfit_shop", "target_h": 5.0},
+	"L13": {"model": "b_pet_store", "target_h": 5.0},
+	"L14": {"model": "b_museum", "target_h": 6.5},
+}
 
 
 func _game() -> Node:
@@ -163,7 +174,7 @@ func _png_side_from_dir(stem: String) -> float:
 	return float(best)
 
 
-# 1) All 7 TRELLIS building models are installed with a source stamp (kind building,
+# 1) All 11 TRELLIS building models are installed with a source stamp (kind building,
 # source mentions TRELLIS) and the pixelified albedo keeps 64 px/m within 2x
 # (texel density in [32, 128] after scaling the model to its target height).
 func test_seven_buildings_installed_with_source_and_texel_density(t) -> void:
@@ -220,10 +231,11 @@ func test_seven_buildings_installed_with_source_and_texel_density(t) -> void:
 			"%s texel density must be within 2x of 64 px/m ([%s, %s], got %.1f)" % [name, str(TEXEL_MIN), str(TEXEL_MAX), density])
 
 
-# 2) data/areas/town.json 'lots': 16 unique ids (L1..L15 + HOUSE), shop lots point at the
-# right building with the right target height, resident lots cover all 3 house variants,
-# reserved lots are empty pads (no model, height + color), and every door matches the
-# terrain kit's door_<id> socket converted Blender -> Godot within 0.05.
+# 2) data/areas/town.json 'lots': 16 unique ids (L1..L15 + HOUSE), every lot carries a real
+# .glb building model with the right target height (shop lots -> their building, resident
+# lots -> one of the 3 houses, former reserved lots L2/L10/L13/L14 -> inn/outfit/pet/museum),
+# and every door matches the terrain kit's door_<id> socket converted Blender -> Godot
+# within 0.05.
 func test_town_lots_schema_and_door_sockets(t) -> void:
 	var area := _load_area(t, "town")
 	if area.is_empty():
@@ -281,16 +293,25 @@ func test_town_lots_schema_and_door_sockets(t) -> void:
 	for hm in HOUSE_MODELS:
 		t.assert_true(used_houses.has(hm), "all 3 house variants must be used by resident lots (%s used)" % str(used_houses.keys()))
 
-	# Reserved lots: no model, height_m > 0, color [r, g, b].
-	for lot_id in RESERVED_LOTS:
+	# Former reserved lots: now the real delivered buildings (v2 2026-12-14).
+	for lot_id in RESERVED_LOTS.keys():
+		var want: Dictionary = RESERVED_LOTS[lot_id]
 		var lot := by_id.get(lot_id, {}) as Dictionary
-		t.assert_true(str(lot.get("model", "")) == "",
-			"reserved lot %s must have no model (got '%s')" % [lot_id, str(lot.get("model", ""))])
-		t.assert_true(float(lot.get("height_m", 0.0)) > 0.0,
-			"reserved lot %s must carry height_m > 0" % lot_id)
-		var col: Variant = lot.get("color")
-		t.assert_true(col is Array and (col as Array).size() == 3,
-			"reserved lot %s must carry color [r, g, b] (got %s)" % [lot_id, str(col)])
+		var model := str(lot.get("model", ""))
+		t.assert_true(model.ends_with(str(want["model"]) + ".glb"),
+			"reserved lot %s must now use %s (got '%s')" % [lot_id, str(want["model"]), model])
+		var th: Variant = lot.get("target_height_m", lot.get("height_m", 0.0))
+		t.assert_near(float(th), float(want["target_h"]), 0.35,
+			"reserved lot %s target height must be ~%s" % [lot_id, str(want["target_h"])])
+
+	# Every lot carries a real model (no gray-box pads left).
+	for raw in lots as Array:
+		if not (raw is Dictionary):
+			continue
+		var lot := raw as Dictionary
+		var model := str(lot.get("model", ""))
+		t.assert_true(model.ends_with(".glb"),
+			"lot %s must carry a real .glb model (got '%s')" % [str(lot.get("id", "")), model])
 
 	# Every lot's door matches the kit socket door_<id> converted to Godot within 0.05.
 	for raw in lots as Array:
