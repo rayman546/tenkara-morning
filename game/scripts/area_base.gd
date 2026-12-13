@@ -1726,7 +1726,7 @@ func _apply_tile_materials(terrain_root: Node, tiles: Dictionary) -> void:
 				sm.set_shader_parameter("tile_b", _tile_texture(spec["tile_b"]))
 			if spec.has("tile_inner"):
 				sm.set_shader_parameter("tile_inner", _tile_texture(spec["tile_inner"]))
-			for flag: String in ["use_patch_b", "use_inner_radius", "use_triplanar"]:
+			for flag: String in ["use_patch_b", "use_inner_radius", "use_triplanar", "use_detile", "use_spoke_uv"]:
 				if spec.has(flag):
 					sm.set_shader_parameter(flag, bool(spec[flag]))
 			if spec.has("inner_radius_m"):
