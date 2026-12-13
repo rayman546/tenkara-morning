@@ -66,9 +66,9 @@ func build_environment(parent: Node, season: Dictionary) -> void:
 		return
 	_patch_offset = patch_offset_for_path(parent.get_scene_file_path())
 	var sky_col: Color = _arr_color(season, "sky_color", [0.62, 0.78, 0.86])
-	var amb_col: Color = _arr_color(season, "ambient_color", [0.72, 0.78, 0.90])
-	var fog_col: Color = _arr_color(season, "fog_color", [0.75, 0.85, 0.90])
-	var sun_col: Color = _arr_color(season, "sun_color", [1.0, 0.92, 0.78])
+	var amb_col: Color = season_amb_color(season)
+	var fog_col: Color = season_fog_color(season)
+	var sun_col: Color = season_sun_color(season)
 
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -268,16 +268,41 @@ static func sprite_light_scale() -> float:
 	return clampf(float(load_look().get("sprite_light_scale", 1.0)), 0.0, 1.0)
 
 
+## Per-area overrides (a diorama at dawn): when the area's look (set via
+## set_area_look, applied inside load_look) carries "sun_color",
+## "ambient_color" or "fog_color" they replace the season's values; when
+## absent the season value is used unchanged. Consulted at call time so an
+## instance built before set_area_look() still picks the overrides up.
+func season_sun_color(season: Dictionary) -> Color:
+	return _override_color("sun_color", season, [1.0, 0.92, 0.78])
+
+func season_amb_color(season: Dictionary) -> Color:
+	return _override_color("ambient_color", season, [0.72, 0.78, 0.90])
+
+func season_fog_color(season: Dictionary) -> Color:
+	return _override_color("fog_color", season, [0.75, 0.85, 0.90])
+
+## One override-aware colour lookup: the area override (live _area_look or a
+## key already in _look) wins over the season value; the season value wins
+## over the built-in fallback.
+func _override_color(key: String, season: Dictionary, fallback: Array) -> Color:
+	if _area_look.has(key):
+		return _arr_color(_area_look, key, fallback)
+	if _look.has(key):
+		return _arr_color(_look, key, fallback)
+	return _arr_color(season, key, fallback)
+
+
 ## The environment/sun colour part of the season palette (bank and foliage
 ## colours stay in the area script).
 func apply_season(season: Dictionary) -> void:
 	if env != null:
 		env.background_color = _arr_color(season, "sky_color", [0.62, 0.78, 0.86])
-		env.ambient_light_color = _arr_color(season, "ambient_color", [0.72, 0.78, 0.90])
-		env.fog_light_color = _arr_color(season, "fog_color", [0.75, 0.85, 0.90])
+		env.ambient_light_color = season_amb_color(season)
+		env.fog_light_color = season_fog_color(season)
 		env.fog_density = float(season.get("fog_density", 0.004))
 	if sun != null:
-		sun.light_color = _arr_color(season, "sun_color", [1.0, 0.92, 0.78])
+		sun.light_color = season_sun_color(season)
 
 
 ## Water material for kind "stream" or "pond": a real spatial shader
