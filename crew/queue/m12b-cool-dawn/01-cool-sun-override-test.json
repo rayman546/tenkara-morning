@@ -1,0 +1,24 @@
+{
+ "id": "cool-sun-override-test",
+ "title": "Failing tests: SceneLook supports optional per-area sun_color, ambient_color, and fog_color overrides",
+ "size": "S",
+ "worker": "any",
+ "vision": false,
+ "expect_red": true,
+ "deps": [],
+ "owns": [
+  "tests/test_look_sun_override.gd"
+ ],
+ "context": [
+  "game/scripts/world/scene_look.gd#build_environment",
+  "game/scripts/world/scene_look.gd#apply_season",
+  "tests/test_look_area.gd"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn). Write tests/test_look_sun_override.gd (extends RefCounted, test_* methods taking t, always resetting SceneLook.set_area_look({}) at the end of every test so global state never leaks).\n\nFeature under test: when an area's \"look\" dict sets \"sun_color\", \"ambient_color\", or \"fog_color\" (3-float RGB arrays), SceneLook.build_environment() AND SceneLook.apply_season() use those per-area overrides instead of the shared season colours from data/seasons.json. When those keys are absent, SceneLook keeps using the season colours unchanged.\n\nWrite 2 tests (every assert has a message):\n1. test_area_look_overrides_sun_ambient_fog_colors: call SceneLook.set_area_look({\"sun_color\": [0.80, 0.86, 0.96], \"ambient_color\": [0.55, 0.68, 0.85], \"fog_color\": [0.60, 0.72, 0.84]}), build_environment on a temporary Node3D with a warm season dict {\"sun_color\": [1.0, 0.72, 0.42], \"ambient_color\": [0.9, 0.8, 0.7], \"fog_color\": [0.9, 0.8, 0.7]}, assert sun.light_color.b > 0.90, env.ambient_light_color.b > 0.80, env.fog_light_color.b > 0.80. Then call apply_season with the same warm season dict and assert all three overrides STILL win. Free the Node3D and reset SceneLook.set_area_look({}).\n2. test_missing_override_keeps_season_colors: call SceneLook.set_area_look({}), build_environment with the warm season dict above, assert sun.light_color.r > 0.95 and sun.light_color.b < 0.50. Free the Node3D.\n\nRun TEST_ONLY=test_look_sun_override.gd godot --headless --path . -s tests/run_tests.gd: test 1 must FAIL today, test 2 must PASS, zero SCRIPT ERROR. Do not edit any other file.",
+ "checks": [
+  "test -f tests/test_look_sun_override.gd && grep -c 'func test_' tests/test_look_sun_override.gd | grep -qE '^[2-9]'",
+  "out=$(TEST_ONLY=test_look_sun_override.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_look_sun_override.gd::test_area_look_overrides_sun_ambient_fog_colors' && echo \"$out\" | grep -q 'PASS test_look_sun_override.gd::test_missing_override_keeps_season_colors' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

@@ -1,0 +1,30 @@
+{
+ "id": "stream2-cool-dawn",
+ "title": "Cool stream2's dawn sun and cliff shadows using per-area sun_color override",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "cool-sun-override"
+ ],
+ "owns": [
+  "data/areas/stream2.json",
+  "docs/art/look-notes/stream2-m12b-cool.md"
+ ],
+ "context": [
+  "docs/art/hd2d-look-target.md",
+  "docs/art/look-notes/stream2-m11.md",
+  "data/areas/stream2.json",
+  "tests/scenarios/look_stream2_m11.json"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn). In m11, stream2's cliff and shadows stayed warm brown because data/seasons.json spring sun is strong orange [1.0, 0.72, 0.42]. Now SceneLook supports per-area \"sun_color\", \"ambient_color\", and \"fog_color\" in stream2.json's \"look\" dict.\n\n1. In data/areas/stream2.json's \"look\" dict ONLY (do not touch data/look.json, data/seasons.json, or any old area):\n   - Add a cooler dawn \"sun_color\" (e.g. start at [0.92, 0.88, 0.82] or [0.88, 0.86, 0.84]) and cool \"ambient_color\" (e.g. [0.58, 0.70, 0.88]) and \"fog_color\" (e.g. [0.64, 0.74, 0.84]) so the stratified cliff reads as cool dawn slate/charcoal stone while the warm golden PoolLight_<i> pools on the spit pop cleanly against the cool shadows.\n   - Adjust sun_energy / cliff_base_color / ambient_energy slightly if needed to keep the angler crisp and the cliff-top grass natural.\n2. Loop up to 4 rounds: render `GSHOT_FAST=1 tools/gshot tests/scenarios/look_stream2_m11.json shots/m12b/r-<n>` and OPEN both `m11_idle.png` and `m11_drift.png` beside `/home/tomato/Games/vibes/tenkara-reference/octopath/ot2_102.jpg` and `ot1_02.jpg`. Verify cool dawn stone on the cliff, warm golden pool on the spit, crisp angler, and clear fly/line.\n3. Write docs/art/look-notes/stream2-m12b-cool.md with before->after values, literal frame descriptions, and any remaining deltas.\n4. Run full test suite + golden diff on stream/pond/hub (all 4 OK, 0 changed px).",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "rm -rf shots/m12b/check && GSHOT_FAST=1 tools/gshot tests/scenarios/look_stream2_m11.json shots/m12b/check && test -f shots/m12b/check/m11_idle.png && test -f shots/m12b/check/m11_drift.png",
+  "rm -rf shots/m12b/golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m12b/golden || exit 1; done; tools/frame-diff tests/golden/look shots/m12b/golden",
+  "test -f docs/art/look-notes/stream2-m12b-cool.md",
+  "python3 -c \"import json,sys;d=json.load(open('data/areas/stream2.json'));lk=d.get('look',{});sc=lk.get('sun_color',[]);sys.exit(0 if len(sc)==3 and float(sc[2])>=0.65 else 1)\""
+ ],
+ "review": true,
+ "max_attempts": 3
+}

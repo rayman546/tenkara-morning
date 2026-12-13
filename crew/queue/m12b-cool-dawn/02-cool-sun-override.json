@@ -1,0 +1,25 @@
+{
+ "id": "cool-sun-override",
+ "title": "Support optional per-area sun_color, ambient_color, and fog_color overrides in SceneLook",
+ "size": "S",
+ "worker": "any",
+ "vision": false,
+ "deps": [
+  "cool-sun-override-test"
+ ],
+ "owns": [
+  "game/scripts/world/scene_look.gd"
+ ],
+ "context": [
+  "tests/test_look_sun_override.gd",
+  "game/scripts/world/scene_look.gd#build_environment",
+  "game/scripts/world/scene_look.gd#apply_season"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn). Make tests/test_look_sun_override.gd and the full test suite pass without editing any test file or changing behaviour for areas that do not set these overrides.\n\nIn game/scripts/world/scene_look.gd:\n- In build_environment(parent, season) and apply_season(season): if `_look.has(\"sun_color\")`, use `_arr_color(_look, \"sun_color\", [1.0, 0.92, 0.78])` instead of season's sun_color; same for `\"ambient_color\"` and `\"fog_color\"`. When absent from `_look`, keep using the season values unchanged.\n\nRun test_look_sun_override.gd and the full test suite; confirm 0 failed and zero SCRIPT ERROR.",
+ "checks": [
+  "test:test_look_sun_override.gd",
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
