@@ -17,8 +17,8 @@ uniform float alpha_scissor_threshold : hint_range(0.0, 1.0) = 0.5;
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.95;
 uniform float metallic_value : hint_range(0.0, 1.0) = 0.0;
 uniform float specular_value : hint_range(0.0, 1.0) = 0.5;
-uniform float cutout_inner_radius : hint_range(0.02, 0.35) = 0.11;
-uniform float cutout_outer_radius : hint_range(0.05, 0.45) = 0.20;
+uniform float cutout_screen_fraction : hint_range(0.05, 0.90) = 0.40;
+uniform float cutout_core_ratio : hint_range(0.10, 0.95) = 0.60;
 uniform float depth_margin_m : hint_range(0.0, 2.0) = 0.35;
 
 const vec4 BAYER_ROW0 = vec4(0.0, 8.0, 2.0, 10.0);
@@ -68,11 +68,15 @@ void fragment() {
 			vec4 p_clip = PROJECTION_MATRIX * p_view;
 			vec4 f_clip = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
 			if (p_clip.w > 0.001 && f_clip.w > 0.001) {
-				vec2 d_ndc = f_clip.xy / f_clip.w - p_clip.xy / p_clip.w;
-				float aspect = VIEWPORT_SIZE.x / max(1.0, VIEWPORT_SIZE.y);
-				float dist = length(vec2(d_ndc.x * aspect, d_ndc.y) * 0.5);
-				if (dist < cutout_outer_radius) {
-					float t = clamp((dist - cutout_inner_radius) / max(0.001, cutout_outer_radius - cutout_inner_radius), 0.0, 1.0);
+				// Hole = ellipse in normalized screen space (x / width, y / height,
+				// no aspect scaling): pi * outer_r^2 = cutout_screen_fraction, so the
+				// bubble covers a fixed fraction of the screen area on any aspect.
+				vec2 d_norm = (f_clip.xy / f_clip.w - p_clip.xy / p_clip.w) * 0.5;
+				float outer_r = sqrt(clamp(cutout_screen_fraction, 0.01, 0.95) / 3.14159265);
+				float inner_r = outer_r * clamp(cutout_core_ratio, 0.0, 0.99);
+				float dist = length(d_norm);
+				if (dist < outer_r) {
+					float t = clamp((dist - inner_r) / max(0.001, outer_r - inner_r), 0.0, 1.0);
 					ivec2 cell = ivec2(floor(FRAGCOORD.xy * 0.5)) & ivec2(3);
 					float bayer = bayer4(cell);
 					if (t < (bayer + 0.5) / 16.0) {
