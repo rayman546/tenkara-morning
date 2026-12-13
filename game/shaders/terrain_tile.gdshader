@@ -12,6 +12,8 @@ uniform bool use_patch_b = false;
 uniform bool use_inner_radius = false;
 uniform float inner_radius_m = 18.0;
 uniform bool use_triplanar = false;
+uniform bool use_detile = false;
+uniform bool use_spoke_uv = false;
 uniform float patch_scale_m = 3.5;
 uniform float surface_roughness : hint_range(0.0, 1.0) = 0.95;
 
@@ -61,13 +63,75 @@ void fragment() {
 	vec2 np = q / patch_scale_m;
 	float n = 0.66 * vnoise(np) + 0.33 * vnoise(np * 2.7);
 
+	// Detile: warp the texel grid with smooth value noise so 1 m tiles land in
+	// organic curved ~1.35 m patches (never straight grid lines), then rotate
+	// each patch by 0/90/180/270 deg and add a texel-snapped offset (both
+	// exact multiples of 1/64 m, so every sample still hits one texel centre).
+	if (use_detile) {
+		vec2 w = q + vec2(vnoise(q * 0.85) - 0.5,
+				vnoise(q * 0.85 + vec2(19.3, 41.7)) - 0.5) * 1.35;
+		vec2 cid = floor(w / 1.35);
+		vec2 off = floor(vec2(hash21(cid + vec2(11.1, 23.7)),
+				hash21(cid + vec2(37.9, 17.3))) * 64.0) / 64.0;
+		if (use_triplanar && abs(world_nrm.y) <= 0.55) {
+			// Vertical wall: keep the triplanar projection (no axis swap),
+			// just break its 1 m repeat with the per-cell texel-snapped offset.
+			uv = uv + off;
+		} else {
+			int r = int(floor(hash21(cid + vec2(5.3, 1.7)) * 4.0)) % 4;
+			vec2 cell;
+			if (r == 1) {
+				cell = vec2(q.y, -q.x);
+			} else if (r == 2) {
+				cell = -q;
+			} else if (r == 3) {
+				cell = vec2(-q.y, q.x);
+			} else {
+				cell = q;
+			}
+			uv = cell + off;
+		}
+	}
+
 	vec3 albedo;
-	if (use_inner_radius && length(q) + (n - 0.5) * 1.2 < inner_radius_m) {
-		albedo = texture(tile_inner, uv).rgb;
-	} else if (use_patch_b && n > 0.52) {
-		albedo = texture(tile_b, uv).rgb;
+	bool inside = use_inner_radius && length(q) + (n - 0.5) * 1.2 < inner_radius_m;
+	if (inside) {
+		// road_cobble stays on the plain world-space grid (world_pos.xz).
+		vec2 plain_uv = world_pos.xz;
+		albedo = texture(tile_inner, plain_uv).rgb;
 	} else {
-		albedo = texture(tile_a, uv).rgb;
+		// Spoke UV (outer dirt roads / trail): pick the nearest of the 4 road
+		// axes so the wheel ruts in road_dirt_a/b (which run along V) follow
+		// the road direction instead of crossing it like railroad ties, and
+		// shift V by a texel-snapped phase per irregular ~1.8 m segment so the
+		// rut pattern does not repeat every 1 m.
+		if (use_spoke_uv) {
+			vec2 nq = normalize(q + vec2(0.0001));
+			vec2 best_a = vec2(1.0, 0.0);
+			float best_d = abs(dot(nq, best_a));
+			vec2 axes[4];
+			axes[0] = vec2(1.0, 0.0);
+			axes[1] = vec2(0.0, 1.0);
+			axes[2] = normalize(vec2(1.0, 1.0));
+			axes[3] = normalize(vec2(1.0, -1.0));
+			for (int k = 1; k < 4; k++) {
+				float d = abs(dot(nq, axes[k]));
+				if (d > best_d) {
+					best_d = d;
+					best_a = axes[k];
+				}
+			}
+			float along = dot(q, best_a);
+			float across = dot(q, vec2(-best_a.y, best_a.x));
+			uv = vec2(across, along);
+			float seg = floor(along * 0.55 + (n - 0.5) * 1.4);
+			uv.y += floor(hash21(vec2(seg, 7.7)) * 64.0) / 64.0;
+		}
+		if (use_patch_b && n > 0.52) {
+			albedo = texture(tile_b, uv).rgb;
+		} else {
+			albedo = texture(tile_a, uv).rgb;
+		}
 	}
 	ALBEDO = albedo;
 	ROUGHNESS = surface_roughness;
