@@ -1,0 +1,29 @@
+{
+ "id": "town-terrain-test",
+ "title": "Failing test: Cedar Town area terrain, walk/wade contract, sockets, and import defaults",
+ "size": "S",
+ "worker": "any",
+ "expect_red": true,
+ "deps": [],
+ "owns": [
+  "tests/test_area_town.gd"
+ ],
+ "context": [
+  "tests/test_area_stream2.gd",
+  "tests/test_wade_contract.gd",
+  "tests/test_stream2_walk.gd",
+  "tests/test_art3_ui.gd",
+  "game/scripts/world/area_geo.gd",
+  "game/scripts/character_sprite.gd",
+  "data/areas/hub.json",
+  "data/areas/stream2.json",
+  "project.godot"
+ ],
+ "brief": "Pillars 3 (A diorama at dawn), 2 (wading), and 5 (unhurried, walkable). Write failing unit tests in tests/test_area_town.gd (extends RefCounted) for the new Cedar Town area 'town' (T1). Do NOT write any game code or area data; tests must fail cleanly now without syntax or load errors.\n\nCOORDINATES: Town layout/kit sockets are in Blender axes (+x east, +y north, +z up); Godot is (x, z, -y) (+x east, +y up, +z south toward camera). So Blender spawn_angler (-35.56, 0.9, 0.3) is Godot (-35.56, 0.3, -0.9); pond deep centre Blender (-35.62, -6.66) is Godot (-35.62, 6.66); L12 pad Blender (-20.21, 7.11) is Godot (-20.21, -7.11); NW shrine Blender (-37.89, 18.18, 1.64) is Godot (-37.89, 1.64, -18.18).\n\nWrite these 4 tests using real production call paths (always restore Game.load_area('stream') before returning so look overrides do not leak):\n1) test_town_area_and_terrain_bake(t): Game.load_area('town') is non-empty with id == 'town' and name == 'Cedar Town'. terrain.model == 'res://game/assets/models/cedar_town_terrain.glb' and terrain.height == 'res://data/areas/town_height.json'. FileAccess.file_exists is true for both 'res://game/assets/models/cedar_town_terrain.kit.json' and 'res://game/assets/models/cedar_town_terrain.source.json'. town_height.json parses with format == 'tenkara-heightmap-1', cell == 0.5, nx == 241, nz == 241, and glb_sha256 == FileAccess.get_sha256('res://game/assets/models/cedar_town_terrain.glb'). bounds is the 120 m square (min_x -60.0, max_x 60.0, min_z -60.0, max_z 60.0). spawn is near [-35.56, 0.30, -0.90] (tol 0.03) and matches spawn_angler in cedar_town_terrain.kit.json converted via Godot (bx, bz, -by).\n2) test_town_geo_waters_and_wading(t): area.waters has an entry with id == 'pond' and level == 0.0. AreaGeo.for_area(area) has has_terrain() == true; ground_y(0.0, 0.0) near 0.30 (tol 0.03, square), ground_y(-35.56, -0.90) near 0.30 (tol 0.03, spawn), ground_y(-20.21, -7.11) near 0.40 (tol 0.04, L12 pad), ground_y(-37.89, -18.18) near 1.64 (tol 0.05, shrine). water_id(-35.62, 6.66) == 'pond', water_level(-35.62, 6.66) near 0.0, depth(-35.62, 6.66) > 0.55 (impassable centre), and is_nan(water_level(0.0, 0.0)). wadeable_summary(Vector3(-35.56, 0.30, -0.90)) has reachable_wadeable_cells >= 400 and max_wade_depth <= 0.551. Angler.walk_step: 60 frames east Vector2(1, 0) at 3.0 m/s, dt 1.0/60.0 from Vector3(-35.56, 0.30, -0.90) advances x > -33.0 with y near 0.30 (tol 0.04); 180 frames south Vector2(0, 1) from Vector3(-38.0, 0.30, 3.0) enters wet shallows (depth > 0.05) and stops at depth <= 0.56.\n3) test_town_scene_and_old_hub_intact(t): load('res://game/scenes/town.tscn') instantiates, added to SceneTree.root, has child 'Terrain' containing a MeshInstance3D, has MeshInstance3D child 'Water_pond' whose top (global_position.y + mesh.get_aabb().size.y * 0.5) is near 0.0 (tol 0.03), has NO 'Bank', 'FarBank', or 'Water' child, and spawns _angler near (-35.56, 0.30, -0.90) (tol 0.05); then free the scene. Also assert Game.load_area('hub') still has 'bank', 'props', npcs containing 'shopkeeper', and signposts to 'stream' and 'pond'.\n4) test_import_defaults_and_sprite3d_contract(t): project.godot text contains '\"detect_3d/compress_to\": 0', '\"compress/mode\": 0', '\"mipmaps/generate\": false', and '\"process/fix_alpha_border\": true'. Instantiate CharacterSprite, setup('angler'), assert texture_filter == BaseMaterial3D.TEXTURE_FILTER_NEAREST and alpha_cut == SpriteBase3D.ALPHA_CUT_DISCARD; also verify a temporary user:// manifest with ppu: 64 sets pixel_size near 1.0 / 64.0 (0.015625) and clean up the user:// files.",
+ "checks": [
+  "exists:tests/test_area_town.gd",
+  "out=$(TEST_ONLY=test_area_town.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_area_town.gd::' && ! echo \"$out\" | grep -q 'could not load' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

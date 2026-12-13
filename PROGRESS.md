@@ -6,6 +6,7 @@ Builder agent: log each milestone here (What changed / What I ran / Label per it
 - DONE (Claude, 2026-12-09: prepare_godot copies the main checkout's *.import files; drop the test_ambience_loops exception from checks) `tools/crew` worktree `.import` loop mode (2026-12-09): `*.import` is gitignored, so fresh crew worktrees regenerate `game/assets/audio/amb_stream.wav.import` and `amb_pond.wav.import` with `edit/loop_mode=0` instead of `2`, causing `tests/test_sfx.gd::test_ambience_loops` to fail in every crew worktree. Either copy/preserve those `.import` settings in worktree setup or track those two `.import` files.
 - DONE (Claude, 2026-12-09: review diff = the job's counted files only) `tools/crew` `.crew-scratch/` leaked into reviewer diff (2026-12-09): during `m1-fixups/art3-fixups` (`crew/runs/m1-fixups/art3-fixups/tomato-1796871243`), `.crew-scratch/fishing_hud.gd` and `.crew-scratch/game.gd` appeared in the staged/review diff sent to `cloud`. The reviewer asked the author to unstage/delete them, which the guard blocks, deadlocking the job. Please exclude `.crew-scratch/` from staging and review diffs.
 - `tools/crew` `.uid` auto-allow (2026-12-09): `art3-fixups-test-v2` failed ownership check on `tests/test_art3_fixups.gd.uid` even though `tests/test_art3_fixups.gd` was in `owns`.
+- DONE (Claude, 2026-12-12: `tools/model-install --external <glb> [--name] [--kind] [--source] [--replace] [--dry-run]`, allow-listed to the trellis-test/out dir, tests/test_model_install_external.py; see AGENTS.md) `tools/model-install` external/Colab GLB support (2026-12-12, blocks **T1** & **T6**): T1 instructs `"Install cedar_town_terrain_draft.glb with tools/model-install"` (`~/Games/vibes/tenkara-reference/trellis-test/out/town_hub/out/cedar_town_terrain_draft.glb` + `.kit.json`), and T6 will install ~34 pixel-ified props from `~/Games/vibes/tenkara-reference/trellis-test/out/pixelified/*_px.glb`. Right now `tools/model-install` (`tools/model-install:24-38`) only accepts a blendkit model directory `<dir>/out/final/<name>.glb` with a `bk-final` `<name>.final.json` stamp, exiting 1 (`FAIL ...: no out/final/<name>.glb + .final.json`). Crew agents also cannot copy external GLBs directly because `~/Projects/crew/crewlib/agent_base/guard_core.mjs` (line 130) blocks `cp`/`install` when any path is outside the worktree. Please extend `tools/model-install` to accept external Claude/Colab-delivered `.glb` paths (copying the `.glb` and optional sibling `.kit.json` to `game/assets/models/`, while keeping the `bk-final` stamp gate for `assets-src/models/<name>` directories), or confirm an alternate sanctioned install path.
 
 ## Session handoff 2026-12-08 (end of night)
 DONE: toolchain A0-A5 (gshot, kokoro-say, npc-serve + gauntlet 20/20, sprite-check, GODOT-NOTES), design + plan, project folder. Pi NOT launched yet.
@@ -816,3 +817,28 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify
 - Live interactive wading feel/audio (speed taper + water footsteps) and moving-wade ripple boost by hand; unpushed local commits on `main` awaiting Topher's OK before pushing.
+
+## Cedar Town T1 pre-flight & tool request (2026-12-12, Gemini orchestrator)
+
+### What changed
+- Logged a `Tool request` under `## Tool requests` for `tools/model-install` and stopped T1 before queueing/editing tools, per `GEMINI-TOWN-PROMPT-2026-12-12.md` hard rules.
+
+### What I ran
+- `git status` & `git log --oneline -n 10`: verified `main` at `c78ab29` (34 commits ahead of `origin/main`, unpushed; Claude's unstaged `DESIGN.md` edit + untracked `docs/art/pixel-pipeline-findings.md` left untouched).
+- `godot --headless --path . -s tests/run_tests.gd` -> **247 passed, 0 failed**.
+- `tools/terrain-check ~/Games/vibes/tenkara-reference/trellis-test/out/town_hub/out/cedar_town_terrain_draft.glb ~/Games/vibes/tenkara-reference/trellis-test/out/town_hub/checks.json` -> **`TERRAIN-CHECK {"ok": true, "failed": [], "checked": 148}`**.
+- Dry-run `tools/terrain-bake .../cedar_town_terrain_draft.glb /tmp/test_town_height.json --cell 0.5` (cleaned up `/tmp/test_town_height.json` immediately): **241 x 241 points**, `x -60..+60`, `z -60..+60`, `height -1.05..+2.88`, **0 empty cells**; verified against `AreaGeo` wade contract (`pond` water rect `x in [-51, -20], z in [2.0, 23.5], level 0.0` covers all 890 wet cells, yields **577 bank-connected reachable wadeable cells** with `max_wade_depth = 0.55`, and all 31 sockets in `.kit.json` are walkable/reachable from `spawn_angler` `(-35.56, 0.30, -0.90)`).
+- Verified `project.godot` already carries `[importer_defaults] texture={"detect_3d/compress_to": 0}`.
+- `tools/model-install ~/Games/vibes/tenkara-reference/trellis-test/out/town_hub/out/cedar_town_terrain_draft.glb` -> **FAIL** (`no out/final/cedar_town_terrain_draft.glb.glb + .final.json`), because `tools/model-install` requires a blendkit `bk-final` directory and `guard_core.mjs` blocks crew `cp` from paths outside the worktree.
+
+### Screenshots / reference renders opened & seen (literal pixel descriptions)
+- `~/Games/vibes/tenkara-reference/trellis-test/out/town_hub/out/plan_view.png` & `review/2026-12-12-batch3/town_terrain_plan.png`: Top-down orthographic render of the 120 m green grass town block: central grey square plaza, 4 cardinal tan roads running to the block edges, 4 diagonal tan roads stopping inside the corners, 16 flat brown lot pads around the spokes, two-lobe blue pond with muddy brown shore bank south of the west road, and NW hill mound with a short tan trail branching off the NW road to a small grey shrine pad.
+- `~/Games/vibes/tenkara-reference/trellis-test/out/town_hub/out/clay_view.png` & `review/2026-12-12-batch3/town_terrain_clay.png`: 3/4 diorama render from the south showing low northern/NW backdrop hills, lots recessed as level brown pads into the slopes, flush spoke roads meeting the grey central square, and the blue pond depressed below the walk plane on the left.
+- `~/Games/vibes/tenkara-reference/review/2026-12-12-batch3/town_plan_100m.png` & `town_plan_numbered.png`: Excalidraw layout plots (100 m across the wheel vs 70 m assumed) labelling `SQUARE` + `WELL`, `HOUSE` (pink, north of west road), `L1`..`L15` (green), red live exits `EXIT N/E/S/W`, grey `reserved` diagonal ends, two blue pond ellipses, green tree stand dots, and light-green hill diamonds.
+
+### Label per item
+- **TESTED**: Repo baseline (`c78ab29`, `247 passed, 0 failed`), `terrain-check` (148/148 pass), dry-run `terrain-bake --cell 0.5` + wade/socket reachability math, and `tools/model-install` failure mode on external draft GLB.
+- **CHANGED**: `PROGRESS.md` (tool request + pre-flight log).
+
+### Could not verify
+- T1 crew run and in-game `town.tscn` `gshot` frame (paused pending `tools/model-install` support for Claude/Colab external `.glb` files).

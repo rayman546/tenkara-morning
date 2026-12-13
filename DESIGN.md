@@ -92,3 +92,6 @@ M0 toolchain + gauntlets (NPC model, sprite pipeline day-one test). M1 Godot ske
 
 ## Left to the builder
 Exact data schemas, node layout, formulas and balance numbers (subject to the rules above), sprite resolution and palette (must be one global standard, recorded in one file), NPC prompt wording.
+
+## Art pipeline findings
+Adopted 2026-12-12: master palette, 64 px/m texel density, licensing flag, Godot import traps. See `docs/art/pixel-pipeline-findings.md`.
