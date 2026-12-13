@@ -1,0 +1,73 @@
+GIMP Palette
+Name: tenkara-master
+Columns: 16
+# Cast n Chill morning/dusk/autumn extraction (48, k-means in Oklab) + 16 hand-ramped greens/waters + 4 neutral stone/slate greys (added 2026-12-12, 68 total). Matching: Oklab nearest, L weight 1.3, no dither.
+# Reference only: Cast n Chill (c) Wombat Brawler; colours are statistical, not copied art. Licensing: Topher decides later.
+ 21  16   9	cnc 00
+ 35  29  25	cnc 01
+ 59  35  23	cnc 02
+ 45  43  35	cnc 03
+ 46  52  79	cnc 04
+ 62  53  51	cnc 05
+ 91  53  28	cnc 06
+120  21  13	cnc 07
+ 61  63 107	cnc 08
+ 77  70  71	cnc 09
+ 99  74  39	cnc 10
+ 90  71 103	cnc 11
+118  64  30	cnc 12
+149  32  22	cnc 13
+ 74  77 131	cnc 14
+ 93  88  91	cnc 15
+124  83  39	cnc 16
+175  44  24	cnc 17
+114 100  97	cnc 18
+153  83  38	cnc 19
+104 102 149	cnc 20
+142 108  52	cnc 21
+196  63  34	cnc 22
+163  95  89	cnc 23
+127 117 114	cnc 24
+182 106  66	cnc 25
+122 128 165	cnc 26
+215  88  39	cnc 27
+148 131 119	cnc 28
+180 134  67	cnc 29
+135 146 165	cnc 30
+230 107  50	cnc 31
+214 124 101	cnc 32
+223 123  44	cnc 33
+161 153 148	cnc 34
+160 146 194	cnc 35
+198 155 119	cnc 36
+158 165 182	cnc 37
+228 144  55	cnc 38
+180 178 179	cnc 39
+162 180 212	cnc 40
+234 165  66	cnc 41
+242 159 190	cnc 42
+187 195 207	cnc 43
+245 174 194	cnc 44
+245 193 198	cnc 45
+210 214 223	cnc 46
+228 232 234	cnc 47
+ 38  48  18	moss shadow
+ 51  90  57	moss dark
+ 95 125  63	grass mid
+150 160  71	grass light
+201 193 106	grass sun
+189 170 111	dry grass
+  5  42  42	pine shadow
+ 18  68  58	pine dark
+ 50  96  73	pine mid
+ 89 128  92	pine light
+ 26  59  85	water deep
+ 50 101 123	water mid
+ 90 144 155	water shallow
+144 186 188	water light
+135 153 125	sage
+190 212 199	mist green
+ 67  72  79	slate dark
+123 118 113	stone mid
+169 164 156	stone light
+206 202 195	stone pale

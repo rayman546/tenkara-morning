@@ -1,0 +1,25 @@
+{
+ "id": "town-tiles-test",
+ "title": "Failing test: Cedar Town 64 px/m master-palette ground tiles, material mapping, and 7-draw-call budget",
+ "size": "S",
+ "worker": "tomato",
+ "expect_red": true,
+ "deps": [],
+ "owns": [
+  "tests/test_town_tiles.gd"
+ ],
+ "context": [
+  "tests/test_area_town.gd",
+  "data/areas/town.json",
+  "data/palette_master.gpl",
+  "game/scripts/area_base.gd#_apply_terrain_materials",
+  "project.godot"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn). Write failing unit tests in tests/test_town_tiles.gd (extends RefCounted) for the Cedar Town 64 px/m ground tile pass (m15-town-tiles). Do NOT write game code, shaders, or tests for tools/tile-install itself; tests must fail cleanly now without syntax or load errors. Always restore Game.load_area('stream') before returning.\n\nWrite these 3 tests using real production call paths:\n1) test_ten_tiles_installed_lossless_and_in_master_palette(t): Parse res://data/palette_master.gpl (collect RGB8 keys for all lines starting with a digit; assert >= 60 colours). For all 10 tiles ['grass_a', 'grass_b', 'road_dirt_a', 'road_dirt_b', 'road_cobble', 'plaza_flag', 'lot_pad', 'shore_mud', 'rock_face', 'pond_bed']: assert FileAccess.file_exists('res://game/assets/textures/tiles/%s.png'), '...source.json', and '...png.import'. Assert the .png.import text contains 'compress/mode=0' and 'mipmaps/generate=false', and source.json has installed_by == 'tools/tile-install'. Load each Texture2D, get_image(), assert 64x64, and assert every pixel has a8 == 255 and (r8,g8,b8) in the master palette set.\n2) test_town_terrain_maps_seven_materials_in_one_draw_call_each(t): Game.load_area('town') has terrain.tiles Dictionary covering all 7 surface names ['grass', 'road', 'plaza', 'pad', 'shore', 'rock', 'bed']. Instantiate res://game/scenes/town.tscn in SceneTree.root, find child 'Terrain' and its MeshInstance3D nodes: assert exactly 1 MeshInstance3D with mesh.get_surface_count() == 7 (7 terrain draw calls total = 1 per material). For each surface 0..6, inspect mi.get_surface_override_material(i): assert it is a ShaderMaterial whose shader.resource_path == 'res://game/shaders/terrain_tile.gdshader', with tile_a loaded to grass_a / road_dirt_a / plaza_flag / lot_pad / shore_mud / rock_face / pond_bed respectively; assert grass has use_patch_b == true and tile_b == grass_b; assert road has use_patch_b == true (tile_b == road_dirt_b) and use_inner_radius == true (tile_inner == road_cobble); assert rock has use_triplanar == true. Also read res://game/shaders/terrain_tile.gdshader text: assert 'filter_nearest' and 'repeat_enable' appear on texture uniforms and 'mix(' is NOT used to blend tile RGB colours (no non-palette colours invented). Free the scene.\n3) test_stream2_and_hub_keep_existing_ground_shaders(t): Instantiate res://game/scenes/stream2.tscn and res://game/scenes/hub.tscn; assert stream2 Terrain surface 0 uses ground.gdshader (not terrain_tile.gdshader) and hub Bank uses ground.gdshader; free both scenes.",
+ "checks": [
+  "exists:tests/test_town_tiles.gd",
+  "out=$(TEST_ONLY=test_town_tiles.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_town_tiles.gd::' && ! echo \"$out\" | grep -q 'could not load' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
