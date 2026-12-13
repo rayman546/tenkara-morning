@@ -873,3 +873,38 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify
 - Live interactive walk-around across the 120 m Cedar Town block (per `GEMINI-TOWN-PROMPT-2026-12-12.md`, Claude runs the in-game walk/play test once T1-T3 are done).
+
+## m14-t2-town-buildings — Cedar Town T2 real buildings on all 16 lots (2026-12-12, Gemini orchestrator)
+
+### What changed (on `crew/m14-t2-town-buildings/integration`, awaiting Topher's OK to merge into `main`)
+- **Pillars served**: Pillar 3 (*A diorama at dawn*) and Pillar 5 (*Unhurried, never punished* — walkable diorama with clear door sockets).
+- Installed all **11** delivered building models via `tools/model-install --external ... --kind building --source "SDXL + TRELLIS + pixelify"` (+ `.source.json` + `.glb.import` + extracted 1024 px textures):
+  - Initial 7 from `trellis-test/out/pixelified/`: `b_fish_market` (L12, 5.5 m), `b_rod_shop` (L4, 7.0 m), `b_line_shop` (L5, 4.5 m), `b_fly_shop` (L6, 5.0 m), `b_house_a` / `b_house_b` / `b_house_c` (HOUSE + resident lots L1, L3, L7, L8, L9, L11, L15, 6.0 m).
+  - Delivered 4 from `trellis-test/out/pixelified/v2/` (`ASSET-REQUESTS/20261212-town-reserved-buildings.md`): `b_inn_kitchen` (L2, 6.5 m), `b_outfit_shop` (L10, 5.0 m), `b_pet_store` (L13, 5.0 m), `b_museum` (L14, 6.5 m). Zero gray boxes remain.
+- `game/scripts/area_base.gd`: added `_build_lots(data)` (GLB caching + template cleanup, local AABB measurement, uniform `target_height_m` scaling, base grounding with `y_offset` to tuck TRELLIS base slabs into the `0.40 m` lot pads, `Door_<id>` `Marker3D` sockets) and rotated box colliders (`78%` pad footprint) in `_build_colliders(data)`.
+- `game/scripts/angler.gd`: added optional `rot_y` (degrees) support to `"box"` entries in `Angler.resolve_collisions` so 45-degree diagonal buildings collide accurately while keeping every `Door_<id>` socket clear.
+- `data/areas/town.json`: populated all 16 `"lots"` (`L1`..`L15` + `HOUSE`) with coordinates from `town_layout_v2.json`, door sockets from `cedar_town_terrain.kit.json`, and verified door-facing `model_rot_y` rotations.
+- `tests/test_town_buildings.gd`, `tests/scenarios/town_t2_verify.json`, `docs/art/look-notes/town-t2-building-orientations.md`, `docs/art/look-notes/town-t2-buildings.md`.
+- Copied all 7 verification frames to `~/Games/vibes/tenkara-reference/review/2026-12-12-t2-town/`.
+
+### What I ran
+- `tools/crew lint m14-t2-town-buildings --deep` -> `0 error(s), 1 warning(s)`.
+- `tools/crew run m14-t2-town-buildings --who gemini` -> all 4 jobs (`town-buildings-test`, `town-buildings-install`, `town-buildings-place`, `town-reserved-buildings`) passed all checks, received `APPROVE` from `cloud`, and merged into `crew/m14-t2-town-buildings/integration`.
+- `godot --headless --path ~/Games/vibes/tm-crew/_integration --import` & `godot --headless --path ~/Games/vibes/tm-crew/_integration -s tests/run_tests.gd` -> **255 passed, 0 failed** (including 64 px/m texel density check on all 11 building GLBs, all 16 lot/door socket placements, rotated collider checks, and total scene triangle count `245,073 <= 250,000`).
+- `GSHOT_FAST=1` golden `tools/frame-diff` on `stream`, `pond`, `hub`: **PASS** (zero regressions).
+
+### Screenshots opened & seen (literal pixel descriptions)
+- `~/Games/vibes/tenkara-reference/review/2026-12-12-t2-town/01_west_house_fish.png`: Angler on the east-west tan road; top-left shows `HOUSE` (`b_house_b`) porch/barrel front on its pad, top-right shows `L12` (`b_fish_market`) open crate-counter front facing south toward the road, town pond water along the bottom edge.
+- `~/Games/vibes/tenkara-reference/review/2026-12-12-t2-town/02_east_tackle_shops.png`: Angler on the east road between `L4` (`b_rod_shop`, top-left, timber porch & barrels) and `L5` (`b_line_shop`, top-right, lean-to & barrels), both facing south onto the east road; subtle near-DOF blur around angler's hat.
+- `~/Games/vibes/tenkara-reference/review/2026-12-12-t2-town/03_se_fly_shop.png`: SE diagonal road running NW-SE; top-right shows `L6` (`b_fly_shop`) rotated 45 deg with wooden bench, doorway, and shelving facing SW directly toward the road.
+- `~/Games/vibes/tenkara-reference/review/2026-12-12-t2-town/04_nw_reserved_museum.png`: `L14` (`b_museum`) rotated 45 deg parallel to the NW diagonal road with its stepped stone entry porch and timber canopy facing SW toward the angler; foreground roof blur from the nearby building corner slightly crosses the angler (motivates T5 occlusion cutout shader).
+- `~/Games/vibes/tenkara-reference/review/2026-12-12-t2-town/05_ne_inn_kitchen.png`: `L2` (`b_inn_kitchen`) in cool morning shadow at top-left, stone base and timber entrance steps facing SE toward the NE diagonal road.
+- `~/Games/vibes/tenkara-reference/review/2026-12-12-t2-town/06_sw_outfit_shop.png`: `L10` (`b_outfit_shop`) seated on its pad seen from the SE side wall (timber framing, crates/barrels; awning porch faces NW onto the SW road as verified).
+- `~/Games/vibes/tenkara-reference/review/2026-12-12-t2-town/07_nw_pet_store.png`: `L13` (`b_pet_store`) half-timbered cottage with awning porch, woven baskets, and wooden barrels facing SW toward the NW road; near-DOF blur from the foreground roof corner overlaps the angler (motivates T5).
+
+### Label per item
+- **TESTED**: All 11 building GLBs installed via `tools/model-install --external`, 64 px/m texel density & 245,073/250,000 tri budget checks, `_build_lots()` + `Door_<id>` markers + rotated box colliders, all 16 lots in `data/areas/town.json`, 255/0 headless tests in `_integration`, `GSHOT_FAST=1` golden frame-diff, and all 7 final `gshot` frames opened and inspected.
+- **CHANGED**: `PROGRESS.md` (this milestone log).
+
+### Could not verify
+- Live interactive walk-around across all 16 lots and camera occlusion behind tall south-side buildings (T5 addresses occlusion; Claude runs the in-game walk test after T1-T3).
