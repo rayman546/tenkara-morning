@@ -1113,8 +1113,12 @@ func _spawn_npcs(data: Dictionary) -> void:
 		cs.set_facing(Vector2(float(facing[0]), float(facing[1])))
 		cs.play("idle")
 		_npcs[npc_id] = cs
-		# An NPC standing at a lot door (the fish-market porch) must not block
-		# the door: no collider when a Door_ marker is within a metre.
+		# An NPC standing at a lot door (the fish-market porch, e.g. Hana on
+		# Door_L12) must not block the door: no collider when a Door_ marker is
+		# within a metre. This exemption is required, not cosmetic:
+		# tests/test_town_buildings.gd::test_town_lot_colliders_block_buildings_and_keep_doors_clear
+		# asserts that a radius-0.4 probe at every Door_ position is not pushed
+		# by any collider, and the NPC spawns exactly on that door tile.
 		var door_nearby := false
 		for raw_lot in data.get("lots", []):
 			if typeof(raw_lot) != TYPE_DICTIONARY:

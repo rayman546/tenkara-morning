@@ -18,6 +18,9 @@ var _sel: int = 0
 ## shrink the panel to a fraction of it so it reads as a counter, not an
 ## empty window.
 var _box_full := Rect2()
+## True while open_mode() shows a sell-only shop; refresh() grows the compact
+## panel when creel icons make it taller.
+var _sell_only := false
 
 
 func _ready() -> void:
@@ -42,13 +45,16 @@ func open_mode(mode: String = "full") -> void:
 	if _panel != null:
 		_panel.visible = true
 	var sell_only: bool = mode != "full"
+	_sell_only = sell_only
 	if _panel != null and _box_full.size != Vector2.ZERO:
 		# Sell-only: a compact counter panel; full: the scene's own rect.
 		if sell_only:
+			# Compact sell counter: a short slab, not a big empty window.
+			# refresh() grows it only while creel icons are visible.
 			_panel.offset_left = _box_full.position.x
 			_panel.offset_top = _box_full.position.y
 			_panel.offset_right = _box_full.position.x + 520.0
-			_panel.offset_bottom = _box_full.position.y + 240.0
+			_panel.offset_bottom = _box_full.position.y + 128.0
 		else:
 			_panel.offset_left = _box_full.position.x
 			_panel.offset_top = _box_full.position.y
@@ -139,6 +145,7 @@ func refresh() -> void:
 	if _creel_label != null and cr != null:
 		_creel_label.text = "Fish Market (%d fish in creel)" % cr.count()
 	_refresh_creel_icons(cr, g)
+	_apply_sell_height()
 	if _catalog_list != null and econ != null and g != null:
 		for ch in _catalog_list.get_children():
 			_catalog_list.remove_child(ch)
@@ -221,6 +228,16 @@ func _on_buy_pressed(item_id: String) -> void:
 		if _msg_label != null:
 			_msg_label.text = str(res.get("message", ""))
 	refresh()
+
+
+## Sell-only mode: keep the panel compact and expand it only while the creel
+## icons row is visible (they add ~80 px of fish sprites).
+func _apply_sell_height() -> void:
+	if not _sell_only or _panel == null or _box_full.size == Vector2.ZERO:
+		return
+	var icons := get_node_or_null("ShopBox/VBox/Body/LeftCol/CreelIcons") as CanvasItem
+	var tall: bool = icons != null and icons.visible
+	_panel.offset_bottom = _box_full.position.y + (224.0 if tall else 128.0)
 
 
 func _refresh_creel_icons(cr: Node, g: Node) -> void:
