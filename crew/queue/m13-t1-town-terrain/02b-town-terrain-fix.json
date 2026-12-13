@@ -1,0 +1,39 @@
+{
+  "id": "town-terrain-fix",
+  "title": "Fix-up: correct look-notes orientation descriptions and verify GSHOT_FAST=1 golden check",
+  "size": "S",
+  "worker": "tomato",
+  "vision": true,
+  "base_branch": "crew/m13-t1-town-terrain/town-terrain",
+  "deps": [
+    "town-terrain-test"
+  ],
+  "owns": [
+    "game/assets/models/cedar_town_terrain.*",
+    "data/areas/town_height.json",
+    "data/areas/town.json",
+    "game/scenes/town.tscn",
+    "game/scripts/audio/sfx.gd",
+    "project.godot",
+    "tests/scenarios/town_t1_verify.json",
+    "docs/art/look-notes/town-t1-terrain.md"
+  ],
+  "context": [
+    "tests/test_area_town.gd",
+    "tests/golden/look/README.md",
+    "docs/art/look-notes/town-t1-terrain.md",
+    "data/areas/town.json"
+  ],
+  "brief": "Your branch starts from the town-terrain snapshot (terrain installed, baked, data/areas/town.json, game/scenes/town.tscn, project.godot, sfx.gd, and tests/scenarios/town_t1_verify.json are already in place).\n\n1. Orchestrator fix: per tests/golden/look/README.md, golden look frames must be rendered with GSHOT_FAST=1; the job check now includes GSHOT_FAST=1. Do NOT ask to modify tests/golden/look/.\n2. Run `GSHOT_FAST=1 tools/gshot tests/scenarios/town_t1_verify.json shots/t1_town_fix` and READ `shots/t1_town_fix/01_town_spawn.png`, `02_town_square.png`, and `03_town_pond_wade.png`.\n3. Update `docs/art/look-notes/town-t1-terrain.md` to fix two factual description errors from the previous draft:\n   - In `01_town_spawn.png`: the west road runs horizontally (east-west) across the foreground beneath the angler, and the large raised flat brown rectangle/trapezoid directly behind him across the green grass strip IS the player's `HOUSE` lot pad (`0.40 m`, raised 0.10 m above the `0.30 m` ground/road).\n   - In `02_town_square.png`: the tan road exiting top-centre is the north spoke road (`exit_N` direction), flanked by the NW and NE diagonal spoke junctions at the upper corners.\n4. Keep all other T1 files intact and confirm tests/test_area_town.gd and the full test suite pass.",
+  "checks": [
+    "tools/terrain-check game/assets/models/cedar_town_terrain.glb /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/town_hub/checks.json",
+    "tools/terrain-bake --check data/areas/town_height.json",
+    "out=$(TEST_ONLY=test_area_town.gd,test_wade_contract.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "suite",
+    "tools/crew-check gshot tests/scenarios/town_t1_verify.json --fast --expect area_id:town",
+    "rm -rf shots/t1_golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/t1_golden || exit 1; done; tools/frame-diff tests/golden/look shots/t1_golden",
+    "exists:docs/art/look-notes/town-t1-terrain.md"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
