@@ -1,0 +1,10 @@
+{"scene": "res://game/scenes/stream2.tscn", "steps": [
+	{"eval": "Fishing.set('natural_bites_enabled', false)"},
+	{"wait": 1.0},
+	{"eval": "get_tree().current_scene.get('_angler').set('position', Vector3(8.5, 0.0, 1.45))"},
+	{"eval": "get_tree().current_scene.get('_angler').call('_update_wading')"},
+	{"wait": 0.5},
+	{"eval": "get_tree().current_scene.get('_angler').get('wade_depth')"},
+	{"eval": "get_tree().current_scene.get('_angler').get('is_wading')"},
+	{"shot": "wade_stream2"}
+]}
