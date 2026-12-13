@@ -1,0 +1,9 @@
+{
+ "name": "cedar_town_terrain",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/town_hub/out/cedar_town_terrain_draft.glb",
+ "sha256": "22c8ae7fef9b7572ad7888be214eff7d33e763c905e13e1d0121b0aa50f38532",
+ "tris": 118078,
+ "kind": "terrain",
+ "source": "Claude analytic heightfield, Blender build",
+ "installed_by": "tools/model-install --external"
+}

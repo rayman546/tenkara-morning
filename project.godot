@@ -157,5 +157,8 @@ pause={
 [importer_defaults]
 
 texture={
-"detect_3d/compress_to": 0
+"compress/mode": 0,
+"detect_3d/compress_to": 0,
+"mipmaps/generate": false,
+"process/fix_alpha_border": true
 }

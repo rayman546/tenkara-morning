@@ -1,0 +1,13 @@
+{"scene": "res://game/scenes/town.tscn", "steps": [
+	{"wait": 0.8},
+	{"shot": "01_town_spawn"},
+	{"eval": "get_tree().current_scene.get('_angler').set_position(Vector3(0.0, 0.3, 2.0))"},
+	{"eval": "get_tree().current_scene.get('_angler').call('_update_wading')"},
+	{"wait": 0.8},
+	{"shot": "02_town_square"},
+	{"eval": "get_tree().current_scene.get('_angler').set_position(Vector3(-38.0, 0.0, 4.5))"},
+	{"eval": "get_tree().current_scene.get('_angler').call('_update_wading')"},
+	{"wait": 0.8},
+	{"shot": "03_town_pond_wade"},
+	{"eval": "Game.state_summary()"}
+]}
