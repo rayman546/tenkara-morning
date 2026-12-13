@@ -842,3 +842,34 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify
 - T1 crew run and in-game `town.tscn` `gshot` frame (paused pending `tools/model-install` support for Claude/Colab external `.glb` files).
+
+## m13-t1-town-terrain — Cedar Town T1 terrain in game (2026-12-12, Gemini orchestrator)
+
+### What changed (on `crew/m13-t1-town-terrain/integration`, awaiting Topher's OK to merge into `main`)
+- **Pillars served**: Pillar 3 (*A diorama at dawn*), Pillar 2 (*Feel it in the rod and line* — m12 wading contract `<= 0.55 m`), and Pillar 5 (*Unhurried, never punished* — walkable 120 m town diorama).
+- Installed `cedar_town_terrain_draft.glb` via `tools/model-install --external ... --name cedar_town_terrain --kind terrain --source "Claude analytic heightfield, Blender build"` -> `game/assets/models/cedar_town_terrain.glb` (+ `.glb.import`, `.kit.json`, `.source.json`).
+- Baked `data/areas/town_height.json` with `tools/terrain-bake ... --cell 0.5` (`241 x 241`, `0` holes, matching `glb_sha256`).
+- Added new area `data/areas/town.json` (`id: "town"`, `name: "Cedar Town"`, `spawn: [-35.56, 0.3, -0.9]` from `spawn_angler` converted Blender `(x, y, z) -> Godot (x, z, -y)`, 120 m `bounds` `-60..60`, `waters` `pond` at `level: 0.0`, balanced cool dawn `look` overrides) and `game/scenes/town.tscn`, keeping `hub` completely untouched.
+- Added `"town": "amb_pond"` to `AMBIENCE` in `game/scripts/audio/sfx.gd`.
+- Expanded `[importer_defaults]` `texture` in `project.godot` (`compress/mode: 0`, `detect_3d/compress_to: 0`, `mipmaps/generate: false`, `process/fix_alpha_border: true`).
+- Added `tests/test_area_town.gd` (4 test functions covering terrain bake + sha256 + kit `spawn_angler` conversion, `AreaGeo` heights + pond water + `wadeable_summary >= 400` reachable wadeable cells `<= 0.55 m` + `Angler.walk_step`, `town.tscn` scene nodes + old `hub` intact, and Texture2D/Sprite3D import defaults), `tests/scenarios/town_t1_verify.json`, and `docs/art/look-notes/town-t1-terrain.md`.
+- Copied review frames to `~/Games/vibes/tenkara-reference/review/2026-12-12-t1-town/`.
+
+### What I ran
+- `tools/model-install --external ... --dry-run` & `python3 tests/test_model_install_external.py` -> `OK`.
+- `tools/crew lint m13-t1-town-terrain --deep` -> `0 error(s), 0 warning(s)`.
+- `tools/crew run m13-t1-town-terrain --who gemini` -> `town-terrain-test` merged (review `APPROVE`), `town-terrain` superseded by `town-terrain-fix` (added `GSHOT_FAST=1` to golden check + corrected frame orientation notes), `town-terrain-fix` merged (review `APPROVE` by `cloud`).
+- All 7 job checks passed on `tomato`, including `tools/terrain-check` (**148/148 PASS**), `tools/terrain-bake --check`, `tools/crew-check gshot tests/scenarios/town_t1_verify.json --fast --expect area_id:town`, and `GSHOT_FAST=1` golden `tools/frame-diff` across `stream`, `pond`, and `hub`.
+- `godot --headless --path ~/Games/vibes/tm-crew/_integration --import` & `godot --headless --path ~/Games/vibes/tm-crew/_integration -s tests/run_tests.gd` -> **251 passed, 0 failed**.
+
+### Screenshots opened & seen (literal pixel descriptions)
+- `~/Games/vibes/tenkara-reference/review/2026-12-12-t1-town/01_town_spawn.png` (`shots/t1_town_fix/01_town_spawn.png`): Angler standing at `(-35.56, 0.30, -0.90)` on the flat tan-grey west road running east-west across the lower frame, bordered by mottled green grass; directly behind him across the grass strip sits the raised flat brown `HOUSE` lot pad (`0.40 m`, 10 cm lip visible) with his long raking dawn shadow stretching up-left across the grass onto the pad; HUD and hint bar clean, no white clipping.
+- `~/Games/vibes/tenkara-reference/review/2026-12-12-t1-town/02_town_square.png` (`shots/t1_town_fix/02_town_square.png`): Angler standing on the wide flat pale-grey 17 m central plaza (`y = 0.30`) with the tan north spoke road running straight off top-centre, NW and NE diagonal spoke junctions at the upper-left and upper-right corners, mottled green grass in all four outer corners, and clean long dawn shadow up-left.
+- `~/Games/vibes/tenkara-reference/review/2026-12-12-t1-town/03_town_pond_wade.png` (`shots/t1_town_fix/03_town_pond_wade.png`): Angler wading at `(-38.0, -0.35, 4.5)` (~0.35 m deep) in the town pond shallows: boots and lower shins cleanly occluded beneath the opaque teal sparkling water plane up to his knee straps, concentric pale `WadeRipples` rings sitting flat on the water surface around his legs, brown muddy shore bank behind him transitioning cleanly to a green grass strip, the east-west tan road, and the `HOUSE` pad edge at top.
+
+### Label per item
+- **TESTED**: `cedar_town_terrain` `--external` install + `.kit.json` + `.source.json`, `148/148` `terrain-check`, `town_height.json` `0.5 m` bake, `data/areas/town.json` + `game/scenes/town.tscn`, `project.godot` Texture2D `[importer_defaults]`, `Sfx` `"town"` ambience, m12 bank-connected wade contract on town pond, 251/0 headless tests in `_integration`, `GSHOT_FAST=1` golden frame-diff on `stream`/`pond`/`hub`, and all 3 `t1_town_fix` screenshots opened and verified.
+- **CHANGED**: `PROGRESS.md` (this milestone log).
+
+### Could not verify
+- Live interactive walk-around across the 120 m Cedar Town block (per `GEMINI-TOWN-PROMPT-2026-12-12.md`, Claude runs the in-game walk/play test once T1-T3 are done).
