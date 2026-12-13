@@ -1,0 +1,38 @@
+{
+ "id": "town-reserved-buildings",
+ "title": "Install and place the 4 delivered reserved-lot buildings (inn, outfit shop, pet store, museum) on L2, L10, L13, L14",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "town-buildings-place"
+ ],
+ "owns": [
+  "game/assets/models/b_inn_kitchen.*",
+  "game/assets/models/b_outfit_shop.*",
+  "game/assets/models/b_pet_store.*",
+  "game/assets/models/b_museum.*",
+  "data/areas/town.json",
+  "tests/test_town_buildings.gd",
+  "tests/scenarios/town_t2_verify.json",
+  "docs/art/look-notes/town-t2-buildings.md"
+ ],
+ "context": [
+  "tests/test_town_buildings.gd",
+  "data/areas/town.json",
+  "docs/art/look-notes/town-t2-buildings.md",
+  "docs/art/look-notes/town-t2-building-orientations.md",
+  "game/assets/models/cedar_town_terrain.kit.json",
+  "/home/tomato/Games/vibes/tenkara-reference/ASSET-REQUESTS/20261212-town-reserved-buildings.md"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn) and Pillar 5 (walkable diorama). Asset request 20261212-town-reserved-buildings is DELIVERED: replace the 4 gray-box reserved lots (L2, L10, L13, L14) in Cedar Town with their real delivered GLB buildings.\n\nSTEP 1 (Install & import):\n- Install all 4 models from /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/:\n  for m in b_inn_kitchen b_outfit_shop b_pet_store b_museum; do\n    tools/model-install --external /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/${m}_px.glb --kind building --source \"SDXL + TRELLIS + pixelify\"\n  done\n- Run `godot --headless --path . --import`.\n\nSTEP 2 (Verify front-door orientations with model-shot):\n- For each of the 4 models, run:\n  tools/model-shot game/assets/models/<m>.glb --area hub --at \"-2.6,-3.2,0,3.2;2.6,-3.2,90,3.2\" --out shots/t2_v2_orient\n  (check 180/270 if the entrance faces away in both 0 and 90) and READ all 4 frames. Pay special attention to b_outfit_shop (ensure its awning/crate porch faces the SW road) and b_museum (ensure its stepped entry porch faces the NW road).\n\nSTEP 3 (Place on L2, L10, L13, L14 in data/areas/town.json):\n- Update lots L2, L10, L13, L14 in data/areas/town.json to use their real models (remove color/height_m gray-box keys or keep them harmlessly overridden by model), with y_offset -0.08 to tuck the thin base slab under the 0.40 m pad:\n  - L2 (inn_kitchen_later): res://game/assets/models/b_inn_kitchen.glb, target_height_m 6.5, model_rot_y facing door_L2 (SE)\n  - L10 (outfit_shop_later): res://game/assets/models/b_outfit_shop.glb, target_height_m 5.0, model_rot_y facing door_L10 (NW)\n  - L13 (pet_store_later): res://game/assets/models/b_pet_store.glb, target_height_m 5.0, model_rot_y facing door_L13 (SW)\n  - L14 (museum_later): res://game/assets/models/b_museum.glb, target_height_m 6.5, model_rot_y facing door_L14 (SW)\n\nSTEP 4 (Update tests & verify visually):\n- Update tests/test_town_buildings.gd so test_seven_buildings_installed_with_source_and_texel_density checks all 11 building models (including b_inn_kitchen 6.5, b_outfit_shop 5.0, b_pet_store 5.0, b_museum 6.5) and test_town_lots_schema_and_door_sockets verifies all 16 lots carry real .glb models (L2/L10/L13/L14 mapped to the 4 new models), keeping the <= 250000 triangle budget and door-collider clearance assertions.\n- Run `GSHOT_FAST=1 tools/gshot tests/scenarios/town_t2_verify.json shots/t2_town_v2`, READ all 4 frames (especially 04_nw_reserved_museum.png showing real b_museum), and append the v2 orientation & verification notes to docs/art/look-notes/town-t2-buildings.md.",
+ "checks": [
+  "for m in b_inn_kitchen b_outfit_shop b_pet_store b_museum; do test -f game/assets/models/${m}.glb && test -f game/assets/models/${m}.source.json || exit 1; done",
+  "out=$(TEST_ONLY=test_town_buildings.gd,test_area_town.gd,test_wade_contract.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "suite",
+  "tools/crew-check gshot tests/scenarios/town_t2_verify.json --fast --expect area_id:town",
+  "rm -rf shots/t2_v2_golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/t2_v2_golden || exit 1; done; tools/frame-diff tests/golden/look shots/t2_v2_golden"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
