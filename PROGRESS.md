@@ -786,3 +786,33 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify
 - Live interactive walk-through of `stream2` with the new framing props and lighting; optional cooler per-area `sun_color` override in `scene_look.gd` (queued for follow-up after wading).
+
+## m12b-cool-dawn & m12-wading-everywhere (2026-12-12, Gemini orchestrator)
+
+### What changed
+- Merged `crew/m12b-cool-dawn/integration` into `main` (`--no-ff`):
+  - `game/scripts/world/scene_look.gd`: optional per-area `sun_color`, `ambient_color`, and `fog_color` overrides in `build_environment()` and `apply_season()`.
+  - `data/areas/stream2.json`: cool dawn slate sun (`[0.90, 0.88, 0.84]`, `sun_energy: 2.55`), cool ambient/fog (`[0.58, 0.70, 0.88]` / `[0.64, 0.74, 0.84]`), pulled back `gravel_light_tone` (`1.85`), `sprite_light_scale` (`0.87`), `ground_saturation` (`0.78`), and boosted spit `PoolLight_0` (`energy: 3.8`, `range: 6.0`, `[1.0, 0.74, 0.42]`).
+  - `tests/test_look_sun_override.gd`, `docs/art/look-notes/stream2-m12b-cool.md`.
+- Merged `crew/m12-wading-everywhere/integration` into `main` (`--no-ff`):
+  - `game/scripts/world/area_geo.gd` & `data/tuning.json` & `tests/test_stream2_walk.gd`: raised `geo_wade_max_depth` to `0.55 m` and added `AreaGeo.wadeable_summary(spawn)` (BFS reachability from dry bank) + `tests/test_wade_contract.gd` verifying every water area has bank-connected wadeable shallows `<= 0.55 m`.
+  - `game/scripts/angler.gd`, `game/shaders/wade_ripple.gdshader`, `game/scripts/audio/sfx.gd`: `wade_depth` tracking, linear `100% -> 60%` speed taper, sprite submersion on both flat and terrain areas, animated `WadeRipples` waterline collar (hidden on dry land), `"stream2": "amb_stream"` ambience, fixed footstep trigger (`is_moving`), and `"step_water"` footsteps while wading.
+  - `tests/test_wading_mechanics.gd`, `tests/scenarios/wading_verify.json`, `docs/art/look-notes/m12-wading.md`.
+
+### What I ran
+- `git merge --no-ff crew/m12b-cool-dawn/integration` -> clean merge into `main`.
+- `git merge --no-ff crew/m12-wading-everywhere/integration` -> clean merge into `main`.
+- `godot --headless --path . -s tests/run_tests.gd` -> **247 passed, 0 failed**.
+- Golden frames (`tests/golden/look/`): verified 0 changed pixels across all 4 old-area golden frames (`stream`, `pond`, `hub`) in both `m12b` and `m12` checks.
+
+### Screenshots opened & seen (literal pixel descriptions)
+- `~/Games/vibes/tm-crew/tomato/shots/m12b/check/m11_idle.png`: Cool blue-grey dawn slate cliff with dark mossy patches, muted natural olive cliff-top grass, crisp non-chalky angler in a warm amber spit pool, cool grey mist behind clustered cedars, charcoal mossy boulders bottom-left and ferns bottom-right.
+- `~/Games/vibes/tm-crew/tomato/shots/m12b/check/m11_drift.png`: Bent rod, hi-vis line, and orange fly clearly readable over the dark teal sparkling water with the cool dawn slate backdrop.
+- `~/Games/vibes/tm-crew/tomato/shots/m12/check/wade_stream2.png`: Angler standing in `stream2`'s lower shallows at `0.313 m` depth with boots/shins submerged cleanly below the opaque teal water plane and soft pale concentric ripple rings hugging the waterline around his legs.
+
+### Label per item
+- **TESTED**: `m12b-cool-dawn` and `m12-wading-everywhere` merged cleanly into `main`, 247/0 unit tests, 0-px golden diff on old areas, all 3 final frames opened and inspected.
+- **CHANGED**: `PROGRESS.md` (this log entry).
+
+### Could not verify
+- Live interactive wading feel/audio (speed taper + water footsteps) and moving-wade ripple boost by hand; unpushed local commits on `main` awaiting Topher's OK before pushing.
