@@ -1,23 +1,27 @@
-# Town T1 terrain — frame notes (crew `tomato`, gshot run shots/t1_town)
+# Town T1 terrain — frame notes (crew `tomato`, gshot run shots/t1_town_fix)
 
-Scenario `tests/scenarios/town_t1_verify.json`, `GSHOT_FAST=1 tools/gshot ... shots/t1_town`,
+Scenario `tests/scenarios/town_t1_verify.json`, `GSHOT_FAST=1 tools/gshot ... shots/t1_town_fix`,
 scene `res://game/scenes/town.tscn`, area `town` (Cedar Town), spring 06:30 dawn look from
-`data/areas/town.json`. All three frames opened and read.
+`data/areas/town.json`. All three frames opened and read. (Revision 2026-12: fixed two
+orientation errors in the frame descriptions below; frames re-rendered with GSHOT_FAST=1.)
 
 ## 01_town_spawn.png
-Angler at the spawn (-35.56, 0.30, -0.90) on the west road: he stands on a wide, flat
-tan-grey road plane that runs north (away from camera) to the horizon, bordered by green
-grass on both sides and a darker treeline/grass band behind him (south). A long dawn shadow
-stretches up-left (sun low in the SE), plus his own hat/rod shadow on the road. No HOUSE pad,
-no pond in frame: the pond is to the south (behind the camera) and the buildings/props are
-T2-T7, so an empty road + grass is the expected T1 result. The road surface reads slightly
+Angler at the spawn (-35.56, 0.30, -0.90) on the west road: the west road runs horizontally
+(east-west) across the foreground beneath the angler as a wide, flat tan-grey plane, with a
+green grass strip beyond it. Directly behind him across that grass strip is the large raised
+flat brown rectangle/trapezoid: the player's `HOUSE` lot pad (surface 0.40 m, raised 0.10 m
+above the 0.30 m ground/road; it reads as a trapezoid only because of the camera's downward
+perspective). A long dawn shadow stretches up-left (sun low in the SE), plus his own hat/rod
+shadow. No pond in frame: the pond lies to the +z side (behind the camera); the buildings/props
+are T2-T7, so an empty road + grass + bare lot pad is the expected T1 result. The road surface reads slightly
 washed-out flat grey in the mid-frame (mist band over it) but does not clip to white.
 HUD/hint bar render normally; no black gaps or seams at the road edges.
 
 ## 02_town_square.png
 Angler teleported to the central plaza (0, 0.3, 2.0): he stands on a large flat pale-grey
-plaza surface filling most of the frame, with the spoke road visible as a lighter band running
-off to the upper-right and a second faint diagonal edge upper-left; grass corners intrude at
+plaza surface filling most of the frame. The tan road exiting top-centre is the north spoke
+road (the `exit_N` direction) running away from the plaza, flanked by the NW and NE diagonal
+spoke junctions visible at the upper corners of the frame; grass corners intrude at
 all four image corners. The plaza is very flat and uniform — expected for T1 (no fountain,
 stalls, lamps or buildings yet) — and, like frame 1, stays under the exposure ceiling (the
 balanced dawn look's ground_dark_tone 0.68 / mist keep the road/plaza from overexposing; the
