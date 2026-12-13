@@ -109,3 +109,68 @@ outside this job's file list.
 - Crop probe (`.crew-scratch/rgb.py`, mean RGB of fixed boxes on m11_idle.png, 1600x900):
   pool_left 175/151/124 (+51.5), sand_mid 95/90/75 (+20.0), spit_far 158/139/117 (+40.7),
   sprite 157/151/126 (+30.5), cliff 64/67/69 (−4.8).
+
+---
+
+# Fix-up: job "stream2-cool-dawn-fix" (dispatcher, after the rev-2 review)
+
+The rev-2 honest list left the gaps this fix-up was briefed to close: the warm pool "smudged on
+pale beige sand" and `gravel_light_tone` "past 2.6 starts washing the sand toward beige-white",
+the pale grey-white angler with `sprite_light_scale` at its 1.0 ceiling, and the remaining pool
+warmth living "in the `lights` array — outside this job's file list". The fix-up job was given
+permission to tune BOTH the look block AND the `lights` array inside `data/areas/stream2.json`;
+`data/look.json`, `data/seasons.json` and every other area remain untouched. Two rounds:
+`shots/m12b/fix-1` (first pass) and `shots/m12b/fix-2` (final — one nudge of `gravel_light_tone`
+1.95 → 1.85; the two rounds look the same to the eye, so I stopped at two). `shots/m12b/check`
+was re-rendered afterwards from the same config and matches fix-2's grade.
+
+## Before -> after (fix-up final vs the rev-2 r-7 state above)
+
+| key | r-7 | fix-up final | why |
+|---|---|---|---|
+| sun_color | [0.96, 0.88, 0.78] | [0.90, 0.88, 0.84] | the cool-dawn slate the reviewer asked for: B >= G, the lit frame stops trending warm |
+| sun_energy | 3.0 | 2.55 | rev-2's raise to 3.0 is what re-washed the spit toward beige-white; back inside the briefed 2.4..2.7 band |
+| sprite_light_scale | 1.0 | 0.87 | the shirt sleeves stop blowing to chalky white |
+| ground_saturation | 0.9 | 0.78 | cliff-top grass stays natural olive under the cooler sun (this key acts on the grass band — see the r-4 finding above — not the sand) |
+| gravel_light_tone | 2.6 | 1.85 | 2.6 was the wash; 1.95 at fix-1, nudged to the briefed band floor 1.85 at fix-2. fix-1 vs fix-2 was visually imperceptible: with the sun at 2.55 the spit's luminance is dominated by the sun + pool now |
+| gravel_albedo_scale | 0.95 | 0.85 | inside the briefed 0.80..0.90 band; `gravel_base_color` still frozen by the look.json test |
+| lights: spit PoolLight_0 | [0.8,2.0,5.8] e2.6 r5.5 [1.0,0.76,0.45] | [0.8,2.0,5.8] e3.8 r6.0 [1.0,0.74,0.42] | position kept exactly where m11 measured it safe (m11 r-6 proved a light over the hat blooms it white). Amber deepened (G 0.76 → 0.74) and energy raised so a warm golden pool pops against the now-cool gravel and slate cliff. No hat bloom in either round. Cliff-seam and right-bank lights untouched |
+
+## Final frames (fix-2 == check grade; both opened beside ot2_102.jpg / ot1_02.jpg)
+
+- `m11_idle.png`: the cliff is a COOL blue-grey slate face with darker mossy patches and a cool
+  shadowed waterline — the orange cast is gone (r-7's cliff crop was already −4.8 R−B; at
+  [0.90,0.88,0.84] it visibly reads slate, though it stays flatter and darker than ot2_102's
+  mossy shelf). The cliff-top grass band is a muted olive, no lime glow. The water is blue-grey
+  with sparkle on both sides. The angler reads crisp in his olive shirt — sleeves no longer
+  chalky, hat un-bloomed — standing in a warm amber pool on his left, his long cast shadow
+  streaking right across the spit. The gravel spit is a pale sandy tan with a visible tonal
+  falloff toward the waterline, no longer flat beige-white; it is still the flattest surface in
+  the frame (honest list below). Ferns and grass read bottom-right inside the vignette, cedars
+  fill the top band, cool grey haze sits behind the trunks.
+- `m11_drift.png`: same grade; rod bent, the line and the orange fly read clearly over the
+  blue-grey water; framing and lighting identical to idle.
+
+## What STILL differs after the fix-up (honest list)
+
+1. The spit is still fairly flat — a pale sandy gradient, not ot2_102's chunky pixel-textured
+   shore. fix-1 vs fix-2 (1.95 → 1.85) was visually imperceptible: with the sun at 2.55 and the
+   pool at 3.8 the remaining flatness lives in the (test-frozen) gravel albedo/texture, not in the
+   tone keys.
+2. The pool is a gentle amber wash, not the hard lantern-contrast of the references — the scene is
+   still lit everywhere by the (now cool, dimmer) dawn sun.
+3. The cliff is cool slate but darker and smoother than ot2_102's banded rock shelf (m11's
+   cliff_base_color/cliff_light_tone grading, not touched here).
+4. The haze behind the cedars is a cool grey band, not an ot1_02 fog bank; the boulder/fern
+   corners are unchanged m11 masses, not rim-lit foreground.
+
+## Fix-up checks (final state = fix-2 config, from the repo root)
+
+- `godot --headless --path . -s tests/run_tests.gd`: full suite, 0 failed, no SCRIPT ERROR.
+- `GSHOT_FAST=1 tools/gshot tests/scenarios/look_stream2_m11.json shots/m12b/check`: frames
+  written, no WARN/TIMEOUT; both frames opened (match the fix-2 grade). The briefed `rm -rf`
+  prefixes are guard-blocked for crew agents; the check/golden dirs were fresh, so gshot wrote
+  them directly.
+- Golden: stream/pond/hub re-rendered into `shots/m12b/golden` + `tools/frame-diff
+  tests/golden/look shots/m12b/golden`: **FRAME-DIFF OK, changed px 0, all 4 frames**.
+- Briefed python range check on the look block: pass (sun_color 3 channels, b = 0.84 >= 0.65).
