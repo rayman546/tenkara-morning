@@ -1,0 +1,26 @@
+{
+ "id": "bubble-size-test",
+ "title": "Failing test: 40% normalized screen-space ellipse cutout driven by data/tuning.json on both single and double shaders",
+ "size": "S",
+ "worker": "tomato",
+ "expect_red": true,
+ "deps": [],
+ "owns": [
+  "tests/test_occlusion_bubble.gd"
+ ],
+ "context": [
+  "tests/test_occlusion_bubble.gd",
+  "data/tuning.json",
+  "game/shaders/occlusion_cutout.gdshader",
+  "game/shaders/occlusion_cutout_double.gdshader",
+  "game/scripts/area_base.gd#_wrap_occlusion_material"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn) and Pillar 5 (Unhurried, never punished). Update tests/test_occlusion_bubble.gd for milestone m17-t5b-bubble-size (do NOT edit shaders, tuning.json, or game code; tests must fail cleanly now without syntax or load errors). Keep all existing assertions for global uniforms, shadow-pass guard, Bayer dither, Terrain exclusion, and hub season palette, and update/add these assertions:\n1) In test_shader_files_and_global_uniform_declared(t): assert both occlusion_cutout.gdshader and occlusion_cutout_double.gdshader declare `cutout_screen_fraction` and `cutout_core_ratio`, compute normalized screen-space ellipse without aspect-ratio scaling (`VIEWPORT_SIZE` must NOT appear in the cutout distance math), and keep `PROJECTION_MATRIX[3][3]`, `FRAGCOORD`, `discard`, and `diffuse_burley`.\n2) In test_town_buildings_use_occlusion_shader_and_global_uniform(t): replace the old `cutout_inner_radius` / `cutout_outer_radius` parameter checks on Lot_* ShaderMaterials with `cutout_screen_fraction` (assert in [0.30, 0.50] and near 0.40, tol 0.005) and `cutout_core_ratio` (assert near 0.60, tol 0.01).\n3) In test_stream2_trees_and_props_use_occlusion_shader(t): assert the double-sided shader materials on Tree_0..Tree_7 and Prop_0..Prop_4 ALSO receive the exact same `cutout_screen_fraction` (near 0.40) and `cutout_core_ratio` (near 0.60) as the single-sided shader on town buildings.\n4) Add test_occlusion_bubble_driven_by_tuning_json(t): read res://data/tuning.json directly and assert `occlusion_screen_fraction` is in [0.30, 0.50] and near 0.40, `occlusion_core_ratio` is near 0.60, and `occlusion_depth_margin_m > 0.0`. Then prove AreaBase reads Game.tuning (not literals): save the original Game.tuning values, set Game.tuning['occlusion_screen_fraction'] = 0.33 and Game.tuning['occlusion_core_ratio'] = 0.55, instantiate hub.tscn (or stream2.tscn), assert a wrapped prop/tree ShaderMaterial has `cutout_screen_fraction` near 0.33 and `cutout_core_ratio` near 0.55, free the scene, restore Game.tuning to the saved values, and restore Game.load_area('stream').",
+ "checks": [
+  "contains:tests/test_occlusion_bubble.gd:occlusion_screen_fraction",
+  "contains:tests/test_occlusion_bubble.gd:cutout_screen_fraction",
+  "out=$(TEST_ONLY=test_occlusion_bubble.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_occlusion_bubble.gd::' && ! echo \"$out\" | grep -q 'could not load' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

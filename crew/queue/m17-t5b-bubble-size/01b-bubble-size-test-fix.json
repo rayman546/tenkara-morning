@@ -1,0 +1,26 @@
+{
+  "id": "bubble-size-test-fix",
+  "title": "Fix-up: address cloud review on test_occlusion_bubble.gd (shader text check, tuning restore, double-shader guard)",
+  "size": "S",
+  "worker": "tomato",
+  "expect_red": true,
+  "owns": [
+    "tests/test_occlusion_bubble.gd"
+  ],
+  "context": [
+    "tests/test_occlusion_bubble.gd",
+    "data/tuning.json",
+    "game/shaders/occlusion_cutout.gdshader",
+    "game/shaders/occlusion_cutout_double.gdshader"
+  ],
+  "brief": "Pillar 3 (A diorama at dawn) and Pillar 5 (Unhurried, never punished). Apply all of cloud's review fixes to tests/test_occlusion_bubble.gd (do NOT touch any production file; tests must still fail cleanly on main):\n1) In `test_shader_files_and_global_uniform_declared`: remove the fragile single-statement `normalized` heuristic and the blanket `VIEWPORT_SIZE` ban. On comment-stripped shader code (`_strip_comments`), assert: both shaders declare `cutout_screen_fraction` and `cutout_core_ratio`; neither contains `VIEWPORT_SIZE.x` or `SCREEN_PIXEL_SIZE.x` (no aspect-ratio scaling); both contain `PROJECTION_MATRIX[3][3]`, `FRAGCOORD`, `discard`, and `diffuse_burley`.\n2) In `test_occlusion_bubble_driven_by_tuning_json`: guard the material lookup with `_is_occlusion_path(_shader_path_of(mat))`. Capture the wrapped `cutout_screen_fraction` and `cutout_core_ratio` into local variables right after `add_child`, immediately `area.free()`, restore the saved `Game.tuning` values and call `_restore_stream(t)`, and ONLY THEN run `t.assert_near(...)` on the captured locals (so an early failure can never poison `Game.tuning`).\n3) In `test_stream2_trees_and_props_use_occlusion_shader`: keep `_is_occlusion_path(sp)` on every surface (do NOT hard-require `OCCLUSION_DOUBLE_SHADER_PATH` on every single surface; assert at least one surface uses `OCCLUSION_DOUBLE_SHADER_PATH`), and assert every occlusion surface's `cutout_screen_fraction` and `cutout_core_ratio` equal the values loaded from `res://data/tuning.json` (tol 0.001).",
+  "checks": [
+    "contains:tests/test_occlusion_bubble.gd:occlusion_screen_fraction",
+    "contains:tests/test_occlusion_bubble.gd:cutout_screen_fraction",
+    "out=$(TEST_ONLY=test_occlusion_bubble.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_occlusion_bubble.gd::' && ! echo \"$out\" | grep -q 'could not load' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [],
+  "base_branch": "crew/m17-t5b-bubble-size/bubble-size-test"
+}

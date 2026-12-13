@@ -976,3 +976,43 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify
 - Live interactive walk-around frame timing on RX 6700 XT at 1440p60 (offline `GSHOT_FAST=1` verified draw calls = 85 and unchanged primitive count; interactive feel/radius tuning is for Topher's eye).
+
+
+## m17-t5b-bubble-size — 40% normalized screen-space ellipse occlusion cutout + tuning.json (2026-12-13, Gemini orchestrator)
+
+### What changed (on `crew/m17-t5b-bubble-size/integration`, awaiting Topher's OK to merge into `main`)
+- **Pillars served**: Pillar 3 (*A diorama at dawn*) and Pillar 5 (*Unhurried, never punished* — larger, aspect-independent cutout tunable via `data/tuning.json`).
+- Added three tunable keys to `data/tuning.json`:
+  - `"occlusion_screen_fraction": 0.40` (outer ellipse covers `pi * outer_r^2 = 40%` of screen area on any aspect ratio; `outer_r = 0.357` of screen width/height)
+  - `"occlusion_core_ratio": 0.60` (fully clear core = 60% of outer semi-axes, ~14.4% screen area; dithered soft ring fills the rest out to 40%)
+  - `"occlusion_depth_margin_m": 0.35`
+- Updated both `game/shaders/occlusion_cutout.gdshader` and `game/shaders/occlusion_cutout_double.gdshader` to replace aspect-scaled `cutout_inner_radius`/`cutout_outer_radius` with `cutout_screen_fraction` and `cutout_core_ratio` over normalized screen-space ellipse distance (`d_norm = (f_clip.xy/f_clip.w - p_clip.xy/p_clip.w) * 0.5`), keeping `diffuse_burley, specular_schlick_ggx`, 4x4 Bayer ordered dither, and the `PROJECTION_MATRIX[3][3] < 0.5` shadow-pass guard untouched.
+- Updated `AreaBase._wrap_occlusion_material()` (`game/scripts/area_base.gd`) to read all three values from `Game.tuning` (no hard-coded literals) and extended `perf_summary()` with `frame_ms` (`Performance.TIME_PROCESS * 1000.0`).
+- Updated `tests/test_occlusion_bubble.gd` (now 5 tests: asserts tuning range `[0.30, 0.50]` / default `0.40`, parity across single and double shaders, and runtime `Game.tuning` mutation propagation), added `04_corner_edge` to `tests/scenarios/town_t5_occlusion.json`, and updated `docs/art/look-notes/town-t5-occlusion.md`.
+- **Carry-forward note for T8 (Look pass)**: `road_dirt_a/b` shows a visible repeating stamp pattern (grid of rut marks) in `03_in_front_solid.png` because m15's `use_detile` only covered organic tiles (`grass`, `pad`, `shore`, `rock`, `bed`). Plan a de-tiling pass for `road_dirt_a/b` in T8 that preserves spoke-aligned wheel ruts (`use_spoke_uv`).
+
+### What I ran
+- Full headless test suite in `/home/tomato/Games/vibes/tm-crew/_integration`: **263 passed, 0 failed**.
+- `GSHOT_FAST=1` golden `tools/frame-diff` on `stream`, `pond`, and `hub`: **OK on all 4 goldens at `0.000` mean / `0` changed px** (zero tolerance changes).
+- `GSHOT_FAST=1 tools/gshot` on `tests/scenarios/town_t5_occlusion.json` and `tests/scenarios/stream2_t5_occlusion_tree.json`:
+  - Perf (`Town.perf_summary()` right after `01_behind_fish_market` shot): `85` draw calls (<= 450 cap), `816,534` primitives (unchanged — 0 added triangles), `frame_ms = 576.737 ms` (includes synchronous PNG save inside `GSHOT_FAST=1`, not interactive GPU frame time).
+- Copied all 5 frames to `~/Games/vibes/tenkara-reference/review/2026-12-13-m17-bubble-size/` and measured rough sharp non-black 16x16 block fractions (excluding top/bottom 64 px HUD bands, edge threshold > 5.5):
+  - `01_behind_fish_market.png`: **14.1%** (matches the ~14.4% geometric clear core; outer dithered ring extends to 40% screen area)
+  - `02_behind_museum.png`: **13.7%**
+  - `04_corner_edge.png`: **43.7%** (unoccluded right/top scene + elliptical cutout across left corner wall)
+  - `01_behind_cedar_tree.png`: **22.1%** (clear core + unoccluded cliff/grass around flanking cedars)
+  - `03_in_front_solid.png` (unoccluded control): **62.9%**
+
+### Screenshots opened and seen
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m17-bubble-size/01_behind_fish_market.png`: Wide elliptical cutout centered on the angler through the blurred fish market gable roof, revealing mottled grass, diagonal dirt-road edge, and the building's shadow across the grass; soft Bayer dithered transition into the blurred roof.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m17-bubble-size/02_behind_museum.png`: Wide elliptical cutout through the dark foreground museum roof revealing the angler on the stone pad corner and surrounding grass, with the building shadow intact.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m17-bubble-size/03_in_front_solid.png`: Unoccluded control shot in front of L12 fish market; building, awning, crates, and shadow render completely solid with zero holes.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m17-bubble-size/04_corner_edge.png`: Angler near the NE corner behind L12; the blurred foreground wall on the left dithers away cleanly along the elliptical curve with no rectangular/edge clipping, keeping the angler, dirt road, cobble corner, and neighbouring stairs crisp.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m17-bubble-size/01_behind_cedar_tree.png`: Angler on the `stream2` cliff top behind `Tree_4`; the wide ellipse clears the occluding cedar trunk and lower foliage around the angler while upper canopy silhouettes and full pine-shaped shadows on the cliff wall stay intact.
+
+### Label per item
+- **TESTED**: `data/tuning.json` occlusion keys, normalized screen-space ellipse math in both `occlusion_cutout.gdshader` and `occlusion_cutout_double.gdshader`, `AreaBase._wrap_occlusion_material` reading `Game.tuning`, `tests/test_occlusion_bubble.gd` (263/0), all 4 golden frame-diffs (0.000 / 0 px), draw-call/primitive perf readout, sharp-fraction measurements, and all 5 opened `gshot` frames.
+- **CHANGED**: `PROGRESS.md` (this milestone log + T8 road_dirt de-tiling note).
+
+### Could not verify
+- Live interactive 1440p60 GPU frame time on RX 6700 XT with the larger discard region (`gshot` `TIME_PROCESS` includes synchronous PNG write under `GSHOT_FAST=1`).

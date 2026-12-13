@@ -1,0 +1,40 @@
+{
+  "id": "bubble-size",
+  "title": "Resize occlusion cutout to 40% normalized screen-space ellipse driven by data/tuning.json",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "bubble-size-test",
+    "bubble-size-test-fix"
+  ],
+  "owns": [
+    "data/tuning.json",
+    "game/shaders/occlusion_cutout.gdshader",
+    "game/shaders/occlusion_cutout_double.gdshader",
+    "game/scripts/area_base.gd",
+    "tests/scenarios/town_t5_occlusion.json",
+    "docs/art/look-notes/town-t5-occlusion.md"
+  ],
+  "context": [
+    "tests/test_occlusion_bubble.gd",
+    "data/tuning.json",
+    "game/shaders/occlusion_cutout.gdshader",
+    "game/shaders/occlusion_cutout_double.gdshader",
+    "game/scripts/area_base.gd#_wrap_occlusion_material",
+    "game/scripts/area_base.gd#perf_summary",
+    "tests/scenarios/town_t5_occlusion.json",
+    "tests/scenarios/stream2_t5_occlusion_tree.json"
+  ],
+  "brief": "Pillar 3 (A diorama at dawn) and Pillar 5 (Unhurried, never punished). Make tests/test_occlusion_bubble.gd and the full suite pass with ZERO golden-frame regressions (all 4 goldens must still diff 0.000 / 0 px; if any golden changes, stop and fix).\n\nSTEP 1 (data/tuning.json): Add three keys at the end:\n  \"occlusion_screen_fraction\": 0.40,\n  \"occlusion_core_ratio\": 0.60,\n  \"occlusion_depth_margin_m\": 0.35\n\nSTEP 2 (Both game/shaders/occlusion_cutout.gdshader AND occlusion_cutout_double.gdshader):\n- Keep `render_mode` (`cull_back` / `cull_disabled`, `diffuse_burley, specular_schlick_ggx`), global uniforms, Bayer 4x4 dither, and `PROJECTION_MATRIX[3][3] < 0.5` shadow-pass check identical.\n- Replace `cutout_inner_radius` and `cutout_outer_radius` uniforms with:\n  `uniform float cutout_screen_fraction : hint_range(0.05, 0.90) = 0.40;`\n  `uniform float cutout_core_ratio : hint_range(0.10, 0.95) = 0.60;`\n- Define the hole as an ELLIPSE in normalized screen space (x / screen width, y / screen height \u2014 NO `VIEWPORT_SIZE` aspect scaling!):\n  `vec2 d_norm = (f_clip.xy / f_clip.w - p_clip.xy / p_clip.w) * 0.5;`\n  `float outer_r = sqrt(clamp(cutout_screen_fraction, 0.01, 0.95) / 3.14159265);`\n  `float inner_r = outer_r * clamp(cutout_core_ratio, 0.0, 0.99);`\n  `float dist = length(d_norm);`\n  `if (dist < outer_r) { float t = clamp((dist - inner_r) / max(0.001, outer_r - inner_r), 0.0, 1.0); ... bayer discard ... }`\n  (Check: pi * outer_r^2 = cutout_screen_fraction; at 0.40, outer_r = 0.3568, covering 40% of screen area on any aspect ratio; clear core is 60% of outer semi-axes.)\n\nSTEP 3 (game/scripts/area_base.gd):\n- In `_wrap_occlusion_material(orig)`, read `cutout_screen_fraction`, `cutout_core_ratio`, and `depth_margin_m` from `Game.tuning` (`occlusion_screen_fraction`, `occlusion_core_ratio`, `occlusion_depth_margin_m`), NOT hard-coded literals, and set them on `sm` (both `BaseMaterial3D` and fallback paths).\n- In `perf_summary()`, add `\"frame_ms\": Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0` alongside `fps`, `draw_calls`, `primitives`.\n\nSTEP 4 (Frames & verification):\n- In `tests/scenarios/town_t5_occlusion.json`, keep `01_behind_fish_market`, `02_behind_museum`, `03_in_front_solid`, and add ONE new frame `04_corner_edge` with the angler near a building corner (e.g. `Vector3(-16.2, 0.35, -11.8)` behind the NE corner of L12 fish market) so we can verify the wide ellipse does not clip oddly at a building corner / screen edge.\n- Run `GSHOT_FAST=1 tools/gshot` on `town_t5_occlusion.json` and `stream2_t5_occlusion_tree.json`, OPEN and READ all 5 frames, verify all 4 golden frames still diff 0.000 / 0 px, and update `docs/art/look-notes/town-t5-occlusion.md` with the new ellipse math, tuning keys, perf readout (`frame_ms`, `draw_calls`, `primitives`), and literal descriptions of all 5 frames.",
+  "checks": [
+    "out=$(TEST_ONLY=test_occlusion_bubble.gd,test_town_buildings.gd,test_town_tiles.gd,test_area_trees.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "suite",
+    "tools/crew-check gshot tests/scenarios/town_t5_occlusion.json --fast --expect area_id:town",
+    "tools/crew-check gshot tests/scenarios/stream2_t5_occlusion_tree.json --fast --expect area_id:stream2",
+    "rm -rf shots/m17_golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m17_golden || exit 1; done; tools/frame-diff tests/golden/look shots/m17_golden",
+    "exists:docs/art/look-notes/town-t5-occlusion.md"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
