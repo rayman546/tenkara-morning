@@ -1,18 +1,1 @@
-{
-  "scene": "res://game/scenes/town.tscn",
-  "steps": [
-    {"eval": "Town/Angler.set(\"global_position\", Vector3(-28.0, 0.3, 1.5))"},
-    {"wait": 0.8},
-    {"shot": "01_west_house_fish"},
-    {"eval": "Town/Angler.set(\"global_position\", Vector3(28.0, 0.3, 1.5))"},
-    {"wait": 0.8},
-    {"shot": "02_east_tackle_shops"},
-    {"eval": "Town/Angler.set(\"global_position\", Vector3(16.0, 0.3, 14.5))"},
-    {"wait": 0.8},
-    {"shot": "03_se_fly_shop"},
-    {"eval": "Town/Angler.set(\"global_position\", Vector3(-15.5, 0.3, -19.0))"},
-    {"wait": 0.8},
-    {"shot": "04_nw_reserved_museum"},
-    {"eval": "Game.state_summary()"}
-  ]
-}
+{"scene": "res://game/scenes/town.tscn", "steps": [{"eval": "Town/Angler.set(\"global_position\", Vector3(-28.0, 0.3, 1.5))"}, {"wait": 0.8}, {"shot": "01_west_house_fish"}, {"eval": "Town/Angler.set(\"global_position\", Vector3(28.0, 0.3, 1.5))"}, {"wait": 0.8}, {"shot": "02_east_tackle_shops"}, {"eval": "Town/Angler.set(\"global_position\", Vector3(16.0, 0.3, 14.5))"}, {"wait": 0.8}, {"shot": "03_se_fly_shop"}, {"eval": "Town/Angler.set(\"global_position\", Vector3(-15.5, 0.3, -19.0))"}, {"wait": 0.8}, {"shot": "04_nw_reserved_museum"}, {"eval": "Town/Angler.set(\"global_position\", Vector3(16.0, 0.3, -17.0))"}, {"wait": 0.8}, {"shot": "05_ne_inn_kitchen"}, {"eval": "Town/Angler.set(\"global_position\", Vector3(-12.0, 0.3, 29.5))"}, {"wait": 0.8}, {"shot": "06_sw_outfit_shop"}, {"eval": "Town/Angler.set(\"global_position\", Vector3(-20.5, 0.3, -26.0))"}, {"wait": 0.8}, {"shot": "07_nw_pet_store"}, {"eval": "Game.state_summary()"}]}

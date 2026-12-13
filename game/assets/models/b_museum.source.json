@@ -1,0 +1,9 @@
+{
+ "name": "b_museum",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/b_museum_px.glb",
+ "sha256": "3a30e0e46a6882a8cca889aaeba409a9b2b5da3a96143a6c1e00a1bea946b287",
+ "tris": 9000,
+ "kind": "building",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}
