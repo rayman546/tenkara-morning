@@ -10,7 +10,7 @@ const QUESTIONS := [
 	"Is there a trophy fish around here?", "When is the best time to fish?", "How much does a better rod cost?", "What lives in Mirror Pond?",
 ]
 const SEASONS := ["spring", "autumn"]
-const NPCS := ["old_ranger", "shopkeeper"]
+const NPCS := ["old_ranger", "shopkeeper", "fishmonger"]
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -21,7 +21,7 @@ func _all_names() -> Array[String]:
 	for it in reg.all_items():
 		var n := str((it as Dictionary).get("name", ""))
 		if n.length() >= 4 and not names.has(n): names.append(n)
-	for area_id in ["hub", "stream", "pond"]:
+	for area_id in ["hub", "stream", "pond", "town"]:
 		var a: Dictionary = DataLoader.load_area(area_id)
 		var an := str(a.get("name", ""))
 		if an.length() >= 4 and not names.has(an): names.append(an)

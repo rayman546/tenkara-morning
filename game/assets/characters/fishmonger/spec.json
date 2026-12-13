@@ -1,0 +1,32 @@
+{
+ "name": "fishmonger",
+ "assets": {
+  "hair": "ponytail01",
+  "shirt": "toigo_turtleneck_halter_top",
+  "pants": "toigo_harem_pants",
+  "boots": "culturalibre_heroine_boots_2"
+ },
+ "hat": "none",
+ "vest": true,
+ "scale": 0.95,
+ "props": {
+  "rod": false,
+  "net": false
+ },
+ "anims": [
+  "idle",
+  "walk"
+ ],
+ "colors": {
+  "skin": "#d6a07c",
+  "hair": "#3a2b28",
+  "hat": "#d2a65a",
+  "band": "#963c38",
+  "shirt": "#33415c",
+  "vest": "#9c7a52",
+  "pants": "#3a4450",
+  "boots": "#2e2a26",
+  "rod": "#7a5030",
+  "net": "#b8905a"
+ }
+}

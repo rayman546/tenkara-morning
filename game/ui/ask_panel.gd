@@ -6,6 +6,8 @@ extends CanvasLayer
 @onready var _input: LineEdit = $AskBox/VBox/InputRow/QuestionInput
 @onready var _subtitles: Subtitles = $Subtitles
 
+var _shop_btn: Button = null
+
 var current_npc_id: String = "old_ranger"
 var tts_enabled: bool = false
 var _player: AudioStreamPlayer = null
@@ -27,16 +29,56 @@ func _ready() -> void:
 	var ask_btn := get_node_or_null("AskBox/VBox/InputRow/AskButton") as Button
 	if ask_btn != null:
 		ask_btn.pressed.connect(func() -> void: submit_question(_input.text if _input != null else ""))
+	# Shop button: shown by open_for() only for NPCs with a shop_role.
+	_shop_btn = Button.new()
+	_shop_btn.name = "ShopButton"
+	_shop_btn.text = "Open Shop"
+	_shop_btn.visible = false
+	_shop_btn.pressed.connect(open_shop_from_talk)
+	if _ask_box != null:
+		var vbox := _ask_box.get_node_or_null("VBox")
+		if vbox != null:
+			vbox.add_child(_shop_btn)
 
 
 func open_for(npc_id: String) -> void:
 	current_npc_id = npc_id
-	if _npc_name != null and get_tree() != null and get_tree().root.has_node("FactSheet"):
+	var shop_role := ""
+	if get_tree() != null and get_tree().root.has_node("FactSheet"):
 		var npc: Dictionary = get_tree().root.get_node("FactSheet").load_npc(npc_id)
-		_npc_name.text = str(npc.get("name", npc_id))
-		_npc_voice = str(npc.get("voice", "af_heart"))
+		shop_role = str(npc.get("shop_role", ""))
+		if _npc_name != null:
+			_npc_name.text = str(npc.get("name", npc_id))
+			_npc_voice = str(npc.get("voice", "af_heart"))
+	if _shop_btn != null:
+		_shop_btn.visible = shop_role != ""
+		if shop_role == "fish_market":
+			_shop_btn.text = "Sell Fish"
+		else:
+			_shop_btn.text = "Open Shop"
 	if _ask_box != null:
 		_ask_box.visible = true
+
+
+func has_shop_button() -> bool:
+	return _shop_btn != null and _shop_btn.visible
+
+
+## Hand the talk over to the NPC's shop: close this panel, drop the talking
+## NPC and open the area's ShopPanel in this NPC's shop mode.
+func open_shop_from_talk() -> void:
+	var shop_role := ""
+	if get_tree() != null and get_tree().root.has_node("FactSheet"):
+		var npc: Dictionary = get_tree().root.get_node("FactSheet").load_npc(current_npc_id)
+		shop_role = str(npc.get("shop_role", ""))
+	close()
+	var area := get_parent()
+	if area != null and area.has_method("set_talking_npc"):
+		area.call("set_talking_npc", "")
+	if area != null:
+		var sp := area.get_node_or_null("ShopPanel")
+		if sp != null:
+			sp.call("open_mode", shop_role if shop_role != "" else "full")
 
 
 func close() -> void:
