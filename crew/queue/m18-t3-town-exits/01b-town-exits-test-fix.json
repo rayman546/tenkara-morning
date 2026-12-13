@@ -1,0 +1,22 @@
+{
+ "id": "town-exits-test-fix",
+ "title": "Fix-up test: use probe.z / inward.z instead of .y in test_town_exits.gd barrier collider check",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [
+  "town-exits-test"
+ ],
+ "owns": [
+  "tests/test_town_exits.gd"
+ ],
+ "context": [
+  "tests/test_town_exits.gd"
+ ],
+ "brief": "Pillar 1 and Pillar 5. Fix a coordinate bug in tests/test_town_exits.gd (around lines 240 and 246): `_inward_point(...)` returns a Vector3 whose horizontal coordinates are `.x` and `.z` (`.y` is always 0.0), so building the collider test points as `Vector3(probe.x, 0.0, probe.y)` and `Vector3(inward.x, 0.0, inward.y)` collapsed every probe onto z = 0 (making exit_N/exit_S probes collide at (0,0,0)). Fix both lines to use `.z` (`Vector3(probe.x, 0.0, probe.z)` and `Vector3(inward.x, 0.0, inward.z)`). Do NOT edit any other file. Tests must still FAIL cleanly on the current integration branch without syntax or load errors.",
+ "checks": [
+  "out=$(TEST_ONLY=test_town_exits.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_town_exits.gd::' && ! echo \"$out\" | grep -q 'could not load' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "! grep -q 'probe\\.y' tests/test_town_exits.gd && ! grep -q 'inward\\.y' tests/test_town_exits.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

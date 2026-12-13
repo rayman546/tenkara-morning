@@ -1,0 +1,29 @@
+{
+ "id": "town-exits-test",
+ "title": "Failing test: Cedar Town cardinal exits, closed/reserved barriers, and area-chain return signposts",
+ "size": "S",
+ "worker": "tomato",
+ "expect_red": true,
+ "deps": [],
+ "owns": [
+  "tests/test_town_exits.gd"
+ ],
+ "context": [
+  "game/assets/models/cedar_town_terrain.kit.json",
+  "data/areas/town.json",
+  "data/areas/stream2.json",
+  "data/areas/pond.json",
+  "data/areas/hub.json",
+  "game/scripts/area_base.gd#_build_signposts",
+  "game/scripts/area_base.gd#_update_context_hint",
+  "game/scripts/area_base.gd#_unhandled_input",
+  "tests/test_area_stream2.gd"
+ ],
+ "brief": "Pillar 1 (Read the water — area chain by fishing theme) and Pillar 5 (Unhurried, never punished — no hard locks; closed exits read as 'not open yet'). Write failing unit tests in tests/test_town_exits.gd (extends RefCounted) for milestone m18-t3-town-exits. Do NOT edit area JSONs or game scripts; tests must fail cleanly now without syntax or load errors. Always restore Game.load_area('stream') before returning.\n\nWrite these 3 tests using real production call paths:\n1) test_town_exits_schema_and_kit_sockets(t): Load res://data/areas/town.json via Game.load_area('town') and res://game/assets/models/cedar_town_terrain.kit.json. Assert signposts has all 8 ids: ['exit_W', 'exit_E', 'exit_N', 'exit_S', 'reserved_NE', 'reserved_SE', 'reserved_SW', 'reserved_NW']. For each id, convert the kit socket 'at' from Blender (bx, by, bz) to Godot (bx, bz, -by) and assert the signpost pos matches within 0.05 m. Assert exit_W has status == 'open', target_area == 'stream2', target_scene == 'res://game/scenes/stream2.tscn', branch == 'running_water', direction == 'W'. Assert exit_E has status == 'open', target_area == 'pond', target_scene == 'res://game/scenes/pond.tscn', branch == 'still_water', direction == 'E'. For all 6 closed/reserved ids (exit_N, exit_S, reserved_NE, reserved_SE, reserved_SW, reserved_NW), assert status == 'closed', target_area == '', target_scene == '', and message is non-empty, contains 'not open' (case-insensitive), and does NOT contain 'lock' or 'key' (case-insensitive).\n2) test_town_scene_signposts_hints_and_barrier_colliders(t): Instantiate res://game/scenes/town.tscn into SceneTree.root. Assert all 8 SignPost_<id> and SignBoard_<id> MeshInstance3D nodes exist. Move _angler within 1.4 m of exit_W (inward toward plaza) and call _update_context_hint(0.016): assert _nearest_signpost(2.0)['id'] == 'exit_W' and HUD context hint contains 'E travel to' and 'Cedar Brook'. Move _angler within 1.4 m inward of exit_N and reserved_NE, call _update_context_hint(0.016): assert HUD context hint contains 'not open' (case-insensitive) and does NOT contain 'E travel' or 'lock'. Check colliders: for each of the 6 closed barriers, Angler.resolve_collisions at the barrier pos pushes out > 0.3 m while a point 1.6 m inward toward the plaza stays clear (<= 0.02 m movement). Free the scene.\n3) test_return_signposts_and_hub_intact(t): Assert data/areas/stream2.json has BOTH a signpost to 'hub' AND a signpost 'to_town' with target_area == 'town' and target_scene == 'res://game/scenes/town.tscn'. Assert data/areas/pond.json has BOTH a signpost to 'hub' AND a signpost 'to_town' with target_area == 'town' and target_scene == 'res://game/scenes/town.tscn'. Assert data/areas/hub.json still has signposts to 'stream', 'pond', and 'stream2' untouched. Restore Game.load_area('stream').",
+ "checks": [
+  "exists:tests/test_town_exits.gd",
+  "out=$(TEST_ONLY=test_town_exits.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_town_exits.gd::' && ! echo \"$out\" | grep -q 'could not load' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

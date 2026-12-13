@@ -1,0 +1,39 @@
+{
+ "id": "town-exits",
+ "title": "Wire Cedar Town exits, closed/reserved road barriers, and return signposts from stream2 and pond",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "town-exits-test"
+ ],
+ "owns": [
+  "data/areas/town.json",
+  "data/areas/stream2.json",
+  "data/areas/pond.json",
+  "game/scripts/area_base.gd",
+  "tests/scenarios/town_t3_exits.json",
+  "docs/art/look-notes/town-t3-exits.md"
+ ],
+ "context": [
+  "tests/test_town_exits.gd",
+  "game/assets/models/cedar_town_terrain.kit.json",
+  "data/areas/town.json",
+  "data/areas/stream2.json",
+  "data/areas/pond.json",
+  "game/scripts/area_base.gd#_build_signposts",
+  "game/scripts/area_base.gd#_build_colliders",
+  "game/scripts/area_base.gd#_update_context_hint",
+  "game/scripts/area_base.gd#_unhandled_input"
+ ],
+ "brief": "Pillar 1 (Read the water) and Pillar 5 (Unhurried, never punished — no hard locks). Make tests/test_town_exits.gd and the full test suite pass with ZERO golden-frame regressions and ZERO new GLB assets (barrier 3D models are parked as needs-asset; do NOT touch hub.json or tests/test_town_exits.gd).\n\nSTEP 1 (data/areas/town.json): Populate `signposts` with all 8 road-end sockets from `cedar_town_terrain.kit.json` converted Blender (bx, by, bz) -> Godot (bx, bz, -by):\n- `exit_W`: pos `[-50.0, 0.3, 0.0]`, label `\"Cedar Brook (upper)\"`, target_area `\"stream2\"`, target_scene `\"res://game/scenes/stream2.tscn\"`, status `\"open\"`, direction `\"W\"`, branch `\"running_water\"`\n- `exit_E`: pos `[50.0, 0.3, 0.0]`, label `\"Mirror Pond\"`, target_area `\"pond\"`, target_scene `\"res://game/scenes/pond.tscn\"`, status `\"open\"`, direction `\"E\"`, branch `\"still_water\"`\n- `exit_N`: pos `[0.0, 0.3, -50.0]`, label `\"Alpine Trail\"`, target_area `\"\"`, target_scene `\"\"`, status `\"closed\"`, direction `\"N\"`, branch `\"alpine\"`, rot_y `0.0`, message `\"Alpine Trail — not open yet (road crew clearing the pass)\"`\n- `exit_S`: pos `[0.0, 0.3, 50.0]`, label `\"Coast Road\"`, target_area `\"\"`, target_scene `\"\"`, status `\"closed\"`, direction `\"S\"`, branch `\"coast\"`, rot_y `0.0`, message `\"Coast Road — not open yet (supply cart parked ahead)\"`\n- `reserved_NE`: pos `[35.57, 0.3, -35.57]`, label `\"Northeast Trail\"`, target_area `\"\"`, target_scene `\"\"`, status `\"closed\"`, direction `\"NE\"`, branch `\"reserved\"`, rot_y `45.0`, message `\"Northeast Trail — not open yet\"`\n- `reserved_SE`: pos `[35.57, 0.3, 35.57]`, label `\"Southeast Trail\"`, target_area `\"\"`, target_scene `\"\"`, status `\"closed\"`, direction `\"SE\"`, branch `\"reserved\"`, rot_y `-45.0`, message `\"Southeast Trail — not open yet\"`\n- `reserved_SW`: pos `[-35.57, 0.3, 35.57]`, label `\"Southwest Trail\"`, target_area `\"\"`, target_scene `\"\"`, status `\"closed\"`, direction `\"SW\"`, branch `\"reserved\"`, rot_y `45.0`, message `\"Southwest Trail — not open yet\"`\n- `reserved_NW`: pos `[-35.57, 0.3, -35.57]`, label `\"Northwest Trail\"`, target_area `\"\"`, target_scene `\"\"`, status `\"closed\"`, direction `\"NW\"`, branch `\"reserved\"`, rot_y `-45.0`, message `\"Northwest Trail — not open yet\"`\n\nSTEP 2 (Return signposts in stream2.json & pond.json; do NOT touch hub.json or stream.json):\n- In `data/areas/stream2.json`, keep `to_hub` untouched and append `{\"id\": \"to_town\", \"label\": \"Cedar Town\", \"pos\": [14.2, 1.10, 8.5], \"target_area\": \"town\", \"target_scene\": \"res://game/scenes/town.tscn\"}`.\n- In `data/areas/pond.json`, keep `to_hub` untouched and append `{\"id\": \"to_town\", \"label\": \"Cedar Town\", \"pos\": [-6.8, 0.0, 3.8], \"target_area\": \"town\", \"target_scene\": \"res://game/scenes/town.tscn\"}` (outside `golden_pond_idle.png` camera frustum so golden frame-diff stays 0.000 / 0 px!).\n\nSTEP 3 (game/scripts/area_base.gd):\n- In `_build_signposts(data)`: snap signpost `p.y` to `geo.ground_y(p.x, p.z)` when terrain exists (fallback to `pos[1]`). Keep the simple post + board boxes (`SignPost_<id>`, `SignBoard_<id>`); do NOT add heavy geometry.\n- In `_build_colliders(data)`: for signposts with `status == \"closed\"`, add a rotated box collider across the 3.3 m road (`size: Vector3(3.4, 0.0, 0.8)`, `rot_y: float(sp.get(\"rot_y\", 0.0))`) so the barrier stops the player from walking past it while keeping 1.6 m inward clear; open signposts keep the existing 0.22 m circle collider.\n- In `_update_context_hint` and `_unhandled_input`: when `_nearest_signpost(2.0)` has `str(sp.get(\"status\", \"open\")) == \"closed\"`, show `str(sp.get(\"message\", str(sp.get(\"label\", \"Trail\")) + \" — not open yet\"))` (NEVER \"E travel\" and NEVER \"locked\"), and pressing `interact` does NOT call `Game.travel_to(...)`.\n\nSTEP 4 (Visual verification via tools/gshot):\n- Create `tests/scenarios/town_t3_exits.json` on `res://game/scenes/town.tscn` capturing 4 frames (wait 1.0s each so HUD hint updates): `01_exit_west_stream2` at `(-48.6, 0.3, 0.0)`, `02_exit_east_pond` at `(48.6, 0.3, 0.0)`, `03_barrier_north_closed` at `(0.0, 0.3, -48.6)`, `04_barrier_ne_reserved` at `(34.5, 0.3, -34.5)`, ending with `eval \"Game.state_summary()\"`.\n- Run `GSHOT_FAST=1 tools/gshot tests/scenarios/town_t3_exits.json shots/m18_exits`, OPEN all 4 frames, verify golden `frame-diff` on `stream`, `pond`, `hub` stays 0.000 / 0 px, and write `docs/art/look-notes/town-t3-exits.md`.",
+ "checks": [
+  "out=$(TEST_ONLY=test_town_exits.gd,test_area_stream2.gd,test_b8_playable.gd,test_town_buildings.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "suite",
+  "tools/crew-check gshot tests/scenarios/town_t3_exits.json --fast --expect area_id:town",
+  "rm -rf shots/m18_golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m18_golden || exit 1; done; tools/frame-diff tests/golden/look shots/m18_golden",
+  "exists:docs/art/look-notes/town-t3-exits.md"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

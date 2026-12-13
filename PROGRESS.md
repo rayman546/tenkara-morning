@@ -1016,3 +1016,37 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify
 - Live interactive 1440p60 GPU frame time on RX 6700 XT with the larger discard region (`gshot` `TIME_PROCESS` includes synchronous PNG write under `GSHOT_FAST=1`).
+
+
+## m18-t3-town-exits — Cedar Town cardinal exits, closed/reserved barriers, and area-chain return signposts (2026-12-13, Gemini orchestrator)
+
+### What changed (on `crew/m18-t3-town-exits/integration`, awaiting Topher's OK to merge into `main`)
+- **Pillars served**: Pillar 1 (*Read the water* — directional area chain by fishing theme) and Pillar 5 (*Unhurried, never punished* — closed/reserved exits read as "not open yet", never locked gates).
+- Populated `data/areas/town.json` `signposts` with all 8 road-end sockets from `cedar_town_terrain.kit.json` (converted Blender `(bx, by, bz) -> Godot (bx, bz, -by)`):
+  - Live cardinal exits (`status: "open"`): `exit_W` -> `stream2` (*Cedar Brook (upper)*, `branch: "running_water"`), `exit_E` -> `pond` (*Mirror Pond*, `branch: "still_water"`).
+  - Closed/reserved barriers (`status: "closed"`, empty `target_area`/`target_scene`, friendly `"not open yet"` message): `exit_N` (*Alpine Trail*, `branch: "alpine"`), `exit_S` (*Coast Road*, `branch: "coast"`), and `reserved_NE`, `reserved_SE`, `reserved_SW`, `reserved_NW` (`branch: "reserved"`).
+- Added return signposts (`to_town` -> `res://game/scenes/town.tscn`) to `data/areas/stream2.json` (`[14.2, 1.10, 8.5]`) and `data/areas/pond.json` (`[-6.8, 0.0, 3.8]`, outside `golden_pond_idle.png` camera frustum) while keeping existing `to_hub` signposts and `data/areas/hub.json` completely untouched until T4b.
+- Updated `AreaBase` (`game/scripts/area_base.gd`):
+  - `_build_signposts`: snaps signpost `y` to `AreaGeo.ground_y` when terrain exists.
+  - `_build_colliders`: adds rotated 3.4 x 0.8 m road-blocking box colliders across each `status == "closed"` barrier (inward face 0.7 m toward plaza so the player stops at the sign while 1.6 m inward stays clear).
+  - `_update_context_hint` & `_unhandled_input`: shows each closed barrier's `"not open yet"` message (never `"E travel"` or `"locked"`) and ignores `interact` travel on closed barriers.
+- Raised **Asset Request** `~/Games/vibes/tenkara-reference/ASSET-REQUESTS/20261213-town-exit-barriers.md` for the 3D barrier prop set (`p_road_barricade_fence`, `p_barrier_cart_crates`, `p_trail_closed_sign`); visual model swap parked as `needs-asset` (and behind the triangle budget decision).
+- Added `tests/test_town_exits.gd` (3 tests), `tests/scenarios/town_t3_exits.json`, and `docs/art/look-notes/town-t3-exits.md`.
+
+### What I ran
+- Full headless test suite in `/home/tomato/Games/vibes/tm-crew/_integration`: **266 passed, 0 failed**.
+- `GSHOT_FAST=1` golden `tools/frame-diff` on `stream`, `pond`, and `hub`: **OK on all 4 goldens at `0.000` mean / `0` changed px** (`golden_pond_idle.png` unaffected by `to_town`).
+- `GSHOT_FAST=1 tools/gshot tests/scenarios/town_t3_exits.json shots/m18_verify` and copied all 4 frames to `~/Games/vibes/tenkara-reference/review/2026-12-13-m18-t3-town-exits/`.
+
+### Screenshots opened and seen
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m18-t3-town-exits/01_exit_west_stream2.png`: Angler on the west dirt road beside `exit_W` signpost; bottom bar displays `E travel to Cedar Brook (upper)`.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m18-t3-town-exits/02_exit_east_pond.png`: Angler on the east dirt road beside `exit_E` signpost; bottom bar displays `E travel to Mirror Pond`.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m18-t3-town-exits/03_barrier_north_closed.png`: Angler on the north dirt road at `exit_N` signpost; bottom bar displays `Alpine Trail — not open yet (road crew clearing the pass)`.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m18-t3-town-exits/04_barrier_ne_reserved.png`: Angler at the end of the NE diagonal dirt road beside `reserved_NE` signpost; bottom bar displays `Northeast Trail — not open yet`.
+
+### Label per item
+- **TESTED**: `data/areas/town.json` 8 road-end sockets & metadata, `data/areas/stream2.json` & `data/areas/pond.json` `to_town` return signposts (`hub.json` untouched), `AreaBase` terrain-snapped signposts / closed-barrier road colliders / `"not open yet"` hint & interact guard (`tests/test_town_exits.gd`), full suite (266/0), all 4 golden frame-diffs (0.000 / 0 px), and all 4 opened `gshot` frames.
+- **CHANGED**: `PROGRESS.md`, `~/Games/vibes/tenkara-reference/ASSET-REQUESTS/20261213-town-exit-barriers.md` (status: `REQUESTED`).
+
+### Could not verify
+- Live interactive walk test across all 8 town exits and return trips (T1–T3 are now built; Claude will run the interactive walk test once T3 merges) and 3D barrier visuals (parked as `needs-asset` pending `20261213-town-exit-barriers.md` delivery and triangle budget increase).
