@@ -2,8 +2,9 @@
 
 Look/flow note for the m25 milestone (ROADMAP "NOW" queue, decisions of 2026-12-13 [Topher]:
 Cedar Town is the start area and the only hub; sprint on Shift; town under 900,000 primitives
-with no tree removal). This job is documentation + gshot scenarios only: no script, tuning,
-data or model file was changed here. Every claim below cites a commit, a data file or a
+with no tree removal). The original job was documentation + gshot scenarios only; the m25 fix-up additionally
+changed one script, `game/scripts/world/ecology.gd` (see the P0 defect entry below). No
+tuning, data or model file was changed. Every claim below cites a commit, a data file or a
 scenario in this repo; frames are NOT opened by this job (no vision pass), so anything that
 needs eyes is labelled and handed to `tests/scenarios/m25_blur_and_shops.json`.
 
@@ -13,21 +14,31 @@ needs eyes is labelled and handed to `tests/scenarios/m25_blur_and_shops.json`.
   DESIGN.md "World map" is the record. The `stream2` (Cedar Brook upper) area survives as
   the west branch and keeps the stream species: all 6 of its `species_caps`
   (`fish_iwana_t1`, `fish_ayu_t1`, `fish_kajika_t1`, `fish_amago_t2`, `fish_yamame_t2`,
-  `fish_char_trophy_t3`) still carry `area_id: "stream"` in `data/species.json` — but see
-  the defect below: the ecology lookup no longer resolves.
+  `fish_char_trophy_t3`) still carry `area_id: "stream"` in `data/species.json`; the
+  ecology lookup briefly broke with the stream.json deletion and is fixed again (see the
+  defect entry below).
 - NPCs migrated: **Dot** (shopkeeper) is the town tackle shop at lot **L4**
   (`b_rod_shop`, door `[21.2, 0.344, -2.33]`); **Old Wren** (old_ranger) now spawns in
   stream2 at `[0.5, 0.25, 5.2]`, next to the west-bank gravel. Hana (fishmonger) stays at
   the fish market L12 (door `[-20.21, 0.324, -2.11]`).
 - The hard-coded `"stream"` area defaults in scripts were replaced; old saves carrying
   `area_id` `"stream"` or `"hub"` migrate to `"town"`.
-- **Defect (open):** every run of the m25 scenarios prints
-  `DataLoader: missing file res://data/areas/stream.json` — stream2's
-  `"ecology_id": "stream"` still resolves through `Ecology`/`DataLoader` to the deleted
-  stream area's data file, so the lookup fails and the ecology falls back to **default
-  caps**. The "stream ecology survives" intent is therefore *not* wired: until the
-  ecology resolves without touching `data/areas/stream.json`, stream2 fishing runs on
-  fallback caps, not the species caps in `stream2.json`.
+- **Defect (fixed in the m25 fix-up, `game/scripts/world/ecology.gd`):** the ecology
+  resolver used to call `DataLoader.load_area("stream")` on the deleted stream.json and
+  fall back to **default caps**, so stream2 fishing ignored the species caps in
+  `stream2.json`. The fix-up made `ecology.gd` resolve ecology ids on its own, with no
+  `DataLoader` call at all: `_ensure_area()` reads `data/areas/<area_id>.json` directly
+  when that file exists (stream2 -> `stream2.json`) and takes the `ecology_id` field from
+  the file; an id with no file of its own (a bare "stream") is its own ecology id, and
+  its caps come from the area that declares it — `data/areas/*.json` is scanned (skipping
+  `*_height.json`) for `ecology_id == "stream"`, i.e. stream2.json. A cached
+  `area_id -> eco_id` map (`_eco_of`) replaces the post-`_ensure_area`
+  `DataLoader.ecology_id()` rewrites in every public method, so `keep("stream", ...)`
+  never reaches the missing stream.json. `tests/test_eco_bite_area.gd` (0 engine notes)
+  and the stream2 population checks in `tests/test_m25_retire_and_budget.gd` pass.
+  (A `missing file .../stream.json` engine *note* can still appear from callers outside
+  this job's file list — `notebook_panel.gd` calls `Journal.biggest("stream")` and
+  `journal.gd`/`hatch.gd` map ids through `DataLoader.ecology_id`; a note, not a failure.)
 - Guard test: `tests/test_m25_retire_and_budget.gd` (species caps under the "stream"
   ecology, Dot's `shop_area` purchase path headless in town, level-2 gate wording, save
   migration, and the town scene carrying visibility ranges + `near_cam_fade_dist`).
@@ -108,8 +119,12 @@ needs eyes is labelled and handed to `tests/scenarios/m25_blur_and_shops.json`.
 
 ## Checks
 
-- This job ran only `test -e` on the four delivered files; no gshot run and no headless
-  test run was part of the job (the scenarios are the verification for other jobs).
-- Labels: scenarios + this note = **CHANGED** (edited, reasoned about, not run). The
-  primitive count, sprint timing and blur-fix claims above are **NOT A BUG** notes from
-  commits/data unless a future run prints otherwise.
+- The fix-up job ran, headless: `TEST_ONLY=tests/test_eco_bite_area.gd` and
+  `TEST_ONLY=tests/test_m25_retire_and_budget.gd` (rerun after the reviewer fix: no
+  `missing file` notes from `ecology.gd` anymore), plus `test -e` on all four delivered
+  files. No gshot run: the scenarios are still the verification for other jobs.
+- Labels: scenarios = **CHANGED** (edited, reasoned about, not run); this note +
+  `game/scripts/world/ecology.gd` = **TESTED** for the ecology resolver via the two
+  headless test files above (no frame opened: no vision pass on this job). The primitive
+  count, sprint timing and blur-fix claims are **NOT A BUG** notes from commits/data
+  unless a future run prints otherwise.
