@@ -1,0 +1,34 @@
+{
+  "id": "place-town-barriers-fix",
+  "title": "Fix-up: SE cart spacing, NE/SE framing so hint and both sawhorses show, and accurate look notes",
+  "size": "S",
+  "worker": "tomato",
+  "vision": true,
+  "owns": [
+    "data/areas/town.json",
+    "tests/scenarios/town_t3b_barriers.json",
+    "docs/art/look-notes/town-t3b-barriers.md"
+  ],
+  "context": [
+    "data/areas/town.json",
+    "tests/scenarios/town_t3b_barriers.json",
+    "docs/art/look-notes/town-t3b-barriers.md",
+    "tests/test_town_barriers.gd"
+  ],
+  "brief": "Pillar 3 and Pillar 5. Starting from your previous snapshot, make these 4 targeted fixes (do NOT touch any test file or area_base.gd):\n1) In `data/areas/town.json`: move the SE `p_barrier_cart_crates` ~1 m further out onto the NE grass beside the SE assembly (e.g. `[37.2, 0.3, 33.4]`, still within 4.5 m of `reserved_SE` `[35.57, 0.3, 35.57]`) so its handle/rail no longer overlaps the sawhorses or notice sign.\n2) In `tests/scenarios/town_t3b_barriers.json`: set step 03 (`03_barrier_ne_diagonal`) angler pos back to `(34.2, 0.3, -34.2)` so the `Northeast Trail — not open yet` HUD hint appears. For step 04 (`04_barrier_se_sawhorses`), keep the angler within 2.0 m of `reserved_SE` AND slightly south-west of the second sawhorse (e.g. `(34.6, 0.3, 36.2)`) so the occlusion bubble does not cut out the second sawhorse and BOTH A-frame sawhorses read clearly side by side alongside the `Southeast Trail — not open yet` hint.\n3) Re-run `GSHOT_FAST=1 tools/gshot tests/scenarios/town_t3b_barriers.json shots/m21_fix`, OPEN and READ all 4 frames, and verify `suite` + golden `frame-diff` (0.000 / 0 px).\n4) Update `docs/art/look-notes/town-t3b-barriers.md`: describe literally what is visible in each of the 4 opened frames (note for frame 02 that the south props sit south of the angler so the occlusion bubble dithers them and their orientation/grounding is read from the ground shadows; note honestly that `reserved_NW` and `reserved_SW` are unit-tested for placement/height/budget and UNVERIFIED in gshot frames).",
+  "checks": [
+    "out=$(TEST_ONLY=test_town_barriers.gd,test_town_exits.gd,test_town_buildings.gd,test_scene_budgets.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "suite",
+    "tools/crew-check gshot tests/scenarios/town_t3b_barriers.json --fast --expect area_id:town",
+    "rm -rf shots/m21_golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m21_golden || exit 1; done; tools/frame-diff tests/golden/look shots/m21_golden",
+    "exists:docs/art/look-notes/town-t3b-barriers.md"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "barrier-props-test-fix",
+    "install-barrier-glbs",
+    "props-target-height"
+  ],
+  "base_branch": "crew/m21-t3b-barrier-visuals/place-town-barriers"
+}

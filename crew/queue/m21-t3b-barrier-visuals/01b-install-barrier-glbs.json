@@ -1,0 +1,25 @@
+{
+ "id": "install-barrier-glbs",
+ "title": "Install 4 barrier GLBs via model-install and verify orientations/flaws with model-shot --area town",
+ "size": "S",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [],
+ "owns": [
+  "game/assets/models/p_road_barricade_fence*",
+  "game/assets/models/p_road_barricade_sawhorse*",
+  "game/assets/models/p_barrier_cart_crates*",
+  "game/assets/models/h_notice_a*",
+  "docs/art/look-notes/town-t3b-barrier-orientations.md"
+ ],
+ "context": [
+  "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/MANIFEST-exit-barriers.md"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn). Install the 4 delivered barrier props and verify each model's orientation and known flaws in Cedar Town (do NOT edit town.json, area_base.gd, or any test file; do NOT repaint any texture).\n\nSTEP 1 (Install & import):\nRun `tools/model-install --external <glb> --name <name> --kind prop --source \"SDXL + TRELLIS + pixelify\"` for:\n- `/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_road_barricade_fence_px.glb` -> `--name p_road_barricade_fence`\n- `/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_road_barricade_sawhorse_px.glb` -> `--name p_road_barricade_sawhorse`\n- `/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_barrier_cart_crates_px.glb` -> `--name p_barrier_cart_crates`\n- `/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/h_notice_a_px.glb` -> `--name h_notice_a`\nThen run `godot --headless --path . --import`.\n\nSTEP 2 (Orientation verification with tools/model-shot --area town --snap):\n- For each of the 4 installed GLBs in `game/assets/models/`, run `tools/model-shot game/assets/models/<name>.glb --area town --snap --at \"0,0,0,1.5;2.2,0,90,1.5\"` (shows rot=0 and rot=90 side-by-side next to the angler in Cedar Town!).\n- OPEN and READ every generated `shots/models/<name>_town.png` frame.\n- Write `docs/art/look-notes/town-t3b-barrier-orientations.md` recording for each of the 4 props: (a) local AABB aspect & which `rot_y` aligns the wide face / front facing south (+Z, toward camera) vs across a N/S road vs across a 45-deg diagonal road, (b) literal description of what you saw in `shots/models/<name>_town.png`, and (c) known flaws observed (fence white rail patch + grass tufts, sawhorse pale grey-tan tone, empty cart + pink spot under handle).",
+ "checks": [
+  "for m in p_road_barricade_fence p_road_barricade_sawhorse p_barrier_cart_crates h_notice_a; do test -f game/assets/models/${m}.glb && test -f game/assets/models/${m}.source.json || exit 1; done",
+  "exists:docs/art/look-notes/town-t3b-barrier-orientations.md"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

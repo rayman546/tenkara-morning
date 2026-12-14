@@ -1,0 +1,34 @@
+{
+  "id": "place-town-barriers",
+  "title": "Place barrier assemblies at all 6 closed/reserved Cedar Town exits from area data and verify in gshot",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "barrier-props-test",
+    "install-barrier-glbs",
+    "props-target-height",
+    "barrier-props-test-fix"
+  ],
+  "owns": [
+    "data/areas/town.json",
+    "tests/scenarios/town_t3b_barriers.json",
+    "docs/art/look-notes/town-t3b-barriers.md"
+  ],
+  "context": [
+    "tests/test_town_barriers.gd",
+    "docs/art/look-notes/town-t3b-barrier-orientations.md",
+    "data/areas/town.json",
+    "game/assets/models/cedar_town_terrain.kit.json"
+  ],
+  "brief": "Pillar 3 (A diorama at dawn) and Pillar 5 (Unhurried, never punished \u2014 friendly road-crew barriers, never locked gates). Make tests/test_town_barriers.gd and the full test suite pass with ZERO golden-frame regressions (do NOT touch any test file or area_base.gd).\n\nSTEP 1 (Place barrier assemblies in data/areas/town.json `props`):\n- Read the verified `rot_y` front orientations in `docs/art/look-notes/town-t3b-barrier-orientations.md`.\n- Place a road-crew barrier assembly at each of the 6 closed/reserved exit sockets (`solid: false` on all props; closed-signpost colliders already block the road):\n  - Cardinal `exit_N` `[0, 0.3, -50]` and `exit_S` `[0, 0.3, 50]`: `p_road_barricade_fence` (`target_height_m: 1.2`) spanning across the 3.3 m road facing inward toward the plaza, `p_barrier_cart_crates` (`target_height_m: 1.3`) parked at a natural angle beside the fence, and `h_notice_a` (`target_height_m: 1.4`) facing inward beside the road edge.\n  - Diagonal `reserved_NE` `[35.57, 0.3, -35.57]` and `reserved_NW` `[-35.57, 0.3, -35.57]`: same 3-prop fence + cart + notice sign assembly rotated 45 deg to span across each diagonal spoke facing inward.\n  - Diagonal `reserved_SE` `[35.57, 0.3, 35.57]` and `reserved_SW` `[-35.57, 0.3, 35.57]`: TWO `p_road_barricade_sawhorse` (`target_height_m: 1.2`) placed side by side (~1.5 m apart across the 3.3 m spoke) facing inward + `p_barrier_cart_crates` (`target_height_m: 1.3`) + `h_notice_a` (`target_height_m: 1.4`) facing inward (so Topher can compare both fence and sawhorses in-game).\n- Keep all existing `signposts`, `lots`, `npcs`, `terrain`, and `waters` untouched.\n\nSTEP 2 (Visual verification via tools/gshot):\n- Create `tests/scenarios/town_t3b_barriers.json` on `res://game/scenes/town.tscn` capturing 4 frames (wait 1.0s each so HUD hint shows):\n  1) `01_barrier_north_fence` at `(0.0, 0.3, -48.2)`\n  2) `02_barrier_south_fence` at `(0.0, 0.3, 48.2)`\n  3) `03_barrier_ne_diagonal` at `(34.2, 0.3, -34.2)`\n  4) `04_barrier_se_sawhorses` at `(34.2, 0.3, 34.2)`\n  End with `eval \"Game.state_summary()\"`.\n- Run `GSHOT_FAST=1 tools/gshot tests/scenarios/town_t3b_barriers.json shots/m21_barriers`, OPEN and READ all 4 frames, verify orientation/scale/grounding/not-open-yet hints + golden `frame-diff` (0.000 / 0 px), and write `docs/art/look-notes/town-t3b-barriers.md` with literal frame descriptions and observed flaws (do NOT repaint).",
+  "checks": [
+    "out=$(TEST_ONLY=test_town_barriers.gd,test_town_exits.gd,test_town_buildings.gd,test_scene_budgets.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "suite",
+    "tools/crew-check gshot tests/scenarios/town_t3b_barriers.json --fast --expect area_id:town",
+    "rm -rf shots/m21_golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m21_golden || exit 1; done; tools/frame-diff tests/golden/look shots/m21_golden",
+    "exists:docs/art/look-notes/town-t3b-barriers.md"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

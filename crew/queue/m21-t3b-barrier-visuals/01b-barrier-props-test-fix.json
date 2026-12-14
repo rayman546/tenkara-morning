@@ -1,0 +1,22 @@
+{
+  "id": "barrier-props-test-fix",
+  "title": "Fix-up: address cloud review comments on tests/test_town_barriers.gd",
+  "size": "S",
+  "worker": "any",
+  "expect_red": true,
+  "owns": [
+    "tests/test_town_barriers.gd"
+  ],
+  "context": [
+    "tests/test_town_barriers.gd"
+  ],
+  "brief": "Pillar 3 and Pillar 5. Apply all of cloud's review fixes to `tests/test_town_barriers.gd` (do NOT edit any other file; test 2 & 3 must still fail cleanly on integration without syntax/load errors):\n1) In `test_four_barrier_props_installed_with_source`: remove the dead `source.is_empty()` `continue` branch so the GLB load + non-empty AABB check ALWAYS runs for every model; assert `installed_by in [\"tools/model-install\", \"tools/model-install --external\"]` (exact set, not `begins_with`); remove filler `t.assert_true(true, ...)`; call `scene.free()` after reading its AABB so it does not leak.\n2) Use `SAWHORSE_H` in its own match arm for `p_road_barricade_sawhorse` (no unused constants).\n3) In `test_town_scene_barrier_heights_occlusion_and_budget`: scope the `bottom sits near ground_y` assertion to `th > 0.0` (only props with `target_height_m`), and add a brief comment noting `Prop_%d` uses the original `props` array index (matching `AreaBase._build_props`).",
+  "checks": [
+    "exists:tests/test_town_barriers.gd",
+    "out=$(TEST_ONLY=test_town_barriers.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_town_barriers.gd::' && ! echo \"$out\" | grep -q 'could not load' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [],
+  "base_branch": "crew/m21-t3b-barrier-visuals/barrier-props-test"
+}

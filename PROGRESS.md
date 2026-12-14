@@ -1102,3 +1102,32 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify
 - Golden frame-diff not re-run (no runtime/rendering files changed).
+
+
+## m21-t3b-barrier-visuals — Cedar Town closed/reserved exit barrier visuals (2026-12-13, Gemini orchestrator)
+
+### What changed (on `crew/m21-t3b-barrier-visuals/integration`, awaiting Topher's OK to merge into `main`)
+- **Pillars served**: Pillar 3 (*A diorama at dawn*) and Pillar 5 (*Unhurried, never punished* — friendly road-crew barricades, carts, and trail notices rather than locked gates).
+- Installed 4 barrier prop GLBs via `tools/model-install --external ... --kind prop` (`game/assets/models/`): `p_road_barricade_fence`, `p_road_barricade_sawhorse`, `p_barrier_cart_crates`, and reused `h_notice_a` (verified orientations with `tools/model-shot --area town --snap`, notes in `docs/art/look-notes/town-t3b-barrier-orientations.md`).
+- Extended `AreaBase._build_props` (`game/scripts/area_base.gd`) with `target_height_m` uniform AABB scaling and base tucking (mirroring `_build_lots`, keeping existing `scale` behavior on `stream2` untouched, and freeing `model_cache` templates cleanly).
+- Placed barrier assemblies from `data/areas/town.json` `props` at all 6 closed/reserved exits (`exit_N`, `exit_S`, `reserved_NE`, `reserved_NW` with `p_road_barricade_fence` at `1.2 m` + `p_barrier_cart_crates` at `1.3 m` + `h_notice_a` at `1.4 m`; `reserved_SE`, `reserved_SW` with two `p_road_barricade_sawhorse` side-by-side at `1.2 m` + cart + notice sign so Topher can compare both styles in-engine), all wrapped in the occlusion cutout shader and staying well under the 1,000,000 triangle cap.
+- Added `tests/test_town_barriers.gd` (3 tests), `tests/scenarios/town_t3b_barriers.json`, and `docs/art/look-notes/town-t3b-barriers.md`.
+- **Known asset flaws observed (not repainted)**: `p_road_barricade_fence` shows one white patch on the lower-right rail and grass tufts at the post bases; `p_road_barricade_sawhorse` renders noticeably paler grey-tan than the warm cedar fence; `p_barrier_cart_crates` is empty (no load; no pink texels observed in the v2 texture).
+
+### What I ran
+- Full headless test suite in `/home/tomato/Games/vibes/tm-crew/_integration` (`--import` + `tests/run_tests.gd`): **275 passed, 0 failed**.
+- `GSHOT_FAST=1` golden `tools/frame-diff` on `stream`, `pond`, and `hub`: **OK on all 4 goldens at `0.000` mean / `0` changed px**.
+- `GSHOT_FAST=1 tools/gshot tests/scenarios/town_t3b_barriers.json shots/m21_verify` and copied all 4 frames to `~/Games/vibes/tenkara-reference/review/2026-12-13-m21-t3b-barriers/`.
+
+### Screenshots opened and seen
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m21-t3b-barriers/01_barrier_north_fence.png`: `h_notice_a` on the left with white paper sheets, `p_road_barricade_fence` spanning the north dirt road (white lower-right rail patch and post-base grass tufts visible), `p_barrier_cart_crates` parked on the right grass (empty bed + wheel readable); HUD reads `Alpine Trail — not open yet (road crew clearing the pass)`.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m21-t3b-barriers/02_barrier_south_fence.png`: South exit fence, notice sign, and cart sit south of the angler and are dithered by the occlusion bubble while their shadows confirm alignment and grounding; HUD reads `Coast Road — not open yet (supply cart parked ahead)`.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m21-t3b-barriers/03_barrier_ne_diagonal.png`: NE diagonal fence, notice sign, and cart aligned 45 deg across the NE dirt spoke; HUD reads `Northeast Trail — not open yet`.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m21-t3b-barriers/04_barrier_se_sawhorses.png`: Two pale grey-tan A-frame `p_road_barricade_sawhorse` props side-by-side across the SE diagonal spoke, `h_notice_a` behind the right end, and `p_barrier_cart_crates` parked clear on the NE grass; HUD reads `Southeast Trail — not open yet`.
+
+### Label per item
+- **TESTED**: All 4 barrier GLBs installed via `tools/model-install --external`, `AreaBase._build_props` `target_height_m` scaling, all 6 exit barrier placements in `data/areas/town.json`, occlusion shader + 1M triangle budget checks (`tests/test_town_barriers.gd`), full suite (275/0), all 4 golden frame-diffs (0.000 / 0 px), and 4 opened `gshot` frames (`exit_N`, `exit_S`, `reserved_NE`, `reserved_SE`).
+- **CHANGED**: `PROGRESS.md` (this milestone log).
+
+### Could not verify
+- Visual frames for `reserved_NW` and `reserved_SW` (unit-tested for placement/height/budget, not separately photographed in `town_t3b_barriers.json`).

@@ -1,0 +1,26 @@
+{
+  "id": "props-target-height",
+  "title": "Add target_height_m uniform AABB scaling and base tucking to AreaBase._build_props",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "barrier-props-test",
+    "barrier-props-test-fix"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd"
+  ],
+  "context": [
+    "game/scripts/area_base.gd#_build_props",
+    "game/scripts/area_base.gd#_build_lots",
+    "game/scripts/area_base.gd#_model_local_aabb",
+    "tests/test_town_barriers.gd"
+  ],
+  "brief": "Pillar 3 (A diorama at dawn). Update ONLY `AreaBase._build_props` in `game/scripts/area_base.gd` so GLB props support `target_height_m` (exact same real-AABB uniform scaling and base-drop pattern used in `_build_lots`):\n- When `p` has `target_height_m` > 0.0: compute `aabb := _model_local_aabb(cached)`, `s := target_h / maxf(0.001, aabb.size.y)`, set `model.scale = Vector3.ONE * s`, `model.position.y = -aabb.position.y * s + float(p.get(\"y_offset\", 0.0))`, keep `holder.scale = Vector3.ONE` (and `holder.position.y = gy` when `geo.has_terrain()`).\n- When `target_height_m` is absent or <= 0.0: keep the EXACT existing `scale` + `y_offset` behavior unchanged so `stream2` boulders and ferns do not move by 1 mm!\n- Free `model_cache` templates at the end of `_build_props` (same loop as `_build_lots`) so headless runs do not leak template RIDs.\n- Do NOT edit any other function or file.",
+  "checks": [
+    "contains:game/scripts/area_base.gd:target_height_m",
+    "out=$(TEST_SKIP=test_town_barriers.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
