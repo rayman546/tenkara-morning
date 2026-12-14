@@ -131,8 +131,8 @@ func _ready() -> void:
 	_build_camera(data)
 	_build_foreground(data)
 	_build_fishing_visuals()
-	_mount_hud(data)
 	_area_data_cache = data
+	_mount_hud(data)
 	_lanes = data.get("lanes", [])
 	apply_season_palette()
 	if get_tree().root.has_node("Clock"):
@@ -344,6 +344,22 @@ func _npc_shop_role(npc_id: String) -> String:
 	return role
 
 
+## True when the area data sets "shop_area": true — the data-driven check
+## every shop gate and hint reads (no area ids hard-coded).
+func _is_shop_area() -> bool:
+	return bool(_area_data_cache.get("shop_area", false))
+
+
+## The area's shop mode: the shop_role of the first NPC in the area data that
+## runs a shop ("fish_market" = sell-only), or "" for the full trading post.
+func _area_shop_mode() -> String:
+	for raw in _area_data_cache.get("npcs", []):
+		var role := _npc_shop_role(str(raw))
+		if role != "":
+			return role
+	return ""
+
+
 func _update_context_hint(_delta: float) -> void:
 	if _angler != null:
 		var f_chk := get_tree().root.get_node("Fishing") if get_tree().root.has_node("Fishing") else null
@@ -421,17 +437,18 @@ func _update_context_hint(_delta: float) -> void:
 	var nid := _nearest_npc(2.5)
 	if nid != "":
 		var hint := "E talk"
-		if area_id == "hub":
-			hint = "E talk · B shop"
-		elif _npc_shop_role(nid) == "fish_market":
+		if _area_shop_mode() != "":
 			hint = "E talk · B sell fish"
+		elif _is_shop_area():
+			hint = "E talk · B shop"
 		_hud.call("set_context_hint", hint)
 		return
 	if not _lanes.is_empty():
 		var lock_txt := "Click to lock aim" if _last_device == "mouse" else ("Press %s to lock aim" % _action_label("cast"))
 		_hud.call("set_context_hint", "%s · H check hatch · Tab notebook · Esc menu" % lock_txt)
 	else:
-		_hud.call("set_context_hint", "B shop · Tab notebook · Esc menu")
+		var shop_hint := "B sell fish" if _area_shop_mode() != "" else "B shop"
+		_hud.call("set_context_hint", "%s · Tab notebook · Esc menu" % shop_hint)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -454,12 +471,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _any_modal_open():
 		return
-	if event.is_action_pressed("shop") and area_id == "hub" and _shop_panel != null:
+	if event.is_action_pressed("shop") and _is_shop_area() and _shop_panel != null:
 		var sb := _shop_panel.get_node_or_null("ShopBox") as Control
 		if sb != null and sb.visible:
 			_shop_panel.call("close")
 		else:
-			_shop_panel.call("open")
+			var mode := _area_shop_mode()
+			if mode != "":
+				_shop_panel.call("open_mode", mode)
+			else:
+				_shop_panel.call("open")
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("shop") and _shop_panel != null and _npc_shop_role(_nearest_npc(2.5)) != "":
@@ -475,7 +496,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not sp.is_empty():
 			# Closed exits never travel (Pillar 5: "not open yet", not a lock).
 			if str(sp.get("status", "open")) != "closed":
-				Game.travel_to(str(sp.get("target_scene", "res://game/scenes/hub.tscn")))
+				Game.travel_to(str(sp.get("target_scene", "res://game/scenes/town.tscn")))
 				get_viewport().set_input_as_handled()
 			return
 		var nid := _nearest_npc(2.8)
@@ -483,8 +504,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			Game.open_ask_panel(nid)
 			get_viewport().set_input_as_handled()
 			return
-		if area_id == "hub" and _shop_panel != null:
-			_shop_panel.call("open")
+		if _is_shop_area() and _shop_panel != null:
+			var mode := _area_shop_mode()
+			if mode != "":
+				_shop_panel.call("open_mode", mode)
+			else:
+				_shop_panel.call("open")
 			get_viewport().set_input_as_handled()
 			return
 	if event.is_action_pressed("hatch_check") and not _lanes.is_empty():
@@ -677,9 +702,9 @@ func _on_fishing_state_changed(st: String) -> void:
 		_angler.play("idle")
 
 
-## Mount the per-area HUD layers. The ShopPanel rides along in the hub (the
-## trading post sells everything) and in any area whose NPCs run a shop (the
-## town fish market is sell-only); the other areas keep the old hub-only rule.
+## Mount the per-area HUD layers. The ShopPanel rides along in any area that
+## sets "shop_area" in its data: full trading post when no area NPC runs a
+## shop, the NPC's sell-only mode (open_mode) otherwise.
 func _mount_hud(data: Dictionary) -> void:
 	var hud_scene: PackedScene = load("res://game/ui/fishing_hud.tscn")
 	if hud_scene != null:
@@ -690,7 +715,7 @@ func _mount_hud(data: Dictionary) -> void:
 		_ask_panel = ask_scene.instantiate()
 		_ask_panel.name = "AskPanel"
 		add_child(_ask_panel)
-	var want_shop := area_id == "hub"
+	var want_shop := _is_shop_area()
 	if not want_shop:
 		for raw in data.get("npcs", []):
 			if _npc_shop_role(str(raw)) != "":
