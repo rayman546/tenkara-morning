@@ -10,7 +10,7 @@ func record(fish: Dictionary, area_id: String = "") -> void:
 	if a == "" and get_tree() != null and get_tree().root.has_node("Game"):
 		a = get_tree().root.get_node("Game").current_area_id
 	if a == "":
-		a = "stream"
+		a = "stream2"
 	a = DataLoader.ecology_id(a)
 	if not _entries_by_area.has(a):
 		_entries_by_area[a] = []

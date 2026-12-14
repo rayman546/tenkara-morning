@@ -1,8 +1,8 @@
 extends RefCounted
-# Old Wren (old_ranger) now points anglers at the Cedar Town Fish Market (Hana), not the
-# Cedar Trading Post / Dot: the NPC JSON's shop_directions and level2_gate are updated, and
-# the rebuilt truth suite carries the new shop-directions fact. Dot (the hub shopkeeper)
-# keeps her own sheet untouched — only Old Wren's directions changed.
+# Old Wren (old_ranger) points anglers at the Cedar Town Fish Market (Hana) for
+# selling, and at Dot's tackle shop in Cedar Town for gear: the NPC JSON's
+# shop_directions and level2_gate carry the new wording, and the rebuilt truth
+# suite carries the new shop-directions fact.
 
 const NPC_PATH := "res://data/npc/old_ranger.json"
 const SUITE_PATH := "res://tests/npc/truth_suite.json"
@@ -35,8 +35,8 @@ func test_old_ranger_points_at_cedar_town_fish_market(t) -> void:
 	if ql is Dictionary:
 		gate = str((ql as Dictionary).get("level2_gate", ""))
 	t.assert_true(gate != "", "quest_lines.level2_gate must exist (got '%s')" % gate)
-	t.assert_true(not gate.contains("Dot"),
-			"quest_lines.level2_gate must not mention Dot (got '%s')" % gate)
+	t.assert_true(gate.contains("Dot's tackle shop") and gate.contains("Cedar Town"),
+			"quest_lines.level2_gate must point at Dot's tackle shop in Cedar Town (got '%s')" % gate)
 
 	var f := FileAccess.open(SUITE_PATH, FileAccess.READ)
 	t.assert_true(f != null, "%s must exist (rebuilt truth suite)" % SUITE_PATH)

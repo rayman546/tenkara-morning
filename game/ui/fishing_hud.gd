@@ -143,7 +143,7 @@ func get_hatch_text() -> String:
 	if not get_tree().root.has_node("Hatch"):
 		return "none"
 	var h := get_tree().root.get_node("Hatch")
-	var area_id := "stream"
+	var area_id := "stream2"
 	var season_id := "spring"
 	var hr := 6.5
 	if get_tree().root.has_node("Game"):
@@ -231,7 +231,7 @@ func refresh() -> void:
 			_creel_cache_count = cnt
 			_creel_cache_cap = cap
 	if _world_label != null:
-		var area_id := "stream"
+		var area_id := "stream2"
 		var season_id := "spring"
 		var hr := 6.5
 		if get_tree().root.has_node("Game"):

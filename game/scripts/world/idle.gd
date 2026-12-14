@@ -2,8 +2,8 @@ extends Node
 
 var active: bool = false
 var policy: String = "release"
-var area_id: String = "stream"
-var lane_id: String = "boulder_pocket"
+var area_id: String = "stream2"
+var lane_id: String = "deep_pool"
 
 var _accum_s: float = 0.0
 var _species_list: Array[Dictionary] = []
