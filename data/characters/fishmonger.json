@@ -1,0 +1,4 @@
+{"name": "fishmonger", "hat": "none", "vest": true, "scale": 0.95, "anims": ["idle", "walk"],
+ "assets": {"hair": "ponytail01", "shirt": "toigo_turtleneck_halter_top", "pants": "toigo_harem_pants", "boots": "culturalibre_heroine_boots_2"},
+ "colors": {"shirt": "#33415c", "vest": "#9c7a52", "skin": "#d6a07c", "hair": "#3a2b28", "pants": "#3a4450", "boots": "#2e2a26"},
+ "props": {"rod": false, "net": false}}
