@@ -24,6 +24,7 @@ Everything Topher asks for lands here first, with a date, before it goes into a 
 - [ ] m25 P1: town under 900,000 primitives (now 991,777) using visibility ranges, no tree removal (Gemini).
 - [ ] m25 P1: the foreground blur smear still covers about 40% of frame 05 (Gemini).
 - [ ] m25: sprint on Shift (Gemini).
+- [ ] NEXT after m25/m26: building interiors, starting with the player house and the fish market. Pipeline: Nano Banana reference image -> scripted walkable room shell + TRELLIS furniture (Claude) -> interior scene (Gemini) [Topher 2026-12-13].
 - [ ] m25 P2: reinstall the shrine base and cart fixes, from ASSET-REQUESTS/20261213-m24b-asset-fixes-2.md (Gemini).
 - [x] Circumference Pond terrain baked (Claude, 2026-12-13): terrain + height grid + draft area json + checks 81/81, footbridge closes the ring. Handoff: ASSET-REQUESTS/20261213-circumference-pond-bake.md. The stepping stones and pier spit are part of the terrain; wooden pier planks are optional dressing.
 - [ ] m26 Circumference Pond (Gemini): install, wire it to the east exit (ecology_id "pond" carries the species and the koi), shelve Mirror Pond, dress it, add a camp chair, and run the full-ring walk test.
@@ -65,6 +66,7 @@ Everything Topher asks for lands here first, with a date, before it goes into a 
 Builder of the meat-and-bones from here: the local crew (CREW.md).
 Phase 1 (B1-B9) is a complete, playable skeleton. Topher played it: "not great" but expected; refine the foundations before adding Phase 2 content.
 - [ ] **Fishing mechanic rework** [Topher: "needs to be reworked for sure"]. Plan APPROVED: `FISHING-REWORK.md` section 9, checkpoints R1-R8 then an animation pass.
+  - [x] **Wading visuals FIXED** in m12-wading-everywhere (2026-12-12: sprite submersion, ripple collar, water footsteps); Topher confirmed 2026-12-13 it no longer looks like walking on water.
   - Playtest R1 (Topher, 2026-12-09): aiming OK, cancel OK; **wading looks like walking ON the water** (no sink, no ripples). Fix in R7 / animation pass: lower the sprite or clip the legs below the water line, add boot ripples and water footsteps. Method chosen: `ENVIRONMENT.md` item 4 (alpha-scissor sprite + water_y shader + ripple collar). Design first with Topher (what should a cast, drift, strike and fight FEEL like; his real tenkara experience), then a builder implements. Do not let a builder redesign it alone.
 - [x] **8-direction movement art** *(2026-12-08, Claude: 5 rendered views + mirroring, all 3 characters rebuilt)* [Topher]: diagonals need their own 3/4 views (front-left/right, back-left/right), not snapping to 4 directions. Claude's npc-sprite pipeline renders 5 unique views (front, front-3/4, side, back-3/4, back) and mirrors the rest; CharacterSprite picks 1 of 8 from the move direction. Rebuild all characters.
 - [ ] Movement feel: speed, acceleration, camera follow (check after 8-dir art lands).
