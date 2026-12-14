@@ -1,0 +1,23 @@
+{
+ "id": "bridge-geo",
+ "title": "Add walkable bridge deck/ramp height and dry-deck water override to AreaGeo",
+ "size": "S",
+ "worker": "any",
+ "deps": [
+  "bridge-dressing-test"
+ ],
+ "owns": [
+  "game/scripts/world/area_geo.gd"
+ ],
+ "context": [
+  "game/scripts/world/area_geo.gd",
+  "tests/test_town_bridge_dressing.gd"
+ ],
+ "brief": "Pillar 3 and Pillar 5. Update ONLY `game/scripts/world/area_geo.gd` to support walkable `\"bridges\"` entries from area JSON (zero impact on areas without `\"bridges\"`):\n- Add `var _bridges: Array = []` populated in `for_area()` from `area.get(\"bridges\", [])`.\n- Add `func _bridge_y(x: float, z: float) -> float`: for each bridge dict (`pos` [x,y,z], `rot_y` deg, `length` default 6.02, `width` default 1.7, `deck_height` default 0.28, `ramp_len` default 1.3): rotate `(x - bx, z - bz)` by `-deg_to_rad(rot_y)` into local `(lx, lz)`. If `absf(lx) <= width * 0.5` and `absf(lz) <= length * 0.5`, compute `dist_from_end = (length * 0.5) - absf(lz)`, `ramp_t = clampf(dist_from_end / maxf(0.01, ramp_len), 0.0, 1.0)`, and return `by + deck_height * ramp_t`. Return `NAN` if not on any bridge.\n- In `ground_y(x, z)`: if `_bridge_y(x, z)` is finite, return `bridge_y` (overrides sunken pond bed beneath the bridge!).\n- In `water_depth(x, z)`: if `_bridge_y(x, z)` is finite, return `0.0` (dry bridge deck, never wades or blocks on deep water underneath!).\n- Verify all existing tests pass (skipping `test_town_bridge_dressing.gd`).",
+ "checks": [
+  "contains:game/scripts/world/area_geo.gd:_bridge_y",
+  "out=$(TEST_SKIP=test_town_bridge_dressing.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

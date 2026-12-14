@@ -1,0 +1,25 @@
+{
+ "id": "bridge-dressing-test",
+ "title": "Failing test: walkable pond footbridge, installed batch 4-6 props, dressed Cedar Town, and 1M tri / 450 draw-call budgets",
+ "size": "S",
+ "worker": "tomato",
+ "expect_red": true,
+ "deps": [],
+ "owns": [
+  "tests/test_town_bridge_dressing.gd"
+ ],
+ "context": [
+  "game/scripts/world/area_geo.gd",
+  "game/scripts/area_base.gd#_build_props",
+  "data/areas/town.json",
+  "tests/test_town_barriers.gd",
+  "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_footbridge_walk.kit.json"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn) and Pillar 5 (Unhurried, never punished). Write failing unit tests in tests/test_town_bridge_dressing.gd (extends RefCounted) for milestone m23-town-bridge-and-dressing. Do NOT edit models, area_geo.gd, area_base.gd, or town.json; tests must fail cleanly now without syntax or load errors. Always restore Game.load_area('stream') before returning.\n\nWrite these 3 tests using real production call paths:\n1) test_bridge_and_batch4_to_6_models_installed(t): Assert res://game/assets/models/p_footbridge_walk.glb, .kit.json, and .source.json exist, AND assert p_footbridge_a.glb and p_footbridge_b.glb do NOT exist. Assert .glb and .source.json exist for all 25 dressing models: ['t_cedar_a', 't_cedar_b', 't_maple_a', 't_maple_b', 't_willow_a', 't_willow_b', 't_shrub_a', 't_shrub_b', 't_cattail_a', 'b_shrine_hall', 'p_cart_sacks_a', 'p_cart_sacks_b', 'w_stone_wall_a', 'p_fence_picket', 'p_fence_rail', 'p_flowerbed', 'p_vending', 'p_postbox', 'p_bicycle', 'p_laundry_pole', 'p_lamppost', 'p_vegbed_a', 'p_vegbed_b', 'b_busstop', 'p_bins'].\n2) test_pond_footbridge_walkable_in_area_geo(t): Load area = Game.load_area('town'). Assert area has 'bridges' Array containing an entry with id == 'pond_inlet' and model == 'res://game/assets/models/p_footbridge_walk.glb'. Build geo = AreaGeo.for_area(area). Starting on north bank at Vector3(-47.0, 0.28, 2.8), walk south in 0.2 m steps via geo.move(pos, Vector3(0, 0, 0.2)) for 40 steps to z >= 10.2: assert every step advances, peak y near z = 6.5 is >= 0.45 (bank + 0.28 m deck), and geo.water_depth(-47.0, 6.5) <= 0.001 (dry deck, not wading).\n3) test_town_scene_bridge_dressing_lights_and_budgets(t): Instantiate res://game/scenes/town.tscn into SceneTree.root. Assert child 'Bridge_pond_inlet' exists, rail colliders push out sideways at (-47.9, 0.3, 6.5) while deck center (-47.0, 0.5, 6.5) stays clear (<= 0.02 m push). Assert town has >= 40 Prop_* nodes covering trees, shrine, fences, flowerbeds/vegbeds, lamppost, busstop, vending, stone wall, and >= 4 PoolLight_* nodes for lampposts. Assert total triangles across Terrain + Lot_* + Prop_* + Bridge_* <= 1000000. Free town and restore Game.load_area('stream').",
+ "checks": [
+  "exists:tests/test_town_bridge_dressing.gd",
+  "out=$(TEST_ONLY=test_town_bridge_dressing.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_town_bridge_dressing.gd::' && ! echo \"$out\" | grep -q 'could not load' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

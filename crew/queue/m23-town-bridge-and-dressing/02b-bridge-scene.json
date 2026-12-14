@@ -1,0 +1,26 @@
+{
+ "id": "bridge-scene",
+ "title": "Build Bridge_<id> nodes and side-rail-only colliders in AreaBase",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [
+  "bridge-dressing-test",
+  "bridge-geo"
+ ],
+ "owns": [
+  "game/scripts/area_base.gd"
+ ],
+ "context": [
+  "game/scripts/area_base.gd#_build_props",
+  "game/scripts/area_base.gd#_build_colliders",
+  "tests/test_town_bridge_dressing.gd",
+  "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_footbridge_walk.kit.json"
+ ],
+ "brief": "Pillar 3 and Pillar 5. Update ONLY `game/scripts/area_base.gd` to render `\"bridges\"` and add side-rail-only colliders (leaving ends completely open):\n1) Add `func _build_bridges(data: Dictionary) -> void` called in `_ready()` right after `_build_props(data)`: for each bridge dict (`id`, `model`, `pos`, `rot_y`), load the GLB via `GLTFDocument` at 1:1 real scale (`scale = Vector3.ONE`), place at `_arr_vec3(b.get(\"pos\", [0,0,0]))`, set `holder.name = \"Bridge_\" + id`, `holder.rotation_degrees.y = float(b.get(\"rot_y\", 0.0))`, call `_apply_occlusion_to_subtree(holder)`, add to scene, and free cached templates.\n2) In `_build_colliders(data)`: for each bridge dict (`pos`, `rot_y`, `length` default 5.8, `rail_offset_x` default 0.89), add ONLY the two long-side rail strip colliders (`size: Vector3(0.16, 0.0, length)`, `rot_y: rot_y`, offset by `±rail_offset_x` along the bridge's rotated local X axis) so the deck center and both ends stay completely open and walkable!\n3) Verify all existing tests pass (skipping `test_town_bridge_dressing.gd`).",
+ "checks": [
+  "contains:game/scripts/area_base.gd:_build_bridges",
+  "out=$(TEST_SKIP=test_town_bridge_dressing.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

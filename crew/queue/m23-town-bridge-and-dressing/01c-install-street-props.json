@@ -1,0 +1,28 @@
+{
+ "id": "install-street-props",
+ "title": "Install all 12 batch-6 street dressing GLBs via tools/model-install --external",
+ "size": "M",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "game/assets/models/p_fence_*",
+  "game/assets/models/p_flowerbed*",
+  "game/assets/models/p_vending*",
+  "game/assets/models/p_postbox*",
+  "game/assets/models/p_bicycle*",
+  "game/assets/models/p_laundry_pole*",
+  "game/assets/models/p_lamppost*",
+  "game/assets/models/p_vegbed_*",
+  "game/assets/models/b_busstop*",
+  "game/assets/models/p_bins*"
+ ],
+ "context": [
+  "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/MANIFEST-batch6-street.md"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn). Install all 12 batch-6 street dressing props from `/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/` using `tools/model-install --external .../v2/<name>_px.glb --name <name> --kind prop --source \"SDXL + TRELLIS + pixelify\"` (use `--kind building` for `b_busstop` if `--kind prop` rejects its size, else `--kind prop`): `p_fence_picket`, `p_fence_rail`, `p_flowerbed`, `p_vending`, `p_postbox`, `p_bicycle`, `p_laundry_pole`, `p_lamppost`, `p_vegbed_a`, `p_vegbed_b`, `b_busstop`, `p_bins`. Then run `godot --headless --path . --import`. Do NOT edit any scripts, town.json, or tests.",
+ "checks": [
+  "for m in p_fence_picket p_fence_rail p_flowerbed p_vending p_postbox p_bicycle p_laundry_pole p_lamppost p_vegbed_a p_vegbed_b b_busstop p_bins; do test -f game/assets/models/${m}.glb && test -f game/assets/models/${m}.source.json || exit 1; done"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

@@ -1,0 +1,37 @@
+{
+ "id": "dress-town-and-gshot",
+ "title": "Place pond footbridge + nature/shrine/street dressing in town.json and verify walkability + frames in gshot",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "bridge-dressing-test",
+  "install-bridge-nature",
+  "install-street-props",
+  "bridge-geo",
+  "bridge-scene"
+ ],
+ "owns": [
+  "data/areas/town.json",
+  "tests/scenarios/town_m23_bridge_dressing.json",
+  "docs/art/look-notes/town-m23-bridge-dressing.md"
+ ],
+ "context": [
+  "tests/test_town_bridge_dressing.gd",
+  "docs/art/look-notes/town-m23-nature-orientations.md",
+  "data/areas/town.json",
+  "game/assets/models/cedar_town_terrain.kit.json",
+  "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/MANIFEST-batch4-town-nature.md",
+  "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/MANIFEST-batch6-street.md"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn) and Pillar 5 (Unhurried, never punished). Make tests/test_town_bridge_dressing.gd and the full test suite pass with <= 1,000,000 tris, <= 450 draw calls, and ZERO golden-frame regressions (do NOT touch any test file, scripts, or existing T3b barrier props).\n\nSTEP 1 (data/areas/town.json — bridge + dressing + lamp lights):\n- Add `\"bridges\": [{\"id\": \"pond_inlet\", \"model\": \"res://game/assets/models/p_footbridge_walk.glb\", \"pos\": [-47.0, 0.24, 6.5], \"rot_y\": 0.0, \"length\": 6.02, \"width\": 1.7, \"deck_height\": 0.28, \"ramp_len\": 1.3}]`.\n- Append to `props` (keep all existing T3b barrier props untouched; every new prop uses `target_height_m` from the manifests and `solid: false`, plus negative `y_offset` ~`-0.15` to `-0.22` on `_b` trees/willows/shrine/wall/picket fence to sink dark ground slabs; keep all 16 `Door_*` sockets and roads clear!):\n  - Trees (`t_cedar_a/b` 12 m, `t_maple_a/b` 6 m, `t_willow_a/b` 8 m along the pond bank), shrubs (`t_shrub_a/b` 1.2 m), cattails (`t_cattail_a` 1.4 m at pond edges) between lots & perimeter (~16-20 entries).\n  - Shrine hall (`b_shrine_hall` 4.5 m, `y_offset: -0.18`) on the NW hill at `[-37.89, 1.64, -18.18]`.\n  - Stone wall segments (`w_stone_wall_a` 0.9 m) flanking the barriers + sack carts (`p_cart_sacks_a/b` 1.3 m) by L12 Fish Market & plaza.\n  - Street dressing: `p_fence_picket` (0.95 m) & `p_fence_rail` (1.1 m) at house lot edges, `p_flowerbed` (0.6 m) & `p_vegbed_a/b` (0.5/0.45 m) beside HOUSE and resident lots, `p_lamppost` (3.2 m, at least 4 along roads/plaza) + matching warm `OmniLight3D` entries in `\"lights\"` (`y = 3.0`, warm `[1.0, 0.82, 0.55]`, `energy: 2.2`, `range: 7.0`), `b_busstop` (2.6 m) + `p_vending` (1.8 m) + `p_postbox` (1.5 m) + `p_bins` (0.9 m) near the plaza edge, `p_bicycle` (1.05 m) & `p_laundry_pole` (1.9 m) beside resident houses.\n\nSTEP 2 (Walkable bridge + dressing gshot):\n- Create `tests/scenarios/town_m23_bridge_dressing.json` on `town.tscn`:\n  1) Place angler at `(-47.0, 0.28, 2.8)` (north bank) -> wait 0.6s -> shot `01_bridge_north_bank` -> hold `move_down` (`S`) ~1.2s to walk onto the bridge deck -> shot `02_bridge_mid_deck` -> hold `move_down` ~1.4s to cross to south bank -> shot `03_bridge_south_bank`.\n  2) `04_plaza_street_dressing` at `(0.0, 0.3, -4.0)` + `Town.perf_summary()`.\n  3) `05_shrine_hill` at `(-37.89, 1.64, -14.5)`.\n  4) `06_house_gardens` at `(-35.56, 0.3, -0.9)`, end with `eval \"Game.state_summary()\"`.\n- Run `GSHOT_FAST=1 tools/gshot`, OPEN all 6 frames, verify draw calls <= 450 & golden `frame-diff` (0.000 / 0 px), and write `docs/art/look-notes/town-m23-bridge-dressing.md` with literal descriptions and observed asset flaws.",
+ "checks": [
+  "out=$(TEST_ONLY=test_town_bridge_dressing.gd,test_town_barriers.gd,test_town_buildings.gd,test_scene_budgets.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "suite",
+  "tools/crew-check gshot tests/scenarios/town_m23_bridge_dressing.json --fast --expect area_id:town",
+  "rm -rf shots/m23_golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m23_golden || exit 1; done; tools/frame-diff tests/golden/look shots/m23_golden",
+  "exists:docs/art/look-notes/town-m23-bridge-dressing.md"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

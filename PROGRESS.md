@@ -1182,3 +1182,47 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify
 - Live interactive walk test across every town exit and return trip (ready for Claude's interactive walk test once Topher approves merging T4b to `main`).
+
+
+## m23-town-bridge-and-dressing — Cedar Town walkable pond inlet footbridge & batch 4–6 dressing (2026-12-13, Gemini orchestrator)
+
+### What changed (on `crew/m23-town-bridge-and-dressing/integration`, awaiting Topher's OK to merge into `main`)
+- **Pillars served**: Pillar 3 (*A diorama at dawn*) and Pillar 5 (*Unhurried, never punished* — walkable pond inlet footbridge and dressed town diorama).
+- Ran as a 6-job crew graph (`01a-bridge-dressing-test`, `01b-install-bridge-nature`, `01c-install-street-props`, `02a-bridge-geo` on `msi`, `02b-bridge-scene`, `03-dress-town-and-gshot`).
+- Installed `p_footbridge_walk.glb` (the ONLY bridge installed; `p_footbridge_a` and `p_footbridge_b` excluded) + 13 nature/shrine/wall/cart GLBs (`t_cedar_a/b`, `t_maple_a/b`, `t_willow_a/b`, `t_shrub_a/b`, `t_cattail_a`, `b_shrine_hall`, `p_cart_sacks_a/b`, `w_stone_wall_a`) + 12 street prop GLBs (`p_fence_picket`, `p_fence_rail`, `p_flowerbed`, `p_vending`, `p_postbox`, `p_bicycle`, `p_laundry_pole`, `p_lamppost`, `p_vegbed_a/b`, `b_busstop`, `p_bins`) via `tools/model-install --external ... --source "SDXL + TRELLIS + pixelify"`.
+- Wired walkable bridge height/dry-deck override and rail colliders in `AreaGeo` + `AreaBase` (`[-47.0, 0.24, 6.5]`, `rot_y: 0.0`, deck top `0.52 m`, bank ends at ground level), added `PoolLight_*` warm `OmniLight3D` pools for lampposts, and dressed `data/areas/town.json` within the 1,000,000-triangle and 450-draw-call caps.
+
+### What I ran
+- Full headless test suite in `/home/tomato/Games/vibes/tm-crew/_integration` (`--import` + `tests/run_tests.gd`): **282 passed, 0 failed**.
+- `GSHOT_FAST=1` golden `tools/frame-diff` on `stream`, `pond`, and `hub`: **OK on all 4 goldens at `0.000` mean / `0` changed px**.
+- `GSHOT_FAST=1 tools/gshot tests/scenarios/town_m23_bridge_dressing.json shots/m23_verify`: **141 draw calls** (`<= 450`), **952,094 primitives** (`<= 1,000,000`).
+- `tools/terrain-check` on `game/assets/models/p_footbridge_walk.glb`: **PASS** (`TERRAIN-CHECK {"ok": true, "failed": [], "checked": 8}` — `south_end` `+0.010`, `north_end` `+0.010`, `deck_centre` `+0.280`, `south_ramp` `12.2 deg`, `north_ramp` `12.2 deg`, all 3 sockets `on_surface` pass).
+- Copied all 12 frames to `~/Games/vibes/tenkara-reference/review/2026-12-13-m23-bridge-dressing/`.
+
+### Screenshots opened and seen
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m23-bridge-dressing/01_bridge_south_approach.png`: Angler on south pond grass bank facing `p_footbridge_walk` spanning N-S over the blue pond inlet; cattail clumps on the far north mud bank; open bridge entrance clearly readable.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m23-bridge-dressing/02_bridge_mid_deck.png`: Angler walking mid-deck on the wooden planks of `p_footbridge_walk` over sparkling pond inlet water, flanked by wooden side rails (dry deck, not wading); west dirt road and flowerbeds visible beyond the north bank.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m23-bridge-dressing/03_bridge_north_bank.png`: Angler stepped off the north end onto the west dirt road beside two cattail clumps; bridge behind him softly dithered by occlusion bubble; dark ground-slab skirt visible around upper-left tree roots.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m23-bridge-dressing/04_plaza_street_dressing.png`: Angler on plaza flagstones; white drink vending machine with red stripe (`p_vending`) on left, thin red postbox (`p_postbox`) at upper-center on grass/cobble edge; shadows intact.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m23-bridge-dressing/04b_plaza_busstop_lampposts.png`: Angler on east plaza edge beside a warm-lit iron lamppost (`p_lamppost`, dark mesh lantern head with warm `OmniLight3D` pool on grass/cobbles) and white bus shelter (`b_busstop`) behind it.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m23-bridge-dressing/04c_plaza_bins_lamp_bicycle.png`: Angler on dirt/cobble transition; recycling bins (`p_bins`) at top-left, lamppost base at top-center, parked bicycle (`p_bicycle`) on grass at upper-right.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m23-bridge-dressing/04d_market_sack_cart.png`: Angler on west dirt road facing L12 Fish Market porch with shopkeeper Hana on the right; wooden cart loaded with pale sacks (`p_cart_sacks_a`) on left grass with a small pale ground-slab artifact visible under its front axle/wheel edge.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m23-bridge-dressing/04e_resident_lane_laundry.png`: Angler on grass beside a resident lot's stone pad; thin pale laundry pole (`p_laundry_pole`) standing edge-on to camera on the pad edge (reads as a narrow vertical sliver), resident house roof/porch shadow to the left.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m23-bridge-dressing/05_shrine_hill.png`: Angler on patchy stone/grass pavers on NW shrine hill facing `b_shrine_hall` (dark gabled roof, bright white central wall panel, dark foundation plinth); blurred foreground tree fills right side of frame (partially dithered by occlusion bubble); vegetable bed (`p_vegbed_a`) in shadow at lower-left.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m23-bridge-dressing/05b_shrine_hill_west.png`: Unobstructed NW shrine hill view from the west; angler on grass with `b_shrine_hall` on right (dark roof, bright pale front panel, dark base skirt, patchy flagstone apron) and tree trunk base at top-left.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m23-bridge-dressing/06_house_gardens.png`: Angler on dirt road in front of `HOUSE`; two flowering pink/green shrubs (`t_shrub_a`/`t_shrub_b`) on left pad edge, two stone flowerbeds (`p_flowerbed`) flanking the lot entry, and a wooden rail fence (`p_fence_rail`) on grass at upper-left.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m23-bridge-dressing/07_east_perimeter_trees.png`: Angler on east-perimeter grass beside flared buttress roots of a large perimeter tree at upper-right sitting cleanly on the grass with long morning shadows.
+
+### Label per item
+- **TESTED**: All 26 GLB installs (`p_footbridge_walk` + batches 4–6; `p_footbridge_a/_b` excluded), `tools/terrain-check` on `p_footbridge_walk.glb`, walkable bridge height/rail colliders in `AreaGeo`/`AreaBase`, `PoolLight_*` lamppost lights, `data/areas/town.json` dressing + 1M tri / 450 draw-call budgets (`tests/test_town_bridge_dressing.gd`), full suite (282/0), all 4 golden frame-diffs (0.000 / 0 px), perf readout (`141` draw calls, `952,094` primitives), and all 12 opened `gshot` frames.
+- **CHANGED**: `PROGRESS.md` (this milestone log).
+
+### Could not verify
+- Live interactive walk-around across the dressed town and footbridge (Claude runs interactive walk tests), plus unphotographed corners such as far-perimeter wall segments.
+
+### Asset flaws noted for Claude
+- Visible dark ground-slab skirt around tree roots in `03_bridge_north_bank.png` (`t_cedar_b`/`t_willow_*`) and small pale ground-slab artifact under `p_cart_sacks_a` front axle in `04d_market_sack_cart.png`.
+- `b_shrine_hall` has a very bright white central front wall panel and dark base skirt (`05_shrine_hill.png`, `05b_shrine_hill_west.png`).
+- `t_cattail_a` lacks brown sausage heads (reads as green/white reeds in `01`/`03`).
+- `p_lamppost` lantern head has no emissive glow on the mesh itself (compensated with `PoolLight_*` `OmniLight3D`).
+- `p_laundry_pole` (`04e`), `p_postbox` (`04`), and `p_bicycle` (`04c`) are very thin from certain camera angles (especially `p_laundry_pole` edge-on).

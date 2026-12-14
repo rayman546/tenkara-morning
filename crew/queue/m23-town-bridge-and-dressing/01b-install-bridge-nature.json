@@ -1,0 +1,33 @@
+{
+ "id": "install-bridge-nature",
+ "title": "Install p_footbridge_walk and batch 4-5 nature/shrine/wall GLBs and verify orientations",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [],
+ "owns": [
+  "game/assets/models/p_footbridge_walk*",
+  "game/assets/models/t_cedar_*",
+  "game/assets/models/t_maple_*",
+  "game/assets/models/t_willow_*",
+  "game/assets/models/t_shrub_*",
+  "game/assets/models/t_cattail_*",
+  "game/assets/models/b_shrine_hall*",
+  "game/assets/models/p_cart_sacks_*",
+  "game/assets/models/w_stone_wall_a*",
+  "docs/art/look-notes/town-m23-nature-orientations.md"
+ ],
+ "context": [
+  "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/MANIFEST-batch4-town-nature.md",
+  "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/MANIFEST-batch5-bridge-wall.md"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn). Install ONLY p_footbridge_walk (NEVER p_footbridge_a or _b!) plus the 13 batch 4-5 nature/shrine/wall props from `/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/`:\n1) Run `tools/model-install --external .../v2/p_footbridge_walk.glb --name p_footbridge_walk --kind prop --source \"blendkit scripted footbridge\"`.\n2) Run `tools/model-install --external .../v2/<name>_px.glb --name <name> --kind prop --source \"SDXL + TRELLIS + pixelify\"` for: `t_cedar_a`, `t_cedar_b`, `t_maple_a`, `t_maple_b`, `t_willow_a`, `t_willow_b`, `t_shrub_a`, `t_shrub_b`, `t_cattail_a`, `p_cart_sacks_a`, `p_cart_sacks_b`, `w_stone_wall_a`; and `--kind building` for `b_shrine_hall`.\n3) Run `godot --headless --path . --import`.\n4) Run `tools/model-shot game/assets/models/<name>.glb --area town --snap --at \"0,0,0,1.5;3.0,0,90,1.5\"` on `b_shrine_hall`, `w_stone_wall_a`, `p_cart_sacks_a`, `t_cedar_b`, `t_willow_a`; OPEN all 5 frames; write `docs/art/look-notes/town-m23-nature-orientations.md` with verified front `rot_y` values, recommended negative `y_offset` values to sink the dark ground slabs under `_b` trees/willows/shrine/wall, and observed flaws (do NOT repaint).",
+ "checks": [
+  "test -f game/assets/models/p_footbridge_walk.glb && test -f game/assets/models/p_footbridge_walk.kit.json && test -f game/assets/models/p_footbridge_walk.source.json",
+  "test ! -f game/assets/models/p_footbridge_a.glb && test ! -f game/assets/models/p_footbridge_b.glb",
+  "for m in t_cedar_a t_cedar_b t_maple_a t_maple_b t_willow_a t_willow_b t_shrub_a t_shrub_b t_cattail_a b_shrine_hall p_cart_sacks_a p_cart_sacks_b w_stone_wall_a; do test -f game/assets/models/${m}.glb && test -f game/assets/models/${m}.source.json || exit 1; done",
+  "exists:docs/art/look-notes/town-m23-nature-orientations.md"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
