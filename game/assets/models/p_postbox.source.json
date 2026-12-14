@@ -1,0 +1,9 @@
+{
+ "name": "p_postbox",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_postbox_px.glb",
+ "sha256": "45362a5940518958eab168071b6449e18f53ddf16fb79a8df17711e02fc2b49a",
+ "tris": 1999,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}

@@ -1,0 +1,9 @@
+{
+ "name": "p_fence_rail",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_fence_rail_px.glb",
+ "sha256": "28b0dd13bea16db5a917c0a8828241b2ab8179292ff1698cbaa25200f299ba99",
+ "tris": 2499,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}

@@ -1,0 +1,9 @@
+{
+ "name": "p_bicycle",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_bicycle_px.glb",
+ "sha256": "bf607151b8a899ad372ecd1a813d1420baaefddd94c9e8f6ccd05842ce86e9c3",
+ "tris": 4000,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}

@@ -1,0 +1,9 @@
+{
+ "name": "p_lamppost",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_lamppost_px.glb",
+ "sha256": "4e04d293779d436218c2fa254e9889d9aa00db6a10f182e107558d044f4bea81",
+ "tris": 2500,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}

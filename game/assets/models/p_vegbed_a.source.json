@@ -1,0 +1,9 @@
+{
+ "name": "p_vegbed_a",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_vegbed_a_px.glb",
+ "sha256": "ae07600f9ab0cee5138fcd3a5962176b8a39b385e3e4c5eba093d8bc0a85bcd0",
+ "tris": 3000,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}

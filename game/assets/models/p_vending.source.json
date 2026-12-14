@@ -1,0 +1,9 @@
+{
+ "name": "p_vending",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_vending_px.glb",
+ "sha256": "e9637a3c80266e87bfc0852261d4293832089e900d62ace3720f2b8422f79893",
+ "tris": 2500,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}
