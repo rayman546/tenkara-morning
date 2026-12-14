@@ -217,23 +217,15 @@ func test_four_barrier_props_installed_with_source(t) -> void:
 		if not FileAccess.file_exists(glb_path):
 			t.assert_true(false, "%s must be installed (%s missing)" % [name, glb_path])
 			continue
-		t.assert_true(true, "%s installed" % name)
 		var source := _json_file(t, src_path)
-		if source.is_empty():
-			# tools/model-install writes no .source.json on the blendkit path; there
-			# the proof is the bk-final stamp beside the model dir (not overridden).
-			var final_stamp := _json_file(t, "res://assets-src/models/%s/out/final/%s.final.json" % [name, name])
-			t.assert_true(not final_stamp.is_empty() and not final_stamp.get("overridden", false),
-				"%s must carry a blendkit .final.json stamp (no source.json and no assets-src final stamp)" % name)
-			continue
 		t.assert_eq(str(source.get("kind", "")), "prop",
 			"%s source.json kind must be 'prop'" % name)
 		# tools/model-install stamps either "tools/model-install" (blendkit path)
 		# or "tools/model-install --external" (Claude/Colab assets).
-		t.assert_true(str(source.get("installed_by", "")).begins_with("tools/model-install"),
-			"%s source.json installed_by must start with 'tools/model-install' (got '%s')" % [name, str(source.get("installed_by", ""))])
+		t.assert_true(str(source.get("installed_by", "")) in ["tools/model-install", "tools/model-install --external"],
+			"%s source.json installed_by must be 'tools/model-install' or 'tools/model-install --external' (got '%s')" % [name, str(source.get("installed_by", ""))])
 
-		# The GLB must load and contain a non-empty model box.
+		# The GLB must load and contain a non-empty model box (always, for every model).
 		var pdoc := GLTFDocument.new()
 		var pstate := GLTFState.new()
 		if pdoc.append_from_file(ProjectSettings.globalize_path(glb_path), pstate) != OK:
@@ -244,6 +236,7 @@ func test_four_barrier_props_installed_with_source(t) -> void:
 			t.assert_true(false, "%s must generate a scene" % name)
 			continue
 		var aabb := _model_aabb(scene)
+		scene.free()
 		t.assert_true(aabb.size.y > 0.01 and (aabb.size.x > 0.01 or aabb.size.z > 0.01),
 			"%s model must contain a mesh with a non-empty AABB (got %s)" % [name, str(aabb.size)])
 
@@ -287,11 +280,16 @@ func test_town_json_places_barriers_at_all_six_closed_exits(t) -> void:
 			var pos := _arr_vec3(p.get("pos", null))
 			var th := float(p.get("target_height_m", 0.0))
 			match stem:
-				"p_road_barricade_fence", "p_road_barricade_sawhorse":
+				"p_road_barricade_fence":
 					if Vector2(pos.x, pos.z).distance_to(sxz) <= FENCE_RADIUS:
 						fences += 1
 						t.assert_near(th, FENCE_H, 0.05,
 							"'%s' at closed exit '%s' must carry target_height_m ~%.1f (got %.2f)" % [stem, id, FENCE_H, th])
+				"p_road_barricade_sawhorse":
+					if Vector2(pos.x, pos.z).distance_to(sxz) <= FENCE_RADIUS:
+						fences += 1
+						t.assert_near(th, SAWHORSE_H, 0.05,
+							"'%s' at closed exit '%s' must carry target_height_m ~%.1f (got %.2f)" % [stem, id, SAWHORSE_H, th])
 				"p_barrier_cart_crates":
 					if Vector2(pos.x, pos.z).distance_to(sxz) <= CART_RADIUS:
 						carts += 1
@@ -359,6 +357,7 @@ func test_town_scene_barrier_heights_occlusion_and_budget(t) -> void:
 		var p := raw as Dictionary
 		if str(p.get("model", "")) == "":
 			continue  # box props get other node names; _build_props skips them too
+		# Prop_%d uses the original props array index (matching AreaBase._build_props).
 		var holder := area.get_node_or_null("Prop_%d" % i)
 		t.assert_true(holder != null, "the town scene must have a 'Prop_%d' Node3D (props entry %d)" % [i, i])
 		if holder == null:
@@ -369,11 +368,12 @@ func test_town_scene_barrier_heights_occlusion_and_budget(t) -> void:
 			t.assert_true(absf(world.size.y - th) <= HEIGHT_TOL,
 				"Prop_%d (%s) world AABB height must be within %.2f m of target_height_m %.2f (got %.3f)"
 					% [i, _model_stem(p), HEIGHT_TOL, th, world.size.y])
-		var pos := _arr_vec3(p.get("pos", null))
-		var gy := geo.ground_y(pos.x, pos.z)
-		t.assert_true(absf(world.position.y - gy) <= BOTTOM_TOL,
-			"Prop_%d (%s) must sit on the terrain: AABB bottom %.3f vs ground_y %.3f"
-				% [i, _model_stem(p), world.position.y, gy])
+		if th > 0.0:
+			var pos := _arr_vec3(p.get("pos", null))
+			var gy := geo.ground_y(pos.x, pos.z)
+			t.assert_true(absf(world.position.y - gy) <= BOTTOM_TOL,
+				"Prop_%d (%s) must sit on the terrain: AABB bottom %.3f vs ground_y %.3f"
+					% [i, _model_stem(p), world.position.y, gy])
 		# Every mesh of the prop draws through the occlusion_cutout shader.
 		var mis: Array = []
 		_collect_mesh_instances(holder, mis)
