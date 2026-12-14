@@ -30,7 +30,7 @@ const TRI_BUDGET := 1000000  # terrain + lots + props + bridges
 # street furniture. Every one must be installed with a source stamp.
 const DRESSING_MODELS: Array[String] = [
 	"t_cedar_a", "t_cedar_b", "t_maple_a", "t_maple_b", "t_willow_a", "t_willow_b",
-	"t_shrub_a", "t_shrub_b", "t_cattail_a", "b_shrine_hall", "p_cart_sacks_a",
+	"t_shrub_a", "t_shrub_b", "t_cattail_clump", "b_shrine_hall", "p_cart_sacks_a",
 	"p_cart_sacks_b", "w_stone_wall_a", "p_fence_picket", "p_fence_rail",
 	"p_flowerbed", "p_vending", "p_postbox", "p_bicycle", "p_laundry_pole",
 	"p_lamppost", "p_vegbed_a", "p_vegbed_b", "b_busstop", "p_bins",
