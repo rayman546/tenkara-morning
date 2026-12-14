@@ -125,20 +125,3 @@ func test_clamp_aim_upper_run_uses_real_level(t) -> void:
 		Vector2(p.x - (-4.0), p.z - (-1.0)).length() <= 3.71,
 		"upper-run aim stays within reach"
 	)
-
-
-func test_old_stream_water_unchanged(t) -> void:
-	var g := _autoload("Game")
-	var f := _autoload("Fishing")
-	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
-	if g == null or f == null:
-		return
-	if not f.has_method("water_y_at"):
-		t.assert_true(false, "Fishing.water_y_at missing")
-		return
-	g.load_area("stream")
-	f.reset()
-	t.assert_near(_water_y(f, 0.0, -3.5), -0.04, 0.01, "old stream keeps the flat water plane")
-	t.assert_true(_in_water(f, Vector3(0.0, -0.04, -3.5)), "old stream water box still works")
-	var p := _clamp(f, Vector3(0.0, 0.0, 1.4), Vector3(0.0, 0.0, -2.7), 3.7)
-	t.assert_near(p.y, -0.04, 0.01, "old stream clamp keeps y = -0.04")

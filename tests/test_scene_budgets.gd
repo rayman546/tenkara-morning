@@ -25,7 +25,7 @@ func _restore_stream(t) -> void:
 	var g := _game()
 	t.assert_true(g != null, "Game autoload missing")
 	if g != null:
-		g.call("load_area", "stream")
+		g.call("load_area", "stream2")
 
 
 func _read_file_text(t, path: String) -> String:
@@ -83,7 +83,7 @@ func test_budget_docs_and_constants_set_to_one_million(t) -> void:
 # 2) With the area data loaded, town.tscn builds Terrain + Lot_* + Prop_* meshes whose
 # total triangle count is a real diorama (more than the old 100k floor) yet stays
 # within the new 1,000,000 triangle per-scene cap. The town instance is freed and
-# Game.load_area('stream') restored before returning.
+# Game.load_area('stream2') restored before returning.
 func test_town_scene_total_triangles_under_one_million(t) -> void:
 	var g := _game()
 	t.assert_true(g != null, "Game autoload missing")

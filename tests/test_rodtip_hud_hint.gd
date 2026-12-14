@@ -6,7 +6,7 @@ extends RefCounted
 # from rod_tip_height, with switch-back hysteresis around the band edges, and
 # fishing_hud.tscn must carry a vertical RodTipGauge (SweetZone + TipMarker)
 # that only shows while DRIFTING with the marker tracking rod tip height.
-# Drives the real Fishing code path and the real stream.tscn / fishing_hud.tscn
+# Drives the real Fishing code path and the real stream2.tscn / fishing_hud.tscn
 # nodes so tests FAIL cleanly while the feature is missing.
 
 
@@ -21,19 +21,19 @@ func _make_area(t) -> Node:
 	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
 	if g == null or f == null:
 		return null
-	g.load_area("stream")
+	g.load_area("stream2")
 	f.reset()
 	f.set_seed(4)
-	var scene := load("res://game/scenes/stream.tscn") as PackedScene
-	t.assert_true(scene != null, "stream.tscn must load")
+	var scene := load("res://game/scenes/stream2.tscn") as PackedScene
+	t.assert_true(scene != null, "stream2.tscn must load")
 	if scene == null:
 		return null
 	var area: Node = scene.instantiate()
-	t.assert_true(area != null, "stream.tscn must instantiate")
+	t.assert_true(area != null, "stream2.tscn must instantiate")
 	if area == null:
 		return null
 	(Engine.get_main_loop() as SceneTree).root.add_child(area)
-	t.assert_true(area is Node3D, "stream root must be a Node3D")
+	t.assert_true(area is Node3D, "stream2 root must be a Node3D")
 	return area
 
 

@@ -29,9 +29,9 @@ func test_ranger_sheet_names_every_stream_lane(t) -> void:
 	t.assert_true(fs != null, "FactSheet autoload missing")
 	if fs == null:
 		return
-	var area := DataLoader.load_area("stream")
+	var area := DataLoader.load_area("stream2")
 	var lanes: Array = area.get("lanes", [])
-	t.assert_true(not lanes.is_empty(), "stream.json should have lanes")
+	t.assert_true(not lanes.is_empty(), "stream2.json should have lanes")
 	var sheet: Dictionary = fs.build("old_ranger", "free")
 	var joined := _joined_facts(sheet)
 	for raw in lanes:
@@ -44,12 +44,12 @@ func test_ranger_sheet_names_stream_trophy_fish(t) -> void:
 	t.assert_true(fs != null, "FactSheet autoload missing")
 	if fs == null:
 		return
-	var area := DataLoader.load_area("stream")
+	var area := DataLoader.load_area("stream2")
 	var trophy: Dictionary = area.get("trophy", {})
 	var names := _species_names_by_id()
 	var trophy_name: String = str(names.get(str(trophy.get("species_id", "")), ""))
 	var season := str(trophy.get("season_id", ""))
-	t.assert_true(trophy_name != "" and season != "", "stream trophy must resolve to a species name and season")
+	t.assert_true(trophy_name != "" and season != "", "stream2 trophy must resolve to a species name and season")
 	# Pin the season explicitly so this test never relies on a previous test's
 	# Clock state; the trophy fact must be listed regardless of season.
 	var clk := _autoload("Clock")
@@ -62,7 +62,7 @@ func test_ranger_sheet_names_stream_trophy_fish(t) -> void:
 	if clk != null:
 		clk.season_id = prev_season
 	var joined := _joined_facts(sheet)
-	t.assert_true(joined.find(trophy_name) >= 0, "ranger facts must name the stream trophy fish '%s'" % trophy_name)
+	t.assert_true(joined.find(trophy_name) >= 0, "ranger facts must name the stream2 trophy fish '%s'" % trophy_name)
 	t.assert_true(joined.find(season) >= 0, "ranger facts must name the trophy season '%s'" % season)
 	t.assert_true(joined.find("5:00") >= 0 and joined.find("8:00") >= 0, "ranger facts must name the trophy hour window 5:00-8:00")
 

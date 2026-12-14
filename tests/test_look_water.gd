@@ -93,18 +93,18 @@ func test_sun_band_parameters_come_from_look_json(t) -> void:
 		t.assert_near(float(band_exp), float(look.get("water_sun_band_exponent", 6.0)), 0.0001, "%s sun_band_exponent must come from look.json water_sun_band_exponent" % kind)
 
 
-func test_stream_scene_has_water_node_with_shader_material(t) -> void:
-	var scene := load("res://game/scenes/stream.tscn") as PackedScene
-	t.assert_true(scene != null, "stream.tscn must load")
+func test_stream2_scene_has_water_node_with_shader_material(t) -> void:
+	var scene := load("res://game/scenes/stream2.tscn") as PackedScene
+	t.assert_true(scene != null, "stream2.tscn must load")
 	if scene == null:
 		return
 	var area := scene.instantiate() as Node3D
-	t.assert_true(area != null, "stream.tscn must instantiate")
+	t.assert_true(area != null, "stream2.tscn must instantiate")
 	if area == null:
 		return
 	(Engine.get_main_loop() as SceneTree).root.add_child(area)
-	var water := area.get_node_or_null("Water")
-	t.assert_true(water != null, "stream.tscn must have a node named Water")
+	var water := area.get_node_or_null("Water_upper")
+	t.assert_true(water != null, "stream2.tscn must have a node named Water_upper")
 	if water is MeshInstance3D:
 		var mi := water as MeshInstance3D
 		var mat: Variant = mi.material_override if mi.material_override != null else mi.get_surface_override_material(0)

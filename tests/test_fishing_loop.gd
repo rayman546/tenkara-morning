@@ -17,7 +17,7 @@ func _begin(t, f: Node) -> bool:
 	t.assert_true(g != null, "Game autoload missing")
 	if g == null:
 		return false
-	g.load_area("stream")
+	g.load_area("stream2")
 	f.natural_bites_enabled = false # tests force rises via trigger_rise()
 	f.reset()
 	return true

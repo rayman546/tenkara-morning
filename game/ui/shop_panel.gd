@@ -14,8 +14,8 @@ extends CanvasLayer
 @onready var _preview_desc: Label = $ShopBox/VBox/Body/PreviewPanel/VBox/PreviewDesc
 
 var _sel: int = 0
-## The scene rect of ShopBox (full trading-post size); the sell-only modes
-## shrink the panel to a fraction of it so it reads as a counter, not an
+## The scene rect of ShopBox (full tackle-shop size); the sell-only mode
+## shrinks the panel to a fraction of it so it reads as a counter, not an
 ## empty window.
 var _box_full := Rect2()
 ## True while open_mode() shows a sell-only shop; refresh() grows the compact
@@ -39,12 +39,13 @@ func open() -> void:
 	open_mode("full")
 
 
-## Open the shop panel. "full" is the hub trading post (catalog + sell); a
-## shop_role mode like "fish_market" is sell-only: no catalog, no buy preview.
+## Open the shop panel. "full" and "tackle" open Dot's tackle shop
+## (catalog + sell); the "fish_market" shop_role opens the compact
+## sell-only counter: no catalog, no buy preview.
 func open_mode(mode: String = "full") -> void:
 	if _panel != null:
 		_panel.visible = true
-	var sell_only: bool = mode != "full"
+	var sell_only: bool = mode == "fish_market"
 	_sell_only = sell_only
 	if _panel != null and _box_full.size != Vector2.ZERO:
 		# Sell-only: a compact counter panel; full: the scene's own rect.
@@ -67,7 +68,7 @@ func open_mode(mode: String = "full") -> void:
 		catalog_label.visible = not sell_only
 	var title := get_node_or_null("ShopBox/VBox/Header/TitleLabel") as Label
 	if title != null:
-		title.text = "Cedar Town Fish Market" if sell_only else "Cedar Trading Post"
+		title.text = "Cedar Town Fish Market" if sell_only else "Dot's Tackle Shop"
 	if _preview_panel != null:
 		_preview_panel.visible = not sell_only
 	refresh()

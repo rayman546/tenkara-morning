@@ -9,7 +9,7 @@ extends RefCounted
 # area_base.gd still uses `area_id == "hub"`, and the bots still load the hub.
 
 const TOWN_SCENE := "res://game/scenes/town.tscn"
-const HUB_SCENE := "res://game/scenes/hub.tscn"
+# The retired hub is gone (hub.json / hub.tscn deleted); town is the only shop area.
 
 
 func _root() -> Node:
@@ -25,7 +25,7 @@ func _restore_stream(t) -> void:
 	var g := _game()
 	t.assert_true(g != null, "Game autoload missing")
 	if g != null:
-		g.call("load_area", "stream")
+		g.call("load_area", "stream2")
 
 
 func _read_text(t, path: String) -> String:
@@ -54,8 +54,8 @@ func _has_town_signpost(t, area: Dictionary, area_id: String) -> void:
 	t.assert_true(not has_to_hub, "%s must not have a to_hub signpost (Topher removed the old hub exits 2026-12-13)" % area_id)
 
 
-# 1) The data: town and hub declare shop_area, and the water areas carry a return
-# signpost to town and no longer have a to_hub signpost.
+# 1) The data: town declares shop_area (the retired hub is gone), and the water
+# areas carry a return signpost to town and no longer have a to_hub signpost.
 func test_shop_area_flag_and_return_signposts(t) -> void:
 	var g := _game()
 	t.assert_true(g != null, "Game autoload missing")
@@ -63,11 +63,6 @@ func test_shop_area_flag_and_return_signposts(t) -> void:
 		return
 	var town: Dictionary = g.call("load_area", "town")
 	t.assert_eq(bool(town.get("shop_area", false)), true, "town.json must declare shop_area == true")
-	var hub: Dictionary = g.call("load_area", "hub")
-	t.assert_eq(bool(hub.get("shop_area", false)), true, "hub.json must declare shop_area == true")
-	_restore_stream(t)
-	var stream: Dictionary = g.call("load_area", "stream")
-	_has_town_signpost(t, stream, "stream")
 	_restore_stream(t)
 	var stream2: Dictionary = g.call("load_area", "stream2")
 	_has_town_signpost(t, stream2, "stream2")
@@ -77,15 +72,15 @@ func test_shop_area_flag_and_return_signposts(t) -> void:
 	_restore_stream(t)
 
 
-# 2) The title screen routes a new game into town, never the hub, and the title
-# scene still instantiates cleanly.
+# 2) The title screen routes a new game into town (never the retired hub), and
+# the title scene still instantiates cleanly.
 func test_title_screen_starts_in_town(t) -> void:
 	var text := _read_text(t, "res://game/ui/title_screen.gd")
 	if text != "":
 		t.assert_true(text.contains(TOWN_SCENE),
 				"title_screen.gd must route _start_new_game to %s" % TOWN_SCENE)
-		t.assert_true(not text.contains(HUB_SCENE),
-				"title_screen.gd must no longer reference %s" % HUB_SCENE)
+		t.assert_true(not text.contains("hub.tscn"),
+				"title_screen.gd must no longer reference hub.tscn")
 	var scene: PackedScene = load("res://game/scenes/title.tscn") as PackedScene
 	t.assert_true(scene != null, "title.tscn must load")
 	if scene != null:
@@ -96,7 +91,7 @@ func test_title_screen_starts_in_town(t) -> void:
 
 
 # 3) area_base keys the shop off the shop_area data flag instead of the hub literal,
-# and both town and hub mount the shop UI (hub keeps the shopkeeper, town the fishmonger).
+# and town mounts the shop UI (town keeps the fishmonger and Dot the shopkeeper).
 func test_area_base_uses_shop_area_flag_not_hub_literal(t) -> void:
 	var text := _read_text(t, "res://game/scripts/area_base.gd")
 	if text != "":
@@ -120,20 +115,9 @@ func test_area_base_uses_shop_area_flag_not_hub_literal(t) -> void:
 		t.assert_true(is_shop_town, "town must report _is_shop_area() == true")
 		t.assert_true(town.get_node_or_null("Npc_fishmonger") != null,
 				"town must spawn Npc_fishmonger")
+		t.assert_true(town.get_node_or_null("Npc_shopkeeper") != null,
+				"town must spawn Npc_shopkeeper (Dot moved from the retired hub)")
 		town.free()
-	var hub := (load(HUB_SCENE) as PackedScene).instantiate()
-	t.assert_true(hub != null, "hub.tscn must instantiate")
-	if hub != null:
-		r.add_child(hub)
-		t.assert_true(hub.get_node_or_null("ShopPanel") != null,
-				"hub must mount ShopPanel")
-		var is_shop_hub := false
-		if hub.has_method("_is_shop_area"):
-			is_shop_hub = bool(hub.call("_is_shop_area"))
-		t.assert_true(is_shop_hub, "hub must report _is_shop_area() == true")
-		t.assert_true(hub.get_node_or_null("Npc_shopkeeper") != null,
-				"hub must still spawn Npc_shopkeeper")
-		hub.free()
 	_restore_stream(t)
 
 
@@ -156,6 +140,6 @@ func test_autoplay_and_keybot_use_town(t) -> void:
 		var verdict: Dictionary = g.call("autoplay", "campaign", 1)
 		t.assert_eq(bool(verdict.get("finished", false)), true,
 				"Game.autoplay('campaign', 1) must finish (verdict: %s)" % str(verdict))
-		g.call("load_area", "stream")
+		g.call("load_area", "stream2")
 		g.set("end_screen_reached", false)
 		g.set("free_play", false)

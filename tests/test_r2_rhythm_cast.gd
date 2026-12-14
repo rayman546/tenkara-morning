@@ -12,7 +12,7 @@ func test_lock_and_hold_20s_zero_wariness(t) -> void:
 	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
 	if g == null or f == null:
 		return
-	g.load_area("stream")
+	g.load_area("stream2")
 	g.assists["relaxed_cast"] = false
 	f.reset()
 
@@ -34,7 +34,7 @@ func test_release_in_green_perfect_back_sloppy_first_instant_sloppy(t) -> void:
 	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
 	if g == null or f == null:
 		return
-	g.load_area("stream")
+	g.load_area("stream2")
 	g.assists["relaxed_cast"] = false
 	f.set_seed(1)
 	var angler_pos := Vector3(0.0, 0.0, 0.1)
@@ -78,7 +78,7 @@ func test_relaxed_cast_locks_and_casts_on_press_release(t) -> void:
 	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
 	if g == null or f == null:
 		return
-	g.load_area("stream")
+	g.load_area("stream2")
 	g.assists["relaxed_cast"] = true
 	f.reset()
 	var angler_pos := Vector3(0.0, 0.0, 0.1)
@@ -99,7 +99,7 @@ func test_fight_opposite_faster_than_centered(t) -> void:
 		return
 	g.active_loadout.rod_id = "rod_bamboo_t1"
 	g.active_loadout.tippet_id = "tippet_4x_t1"
-	g.load_area("stream")
+	g.load_area("stream2")
 
 	f.set_seed(7)
 	f.reset()
@@ -139,7 +139,7 @@ func test_fight_same_direction_runs_out_line(t) -> void:
 		return
 	g.active_loadout.rod_id = "rod_bamboo_t1"
 	g.active_loadout.tippet_id = "tippet_4x_t1"
-	g.load_area("stream")
+	g.load_area("stream2")
 	f.set_seed(3)
 	f.reset()
 	f.cast_to(Vector3(0.0, -0.04, -2.7))
@@ -192,7 +192,7 @@ func test_fight_plus_one_tier_ease_lands_hard_hold_snaps(t) -> void:
 		f.advance_time(0.1, -float(f.get_fish_run_dir()))
 	t.assert_eq(f.fight.outcome, "snapped", "holding hard opposite through +1 tier surges must snap")
 	t.assert_true(f.last_escape_message.to_lower().contains("surge"), "snap reason mentions surge: " + f.last_escape_message)
-	g.load_area("stream")
+	g.load_area("stream2")
 	f.reset()
 
 
@@ -217,7 +217,7 @@ func test_fight_plus_two_tier_snaps_with_reason(t) -> void:
 		f.advance_time(0.1, 0.0)
 	t.assert_eq(f.fight.outcome, "snapped", "+2 tier fish must snap")
 	t.assert_true(f.last_escape_message.length() > 10, "plain-English reason shown")
-	g.load_area("stream")
+	g.load_area("stream2")
 	f.reset()
 
 
@@ -227,7 +227,7 @@ func test_space_does_nothing_in_fight(t) -> void:
 	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
 	if g == null or f == null:
 		return
-	g.load_area("stream")
+	g.load_area("stream2")
 	f.set_seed(1)
 	f.reset()
 	f.cast_to(Vector3(0.0, -0.04, -2.7))
@@ -269,7 +269,7 @@ func test_splash_varies_plop_sfx(t) -> void:
 	t.assert_true(g != null and f != null and sfx != null, "Game/Fishing/Sfx autoload missing")
 	if g == null or f == null or sfx == null:
 		return
-	g.load_area("stream")
+	g.load_area("stream2")
 	g.assists["relaxed_cast"] = false
 	var angler_pos := Vector3(0.0, 0.0, 0.1)
 	var beat_s := float(g.tuning.get("cast_beat_seconds", 0.65))

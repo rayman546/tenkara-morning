@@ -1,4 +1,8 @@
 extends RefCounted
+# The old "stream" area was retired (data/areas/stream.json deleted) in favour
+# of "stream2"; its species still live under the "stream" ecology in
+# species.json / hatches.json. These tests keep the old stream assertions
+# against the stream2 area and the surviving "stream" ecology data.
 
 
 func _autoload(node_name: String) -> Node:
@@ -6,14 +10,15 @@ func _autoload(node_name: String) -> Node:
 	return r.get_node(node_name) if r.has_node(node_name) else null
 
 
-func test_stream_has_3_species_4_insects_6_lanes(t) -> void:
+func test_stream2_has_6_species_4_insects_and_lanes(t) -> void:
 	var g := _autoload("Game")
 	t.assert_true(g != null, "Game autoload missing")
 	if g == null:
 		return
-	var area: Dictionary = g.load_area("stream")
-	t.assert_eq((area.get("species_caps", {}) as Dictionary).size(), 6, "stream should have 6 species")
-	t.assert_eq((area.get("lanes", []) as Array).size(), 6, "stream should have 6 lanes")
+	var area: Dictionary = g.load_area("stream2")
+	t.assert_true(not area.is_empty(), "stream2 area must load")
+	t.assert_eq((area.get("species_caps", {}) as Dictionary).size(), 6, "stream2 should have 6 species")
+	t.assert_eq((area.get("lanes", []) as Array).size(), 8, "stream2 should have 8 lanes")
 	var ins: Dictionary = DataLoader.load_dict("res://data/insects.json", ["insects"])
 	t.assert_true((ins.get("insects", []) as Array).size() >= 4, "insects.json should have >= 4 insects")
 	var hd: Dictionary = DataLoader.load_dict("res://data/hatches.json", ["hatches"])
@@ -32,20 +37,20 @@ func test_trophy_only_in_autumn_dawn(t) -> void:
 	t.assert_true(g != null, "Game autoload missing")
 	if g == null:
 		return
-	t.assert_true(g.is_trophy_active("stream", "autumn", 6.5), "trophy active at autumn dawn")
-	t.assert_true(not g.is_trophy_active("stream", "spring", 6.5), "trophy inactive in spring")
-	t.assert_true(not g.is_trophy_active("stream", "autumn", 14.0), "trophy inactive at autumn afternoon")
+	t.assert_true(g.is_trophy_active("stream2", "autumn", 6.5), "trophy active at autumn dawn")
+	t.assert_true(not g.is_trophy_active("stream2", "spring", 6.5), "trophy inactive in spring")
+	t.assert_true(not g.is_trophy_active("stream2", "autumn", 14.0), "trophy inactive at autumn afternoon")
 
 
-func test_autoplay_stream_finishes(t) -> void:
+func test_autoplay_stream2_finishes(t) -> void:
 	var g := _autoload("Game")
 	t.assert_true(g != null, "Game autoload missing")
 	if g == null:
 		return
-	var verdict: Dictionary = g.autoplay("stream", 1)
-	t.assert_true(bool(verdict.get("finished", false)), "autoplay stream must finish")
-	t.assert_true(bool(verdict.get("trophy_landed", false)), "autoplay stream must land trophy")
-	t.assert_eq((verdict.get("stuck", ["err"]) as Array).size(), 0, "autoplay stream must have no stuck states")
+	var verdict: Dictionary = g.autoplay("stream2", 1)
+	t.assert_true(bool(verdict.get("finished", false)), "autoplay stream2 must finish")
+	t.assert_true(bool(verdict.get("trophy_landed", false)), "autoplay stream2 must land trophy")
+	t.assert_eq((verdict.get("stuck", ["err"]) as Array).size(), 0, "autoplay stream2 must have no stuck states")
 
 
 func test_spring_and_autumn_palettes_differ(t) -> void:

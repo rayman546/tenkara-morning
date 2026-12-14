@@ -85,27 +85,23 @@ func test_wading_brings_far_zone_in_reach(t) -> void:
 	g.active_loadout.rod_id = "rod_bamboo_t1"
 	g.active_loadout.line_id = "line_level_t1"
 
-	var area: Dictionary = g.load_area("stream")
+	var area: Dictionary = g.load_area("stream2")
 	var reach: float = f.get_reach()
-	var far_eddy := Vector3(1.3, 0.0, -4.6)
-	var bank_pos := Vector3(1.3, 0.0, 0.0)
-	var wade_pos := Vector3(1.3, 0.0, -1.2)
-	t.assert_true(bank_pos.distance_to(far_eddy) > reach, "far_eddy should be out of reach from dry bank")
-	t.assert_true(wade_pos.distance_to(far_eddy) <= reach, "wading to z=-1.2 should bring far_eddy inside reach")
+	# stream2 is terrain-based: the riffle_tongue lane sits in the water and the
+	# angler wades into it from the south bank (spawn side, +z).
+	var far_eddy := Vector3(-3.4, 0.0, -1.0)
+	var bank_pos := Vector3(-3.4, 0.0, 3.6)
+	var wade_pos := Vector3(-3.4, 0.0, 1.5)
+	t.assert_true(bank_pos.distance_to(far_eddy) > reach, "riffle lane point should be out of reach from dry bank")
+	t.assert_true(wade_pos.distance_to(far_eddy) <= reach, "wading into the riffle should bring the lane point inside reach")
 
-	var angler_scene: PackedScene = load("res://game/scenes/angler.tscn")
-	var angler := angler_scene.instantiate() as Angler
-	(Engine.get_main_loop() as SceneTree).root.add_child(angler)
-	angler.bounds = area.get("bounds", {})
-	angler.wade_bounds = area.get("wade_bounds", {})
-	var p_wade: Vector3 = Angler.clamp_to_walkable(Vector3(1.3, 0.0, -1.2), angler.bounds, angler.wade_bounds)
-	t.assert_near(p_wade.z, -1.2, 0.001, "wading z=-1.2 must be allowed inside wade_bounds")
-	angler.position = p_wade
-	angler.update_wading_state()
-	t.assert_true(angler.is_wading, "angler at z=-1.2 must be wading")
-	var p_deep: Vector3 = Angler.clamp_to_walkable(Vector3(1.3, 0.0, -2.5), angler.bounds, angler.wade_bounds)
-	t.assert_near(p_deep.z, float(angler.wade_bounds.get("min_z", -1.35)), 0.001, "deep water z=-2.5 must be clamped to wade_bounds.min_z")
-	angler.queue_free()
+	var geo := AreaGeo.for_area(area, g.tuning)
+	t.assert_true(geo.has_terrain(), "stream2 must be terrain-based")
+	var wade_depth := geo.depth(wade_pos.x, wade_pos.z)
+	t.assert_true(wade_depth > 0.05, "wade point must be wet (depth %s)" % str(wade_depth))
+	t.assert_true(wade_depth <= float(g.tuning.get("geo_wade_max_depth", 0.55)), "wade point must be within wade depth (got %s)" % str(wade_depth))
+	var bank_depth := geo.depth(bank_pos.x, bank_pos.z)
+	t.assert_true(bank_depth <= 0.05, "bank point must be dry (depth %s)" % str(bank_depth))
 
 	g.active_loadout.rod_id = prev_rod
 	g.active_loadout.line_id = prev_line
@@ -117,15 +113,15 @@ func test_aim_clamps_to_water_and_ring(t) -> void:
 	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
 	if g == null or f == null:
 		return
-	g.load_area("stream")
+	g.load_area("stream2")
 	var reach: float = f.get_reach()
-	var angler_pos := Vector3(0.0, 0.0, 0.5)
+	var angler_pos := Vector3(2.5, 0.0, 5.0)
 
-	var p_land: Vector3 = f.clamp_aim_point(angler_pos, Vector3(0.0, 0.0, 2.5), reach)
+	var p_land: Vector3 = f.clamp_aim_point(angler_pos, Vector3(2.5, 0.0, 4.5), reach)
 	t.assert_true(f.is_in_water(p_land), "land aim must clamp into stream water, got %s" % str(p_land))
 	t.assert_true(Vector2(p_land.x - angler_pos.x, p_land.z - angler_pos.z).length() <= reach + 0.01, "clamped point must be within reach ring")
 
-	var p_far: Vector3 = f.clamp_aim_point(angler_pos, Vector3(0.0, 0.0, -10.0), reach)
+	var p_far: Vector3 = f.clamp_aim_point(angler_pos, Vector3(2.5, 0.0, 15.0), reach)
 	t.assert_true(f.is_in_water(p_far), "far aim must stay in stream water, got %s" % str(p_far))
 	t.assert_true(Vector2(p_far.x - angler_pos.x, p_far.z - angler_pos.z).length() <= reach + 0.01, "far aim must clamp to reach ring")
 
@@ -141,19 +137,19 @@ func test_lane_at_sample_current_and_empty_drift(t) -> void:
 	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
 	if g == null or f == null:
 		return
-	g.load_area("stream")
+	g.load_area("stream2")
 	f.reset()
 	f.natural_bites_enabled = true
 
-	t.assert_eq(f.lane_at(Vector3(0.0, 0.0, -2.7)), "mid_seam", "mid_seam point")
-	t.assert_eq(f.lane_at(Vector3(1.3, 0.0, -4.6)), "far_eddy", "far_eddy point")
-	t.assert_eq(f.lane_at(Vector3(0.0, 0.0, -6.1)), "", "open water returns empty lane")
+	t.assert_eq(f.lane_at(Vector3(-3.4, 0.0, -1.0)), "riffle_tongue", "riffle_tongue point")
+	t.assert_eq(f.lane_at(Vector3(-9.5, 0.0, -4.0)), "cliff_seam", "cliff_seam point")
+	t.assert_eq(f.lane_at(Vector3(-3.4, 0.0, -3.5)), "", "open water returns empty lane")
 
-	var cur: Vector2 = f.sample_current(Vector3(0.0, 0.0, -2.7))
-	t.assert_near(cur.length(), 1.1, 0.05, "mid_seam sample_current speed")
-	t.assert_true(cur.x > 0.9, "mid_seam current flows +x")
+	var cur: Vector2 = f.sample_current(Vector3(-3.4, 0.0, -1.0))
+	t.assert_near(cur.length(), 1.4, 0.05, "riffle_tongue sample_current speed")
+	t.assert_true(cur.x > 0.9, "riffle_tongue current flows +x")
 
-	f.cast_to(Vector3(0.0, 0.0, -6.1))
+	f.cast_to(Vector3(-3.4, 0.0, -3.5))
 	t.assert_eq(f.get_state(), "CASTING", "cast_to open water enters CASTING")
 	t.assert_eq(f.active_lane_id, "", "empty drift active_lane_id must be empty")
 	f.advance_time(0.4)
@@ -186,9 +182,9 @@ func test_cancel_aim_returns_idle(t) -> void:
 	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
 	if g == null or f == null:
 		return
-	g.load_area("stream")
+	g.load_area("stream2")
 	f.reset()
-	f.start_aim(Vector3(0.0, 0.0, 0.5))
+	f.start_aim(Vector3(2.5, 0.0, 5.0))
 	t.assert_eq(f.get_state(), "AIMING", "start_aim enters AIMING")
 	f.cancel_aim()
 	t.assert_eq(f.get_state(), "IDLE", "cancel_aim returns to IDLE")

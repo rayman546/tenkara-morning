@@ -1,9 +1,9 @@
 {
  "name": "p_cart_sacks_a",
  "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_cart_sacks_a_px.glb",
- "sha256": "0dd240680b13b535375aeb9f7b68ccaa1bad35fa6668cff2c48faded6618e9a7",
- "tris": 4012,
+ "sha256": "1f74e7370b87a21f5c08d4835585053f9d6730f683bb62f6d3adb69b5e94b108",
+ "tris": 3654,
  "kind": "prop",
- "source": "SDXL + TRELLIS + pixelify (slab trim, Claude)",
+ "source": "SDXL + TRELLIS + pixelify (front blob cut, Claude)",
  "installed_by": "tools/model-install --external"
 }

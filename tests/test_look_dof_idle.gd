@@ -14,7 +14,7 @@ const DRIFT_TOL := 0.3
 const MIN_IDLE_BAND_M := 6.0
 
 const SCENES: Dictionary = {
-	"stream": "res://game/scenes/stream.tscn",
+	"stream2": "res://game/scenes/stream2.tscn",
 	"pond": "res://game/scenes/pond.tscn",
 }
 
@@ -27,6 +27,21 @@ func _load_look() -> Dictionary:
 	if parsed is Dictionary:
 		return parsed as Dictionary
 	return {}
+
+
+## The effective look of one area: data/look.json with that area's own
+## "look" overrides merged on top (the scene instantiates with them applied).
+func _look_for(area_id: String) -> Dictionary:
+	var out := _load_look()
+	var f := FileAccess.open("res://data/areas/%s.json" % area_id, FileAccess.READ)
+	if f != null:
+		var parsed: Variant = JSON.parse_string(f.get_as_text())
+		if parsed is Dictionary:
+			var area_look: Variant = (parsed as Dictionary).get("look", {})
+			if area_look is Dictionary:
+				for k in (area_look as Dictionary).keys():
+					out[str(k)] = (area_look as Dictionary)[k]
+	return out
 
 
 func _find_camera(node: Node) -> Camera3D:
@@ -149,7 +164,7 @@ func test_idle_band_stream(t) -> void:
 	for mode in ["split", "offset"]:
 		if not _mode_is_valid(t, mode):
 			continue
-		_check_idle_band(t, "stream", look, mode)
+		_check_idle_band(t, "stream2", _look_for("stream2"), mode)
 
 
 func test_idle_band_pond(t) -> void:
@@ -158,7 +173,7 @@ func test_idle_band_pond(t) -> void:
 	for mode in ["split", "offset"]:
 		if not _mode_is_valid(t, mode):
 			continue
-		_check_idle_band(t, "pond", look, mode)
+		_check_idle_band(t, "pond", _look_for("pond"), mode)
 
 
 func test_drift_far_edge_ignores_idle_band(t) -> void:
@@ -169,21 +184,21 @@ func test_drift_far_edge_ignores_idle_band(t) -> void:
 	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
 	if g == null or f == null:
 		return
-	var look := _load_look()
+	var look := _look_for("stream2")
 	t.assert_true(look.has("dof_idle_band_far_m"), "data/look.json must contain dof_idle_band_far_m")
 	if not _mode_is_valid(t, "split"):
 		return
 	g.set_meta("dof_focus_mode", "split")
-	var area := _make_area(t, "stream", "drift-idle-check")
+	var area := _make_area(t, "stream2", "drift-idle-check")
 	if area == null:
 		g.remove_meta("dof_focus_mode")
 		f.reset()
 		return
-	g.load_area("stream")
+	g.load_area("stream2")
 	f.reset()
 	f.set_seed(4)
 	f.natural_bites_enabled = false
-	f.cast_to(Vector3(-4.8, -0.04, -2.0))
+	f.cast_to(Vector3(-3.4, 0.27, -1.0))
 	for _i in range(80):
 		if f.get_state() == "DRIFTING":
 			break

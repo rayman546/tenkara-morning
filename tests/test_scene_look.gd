@@ -34,7 +34,7 @@ func _load_look(t) -> Dictionary:
 	t.assert_true(parsed is Dictionary, "%s must parse to a JSON object (Dictionary)" % path)
 	if not (parsed is Dictionary):
 		return {}
-	return parsed as Dictionary
+	return _merge_area_look(parsed as Dictionary)
 
 
 func _find_by_type(node: Node, type_name: String) -> Node:
@@ -71,21 +71,21 @@ func test_stream_scene_uses_look_json(t) -> void:
 	var look := _load_look(t)
 	if look.is_empty():
 		return
-	var scene := load("res://game/scenes/stream.tscn") as PackedScene
-	t.assert_true(scene != null, "stream.tscn must load")
+	var scene := load("res://game/scenes/stream2.tscn") as PackedScene
+	t.assert_true(scene != null, "stream2.tscn must load")
 	if scene == null:
 		return
 	var area := scene.instantiate() as Node3D
-	t.assert_true(area != null, "stream.tscn must instantiate")
+	t.assert_true(area != null, "stream2.tscn must instantiate")
 	if area == null:
 		return
 	(Engine.get_main_loop() as SceneTree).root.add_child(area)
 	var we := area.get_node_or_null("WorldEnvironment") as WorldEnvironment
-	t.assert_true(we != null, "stream must have a WorldEnvironment node")
+	t.assert_true(we != null, "stream2 must have a WorldEnvironment node")
 	var cam := _find_by_type(area, "Camera3D") as Camera3D
-	t.assert_true(cam != null, "stream must contain a Camera3D node")
+	t.assert_true(cam != null, "stream2 must contain a Camera3D node")
 	var sun := area.get_node_or_null("Sun") as DirectionalLight3D
-	t.assert_true(sun != null, "stream must have a DirectionalLight3D named Sun")
+	t.assert_true(sun != null, "stream2 must have a DirectionalLight3D named Sun")
 	if we != null and we.environment != null:
 		var env := we.environment
 		t.assert_near(env.glow_intensity, float(look.get("glow_intensity", 0.0)), 0.0001, "environment.glow_intensity must come from look.json glow_intensity")
@@ -120,3 +120,19 @@ func test_area_base_no_longer_builds_look(t) -> void:
 	t.assert_true(not src.contains("CameraAttributesPractical.new()"), "area_base.gd must not build CameraAttributesPractical itself (moved to scene_look.gd)")
 	t.assert_true(not src.contains("glow_intensity"), "area_base.gd must not set glow_intensity itself (moved to scene_look.gd)")
 	t.assert_true(ResourceLoader.exists("res://game/scripts/world/scene_look.gd"), "res://game/scripts/world/scene_look.gd must exist")
+
+
+## The effective look of the scene under test: data/look.json with the
+## stream2 area's own "look" overrides merged on top (the scene instantiates
+## with those overrides applied).
+func _merge_area_look(look: Dictionary) -> Dictionary:
+	var out := look.duplicate(true)
+	var f := FileAccess.open("res://data/areas/stream2.json", FileAccess.READ)
+	if f != null:
+		var parsed: Variant = JSON.parse_string(f.get_as_text())
+		if parsed is Dictionary:
+			var area_look: Variant = (parsed as Dictionary).get("look", {})
+			if area_look is Dictionary:
+				for k in (area_look as Dictionary).keys():
+					out[str(k)] = (area_look as Dictionary)[k]
+	return out
