@@ -1,0 +1,9 @@
+{
+ "name": "t_shrub_a",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/t_shrub_a_px.glb",
+ "sha256": "64966403e5f33356a5efdd1f95cf9230125f500452bd08029f709e4dd8255a0b",
+ "tris": 3000,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}

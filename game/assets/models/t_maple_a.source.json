@@ -1,0 +1,9 @@
+{
+ "name": "t_maple_a",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/t_maple_a_px.glb",
+ "sha256": "c3b84c943d20f7f403a858c3ef7e3ac5f957841355d8c98c435191510dc0c615",
+ "tris": 5000,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}

@@ -1,0 +1,9 @@
+{
+ "name": "p_footbridge_walk",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_footbridge_walk.glb",
+ "sha256": "c5a0f164a761dc289709e898bf0c9b551c16703c25d04274dd00eff426daa690",
+ "tris": 4104,
+ "kind": "prop",
+ "source": "blendkit scripted footbridge",
+ "installed_by": "tools/model-install --external"
+}
