@@ -20,16 +20,16 @@ Everything Topher asks for lands here first, with a date, before it goes into a 
 - [x] Sprint on **Shift** (the town takes too long to cross).
 
 **Queue (in order)**
-- [ ] m25 P0: retire stream + hub. Dot becomes the tackle shop in town; Old Ranger moves to stream2; the stream species move to stream2; fix the hardcoded "stream" defaults; add a guard test (Gemini).
-- [ ] m25 P1: town under 900,000 primitives (now 991,777) using visibility ranges, no tree removal (Gemini).
-- [ ] m25 P1: the foreground blur smear still covers about 40% of frame 05 (Gemini).
-- [ ] m25: sprint on Shift (Gemini).
+- [x] m25 P0: retire stream + hub. Dot becomes the tackle shop in town; Old Ranger moves to stream2; the stream species move to stream2; fix the hardcoded "stream" defaults; add a guard test (Gemini). *(2026-12-14, e5990c2)*
+- [x] m25 P1: town under 900,000 primitives (now 991,777) using visibility ranges, no tree removal (Gemini). *(2026-12-14, e5990c2)*
+- [x] m25 P1: the foreground blur smear still covers about 40% of frame 05 (Gemini). *(2026-12-14, e5990c2)*
+- [x] m25: sprint on Shift (Gemini). *(2026-12-14, e5990c2)*
 - [ ] NEXT after m25/m26: building interiors, starting with the player house and the fish market. Pipeline: Nano Banana reference image -> scripted walkable room shell + TRELLIS furniture (Claude) -> interior scene (Gemini) [Topher 2026-12-13].
   - Decisions 2026-12-14 [Topher]: keep the uneven floor from the reference (raised deck, stone entry, stilted edge); kettle on a low hook or stand (not the long pole); the house is TWO rooms joined by a threshold. Walking through it rotates the camera 90 degrees to show the second room from the side.
   - Decision 2026-12-14 [Topher]: keep the thick cutaway posts and the roof beams in the interior models; the town's occlusion bubble (cutout shader) handles anything between the camera and the angler. Check the bubble size in a small room (global tuning is 40% of the screen).
   - [ ] Gemini job (code, independent of the art): area "camera_zones" (box -> yaw_deg, blend_s) with input remapped to the camera so "up" stays away from the camera; test with the existing 8-direction sprites.
   - [ ] Claude: house room shells (two rooms, exact steps <= 0.2 m, terrain-check) + furniture from Nano Banana/TRELLIS/pixelify.
-- [ ] m25 P2: reinstall the shrine base and cart fixes, from ASSET-REQUESTS/20261213-m24b-asset-fixes-2.md (Gemini).
+- [x] m25 P2: reinstall the shrine base and cart fixes, from ASSET-REQUESTS/20261213-m24b-asset-fixes-2.md (Gemini). *(2026-12-14, e5990c2)*
 - [x] Circumference Pond terrain baked (Claude, 2026-12-13): terrain + height grid + draft area json + checks 81/81, footbridge closes the ring. Handoff: ASSET-REQUESTS/20261213-circumference-pond-bake.md. The stepping stones and pier spit are part of the terrain; wooden pier planks are optional dressing.
 - [ ] m26 Circumference Pond (Gemini): install, wire it to the east exit (ecology_id "pond" carries the species and the koi), shelve Mirror Pond, dress it, add a camp chair, and run the full-ring walk test.
 - [ ] Earlier open jobs: T6 / T7 (town pond fishing) / T8 (look pass, road de-tiling) / J1 (fish-animation note).
