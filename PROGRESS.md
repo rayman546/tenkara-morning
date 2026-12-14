@@ -1279,3 +1279,32 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 ### Could not verify
 - `golden_pond_idle.png` `0.000` match against the stale pre-`3c44ba6` golden (golden PNGs still include the removed `to_hub` signpost and await Topher's OK to regenerate).
 - Live interactive walk-around on Tomato (Claude runs interactive walk tests).
+
+
+## m24b-asset-fixes-and-npc-dirs — Reinstall Claude's m23 asset fixes, swap cattail clump, and update Old Wren's town directions (2026-12-13, Gemini orchestrator)
+
+### What changed (on `crew/m24b-asset-fixes-and-npc-dirs/integration`, awaiting Topher's OK to merge into `main`)
+- **Pillars served**: Pillar 3 (*A diorama at dawn* — trimmed ground slabs, stone-grey shrine wall band, and brown-headed cattail clumps) and Pillar 4 (*The locals tell the truth* — Old Wren's `shop_directions` updated to Cedar Town's fish market & tackle shops).
+- Ran as a 3-job parallel graph (`01a-reinstall-fixed-models` on `tomato` + `01b-old-ranger-town-dirs` on `msi`, then `02-swap-cattail-and-verify` on `tomato`), all 3 `APPROVE` by `cloud`.
+- Reinstalled 8 fixed GLBs (`t_cedar_a`, `t_cedar_b`, `t_maple_a`, `t_maple_b`, `t_willow_a`, `t_willow_b`, `p_cart_sacks_a`, `b_shrine_hall`) and installed `t_cattail_clump.glb` from `~/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/` via `tools/model-install --external`, then re-imported.
+- Swapped all 5 `t_cattail_a.glb` entries in `data/areas/town.json` to `t_cattail_clump.glb` at `"scale": 1.0` (1.41 m real height) and updated `tests/test_town_bridge_dressing.gd`.
+- Updated `data/npc/old_ranger.json` (`shop_directions` -> Hana's fish market in Cedar Town, `quest_lines.level2_gate` -> tackle shops in Cedar Town; `shopkeeper.json` untouched), rebuilt `tests/npc/truth_suite.json`, and added `tests/test_old_ranger_town_dirs.gd`.
+
+### What I ran
+- Full headless test suite in `/home/tomato/Games/vibes/tm-crew/_integration` (`--import` + `tests/run_tests.gd`): **288 passed, 0 failed**.
+- `GSHOT_FAST=1 tools/gshot tests/scenarios/town_m23_bridge_dressing.json shots/m24b_verify`: **154 draw calls** (`<= 450`), **991,777 primitives** (`<= 1,000,000`).
+- Copied 5 verification frames (`01`, `03`, `04d`, `05`, `05b`) to `~/Games/vibes/tenkara-reference/review/2026-12-13-m24b-asset-fixes/`.
+
+### Screenshots opened and seen
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m24b-asset-fixes/01_bridge_south_approach.png`: Angler on lit south pond bank facing `p_footbridge_walk`; two `t_cattail_clump` clumps on the far north mud bank clearly show brown cattail heads.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m24b-asset-fixes/03_bridge_north_bank.png`: North dirt road with two brown-headed `t_cattail_clump` clumps on the mud bank; the upper-left tree root flare sits cleanly on the grass over its `ShadeBlob` with the dark ground-slab skirt completely gone.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m24b-asset-fixes/04d_market_sack_cart.png`: `p_cart_sacks_a` on grass left of L12 Fish Market; pale ground-slab artifact under the front axle is gone (known grey front wheel remains as noted).
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m24b-asset-fixes/05_shrine_hill.png`: `b_shrine_hall` on NW shrine hill; the bright white lower wall band is now stone grey while keeping the shoji front light.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m24b-asset-fixes/05b_shrine_hill_west.png`: Unobstructed west view of `b_shrine_hall` confirming the stone-grey wall band and clean grass/paver grounding.
+
+### Label per item
+- **TESTED**: All 9 asset installs (`tools/model-install --external`), `t_cattail_clump` placement in `town.json`, `old_ranger.json` + `truth_suite.json` + `test_old_ranger_town_dirs.gd`, full suite (`288/0`), perf (`154` draw calls / `991,777` primitives), and all 5 opened `gshot` frames.
+- **CHANGED**: `PROGRESS.md` (this milestone log).
+
+### Could not verify
+- Live Raon-1 Nano `tools/gauntlet-npc.py` run on the updated `old_ranger.json` (unit-tested in `truth_suite.json` and `test_old_ranger_town_dirs.gd`).

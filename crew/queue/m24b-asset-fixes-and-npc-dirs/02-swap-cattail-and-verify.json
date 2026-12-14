@@ -1,0 +1,27 @@
+{
+  "id": "swap-cattail-and-verify",
+  "title": "Swap t_cattail_a to t_cattail_clump in town.json and verify full suite",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "reinstall-fixed-models",
+    "old-ranger-town-dirs"
+  ],
+  "owns": [
+    "data/areas/town.json",
+    "tests/test_town_bridge_dressing.gd"
+  ],
+  "context": [
+    "game/assets/models/t_cattail_clump.kit.json",
+    "tests/test_town_light_trees.gd"
+  ],
+  "brief": "1) In data/areas/town.json: replace all 5 \"res://game/assets/models/t_cattail_a.glb\" prop entries with \"res://game/assets/models/t_cattail_clump.glb\", replacing \"target_height_m\": 1.4 with \"scale\": 1.0 (t_cattail_clump.glb is already metre-scaled at 1.41 m tall; keep exact same pos, rot_y, solid: false). Do not move any other prop, tree, or bridge.\n2) In tests/test_town_bridge_dressing.gd: update t_cattail_a references to t_cattail_clump.\n3) Confirm full headless suite passes.",
+  "checks": [
+    "suite",
+    "test:tests/test_town_bridge_dressing.gd",
+    "test:tests/test_town_light_trees.gd",
+    "test:tests/test_old_ranger_town_dirs.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

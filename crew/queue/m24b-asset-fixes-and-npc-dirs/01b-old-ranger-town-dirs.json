@@ -1,0 +1,25 @@
+{
+  "id": "old-ranger-town-dirs",
+  "title": "Update Old Wren shop_directions to Cedar Town Fish Market and rebuild truth_suite",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "data/npc/old_ranger.json",
+    "tests/npc/truth_suite.json",
+    "tests/test_old_ranger_town_dirs.gd"
+  ],
+  "context": [
+    "data/npc/fishmonger.json",
+    "tests/npc/build_truth_suite.gd",
+    "tests/test_town_fish_market.gd"
+  ],
+  "brief": "1) Update data/npc/old_ranger.json: change shop_directions to \"Hana's fish market is right back up the trail in Cedar Town — sell your catch at her porch counter.\" and quest_lines.level2_gate to \"You'll want a stronger rod and heavier tippet from the tackle shops in Cedar Town before tangling with Mirror Pond's big carp.\" (remove all stale Cedar Trading Post / Dot references; do NOT touch data/npc/shopkeeper.json).\n2) Rebuild tests/npc/truth_suite.json by running `godot --headless --path . -s tests/npc/build_truth_suite.gd`.\n3) Write tests/test_old_ranger_town_dirs.gd asserting old_ranger.json shop_directions mentions Cedar Town and Hana (and does NOT mention Cedar Trading Post or Dot), quest_lines.level2_gate does NOT mention Dot, and tests/npc/truth_suite.json contains the updated old_ranger shop_directions fact.",
+  "checks": [
+    "test:tests/test_old_ranger_town_dirs.gd",
+    "test:tests/test_town_fish_market.gd",
+    "test:tests/test_npc_systems.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
