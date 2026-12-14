@@ -848,14 +848,31 @@ func _build_props(data: Dictionary) -> void:
 			var holder := Node3D.new()
 			holder.name = "Prop_%d" % i
 			holder.position = _arr_vec3(p.get("pos", [0.0, 0.0, 0.0]))
-			if geo.has_terrain():
-				var gy := geo.ground_y(holder.position.x, holder.position.z)
-				if not is_nan(gy):
-					holder.position.y = gy + float(p.get("y_offset", 0.0))
-			holder.scale = Vector3.ONE * float(p.get("scale", 1.0))
-			holder.rotation_degrees.y = float(p.get("rot_y", 0.0))
+			var target_h := float(p.get("target_height_m", 0.0))
 			var model := cached.duplicate() as Node3D
 			model.name = "Model"
+			if target_h > 0.0:
+				# Same real-AABB uniform scaling and base-drop as _build_lots:
+				# the model's height becomes target_height_m and its base lands
+				# on the terrain (y_offset applied to the model, not the holder).
+				var aabb := _model_local_aabb(cached)
+				var s := target_h / maxf(0.001, aabb.size.y)
+				model.scale = Vector3.ONE * s
+				model.position.y = -aabb.position.y * s + float(p.get("y_offset", 0.0))
+				holder.scale = Vector3.ONE
+				if geo.has_terrain():
+					var gy := geo.ground_y(holder.position.x, holder.position.z)
+					if not is_nan(gy):
+						holder.position.y = gy
+			else:
+				# Existing behavior, untouched: scale on the holder, y_offset
+				# folded into the holder's snapped height.
+				if geo.has_terrain():
+					var gy := geo.ground_y(holder.position.x, holder.position.z)
+					if not is_nan(gy):
+						holder.position.y = gy + float(p.get("y_offset", 0.0))
+				holder.scale = Vector3.ONE * float(p.get("scale", 1.0))
+			holder.rotation_degrees.y = float(p.get("rot_y", 0.0))
 			holder.add_child(model)
 			_apply_occlusion_to_subtree(holder)
 			add_child(holder)
@@ -867,6 +884,11 @@ func _build_props(data: Dictionary) -> void:
 				_wrap_occlusion_material(_mat(_arr_color(p.get("color", [0.5, 0.4, 0.3])), 0.9))
 			)
 		i += 1
+	# The cached templates were only ever duplicated (the duplicates share their
+	# refcounted meshes/materials); free them so a headless run does not leak
+	# their renderer RIDs at exit (same as _build_lots).
+	for k in model_cache.keys():
+		(model_cache[k] as Node).free()
 
 
 ## Town lots (pillar 3 A diorama): one Node3D 'Lot_<id>' per "lots" entry at the
