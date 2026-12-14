@@ -10,9 +10,9 @@
 		"Boulder Pocket (slow water behind the big rock)",
 		"Deep Pool (steady char spot on the east bend)"
 	],
-	"shop_directions": "Dot's trading post is right back up the trail in Cedar Trading Post.",
+	"shop_directions": "Hana's fish market is right back up the trail in Cedar Town — sell your catch at her porch counter.",
 	"quest_lines": {
 		"welcome": "Keep your line off the fast seam and watch for the rise ring.",
-		"level2_gate": "You'll want a stronger rod and heavier tippet from Dot before tangling with Mirror Pond's big carp."
+		"level2_gate": "You'll want a stronger rod and heavier tippet from the tackle shops in Cedar Town before tangling with Mirror Pond's big carp."
 	}
 }
