@@ -51,19 +51,21 @@ Sitting at the camp chair fishes for you with the currently selected fly and lan
 - **Hot spots:** lanes, pools, boulders with a quality score per species per season/time.
 - **Ecology:** each water has a population per species. Release adds to it; keep subtracts. Each season, spawning adds growth capped by what the water can hold. Bite rate scales with population. There is a floor above zero so over-keeping can never soft-lock. **[Topher's idea; the formula is my call]**
 - **Economy:** kept fish sell at the Cedar Town fish market (Hana); price scales with size (and idle fish are small, so cheap). Money buys rods, line, tippet and flies. Better gear (not a key item) is what makes level 2 worth fishing. **[Topher 2026-12-08: soft gating only]**
+- **Movement [Topher 2026-12-13]:** walk by default; hold **Shift** to sprint (the town is 100 m across and walking it is too slow). Sprint uses the existing `run` animation, does not work while wading or fishing, and has no stamina meter **[Claude's call]**. Speed comes from `data/tuning.json`, not code.
 ### NPCs
 - **Truth rule:** the game computes the truth (hatch, hot spot, recent catches from the journal, prices) and builds a small fact sheet for each question. The model only phrases facts it is handed and says it does not know otherwise. Quest-critical lines (what to do next, where the level 2 gate is) are pre-written and pre-voiced; the model never carries them.
 - **Questions:** typed, with 4 suggested chips ("What's working?", "Where's the hot water?", "What's your biggest catch?", "Where's the tackle shop?"). **[my call]**
 - **Voice:** every reply is spoken with the local Kokoro model, generated per sentence so audio starts early; subtitles are letterboxed and never cover the water.
 - **Verification:** a script asks N canned questions per level/season and fails any answer that states a fact not in its fact sheet.
 ### Scenes (first build)
-Title screen; Cedar Town (start area: fish market with Hana, Dot's tackle shop, the player's house); level 1 = upper Cedar Brook (`stream2`, west exit, the Old Ranger as its guide NPC); level 2 = Mirror Pond (`pond`, east exit); end screen. **No locked areas [Topher 2026-12-08]:** level 2 is walkable from the start, but low-tier gear cannot land most of its fish; better gear from Dot's tackle shop in town is what opens it up. The run ends when the player lands level 2's trophy fish; free play continues afterwards. **[my call]**
+Title screen; Cedar Town (start area: fish market with Hana, Dot's tackle shop, the player's house); level 1 = upper Cedar Brook (`stream2`, west exit, the Old Ranger as its guide NPC); level 2 = Circumference Pond (east exit; replaces Mirror Pond [Topher 2026-12-13]); end screen. **No locked areas [Topher 2026-12-08]:** level 2 is walkable from the start, but low-tier gear cannot land most of its fish; better gear from Dot's tackle shop in town is what opens it up. The run ends when the player lands level 2's trophy fish; free play continues afterwards. **[my call]**
 ### World map (current, [Topher 2026-12-13])
 - **Cedar Town** is the start area and the only hub: a 100 m radial town with 8 road exits. Building interiors will be their own scenes, each with its own triangle budget [Topher 2026-12-13].
-- Live exits: **W -> upper Cedar Brook (`stream2`)**, **E -> Mirror Pond (`pond`)**. N (Alpine Trail) and S (Coast Road) are closed barriers; NE/SE/SW/NW are reserved for future areas. New areas attach to these exits.
+- Live exits: **W -> upper Cedar Brook (`stream2`)**, **E -> Circumference Pond** (first still water out the east road; design: `~/Games/vibes/tenkara-reference/trellis-test/out/pond_terrain/DESIGN.md`). N (Alpine Trail) and S (Coast Road) are closed barriers; NE/SE/SW/NW are reserved for future areas. New areas attach to these exits.
 - Each water area has one exit back to town (`to_town`), reachable on foot from its spawn.
 - **Retired [Topher 2026-12-13]:** the original lower stream (`stream`) and the hub trading post (`hub`). Their species, NPCs and shop move into `stream2` and Cedar Town; their data and scenes are deleted. Do not re-add them.
-- Every area must be reachable from town, and every signpost must point at an area that exists or be explicitly closed/reserved (guard test).
+- **Shelved [Topher 2026-12-13]:** Mirror Pond (`pond`) is unhooked from the east exit when Circumference Pond lands. Its data and scene stay in the repo for a later rework into something more exciting; its species and the level-2 trophy move to Circumference Pond.
+- Every area must be reachable from town (shelved areas excepted, listed in the guard test), and every signpost must point at an area that exists or be explicitly closed/reserved (guard test).
 - Budget per scene: <= 1,000,000 primitives and <= 450 draw calls. Keep the town well under the cap (target < 900,000) so dressing has room.
 
 ### Look

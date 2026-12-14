@@ -8,6 +8,35 @@ Started 2026-12-08 from DESIGN.md, PLAN.md, GEMINI-IDEAS.md, PROGRESS.md and the
 
 ---
 
+## NOW: current queue and recent decisions (Claude keeps this block current; last update 2026-12-13)
+Everything Topher asks for lands here first, with a date, before it goes into a Gemini prompt. Gemini ticks items as they merge.
+
+**Decisions 2026-12-13 [Topher]**
+- [x] Cedar Town is the start area and the only hub. The original lower `stream` and the `hub` trading post are RETIRED (deleted). DESIGN.md "World map" is the record.
+- [x] East exit = **Circumference Pond** (island, pier, reed marsh, willow basin, inlet riffle). It replaces Mirror Pond as the first still water.
+- [x] Mirror Pond is SHELVED, not deleted: unhooked from the east exit, kept in the repo for a later rework ("very boring right now").
+- [x] Building interiors become separate scenes, each with its own 1,000,000-primitive budget.
+- [x] Keep every town tree; fix the darkness under them with lighting, not removal.
+- [x] Sprint on **Shift** (the town takes too long to cross).
+
+**Queue (in order)**
+- [ ] m25 P0: retire stream + hub. Dot becomes the tackle shop in town; Old Ranger moves to stream2; the stream species move to stream2; fix the hardcoded "stream" defaults; add a guard test (Gemini).
+- [ ] m25 P1: town under 900,000 primitives (now 991,777) using visibility ranges, no tree removal (Gemini).
+- [ ] m25 P1: the foreground blur smear still covers about 40% of frame 05 (Gemini).
+- [ ] m25: sprint on Shift (Gemini).
+- [ ] m25 P2: reinstall the shrine base and cart fixes, from ASSET-REQUESTS/20261213-m24b-asset-fixes-2.md (Gemini).
+- [ ] Circumference Pond (Claude): bake the terrain into the game area format, write the scripted pier and stepping stones, then hand off through ASSET-REQUESTS.
+- [ ] Circumference Pond (Gemini, after the bake): wire it to the east exit, move pond species and the koi trophy across, add lanes from LANES.md, and shelve Mirror Pond.
+- [ ] Earlier open jobs: T6 / T7 (town pond fishing) / T8 (look pass, road de-tiling) / J1 (fish-animation note).
+
+**Later (parked, not scheduled)**
+- [ ] Mirror Pond rework into something exciting [Topher].
+- [ ] Building interiors as their own scenes [Topher].
+- [ ] Hedge + "town edge" prop set (steps, bollard, bench, signpost post) [Claude].
+- [ ] Refresh the stale sections below (3-10 predate Cedar Town) [Claude].
+
+---
+
 ## 0. Open decisions (need Topher)
 - [x] **Area gating: SOFT only** (Topher, 2026-12-08). Every area is walkable; no gate item. Gear tier decides what you can land: most species and anything above a size cap are out of reach with low-tier gear. Exploring is never punished, but a high area with low gear is a clear reality check.
 - [x] **Hub NPCs P1: one shopkeeper in the hub + one angler at the stream** (Topher, 2026-12-08). More NPCs later.
@@ -84,7 +113,7 @@ Phase 1 (B1-B9) is a complete, playable skeleton. Topher played it: "not great" 
 - [ ] Weather from data: morning mist burning off, sunbeams, drizzle that triggers hatches and shrinks spook radius `[Gemini]`
 - [ ] "Sit & Watch": sit on a boulder, camera widens, HUD fades, ambience swells `[Gemini]`
 - [ ] Ecology per water: populations, release adds, keep subtracts, spawning, floor above zero (done B3; tune)
-- [ ] Player's travel between areas (map? walking? how much it costs "a trip") — undecided
+- [x] Travel between areas: walk the town roads to signposted exits; sprint on Shift [Topher 2026-12-13]
 
 ## 6. Insects (P2)
 - [ ] Bug net catches flying insects `[Topher]`
