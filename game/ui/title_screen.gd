@@ -131,9 +131,9 @@ func _focus_step(delta: int) -> void:
 
 func _start_new_game() -> void:
 	if get_tree().root.has_node("Game"):
-		get_tree().root.get_node("Game").travel_to("res://game/scenes/hub.tscn")
+		get_tree().root.get_node("Game").travel_to("res://game/scenes/town.tscn")
 	else:
-		get_tree().change_scene_to_file("res://game/scenes/hub.tscn")
+		get_tree().change_scene_to_file("res://game/scenes/town.tscn")
 
 
 func _continue_game() -> void:

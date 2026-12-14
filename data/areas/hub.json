@@ -1,5 +1,6 @@
 {
 	"id": "hub",
+	"shop_area": true,
 	"name": "Cedar Trading Post",
 	"spawn": [-0.3, 0.0, 1.6],
 	"bounds": {

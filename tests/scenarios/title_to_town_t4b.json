@@ -1,0 +1,8 @@
+{"scene": "res://game/scenes/title.tscn", "steps": [
+	{"wait": 0.5},
+	{"shot": "01_title_screen"},
+	{"key": "Space", "hold": 0.1},
+	{"wait": 1.5},
+	{"shot": "02_arrived_in_town"},
+	{"eval": "Game.state_summary()"}
+]}
