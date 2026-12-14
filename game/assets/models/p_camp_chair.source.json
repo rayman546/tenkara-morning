@@ -1,0 +1,9 @@
+{
+ "name": "p_camp_chair",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_camp_chair_px.glb",
+ "sha256": "930cd6bbb089fd5744c08b78154ba2f5292de4382b8f2906623de6b92ba670b9",
+ "tris": 1999,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}
