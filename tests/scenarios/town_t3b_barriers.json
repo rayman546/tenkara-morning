@@ -1,0 +1,18 @@
+{
+	"scene": "res://game/scenes/town.tscn",
+	"steps": [
+		{"eval": "Town/Angler.set(\"global_position\", Vector3(0.0, 0.3, -48.2))"},
+		{"wait": 1.0},
+		{"shot": "01_barrier_north_fence"},
+		{"eval": "Town/Angler.set(\"global_position\", Vector3(0.0, 0.3, 48.2))"},
+		{"wait": 1.0},
+		{"shot": "02_barrier_south_fence"},
+		{"eval": "Town/Angler.set(\"global_position\", Vector3(35.3, 0.3, -33.1))"},
+		{"wait": 1.0},
+		{"shot": "03_barrier_ne_diagonal"},
+		{"eval": "Town/Angler.set(\"global_position\", Vector3(34.2, 0.3, 34.2))"},
+		{"wait": 1.0},
+		{"shot": "04_barrier_se_sawhorses"},
+		{"eval": "Game.state_summary()"}
+	]
+}
