@@ -1,0 +1,24 @@
+{
+ "id": "tri-cap-env-doc",
+ "title": "Update ENVIRONMENT.md per-scene triangle cap from 250k to 1,000,000 (keep 450 draw calls)",
+ "size": "S",
+ "worker": "any",
+ "deps": [
+  "tri-cap-test"
+ ],
+ "owns": [
+  "ENVIRONMENT.md"
+ ],
+ "context": [
+  "ENVIRONMENT.md",
+  "tests/test_scene_budgets.gd"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn). Update ONLY line 57 of ENVIRONMENT.md: change `<= 250k triangles` to `<= 1,000,000 triangles` (Topher's new per-scene cap). Keep `<= 450 draw calls` and every other line in ENVIRONMENT.md untouched.",
+ "checks": [
+  "contains:ENVIRONMENT.md:<= 1,000,000 triangles",
+  "contains:ENVIRONMENT.md:<= 450 draw calls",
+  "! grep -q '250k triangles' ENVIRONMENT.md"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

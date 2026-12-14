@@ -1079,3 +1079,26 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify
 - Live Raon-1 Nano `tools/gauntlet-npc.py --cases tests/npc/truth_suite.json` run (avoided starting `npc-serve` on Tomato's shared GPU alongside the Qwen4 unit without explicit go-ahead; `truth_suite.json` 72 cases and `FactSheet` prompts passed headless unit tests).
+
+
+## m20-tri-cap-1m — Raise per-scene triangle cap to 1,000,000 (2026-12-13, Gemini orchestrator)
+
+### What changed (on `crew/m20-tri-cap-1m/integration`, awaiting Topher's OK to merge into `main`)
+- **Pillars served**: Pillar 3 (*A diorama at dawn* — unblocks T3b barrier props and T6 prop dressing under Topher's new 1,000,000 per-scene triangle cap while keeping `<= 450` draw calls unchanged).
+- Ran as a 3-job S-sized graph (`worker: "any"`, 6m19s total; `02a-tri-cap-env-doc` on `msi` and `02b-tri-cap-town-test` on `tomato` in parallel — only 3 files needed edits, so 3 jobs is the natural split).
+- Updated `ENVIRONMENT.md` line 57: `<= 250k triangles` -> `<= 1,000,000 triangles` (`<= 450 draw calls` unchanged).
+- Updated `tests/test_town_buildings.gd`: `const TRI_BUDGET := 1000000` (no other assertion loosened).
+- Added `tests/test_scene_budgets.gd` (2 tests asserting `ENVIRONMENT.md`, `tests/test_town_buildings.gd`, and `town.tscn` total triangles `<= 1,000,000`).
+
+### What I ran
+- Full headless test suite in `/home/tomato/Games/vibes/tm-crew/_integration`: **272 passed, 0 failed**.
+
+### Screenshots opened and seen
+- None (doc + test constant update only; zero runtime or visual changes).
+
+### Label per item
+- **TESTED**: `ENVIRONMENT.md`, `tests/test_town_buildings.gd`, `tests/test_scene_budgets.gd`, full headless suite (272/0).
+- **CHANGED**: `PROGRESS.md` (this milestone log).
+
+### Could not verify
+- Golden frame-diff not re-run (no runtime/rendering files changed).

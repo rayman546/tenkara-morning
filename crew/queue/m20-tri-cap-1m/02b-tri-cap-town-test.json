@@ -1,0 +1,24 @@
+{
+ "id": "tri-cap-town-test",
+ "title": "Update TRI_BUDGET in tests/test_town_buildings.gd from 250000 to 1000000",
+ "size": "S",
+ "worker": "any",
+ "deps": [
+  "tri-cap-test"
+ ],
+ "owns": [
+  "tests/test_town_buildings.gd"
+ ],
+ "context": [
+  "tests/test_town_buildings.gd",
+  "tests/test_scene_budgets.gd"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn). Update ONLY the triangle budget constant and its comment in tests/test_town_buildings.gd: change `const TRI_BUDGET := 250000` to `const TRI_BUDGET := 1000000`, and update the comment on line ~342 from `250k` to `1,000,000`. Do NOT loosen any other assertion or edit any other file.",
+ "checks": [
+  "contains:tests/test_town_buildings.gd:const TRI_BUDGET := 1000000",
+  "! grep -q '250000' tests/test_town_buildings.gd",
+  "out=$(TEST_ONLY=test_town_buildings.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

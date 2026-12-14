@@ -1,0 +1,22 @@
+{
+ "id": "tri-cap-test",
+ "title": "Failing test: per-scene triangle cap raised to 1,000,000 in ENVIRONMENT.md and test_town_buildings.gd (draw-call cap 450 unchanged)",
+ "size": "S",
+ "worker": "any",
+ "expect_red": true,
+ "deps": [],
+ "owns": [
+  "tests/test_scene_budgets.gd"
+ ],
+ "context": [
+  "ENVIRONMENT.md",
+  "tests/test_town_buildings.gd"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn — Topher raised the per-scene triangle cap from 250,000 to 1,000,000 while keeping <= 450 draw calls). Write failing unit tests in tests/test_scene_budgets.gd (extends RefCounted) for milestone m20-tri-cap-1m. Do NOT edit ENVIRONMENT.md or tests/test_town_buildings.gd; tests must fail cleanly now without syntax or load errors. Always restore Game.load_area('stream') before returning.\n\nWrite these 2 tests:\n1) test_budget_docs_and_constants_set_to_one_million(t): Read res://ENVIRONMENT.md as text: assert it contains '<= 1,000,000 triangles' and '<= 450 draw calls' and does NOT contain '250k triangles'. Read res://tests/test_town_buildings.gd as text: assert it contains 'const TRI_BUDGET := 1000000' and does NOT contain '250000'.\n2) test_town_scene_total_triangles_under_one_million(t): Game.load_area('town'); instantiate res://game/scenes/town.tscn into SceneTree.root; count triangles across all MeshInstance3D nodes under Terrain, Lot_*, and Prop_*; assert total_tris > 100000 and total_tris <= 1000000. Free town and restore Game.load_area('stream').",
+ "checks": [
+  "exists:tests/test_scene_budgets.gd",
+  "out=$(TEST_ONLY=test_scene_budgets.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_scene_budgets.gd::' && ! echo \"$out\" | grep -q 'could not load' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
