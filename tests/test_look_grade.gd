@@ -19,7 +19,7 @@ func _load_look(t) -> Dictionary:
 	t.assert_true(parsed is Dictionary, "%s must parse to a JSON object (Dictionary)" % path)
 	if not (parsed is Dictionary):
 		return {}
-	return parsed as Dictionary
+	return _merge_area_look(parsed as Dictionary)
 
 
 func _find_vignette_rect(t, node: Node) -> ColorRect:
@@ -33,7 +33,7 @@ func _find_vignette_rect(t, node: Node) -> ColorRect:
 				var rect := c.find_child("Vignette", true, false) as ColorRect
 				if rect != null:
 					return rect
-	t.assert_true(false, "stream must have a CanvasLayer containing a ColorRect named 'Vignette'")
+	t.assert_true(false, "stream2 must have a CanvasLayer containing a ColorRect named 'Vignette'")
 	return null
 
 
@@ -45,17 +45,17 @@ func test_look_json_uses_agx_tonemap(t) -> void:
 
 
 func test_world_environment_uses_agx_tonemap(t) -> void:
-	var scene := load("res://game/scenes/stream.tscn") as PackedScene
-	t.assert_true(scene != null, "stream.tscn must load")
+	var scene := load("res://game/scenes/stream2.tscn") as PackedScene
+	t.assert_true(scene != null, "stream2.tscn must load")
 	if scene == null:
 		return
 	var area := scene.instantiate() as Node3D
-	t.assert_true(area != null, "stream.tscn must instantiate")
+	t.assert_true(area != null, "stream2.tscn must instantiate")
 	if area == null:
 		return
 	(Engine.get_main_loop() as SceneTree).root.add_child(area)
 	var we := area.get_node_or_null("WorldEnvironment") as WorldEnvironment
-	t.assert_true(we != null, "stream must have a WorldEnvironment node")
+	t.assert_true(we != null, "stream2 must have a WorldEnvironment node")
 	if we != null and we.environment != null:
 		t.assert_eq(
 			we.environment.tonemap_mode,
@@ -80,12 +80,12 @@ func test_scene_has_vignette_overlay(t) -> void:
 	var look := _load_look(t)
 	if look.is_empty():
 		return
-	var scene := load("res://game/scenes/stream.tscn") as PackedScene
-	t.assert_true(scene != null, "stream.tscn must load")
+	var scene := load("res://game/scenes/stream2.tscn") as PackedScene
+	t.assert_true(scene != null, "stream2.tscn must load")
 	if scene == null:
 		return
 	var area := scene.instantiate() as Node3D
-	t.assert_true(area != null, "stream.tscn must instantiate")
+	t.assert_true(area != null, "stream2.tscn must instantiate")
 	if area == null:
 		return
 	(Engine.get_main_loop() as SceneTree).root.add_child(area)
@@ -114,17 +114,17 @@ func test_scene_has_vignette_overlay(t) -> void:
 
 
 func test_sun_is_low(t) -> void:
-	var scene := load("res://game/scenes/stream.tscn") as PackedScene
-	t.assert_true(scene != null, "stream.tscn must load")
+	var scene := load("res://game/scenes/stream2.tscn") as PackedScene
+	t.assert_true(scene != null, "stream2.tscn must load")
 	if scene == null:
 		return
 	var area := scene.instantiate() as Node3D
-	t.assert_true(area != null, "stream.tscn must instantiate")
+	t.assert_true(area != null, "stream2.tscn must instantiate")
 	if area == null:
 		return
 	(Engine.get_main_loop() as SceneTree).root.add_child(area)
 	var sun := area.get_node_or_null("Sun") as DirectionalLight3D
-	t.assert_true(sun != null, "stream must have a DirectionalLight3D named Sun")
+	t.assert_true(sun != null, "stream2 must have a DirectionalLight3D named Sun")
 	if sun != null:
 		# Negative rotation_degrees.x tilts the light down, so the sun sits above
 		# the horizon by that many degrees.
@@ -144,3 +144,19 @@ func test_glow_is_stronger(t) -> void:
 	if look.has("glow_intensity"):
 		var glow := float(look.get("glow_intensity", 0.0))
 		t.assert_true(glow > 0.5, "look.json glow_intensity must be > 0.5, got %s" % str(glow))
+
+
+## The effective look of the scene under test: data/look.json with the
+## stream2 area's own "look" overrides merged on top (the scene instantiates
+## with those overrides applied).
+func _merge_area_look(look: Dictionary) -> Dictionary:
+	var out := look.duplicate(true)
+	var f := FileAccess.open("res://data/areas/stream2.json", FileAccess.READ)
+	if f != null:
+		var parsed: Variant = JSON.parse_string(f.get_as_text())
+		if parsed is Dictionary:
+			var area_look: Variant = (parsed as Dictionary).get("look", {})
+			if area_look is Dictionary:
+				for k in (area_look as Dictionary).keys():
+					out[str(k)] = (area_look as Dictionary)[k]
+	return out

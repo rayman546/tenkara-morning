@@ -9,11 +9,11 @@ extends RefCounted
 # area_base updates it at the end of _process, after the camera.
 # These tests fail while no area builds or drives the strip.
 
-const STREAM_SCENE := "res://game/scenes/stream.tscn"
 const POND_SCENE := "res://game/scenes/pond.tscn"
-const HUB_SCENE := "res://game/scenes/hub.tscn"
 
-const AREA_IDS := ["stream", "pond", "hub"]
+# The old stream and hub (with their foreground strips) are retired; stream2
+# and town carry no "foreground" block, so pond is the only strip area left.
+const AREA_IDS := ["pond"]
 const VALID_KINDS := ["grass", "fern", "reeds", "log", "rock"]
 const MIN_STRIP_CHILDREN := 6
 
@@ -40,9 +40,8 @@ func _area_json(t, area_id: String) -> Dictionary:
 
 func _scene_for(area_id: String) -> String:
 	match area_id:
-		"stream": return STREAM_SCENE
 		"pond": return POND_SCENE
-	return HUB_SCENE
+	return POND_SCENE
 
 
 func _instantiate_area(t, area_id: String, root: Node) -> Node3D:
@@ -140,30 +139,12 @@ func _foreground_strip(t, area: Node3D, area_id: String) -> Node3D:
 	return strip
 
 
-func test_stream_has_foreground_strip(t) -> void:
-	var root := (Engine.get_main_loop() as SceneTree).root
-	var area := _instantiate_area(t, "stream", root)
-	if area == null:
-		return
-	_foreground_strip(t, area, "stream")
-	area.free()
-
-
 func test_pond_has_foreground_strip(t) -> void:
 	var root := (Engine.get_main_loop() as SceneTree).root
 	var area := _instantiate_area(t, "pond", root)
 	if area == null:
 		return
 	_foreground_strip(t, area, "pond")
-	area.free()
-
-
-func test_hub_has_foreground_strip(t) -> void:
-	var root := (Engine.get_main_loop() as SceneTree).root
-	var area := _instantiate_area(t, "hub", root)
-	if area == null:
-		return
-	_foreground_strip(t, area, "hub")
 	area.free()
 
 
@@ -261,18 +242,6 @@ func _vec3_from(a: Array, fallback: Vector3) -> Vector3:
 	return Vector3(float(a[0]), float(a[1]), float(a[2]))
 
 
-func test_stream_foreground_follows_camera(t) -> void:
-	var depth := _foreground_depth(t)
-	if depth <= 0.0:
-		return
-	var root := (Engine.get_main_loop() as SceneTree).root
-	var area := _instantiate_area(t, "stream", root)
-	if area == null:
-		return
-	_foreground_follows_camera(t, area, "stream", depth)
-	area.free()
-
-
 func test_pond_foreground_follows_camera(t) -> void:
 	var depth := _foreground_depth(t)
 	if depth <= 0.0:
@@ -285,13 +254,3 @@ func test_pond_foreground_follows_camera(t) -> void:
 	area.free()
 
 
-func test_hub_foreground_follows_camera(t) -> void:
-	var depth := _foreground_depth(t)
-	if depth <= 0.0:
-		return
-	var root := (Engine.get_main_loop() as SceneTree).root
-	var area := _instantiate_area(t, "hub", root)
-	if area == null:
-		return
-	_foreground_follows_camera(t, area, "hub", depth)
-	area.free()

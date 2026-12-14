@@ -14,7 +14,6 @@ extends RefCounted
 const BOULDER_MODEL := "res://game/assets/models/bank_boulders_mossy.glb"
 const FERN_MODEL := "res://game/assets/models/fern_clump.glb"
 const STREAM2_SCENE := "res://game/scenes/stream2.tscn"
-const STREAM_SCENE := "res://game/scenes/stream.tscn"
 
 
 func _game() -> Node:
@@ -207,26 +206,4 @@ func test_stream2_has_warm_light_pools(t) -> void:
 		t.assert_true(omni.light_energy > 0.0, "'PoolLight_%d' light_energy must be > 0 (got %s)" % [i, str(omni.light_energy)])
 		t.assert_true(omni.omni_range > 0.0, "'PoolLight_%d' omni_range must be > 0 (got %s)" % [i, str(omni.omni_range)])
 		t.assert_true(not omni.shadow_enabled, "'PoolLight_%d' must have shadow_enabled == false" % i)
-	inst.free()
-
-
-# 4) The old stream area is untouched: no model props, no light pools, and the
-# dawn mist FogVolume is still there.
-func test_old_areas_unchanged(t) -> void:
-	var inst := _instantiate(t, STREAM_SCENE)
-	if inst == null:
-		return
-	t.assert_true(
-		inst.get_node_or_null("Prop_0") == null,
-		"the old stream must NOT have a 'Prop_0' child (no model props there)"
-	)
-	t.assert_true(
-		inst.get_node_or_null("PoolLight_0") == null,
-		"the old stream must NOT have a 'PoolLight_0' child (no light pools there)"
-	)
-	var found := false
-	for c in inst.get_children():
-		if c is FogVolume and c.name.begins_with("WaterMist"):
-			found = true
-	t.assert_true(found, "the old stream must still have a FogVolume child named 'WaterMist*'")
 	inst.free()

@@ -3,12 +3,11 @@ extends RefCounted
 # After the area's "camera": {"offset_y", "offset_z", "look_y"} support lands,
 # stream2's camera pulls back / looks up enough to see the cliffs and tiers
 # behind the spit, while the angler stays >= 150 px tall on screen. The camera
-# floor becomes relative (>= angler y + 1.8) and stream.tscn's camera offset
+# floor becomes relative (>= angler y + 1.8)
 # stays exactly the tuning values.
 # GODOT axes: x right (downstream), y up, z toward the camera.
 
 const STREAM2_PATH := "res://game/scenes/stream2.tscn"
-const STREAM_PATH := "res://game/scenes/stream.tscn"
 
 const SPAWN := Vector3(2.5, 0.25, 5.0)
 const HEAD := Vector3(2.5, 1.95, 5.0)
@@ -81,45 +80,4 @@ func test_stream2_camera_frames_angler_and_far_bank(t) -> void:
 		"the angler must be >= %.0f px tall on screen at viewport height %.0f (got %.1f px)"
 			% [min_px, vp_h, height_px]
 	)
-	area.free()
-
-
-# 2) stream (old area): the camera's offset from the angler must stay exactly
-# the tuning base offset (0, cam_base_offset_y, cam_base_offset_z).
-func test_stream_camera_offset_unchanged(t) -> void:
-	var g := _game()
-	t.assert_true(g != null, "Game autoload missing")
-	if g == null:
-		return
-	var tuning: Dictionary = g.tuning
-	var base_offset := Vector3(
-		0.0,
-		float(tuning.get("cam_base_offset_y", 6.4)),
-		float(tuning.get("cam_base_offset_z", 9.2))
-	)
-
-	var root := (Engine.get_main_loop() as SceneTree).root
-	var scene := load(STREAM_PATH) as PackedScene
-	t.assert_true(scene != null, "%s must load" % STREAM_PATH)
-	if scene == null:
-		return
-	var area := scene.instantiate() as Node3D
-	t.assert_true(area != null, "%s must instantiate" % STREAM_PATH)
-	if area == null:
-		return
-	root.add_child(area)
-	_settle(area)
-
-	var camera := _camera_of(area)
-	var angler: Variant = area.get("_angler")
-	t.assert_true(camera != null, "stream area must have a Camera3D (_camera)")
-	t.assert_true(angler is Node3D, "stream area must have an angler (_angler)")
-	if camera == null or not (angler is Node3D):
-		area.free()
-		return
-
-	var actual_offset: Vector3 = camera.global_position - (angler as Node3D).global_position
-	t.assert_near(actual_offset.x, base_offset.x, 0.05, "stream camera offset.x must stay the tuning base")
-	t.assert_near(actual_offset.y, base_offset.y, 0.05, "stream camera offset.y must stay the tuning base")
-	t.assert_near(actual_offset.z, base_offset.z, 0.05, "stream camera offset.z must stay the tuning base")
 	area.free()

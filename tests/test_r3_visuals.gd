@@ -17,15 +17,15 @@ func _make_area(t) -> Node:
 	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
 	if g == null or f == null:
 		return null
-	g.load_area("stream")
+	g.load_area("stream2")
 	f.reset()
 	f.set_seed(4)
-	var scene := load("res://game/scenes/stream.tscn") as PackedScene
-	t.assert_true(scene != null, "stream.tscn must load")
+	var scene := load("res://game/scenes/stream2.tscn") as PackedScene
+	t.assert_true(scene != null, "stream2.tscn must load")
 	if scene == null:
 		return null
 	var area: Node = scene.instantiate()
-	t.assert_true(area != null, "stream.tscn must instantiate")
+	t.assert_true(area != null, "stream2.tscn must instantiate")
 	if area == null:
 		return null
 	(Engine.get_main_loop() as SceneTree).root.add_child(area)

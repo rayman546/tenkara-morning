@@ -95,18 +95,18 @@ func test_soft_gating_after_upgrade_lands_pond_fish(t) -> void:
 	fsh.resolve_catch(false)
 	g.active_loadout.rod_id = "rod_bamboo_t1"
 	g.active_loadout.tippet_id = "tippet_4x_t1"
-	g.load_area("stream")
+	g.load_area("stream2")
 
 
-func test_hub_and_pond_load_from_json(t) -> void:
+func test_town_and_pond_load_from_json(t) -> void:
 	var g := _autoload("Game")
 	var h := _autoload("Hatch")
 	t.assert_true(g != null and h != null, "Game/Hatch autoload missing")
 	if g == null or h == null:
 		return
-	var hub: Dictionary = g.load_area("hub")
-	t.assert_eq(str(hub.get("id", "")), "hub", "hub area loads")
-	t.assert_true((hub.get("npcs", []) as Array).has("shopkeeper"), "hub has shopkeeper NPC")
+	var hub: Dictionary = g.load_area("town")
+	t.assert_eq(str(hub.get("id", "")), "town", "town area loads (the retired hub was replaced by town)")
+	t.assert_true((hub.get("npcs", []) as Array).has("shopkeeper"), "town has shopkeeper NPC (Dot)")
 
 	var pond: Dictionary = g.load_area("pond")
 	t.assert_eq(str(pond.get("id", "")), "pond", "pond area loads")
@@ -126,6 +126,6 @@ func test_autoplay_full_campaign(t) -> void:
 	t.assert_true(bool(verdict.get("trophy_landed", false)), "campaign autoplay must land pond trophy")
 	t.assert_true(bool(verdict.get("end_screen_reached", false)), "campaign autoplay must reach end screen")
 	t.assert_eq((verdict.get("stuck", ["err"]) as Array).size(), 0, "campaign autoplay must have no stuck states")
-	g.load_area("stream")
+	g.load_area("stream2")
 	g.end_screen_reached = false
 	g.free_play = false

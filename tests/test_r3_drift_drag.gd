@@ -6,7 +6,7 @@ extends RefCounted
 # ("low" cause, drag builds fast); above the band the tip skates the line
 # ("high" cause, drag builds slower). drift.drag_cause reports which side
 # of the band the tip is on ("").
-# Every test drives the real Fishing code path: Game.load_area("stream"),
+# Every test drives the real Fishing code path: Game.load_area("stream2"),
 # Fishing.reset(), cast_to(), set_rod_tip_height(), advance_time(), trigger_rise().
 # The new API (set_rod_tip_height, drift.drag_amount, drift.drag_tension,
 # drift.drag_cause, the band tuning keys) is checked before use so tests
@@ -22,7 +22,7 @@ func _begin(t, g: Node, f: Node) -> bool:
 	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
 	if g == null or f == null:
 		return false
-	g.load_area("stream")
+	g.load_area("stream2")
 	f.reset()
 	f.set_seed(4)
 	# The new drag/rod-tip API must exist for the deterministic R3 behaviour.
@@ -70,7 +70,7 @@ func test_fly_advected_by_sample_current(t) -> void:
 	if not _begin(t, g, f):
 		return
 	f.natural_bites_enabled = false
-	f.cast_to(Vector3(-4.8, -0.04, -2.0))
+	f.cast_to(Vector3(-3.4, 0.275, -1.0))
 	f.advance_time(0.4)
 	t.assert_eq(f.get_state(), "DRIFTING", "fly drifts after cast lands")
 	# The 0.4 s above only covers the CASTING -> DRIFTING transition (0.35 s cast
@@ -83,7 +83,8 @@ func test_fly_advected_by_sample_current(t) -> void:
 	for _i in range(10):
 		f.advance_time(0.2)
 	t.assert_true(f.drift.fly_pos.x > p0.x + 0.3, "fly advected downstream in x: %s -> %s" % [str(p0.x), str(f.drift.fly_pos.x)])
-	t.assert_true(f.drift.fly_pos.z > p0.z + 0.03, "fly advected along flow_dir z: %s -> %s" % [str(p0.z), str(f.drift.fly_pos.z)])
+	# riffle_tongue flows straight downstream: flow_dir (1, 0), so z holds.
+	t.assert_near(f.drift.fly_pos.z, p0.z, 0.05, "fly holds z along the straight riffle flow: %s -> %s" % [str(p0.z), str(f.drift.fly_pos.z)])
 	_end(f)
 
 
@@ -93,8 +94,8 @@ func test_sweet_spot_clean_dead_drift(t) -> void:
 	if not _begin(t, g, f):
 		return
 	f.natural_bites_enabled = false
-	# riffle_west lane position.
-	f.cast_to(Vector3(-4.8, -0.04, -2.0))
+	# riffle_tongue lane position.
+	f.cast_to(Vector3(-3.4, 0.275, -1.0))
 	f.set_rod_tip_height(0.70) # middle of the sweet-spot band
 	for _i in range(15):
 		f.advance_time(0.2) # 3.0 s
@@ -114,7 +115,7 @@ func test_low_tip_scales_with_distance_and_refuses(t) -> void:
 		return
 	f.natural_bites_enabled = false
 	# 1.2 s at a tip slightly below the band (0.45 < 0.55) vs a very low tip (0.10).
-	f.cast_to(Vector3(-4.8, -0.04, -2.0))
+	f.cast_to(Vector3(-3.4, 0.275, -1.0))
 	f.set_rod_tip_height(0.45)
 	for _i in range(6):
 		f.advance_time(0.2) # 1.2 s
@@ -122,7 +123,7 @@ func test_low_tip_scales_with_distance_and_refuses(t) -> void:
 	var drag_mild: float = float(f.drift.drag_amount)
 	t.assert_eq(cause_mild, "low", "tip 0.45 (below band) reports low drag cause")
 
-	f.cast_to(Vector3(-4.8, -0.04, -2.0))
+	f.cast_to(Vector3(-3.4, 0.275, -1.0))
 	f.set_rod_tip_height(0.10)
 	for _i in range(6):
 		f.advance_time(0.2) # 1.2 s
@@ -136,7 +137,7 @@ func test_low_tip_scales_with_distance_and_refuses(t) -> void:
 		f.advance_time(0.2) # 1.2 + 1.8 = 3.0 s total
 	t.assert_true(float(f.drift.drag_amount) >= 0.45, "low tip builds drag_amount >= 0.45, got %s" % str(f.drift.drag_amount))
 	t.assert_true(float(f.drift.drag_amount) <= 1.0, "drag_amount stays within the 1.0 cap at 3.0 s, got %s" % str(f.drift.drag_amount))
-	t.assert_true(bool(f.drift.drag_refused), "low tip in riffle_west refuses the fly")
+	t.assert_true(bool(f.drift.drag_refused), "low tip in riffle_tongue refuses the fly")
 	f.trigger_rise("fish_iwana_t1", true)
 	t.assert_eq(f.get_state(), "DRIFTING", "refused drift stays DRIFTING (no rise)")
 	_end(f)
@@ -148,7 +149,7 @@ func test_high_tip_skates_with_high_cause(t) -> void:
 	if not _begin(t, g, f):
 		return
 	f.natural_bites_enabled = false
-	f.cast_to(Vector3(-4.8, -0.04, -2.0))
+	f.cast_to(Vector3(-3.4, 0.275, -1.0))
 	f.set_rod_tip_height(0.98) # above the band
 	for _i in range(15):
 		f.advance_time(0.2) # 3.0 s
@@ -157,14 +158,14 @@ func test_high_tip_skates_with_high_cause(t) -> void:
 
 	# High-side drag builds slower than equally far below the band: run the
 	# 0.98 tip, then the 0.42 tip, each from a fresh cast, for 1.5 s each.
-	f.cast_to(Vector3(-4.8, -0.04, -2.0))
+	f.cast_to(Vector3(-3.4, 0.275, -1.0))
 	f.set_rod_tip_height(0.98)
 	for _i in range(7):
 		f.advance_time(0.2) # 1.4 s + 0.1 s cast slack = 1.5 s
 	f.advance_time(0.1)
 	var drag_high: float = float(f.drift.drag_amount)
 
-	f.cast_to(Vector3(-4.8, -0.04, -2.0))
+	f.cast_to(Vector3(-3.4, 0.275, -1.0))
 	f.set_rod_tip_height(0.42)
 	for _i in range(7):
 		f.advance_time(0.2)
@@ -173,7 +174,7 @@ func test_high_tip_skates_with_high_cause(t) -> void:
 	t.assert_true(drag_high < drag_below, "high side builds drag slower than equally far below the band: %s vs %s" % [str(drag_high), str(drag_below)])
 
 	# Keep skating at 0.98 until the drift is finally refused.
-	f.cast_to(Vector3(-4.8, -0.04, -2.0))
+	f.cast_to(Vector3(-3.4, 0.275, -1.0))
 	f.set_rod_tip_height(0.98)
 	var refused := false
 	for _i in range(60):
@@ -199,7 +200,7 @@ func test_longer_line_drags_sooner(t) -> void:
 	g.active_loadout.line_id = "line_level_t1" # 3.0 m
 	g.sync_loadout_modifiers()
 	f.reset()
-	f.cast_to(Vector3(-4.8, -0.04, -2.0))
+	f.cast_to(Vector3(-3.4, 0.275, -1.0))
 	t.assert_true(float(f.drift.drag_amount) < 0.05, "3.0 m line starts from ~0 drag, got %s" % str(f.drift.drag_amount))
 	f.set_rod_tip_height(0.45) # below the band
 	for _i in range(4):
@@ -209,7 +210,7 @@ func test_longer_line_drags_sooner(t) -> void:
 	g.active_loadout.line_id = "line_level_45" # 4.5 m
 	g.sync_loadout_modifiers()
 	f.reset()
-	f.cast_to(Vector3(-4.8, -0.04, -2.0))
+	f.cast_to(Vector3(-3.4, 0.275, -1.0))
 	t.assert_true(float(f.drift.drag_amount) < 0.05, "4.5 m line starts from ~0 drag, got %s" % str(f.drift.drag_amount))
 	f.set_rod_tip_height(0.45)
 	for _i in range(4):
@@ -231,7 +232,7 @@ func test_returning_to_band_clears_drag_and_cause(t) -> void:
 	if not _begin(t, g, f):
 		return
 	f.natural_bites_enabled = false
-	f.cast_to(Vector3(-4.8, -0.04, -2.0))
+	f.cast_to(Vector3(-3.4, 0.275, -1.0))
 	f.set_rod_tip_height(0.10)
 	for _i in range(12):
 		f.advance_time(0.2)

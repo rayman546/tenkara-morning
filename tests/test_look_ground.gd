@@ -8,9 +8,10 @@ extends RefCounted
 # through the shader's base_color parameter. These tests fail while the
 # terrain is still built with StandardMaterial3D.
 
-const STREAM_SCENE := "res://game/scenes/stream.tscn"
 const POND_SCENE := "res://game/scenes/pond.tscn"
-const HUB_SCENE := "res://game/scenes/hub.tscn"
+# The old stream and hub scenes (Bank/FarBank boxes) are retired; stream2 and
+# town are terrain-based and carry no Bank boxes, so pond is the only box area
+# left for this check.
 const GROUND_SHADER := "res://game/shaders/ground.gdshader"
 const ROCK_SHADER := "res://game/shaders/rock.gdshader"
 
@@ -226,13 +227,5 @@ func _assert_ground_tint(t, area: Node, node_name: String, expected: Color, scen
 		"%s %s base_color for season %s" % [scene_path, node_name, sid])
 
 
-func test_stream_ground_and_rocks(t) -> void:
-	_check_area(t, STREAM_SCENE, "stream")
-
-
 func test_pond_ground_and_rocks(t) -> void:
 	_check_area(t, POND_SCENE, "pond")
-
-
-func test_hub_ground_and_rocks(t) -> void:
-	_check_area(t, HUB_SCENE, "hub")

@@ -84,20 +84,30 @@ func test_camera_pullback_tunables_applied(t) -> void:
 	t.assert_true(td.has("cam_base_offset_z") and float(td["cam_base_offset_z"]) > 8.0, "cam_base_offset_z tunable > 8.0")
 	t.assert_true(td.has("cam_fov") and float(td["cam_fov"]) >= 28.0, "cam_fov tunable present")
 
-	var stream_scene := load("res://game/scenes/stream.tscn") as PackedScene
-	t.assert_true(stream_scene != null, "stream.tscn must load")
+	var stream_scene := load("res://game/scenes/stream2.tscn") as PackedScene
+	t.assert_true(stream_scene != null, "stream2.tscn must load")
 	if stream_scene == null:
 		return
+	# stream2.json carries its own "camera" block; its offsets win over tuning.
+	var want_y := float(td["cam_base_offset_y"])
+	var want_z := float(td["cam_base_offset_z"])
+	var s2: Variant = _load_json("res://data/areas/stream2.json")
+	if s2 is Dictionary and (s2 as Dictionary).get("camera", null) is Dictionary:
+		var camo: Dictionary = (s2 as Dictionary)["camera"]
+		if camo.has("offset_y"):
+			want_y = float(camo["offset_y"])
+		if camo.has("offset_z"):
+			want_z = float(camo["offset_z"])
 	var area := stream_scene.instantiate()
 	var st := Engine.get_main_loop() as SceneTree
 	st.root.add_child(area)
 	var cam := area.get_node_or_null("Camera3D") as Camera3D
-	t.assert_true(cam != null, "Camera3D missing in stream")
+	t.assert_true(cam != null, "Camera3D missing in stream2")
 	if cam != null:
 		t.assert_near(cam.fov, float(td["cam_fov"]), 0.01, "Camera3D fov must match cam_fov")
 		var off: Vector3 = area.get("_cam_offset")
-		t.assert_near(off.y, float(td["cam_base_offset_y"]), 0.01, "_cam_offset.y matches tuning")
-		t.assert_near(off.z, float(td["cam_base_offset_z"]), 0.01, "_cam_offset.z matches tuning")
+		t.assert_near(off.y, want_y, 0.01, "_cam_offset.y matches tuning/stream2 camera override")
+		t.assert_near(off.z, want_z, 0.01, "_cam_offset.z matches tuning/stream2 camera override")
 	area.queue_free()
 
 

@@ -51,14 +51,14 @@ func test_every_species_has_loadable_160x80_sprite(t) -> void:
 
 
 func test_new_species_in_areas_and_items(t) -> void:
-	var stream_data: Variant = _load_json("res://data/areas/stream.json")
+	var stream_data: Variant = _load_json("res://data/areas/stream2.json")
 	var pond_data: Variant = _load_json("res://data/areas/pond.json")
 	var items_data: Variant = _load_json("res://data/items.json")
 	t.assert_true(stream_data is Dictionary and pond_data is Dictionary and items_data is Dictionary, "data files must parse")
 
 	var stream_caps: Dictionary = (stream_data as Dictionary).get("species_caps", {})
 	for sid in ["fish_amago_t2", "fish_ayu_t1", "fish_kajika_t1"]:
-		t.assert_true(stream_caps.has(sid), "stream.json missing %s in species_caps" % sid)
+		t.assert_true(stream_caps.has(sid), "stream2.json missing %s in species_caps" % sid)
 	t.assert_eq(stream_caps.size(), 6, "stream should have 6 species")
 
 	var pond_caps: Dictionary = (pond_data as Dictionary).get("species_caps", {})
@@ -198,7 +198,7 @@ func test_every_new_species_catchable_in_its_area(t) -> void:
 	clk.season_id = "spring"
 	clk.hour = 10.0
 
-	g.load_area("stream")
+	g.load_area("stream2")
 	var stream_seen: Dictionary = {}
 	for _i in 200:
 		var sid: String = f._pick_natural_species("stream")

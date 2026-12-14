@@ -146,19 +146,20 @@ func test_stream2_scene_terrain_waters_and_spawn(t) -> void:
 	area.free()
 
 
-# 4) Signposts: the hub points at stream2, stream2 points back at the hub.
-func test_stream2_signposts_link_hub_and_back(t) -> void:
-	var hub := _json_file(t, "res://data/areas/hub.json")
+# 4) Signposts: town points at stream2 (the retired hub is gone), and stream2
+# points back at town.
+func test_stream2_signposts_link_town_and_back(t) -> void:
+	var town := _json_file(t, "res://data/areas/town.json")
 	var found := false
-	if not hub.is_empty():
-		for raw in hub.get("signposts", []):
+	if not town.is_empty():
+		for raw in town.get("signposts", []):
 			if raw is Dictionary and str((raw as Dictionary).get("target_area", "")) == "stream2":
 				t.assert_eq(
 					str((raw as Dictionary).get("target_scene", "")), SCENE_PATH,
-					"the hub signpost to stream2 must target %s" % SCENE_PATH
+					"the town signpost to stream2 must target %s" % SCENE_PATH
 				)
 				found = true
-	t.assert_true(found, "data/areas/hub.json must have a signpost with target_area 'stream2'")
+	t.assert_true(found, "data/areas/town.json must have a signpost with target_area 'stream2'")
 
 	var area := _load_area(t, "stream2")
 	var back := false
@@ -169,14 +170,27 @@ func test_stream2_signposts_link_hub_and_back(t) -> void:
 	t.assert_true(back, "stream2 must have a signpost with target_area 'town' (its old hub exit was removed 2026-12-13)")
 
 
-# 5) The old stream area must keep its bank / water / far_bank box layout.
-func test_old_stream_area_is_unchanged(t) -> void:
-	var area := _load_area(t, "stream")
-	if area.is_empty():
-		return
-	for key in ["bank", "water", "far_bank"]:
-		var v: Variant = area.get(key)
-		t.assert_true(
-			v is Dictionary and not (v as Dictionary).is_empty(),
-			"the stream area must still have a '%s' box (old layout unchanged)" % key
-		)
+# 5) The retired areas are really gone: no stream.json / hub.json in data/areas
+# and no stream.tscn / hub.tscn in game/scenes (the "stream" ecology data in
+# species.json / hatches.json stays).
+func test_retired_stream_and_hub_files_are_gone(t) -> void:
+	for path in [
+			"res://data/areas/stream.json",
+			"res://data/areas/hub.json",
+			"res://game/scenes/stream.tscn",
+			"res://game/scenes/hub.tscn",
+	]:
+		t.assert_true(not FileAccess.file_exists(path) and not ResourceLoader.exists(path),
+				"the retired file %s must be deleted" % path)
+	var species := _json_file(t, "res://data/species.json")
+	var stream_species := 0
+	for raw in species.get("species", []):
+		if raw is Dictionary and str((raw as Dictionary).get("area_id", "")) == "stream":
+			stream_species += 1
+	t.assert_true(stream_species >= 6, "species.json must keep the 'stream' ecology (%d species)" % stream_species)
+	var hatches := _json_file(t, "res://data/hatches.json")
+	var stream_hatches := 0
+	for raw in hatches.get("hatches", []):
+		if raw is Dictionary and str((raw as Dictionary).get("area_id", "")) == "stream":
+			stream_hatches += 1
+	t.assert_true(stream_hatches >= 1, "hatches.json must keep the 'stream' ecology hatches")

@@ -5,14 +5,13 @@ extends RefCounted
 # exit_W -> stream2 and exit_E -> pond are open, the other six are closed with
 # a friendly "not open" message, closed exits keep a barrier collider that
 # pushes the angler out but stays clear 1.6 m inward, and stream2/pond point
-# back at the hub and at town.
+# back at town (the hub is retired).
 # GODOT axes: x right, y up, z toward the camera. Kit sockets are Blender:
 # Godot (x, y, z) = Blender (x, z, -y), so a socket at (bx, by, bz) is the
 # Godot point (bx, bz, -by).
 
 const KIT_PATH := "res://game/assets/models/cedar_town_terrain.kit.json"
 const TOWN_SCENE := "res://game/scenes/town.tscn"
-const STREAM_SCENE_PATH := "res://game/scenes/stream.tscn"
 const STREAM2_SCENE_PATH := "res://game/scenes/stream2.tscn"
 const POND_SCENE_PATH := "res://game/scenes/pond.tscn"
 const PLAZA := Vector2(0.0, 0.0) # the town well / plaza at the map centre
@@ -41,7 +40,7 @@ func _load_area(t, area_id: String) -> Dictionary:
 func _restore_stream() -> void:
 	var g := _game()
 	if g != null:
-		g.load_area("stream")
+		g.load_area("stream2")
 
 
 func _json_file(t, path: String) -> Dictionary:
@@ -280,9 +279,9 @@ func _inward_point(xz: Vector2, dist: float) -> Vector3:
 	return Vector3(xz.x + step.x, 0.0, xz.y + step.y)
 
 
-# 3) The area chain closes: stream2 and pond each have a signpost home to the
-# hub AND one back to town; the hub keeps its three original signposts.
-func test_return_signposts_and_hub_intact(t) -> void:
+# 3) The area chain closes: stream2 and pond each have a signpost back to town
+# and none pointing at the retired hub.
+func test_return_signposts_point_at_town(t) -> void:
 	for path in ["res://data/areas/stream2.json", "res://data/areas/pond.json"]:
 		var area := _json_file(t, path)
 		if area.is_empty():
@@ -306,28 +305,4 @@ func test_return_signposts_and_hub_intact(t) -> void:
 		t.assert_true(not has_hub, "%s must not have a signpost back to 'hub' (removed 2026-12-13, Topher)" % path)
 		t.assert_true(has_town, "%s must have a signpost 'to_town' back to town" % path)
 
-	var hub := _json_file(t, "res://data/areas/hub.json")
-	if not hub.is_empty():
-		var hub_signposts: Variant = hub.get("signposts", [])
-		# The hub's three signposts must be untouched: id, pos and target_scene
-		# all intact, not merely a matching target_area.
-		var expected := {
-			"to_stream": {"target_area": "stream", "target_scene": STREAM_SCENE_PATH, "pos": [4.6, 0.0, 1.6]},
-			"to_pond": {"target_area": "pond", "target_scene": POND_SCENE_PATH, "pos": [-4.6, 0.0, 1.6]},
-			"to_stream2": {"target_area": "stream2", "target_scene": STREAM2_SCENE_PATH, "pos": [0.0, 0.0, 3.6]},
-		}
-		for id in expected.keys():
-			var want: Dictionary = expected[id]
-			var sp := _signpost_by_id(hub_signposts if hub_signposts is Array else [], String(id))
-			t.assert_true(not sp.is_empty(), "hub.json must still have signpost '%s' untouched" % id)
-			if sp.is_empty():
-				continue
-			t.assert_eq(str(sp.get("target_area", "")), str(want["target_area"]),
-				"hub '%s' must target area '%s'" % [id, want["target_area"]])
-			t.assert_eq(str(sp.get("target_scene", "")), str(want["target_scene"]),
-				"hub '%s' must target %s" % [id, want["target_scene"]])
-			var pos := _arr3(sp.get("pos", null))
-			var want_pos := _arr3(want["pos"])
-			t.assert_true(pos.distance_to(want_pos) < 0.001,
-				"hub '%s' must keep pos %s (got %s)" % [id, str(want_pos), str(pos)])
 	_restore_stream()

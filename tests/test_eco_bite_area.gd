@@ -15,7 +15,7 @@ func _deplete_area(eco: Node, area_id: String) -> void:
 
 func _cleanup(eco: Node, g: Node) -> void:
 	eco.reset()
-	g.load_area("stream")
+	g.load_area("stream2")
 
 
 func test_area_bite_multiplier_full_and_depleted(t) -> void:

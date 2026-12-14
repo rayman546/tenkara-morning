@@ -6,7 +6,7 @@ extends RefCounted
 # and the WorldEnvironment must have volumetric fog so the volume renders.
 # These tests fail while no scene builds the mist.
 
-const STREAM_SCENE := "res://game/scenes/stream.tscn"
+const STREAM_SCENE := "res://game/scenes/stream2.tscn"  # the retired stream scene is gone; its fog/mist checks moved to pond
 const POND_SCENE := "res://game/scenes/pond.tscn"
 
 
@@ -130,9 +130,10 @@ func _coverage_failures(bounds: Array[Vector3], water: Box, height: float) -> Ar
 	var wx1 := water.center.x + water.size.x * 0.5
 	var wz0 := water.center.z - water.size.z * 0.5
 	var wz1 := water.center.z + water.size.z * 0.5
-	if not (min_v.x <= wx0 and max_v.x >= wx1):
+	# +0.001: float32 corners of a perfectly-sized box round a hair inside.
+	if not (min_v.x <= wx0 + 0.001 and max_v.x >= wx1 - 0.001):
 		fails.append("must cover the water box in x ([%.2f, %.2f] vs mist [%.2f, %.2f])" % [wx0, wx1, min_v.x, max_v.x])
-	if not (min_v.z <= wz0 and max_v.z >= wz1):
+	if not (min_v.z <= wz0 + 0.001 and max_v.z >= wz1 - 0.001):
 		fails.append("must cover the water box in z ([%.2f, %.2f] vs mist [%.2f, %.2f])" % [wz0, wz1, min_v.z, max_v.z])
 	var surface_y := water.center.y + water.size.y * 0.5
 	if max_v.y > surface_y + height + 0.001:
@@ -158,30 +159,30 @@ func test_look_json_has_mist_keys(t) -> void:
 			t.assert_true(c is float or c is int, "look.mist_color entries must be numbers (got %s)" % str(c))
 
 
-func test_stream_environment_has_volumetric_fog(t) -> void:
+func test_pond_environment_has_volumetric_fog(t) -> void:
 	var root := (Engine.get_main_loop() as SceneTree).root
-	var area := _instantiate_area(t, STREAM_SCENE, root)
+	var area := _instantiate_area(t, POND_SCENE, root)
 	if area == null:
 		return
-	var we := _world_environment(t, area, STREAM_SCENE)
+	var we := _world_environment(t, area, POND_SCENE)
 	t.assert_true(
 		we != null and we.environment != null and we.environment.volumetric_fog_enabled,
-		"stream WorldEnvironment must have volumetric_fog_enabled == true (FogVolume needs it)"
+		"pond WorldEnvironment must have volumetric_fog_enabled == true (FogVolume needs it)"
 	)
 	area.free()
 
 
-func test_stream_water_mist_covers_water(t) -> void:
+func test_pond_water_mist_covers_water(t) -> void:
 	var root := (Engine.get_main_loop() as SceneTree).root
 	var look := _load_look(t)
-	var water := _water_box(t, "stream")
-	var area := _instantiate_area(t, STREAM_SCENE, root)
+	var water := _water_box(t, "pond")
+	var area := _instantiate_area(t, POND_SCENE, root)
 	if area == null:
 		return
 	if look.is_empty():
 		area.free()
 		return
-	var fv := _find_water_mist(t, area, STREAM_SCENE)
+	var fv := _find_water_mist(t, area, POND_SCENE)
 	if fv == null:
 		area.free()
 		return
@@ -209,14 +210,15 @@ func test_pond_has_water_mist(t) -> void:
 ## centred on the water box passes; shrunk, offset or too-tall ones fail.
 func test_water_mist_geometry_selfcheck(t) -> void:
 	var root := (Engine.get_main_loop() as SceneTree).root
-	var water := _water_box(t, "stream")
+	var water := _water_box(t, "pond")
 	var height := 1.0
 	var fv := FogVolume.new()
 	root.add_child(fv)
-	fv.global_transform = Transform3D(Basis(), water.center)
 	fv.size = water.size
-	t.assert_true(_coverage_failures(_global_bounds(fv), water, height).is_empty(),
-		"selfcheck: a WaterMist sized and centred on the water box must pass")
+	fv.global_transform = Transform3D(Basis(), water.center)
+	var first_fails := _coverage_failures(_global_bounds(fv), water, height)
+	t.assert_true(first_fails.is_empty(),
+		"selfcheck: a WaterMist sized and centred on the water box must pass (%s)" % str(first_fails))
 	fv.size = water.size * 0.5
 	t.assert_true(not _coverage_failures(_global_bounds(fv), water, height).is_empty(),
 		"selfcheck: a shrunk WaterMist must fail")

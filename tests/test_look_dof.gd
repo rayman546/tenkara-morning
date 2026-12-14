@@ -36,8 +36,24 @@ func _load_look() -> Dictionary:
 		return {}
 	var parsed: Variant = JSON.parse_string(f.get_as_text())
 	if parsed is Dictionary:
-		return parsed as Dictionary
+		return _merge_area_look(parsed as Dictionary)
 	return {}
+
+
+## The effective look of the scene under test: data/look.json with the
+## stream2 area's own "look" overrides merged on top (the scene instantiates
+## with those overrides applied).
+func _merge_area_look(look: Dictionary) -> Dictionary:
+	var out := look.duplicate(true)
+	var f := FileAccess.open("res://data/areas/stream2.json", FileAccess.READ)
+	if f != null:
+		var parsed: Variant = JSON.parse_string(f.get_as_text())
+		if parsed is Dictionary:
+			var area_look: Variant = (parsed as Dictionary).get("look", {})
+			if area_look is Dictionary:
+				for k in (area_look as Dictionary).keys():
+					out[str(k)] = (area_look as Dictionary)[k]
+	return out
 
 
 func _find_camera(node: Node) -> Camera3D:
@@ -51,12 +67,12 @@ func _find_camera(node: Node) -> Camera3D:
 
 
 func _make_area(t, label: String) -> Node3D:
-	var scene := load("res://game/scenes/stream.tscn") as PackedScene
-	t.assert_true(scene != null, "stream.tscn must load")
+	var scene := load("res://game/scenes/stream2.tscn") as PackedScene
+	t.assert_true(scene != null, "stream2.tscn must load")
 	if scene == null:
 		return null
 	var area := scene.instantiate() as Node3D
-	t.assert_true(area != null, "stream.tscn must instantiate")
+	t.assert_true(area != null, "stream2.tscn must instantiate")
 	if area == null:
 		return null
 	(Engine.get_main_loop() as SceneTree).root.add_child(area)
@@ -64,7 +80,7 @@ func _make_area(t, label: String) -> Node3D:
 
 
 func _camera_attr(t, cam: Camera3D) -> CameraAttributesPractical:
-	t.assert_true(cam != null, "stream must contain a Camera3D node")
+	t.assert_true(cam != null, "stream2 must contain a Camera3D node")
 	if cam == null:
 		return null
 	var attr := cam.attributes
@@ -202,11 +218,11 @@ func test_drift_focuses_on_fly(t) -> void:
 			g.remove_meta("dof_focus_mode")
 			area.free()
 			continue
-		g.load_area("stream")
+		g.load_area("stream2")
 		f.reset()
 		f.set_seed(4)
 		f.natural_bites_enabled = false
-		f.cast_to(Vector3(-4.8, -0.04, -2.0))
+		f.cast_to(Vector3(-3.4, 0.27, -1.0))
 		for _i in range(80):
 			if f.get_state() == "DRIFTING":
 				break
