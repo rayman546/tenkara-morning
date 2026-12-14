@@ -25,8 +25,8 @@ Everything Topher asks for lands here first, with a date, before it goes into a 
 - [ ] m25 P1: the foreground blur smear still covers about 40% of frame 05 (Gemini).
 - [ ] m25: sprint on Shift (Gemini).
 - [ ] m25 P2: reinstall the shrine base and cart fixes, from ASSET-REQUESTS/20261213-m24b-asset-fixes-2.md (Gemini).
-- [ ] Circumference Pond (Claude): bake the terrain into the game area format, write the scripted pier and stepping stones, then hand off through ASSET-REQUESTS.
-- [ ] Circumference Pond (Gemini, after the bake): wire it to the east exit, move pond species and the koi trophy across, add lanes from LANES.md, and shelve Mirror Pond.
+- [x] Circumference Pond terrain baked (Claude, 2026-12-13): terrain + height grid + draft area json + checks 81/81, footbridge closes the ring. Handoff: ASSET-REQUESTS/20261213-circumference-pond-bake.md. The stepping stones and pier spit are part of the terrain; wooden pier planks are optional dressing.
+- [ ] m26 Circumference Pond (Gemini): install, wire it to the east exit (ecology_id "pond" carries the species and the koi), shelve Mirror Pond, dress it, add a camp chair, and run the full-ring walk test.
 - [ ] Earlier open jobs: T6 / T7 (town pond fishing) / T8 (look pass, road de-tiling) / J1 (fish-animation note).
 
 **Later (parked, not scheduled)**
