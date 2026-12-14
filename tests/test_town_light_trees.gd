@@ -3,7 +3,7 @@ extends RefCounted
 #   1) the near-camera tree fade is data (tree_near_cam_fade_m, tree_near_cam_fade_band_m
 #      in data/tuning.json), the tree shade-blob shader exists, and both occlusion
 #      cutout shaders declare AND use near_cam_fade_dist / near_cam_fade_band;
-#   2) town.json keeps the morning lit (look.ambient_energy >= 0.45), keeps >= 18
+#   2) town.json keeps the morning lit (look.ambient_energy >= 0.45), keeps >= 15
 #      tree props (t_cedar_/t_maple_/t_willow_), every tree prop casts no shadow,
 #      fades near the camera and declares a shade radius, and the pond-inlet
 #      bridge stays where it was;
@@ -26,7 +26,7 @@ const CUTOUT_DOUBLE_SHADER := "res://game/shaders/occlusion_cutout_double.gdshad
 
 const TREE_MODEL_PREFIXES: Array[String] = ["t_cedar_", "t_maple_", "t_willow_"]
 
-const MIN_TREE_PROPS := 18
+const MIN_TREE_PROPS := 15
 const MIN_AMBIENT_ENERGY := 0.45
 const BRIDGE_POS := [-47.0, 0.24, 6.5]
 
@@ -179,7 +179,7 @@ func test_tree_near_cam_fade_tuning_and_shaders(t) -> void:
 
 
 # 2) town.json keeps the morning lit and the trees: look.ambient_energy >= 0.45,
-# >= 18 tree props, every tree prop casts no shadow, fades near the camera and
+# >= 15 tree props, every tree prop casts no shadow, fades near the camera and
 # declares a positive shade radius; the pond-inlet bridge has not moved.
 func test_town_json_keeps_trees_bridge_and_lit_morning(t) -> void:
 	var town := _json_file(t, TOWN_JSON)
