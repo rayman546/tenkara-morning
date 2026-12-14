@@ -184,7 +184,7 @@ static func _run_campaign(seed_val: int, policy: String) -> Dictionary:
 	var elapsed_ref: Array[float] = [0.0]
 
 	# 1. Hub -> Cedar Brook: fish tier-1/tier-2 species honestly until we can afford Master Rod (200) + 2X Tippet (90) = 290
-	g.load_area("hub")
+	g.load_area("town")
 	var stream_data: Dictionary = g.load_area("stream")
 	var s_lanes: Array = stream_data.get("lanes", [])
 	var max_rounds := 100
@@ -202,14 +202,14 @@ static func _run_campaign(seed_val: int, policy: String) -> Dictionary:
 			if do_keep:
 				kept_count += 1
 			if do_keep and cr.is_full():
-				g.load_area("hub")
+				g.load_area("town")
 				econ.sell_all_creel()
 				if g.money < 290:
 					g.load_area("stream")
 		round_i += 1
 
 	# 2. Return to Hub, sell any remaining creel, buy Master Rod (200) + 2X Heavy Tippet (90)
-	g.load_area("hub")
+	g.load_area("town")
 	if cr.count() > 0:
 		econ.sell_all_creel()
 	var b1: Dictionary = econ.buy_item("rod_master_t3")
@@ -386,7 +386,7 @@ static func _run_natural(seed_val: int, policy: String) -> Dictionary:
 	var elapsed_ref: Array[float] = [0.0]
 
 	# 1. Start at Hub -> Cedar Brook; fish naturally (no trigger_rise!) until >= 290 coins
-	g.load_area("hub")
+	g.load_area("town")
 	var stream_data: Dictionary = g.load_area("stream")
 	clk.season_id = "spring"
 	clk.hour = 7.0
@@ -402,7 +402,7 @@ static func _run_natural(seed_val: int, policy: String) -> Dictionary:
 			if do_keep:
 				kept_count += 1
 			if do_keep and cr.is_full():
-				g.load_area("hub")
+				g.load_area("town")
 				econ.sell_all_creel()
 				if g.money < 290:
 					g.load_area("stream")
@@ -412,7 +412,7 @@ static func _run_natural(seed_val: int, policy: String) -> Dictionary:
 		round_i += 1
 
 	# 2. Return to Hub, sell remaining creel, buy Master Rod + 2X Heavy Tippet
-	g.load_area("hub")
+	g.load_area("town")
 	if cr.count() > 0:
 		econ.sell_all_creel()
 	var b1: Dictionary = econ.buy_item("rod_master_t3")

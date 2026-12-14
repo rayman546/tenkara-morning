@@ -396,7 +396,7 @@ func _open_shop() -> Node:
 	return _scene().get_node_or_null("ShopPanel")
 
 
-func _sell_at_hub() -> void:
+func _sell_at_town() -> void:
 	await _open_shop()
 	await _shot("08_shop_open")
 	await _key("Enter", 0.06) # selection 0 = Sell All
@@ -421,7 +421,7 @@ func _buy_by_text(panel: Node, text: String) -> void:
 	_log("shop: no button containing '%s'" % text)
 
 
-func _buy_upgrade_at_hub() -> void:
+func _buy_upgrade_at_town() -> void:
 	var panel: Node = await _open_shop()
 	if panel == null:
 		_log("shop panel missing"); return
@@ -441,33 +441,34 @@ func _run_campaign() -> void:
 	_log("start title")
 	await _shot("01_title")
 	await _key("Space", 0.1)
-	await _wait_area("hub")
-	await _shot("02_hub")
-	# hub -> stream
-	await _walk_to(4.6, 2.1, 0.5, 8.0)
+	await _wait_area("town")
+	await _shot("02_town")
+	# town -> stream2 (Cedar Brook upper) via exit_W
+	await _walk_to(-50.0, 0.0, 0.5, 25.0)
 	await _key("E", 0.06)
-	await _wait_area("stream")
-	await _shot("03_stream_arrive")
-	_log("stream fishing until gear money is earned")
+	await _wait_area("stream2")
+	await _shot("03_stream2_arrive")
+	_log("stream2 fishing until gear money is earned")
 	var guard := 0
 	while int(g.get("money")) < MONEY_TARGET and guard < 15:
 		_log("shop trip %d, money=%d" % [guard, int(g.get("money"))])
 		guard += 1
 		await _fish_until(func() -> bool: return int(_node("Creel").call("count")) >= int(_node("Creel").call("capacity")), 60, "04_first_caught")
-		# stream -> hub, sell
-		await _walk_to(-5.5, 1.9, 0.5, 8.0)
+		# stream2 -> town, sell
+		await _walk_to(14.2, 8.5, 0.5, 25.0)
 		await _key("E", 0.06)
-		await _wait_area("hub")
-		await _sell_at_hub()
+		await _wait_area("town")
+		await _sell_at_town()
 		_log("sold, money=%d" % int(g.get("money")))
-		# hub -> stream again if still short
+		# town -> stream2 again if still short
 		if int(g.get("money")) < MONEY_TARGET:
-			await _walk_to(4.6, 2.1, 0.5, 8.0)
+			await _walk_to(-50.0, 0.0, 0.5, 25.0)
 			await _key("E", 0.06)
-			await _wait_area("stream")
-	await _buy_upgrade_at_hub()
-	_log("hub->pond")
-	await _walk_to(-4.6, 2.1, 0.5, 8.0)
+			await _wait_area("stream2")
+	await _buy_upgrade_at_town()
+	_log("town->pond")
+	# town -> Mirror Pond via exit_E (~86 m on foot at 3.2 m/s)
+	await _walk_to(50.0, 0.0, 0.5, 60.0)
 	await _key("E", 0.06)
 	await _wait_area("pond")
 	await _shot("12_pond_arrive")
