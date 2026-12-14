@@ -93,8 +93,8 @@
 	"sprint_speed_mul": 1.8,
 	"near_cam_fade_m": 9.0,
 	"near_cam_fade_band_m": 2.5,
-	"prop_vis_range_m": 34.0,
-	"tree_vis_range_m": 46.0,
-	"lot_vis_range_m": 52.0,
+	"prop_vis_range_m": 30.0,
+	"tree_vis_range_m": 40.0,
+	"lot_vis_range_m": 42.0,
 	"vis_fade_margin_m": 4.0
 }
