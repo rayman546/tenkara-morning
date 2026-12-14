@@ -13,7 +13,7 @@
 		{"model": "res://game/assets/models/h_notice_a.glb", "pos": [-33.4, 0.3, -36.0], "rot_y": 45, "target_height_m": 1.4, "solid": false},
 		{"model": "res://game/assets/models/p_road_barricade_sawhorse.glb", "pos": [35.39, 0.3, 34.33], "rot_y": 45, "target_height_m": 1.2, "solid": false},
 		{"model": "res://game/assets/models/p_road_barricade_sawhorse.glb", "pos": [34.33, 0.3, 35.39], "rot_y": 45, "target_height_m": 1.2, "solid": false},
-		{"model": "res://game/assets/models/p_barrier_cart_crates.glb", "pos": [36.2, 0.3, 33.2], "rot_y": -60, "target_height_m": 1.3, "solid": false},
+		{"model": "res://game/assets/models/p_barrier_cart_crates.glb", "pos": [37.2, 0.3, 33.4], "rot_y": -60, "target_height_m": 1.3, "solid": false},
 		{"model": "res://game/assets/models/h_notice_a.glb", "pos": [35.4, 0.3, 33.4], "rot_y": 225, "target_height_m": 1.4, "solid": false},
 		{"model": "res://game/assets/models/p_road_barricade_sawhorse.glb", "pos": [-35.39, 0.3, 34.33], "rot_y": 135, "target_height_m": 1.2, "solid": false},
 		{"model": "res://game/assets/models/p_road_barricade_sawhorse.glb", "pos": [-34.33, 0.3, 35.39], "rot_y": 135, "target_height_m": 1.2, "solid": false},
