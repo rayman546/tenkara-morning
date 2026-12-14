@@ -9,7 +9,7 @@ if [ -x "$ROOT/tools/crew" ]; then
   [ -n "$unit" ] && mkdir -p "$crew_state" && echo "$unit" > "$crew_state/tomato-unit"
   "$ROOT/tools/crew" pause tomato >/dev/null 2>&1 || true
 fi
-echo "stopping Qwen4 servers to free the GPU..."; systemctl --user stop 'strata-qwen4-*' 2>/dev/null || true
+echo "stopping Qwen4 servers to free the GPU..."; systemctl --user stop 'strata-qwen4*' 2>/dev/null || true
 on_exit() {
   "$ROOT/tools/npc-serve" stop
   # Crew: back on duty; restarts the Qwen4 unit only if a crew run is in progress.
