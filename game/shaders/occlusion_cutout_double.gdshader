@@ -19,6 +19,8 @@ uniform float specular_value : hint_range(0.0, 1.0) = 0.5;
 uniform float cutout_screen_fraction : hint_range(0.05, 0.90) = 0.40;
 uniform float cutout_core_ratio : hint_range(0.10, 0.95) = 0.60;
 uniform float depth_margin_m : hint_range(0.0, 2.0) = 0.35;
+uniform float near_cam_fade_dist : hint_range(0.0, 20.0) = 0.0;
+uniform float near_cam_fade_band : hint_range(0.1, 10.0) = 2.5;
 
 const vec4 BAYER_ROW0 = vec4(0.0, 8.0, 2.0, 10.0);
 const vec4 BAYER_ROW1 = vec4(12.0, 4.0, 14.0, 6.0);
@@ -63,6 +65,14 @@ void fragment() {
 		vec4 p_view = VIEW_MATRIX * vec4(player_world_pos, 1.0);
 		float player_depth = -p_view.z;
 		float frag_depth = -VERTEX.z;
+		// Dithered fade-out for geometry right in front of the camera (trees):
+		// between (dist - band) and dist the fragment drops out pixel by pixel.
+		if (near_cam_fade_dist > 0.0 && frag_depth < near_cam_fade_dist) {
+			float nf_t = clamp((frag_depth - (near_cam_fade_dist - near_cam_fade_band)) / max(0.001, near_cam_fade_band), 0.0, 1.0);
+			if (nf_t < (bayer4(ivec2(floor(FRAGCOORD.xy * 0.5)) & ivec2(3)) + 0.5) / 16.0) {
+				discard;
+			}
+		}
 		if (player_depth > 0.1 && frag_depth < player_depth - depth_margin_m) {
 			vec4 p_clip = PROJECTION_MATRIX * p_view;
 			vec4 f_clip = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
