@@ -1,0 +1,9 @@
+{
+ "name": "p_road_barricade_sawhorse",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_road_barricade_sawhorse_px.glb",
+ "sha256": "892c2528fd6e70d13ec17361557bcfb5a1036e956602d2479cb5de44004d6bb2",
+ "tris": 1500,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}

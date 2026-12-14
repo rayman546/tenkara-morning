@@ -1,0 +1,9 @@
+{
+ "name": "h_notice_a",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/h_notice_a_px.glb",
+ "sha256": "2e9d0b1cd6ce900c49bac6d452db25d454d189f67ff5d793a5d5e4d50a081e1a",
+ "tris": 3000,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}
