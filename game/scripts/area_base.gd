@@ -117,6 +117,7 @@ func _ready() -> void:
 	_build_pond_details(data)
 	_build_water_mist(data)
 	_build_props(data)
+	_build_bridges(data)
 	_build_lots(data)
 	_build_lights(data)
 	_build_signposts(data)
@@ -916,6 +917,56 @@ func _build_props(data: Dictionary) -> void:
 		(model_cache[k] as Node).free()
 
 
+## Walkable bridges (pillar 3 / pillar 5): one Node3D 'Bridge_<id>' per
+## "bridges" entry, the GLB loaded at 1:1 real scale and placed at its "pos",
+## turned by "rot_y". The footbridge is built to real metre sizes, so no
+## target-height scaling here.
+func _build_bridges(data: Dictionary) -> void:
+	var bridges: Variant = data.get("bridges", [])
+	if not (bridges is Array):
+		return
+	var model_cache: Dictionary = {}
+	for raw in bridges as Array:
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var b := raw as Dictionary
+		var id := str(b.get("id", ""))
+		if id == "":
+			continue
+		var model_path := str(b.get("model", ""))
+		if model_path == "":
+			continue
+		var cached: Node3D = null
+		if model_cache.has(model_path):
+			cached = model_cache[model_path] as Node3D
+		else:
+			var doc := GLTFDocument.new()
+			var state := GLTFState.new()
+			if doc.append_from_file(ProjectSettings.globalize_path(model_path), state) != OK:
+				push_error("AreaBase: cannot load bridge model " + model_path)
+				continue
+			cached = doc.generate_scene(state) as Node3D
+			if cached == null:
+				push_error("AreaBase: empty bridge scene in " + model_path)
+				continue
+			model_cache[model_path] = cached
+		var holder := Node3D.new()
+		holder.name = "Bridge_" + id
+		holder.position = _arr_vec3(b.get("pos", [0.0, 0.0, 0.0]))
+		holder.rotation_degrees.y = float(b.get("rot_y", 0.0))
+		var model := cached.duplicate() as Node3D
+		model.name = "Model"
+		model.scale = Vector3.ONE  # 1:1 real scale
+		holder.add_child(model)
+		_apply_occlusion_to_subtree(holder)
+		add_child(holder)
+	# The cached templates were only ever duplicated (the duplicates share their
+	# refcounted meshes/materials); free them so a headless run does not leak
+	# their renderer RIDs at exit.
+	for k in model_cache.keys():
+		(model_cache[k] as Node).free()
+
+
 ## Town lots (pillar 3 A diorama): one Node3D 'Lot_<id>' per "lots" entry at the
 ## lot position (snapped to the terrain when there is one). With a "model" the
 ## cached glb is duplicated inside, scaled so its height equals "target_height_m"
@@ -1125,6 +1176,27 @@ func _build_colliders(data: Dictionary) -> void:
 				"type": "box",
 				"pos": Vector3(p.x + d.x * off, 0.0, p.z + d.y * off),
 				"size": Vector3(3.4, 0.0, 0.8),
+				"rot_y": rot_y,
+			})
+	# Bridges (pillar 5): only the two long-side rail strips get colliders,
+	# offset by +/- rail_offset_x along the bridge's rotated local X axis, so
+	# the deck centre and both ends stay completely open and walkable.
+	for raw in data.get("bridges", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var b: Dictionary = raw
+		var bp: Vector3 = _arr_vec3(b.get("pos", [0.0, 0.0, 0.0]))
+		var rot_y := float(b.get("rot_y", 0.0))
+		var length := float(b.get("length", 5.8))
+		var rail_x := float(b.get("rail_offset_x", 0.89))
+		var ang := deg_to_rad(rot_y)
+		# Local x axis in XZ: (cos, -sin) (same convention as the sign barrier).
+		var ax := Vector2(cos(ang), -sin(ang))
+		for side in [-1.0, 1.0]:
+			_colliders.append({
+				"type": "box",
+				"pos": Vector3(bp.x + ax.x * rail_x * side, 0.0, bp.z + ax.y * rail_x * side),
+				"size": Vector3(0.16, 0.0, length),
 				"rot_y": rot_y,
 			})
 	for raw in data.get("boulders", []):
