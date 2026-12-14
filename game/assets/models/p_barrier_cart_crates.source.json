@@ -1,0 +1,9 @@
+{
+ "name": "p_barrier_cart_crates",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_barrier_cart_crates_px.glb",
+ "sha256": "2acab1e049e5fb3babf07125d55fa5c9a5424f8d80e47666166428b7451fc9a3",
+ "tris": 1999,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}

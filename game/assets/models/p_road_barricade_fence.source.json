@@ -1,0 +1,9 @@
+{
+ "name": "p_road_barricade_fence",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_road_barricade_fence_px.glb",
+ "sha256": "da1af5b4a6141b1120f6a55836243ec19abcd286642bf0c02ae423600aae0147",
+ "tris": 1800,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}
