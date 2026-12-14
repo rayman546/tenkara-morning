@@ -164,9 +164,9 @@ func test_stream2_signposts_link_hub_and_back(t) -> void:
 	var back := false
 	if not area.is_empty():
 		for raw in area.get("signposts", []):
-			if raw is Dictionary and str((raw as Dictionary).get("target_area", "")) == "hub":
+			if raw is Dictionary and str((raw as Dictionary).get("target_area", "")) == "town":
 				back = true
-	t.assert_true(back, "stream2 must have a signpost with target_area 'hub'")
+	t.assert_true(back, "stream2 must have a signpost with target_area 'town' (its old hub exit was removed 2026-12-13)")
 
 
 # 5) The old stream area must keep its bank / water / far_bank box layout.

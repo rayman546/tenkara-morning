@@ -176,7 +176,6 @@
 		"end_hour": 8.0
 	},
 	"signposts": [
-		{"id": "to_hub", "label": "Cedar Trading Post", "pos": [16.0, 1.10, 8.5], "target_area": "hub", "target_scene": "res://game/scenes/hub.tscn"},
 		{"id": "to_town", "label": "Cedar Town", "pos": [14.2, 1.10, 8.5], "target_area": "town", "target_scene": "res://game/scenes/town.tscn"}
 	]
 }

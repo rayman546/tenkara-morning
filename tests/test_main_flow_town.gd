@@ -3,7 +3,7 @@ extends RefCounted
 # Pillar 5: unhurried, never punished). The main flow must start in Cedar Town:
 # the title screen routes new games to town.tscn, the shop UI keys off a shop_area
 # data flag (not the hub literal), the stream areas carry a return signpost to town
-# alongside their to_hub signpost, and the bots run the campaign through town.
+# (the old to_hub signposts were removed 2026-12-13, Topher), and the bots run the campaign through town.
 # These tests fail cleanly while data/areas/town.json and hub.json lack shop_area,
 # stream.json lacks a town signpost, title_screen.gd still routes to hub.tscn,
 # area_base.gd still uses `area_id == "hub"`, and the bots still load the hub.
@@ -51,11 +51,11 @@ func _has_town_signpost(t, area: Dictionary, area_id: String) -> void:
 			has_to_hub = true
 	t.assert_true(town_scenes >= 1,
 			"%s must keep a signpost with target_area 'town' (found %d)" % [area_id, town_scenes])
-	t.assert_true(has_to_hub, "%s must keep its to_hub signpost so the hub stays reachable" % area_id)
+	t.assert_true(not has_to_hub, "%s must not have a to_hub signpost (Topher removed the old hub exits 2026-12-13)" % area_id)
 
 
 # 1) The data: town and hub declare shop_area, and the water areas carry a return
-# signpost to town while keeping their to_hub signpost.
+# signpost to town and no longer have a to_hub signpost.
 func test_shop_area_flag_and_return_signposts(t) -> void:
 	var g := _game()
 	t.assert_true(g != null, "Game autoload missing")

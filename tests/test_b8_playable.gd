@@ -101,10 +101,10 @@ func test_all_areas_have_travel_signposts(t) -> void:
 	var stream_targets: Array[String] = []
 	for sp in stream.get("signposts", []):
 		stream_targets.append(str((sp as Dictionary).get("target_area", "")))
-	t.assert_true(stream_targets.has("hub"), "stream must have signpost back to hub")
+	t.assert_true(stream_targets.has("town"), "stream must have signpost back to town")
 
 	var pond_targets: Array[String] = []
 	for sp in pond.get("signposts", []):
 		pond_targets.append(str((sp as Dictionary).get("target_area", "")))
-	t.assert_true(pond_targets.has("hub"), "pond must have signpost back to hub")
+	t.assert_true(pond_targets.has("town"), "pond must have signpost back to town")
 	g.load_area("stream")

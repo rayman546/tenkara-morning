@@ -303,7 +303,7 @@ func test_return_signposts_and_hub_intact(t) -> void:
 						"%s 'to_town' signpost must target area 'town'" % path)
 					t.assert_eq(str(sp.get("target_scene", "")), TOWN_SCENE,
 						"%s 'to_town' signpost must target %s" % [path, TOWN_SCENE])
-		t.assert_true(has_hub, "%s must keep a signpost back to 'hub'" % path)
+		t.assert_true(not has_hub, "%s must not have a signpost back to 'hub' (removed 2026-12-13, Topher)" % path)
 		t.assert_true(has_town, "%s must have a signpost 'to_town' back to town" % path)
 
 	var hub := _json_file(t, "res://data/areas/hub.json")

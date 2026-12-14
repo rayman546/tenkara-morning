@@ -135,7 +135,6 @@
 	},
 	"npcs": [],
 	"signposts": [
-		{"id": "to_hub", "label": "Cedar Trading Post", "pos": [-5.2, 0.0, 1.5], "target_area": "hub", "target_scene": "res://game/scenes/hub.tscn"},
 		{"id": "to_town", "label": "Cedar Town", "pos": [-6.8, 0.0, 3.8], "target_area": "town", "target_scene": "res://game/scenes/town.tscn"}
 	]
 }
