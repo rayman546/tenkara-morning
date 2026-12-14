@@ -1,0 +1,31 @@
+{
+ "id": "main-flow-gshot",
+ "title": "Verify Title -> Cedar Town main flow in gshot and zero golden regressions",
+ "size": "S",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "shop-area-data",
+  "title-to-town",
+  "autoplay-keybot-town",
+  "area-base-shop-flag"
+ ],
+ "owns": [
+  "tests/scenarios/title_to_town_t4b.json",
+  "docs/art/look-notes/town-t4b-main-flow.md"
+ ],
+ "context": [
+  "tests/test_main_flow_town.gd",
+  "game/ui/title_screen.gd"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn) and Pillar 5 (Unhurried, never punished). Verify the complete T4b main flow (Title -> Cedar Town) with `tools/gshot`, full test suite, and golden frame-diffs:\n1) Create `tests/scenarios/title_to_town_t4b.json` on `res://game/scenes/title.tscn`: wait 0.5s -> shot `01_title_screen` -> press `Space` (`hold: 0.1`) -> wait 1.5s -> shot `02_arrived_in_town` -> `eval \"Game.state_summary()\"` (must report `area_id: \"town\"`).\n2) Run `GSHOT_FAST=1 tools/gshot tests/scenarios/title_to_town_t4b.json shots/m22_main_flow`, OPEN and READ both frames, confirm `02_arrived_in_town.png` shows the angler spawned in Cedar Town in front of HOUSE on the west road, verify all tests (`suite`) and all 4 golden frames (`stream`, `pond`, `hub`) pass at 0.000 / 0 px, and write `docs/art/look-notes/town-t4b-main-flow.md` with literal descriptions of both frames.",
+ "checks": [
+  "out=$(TEST_ONLY=test_main_flow_town.gd,test_town_fish_market.gd,test_town_exits.gd,test_b8_playable.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "suite",
+  "tools/crew-check gshot tests/scenarios/title_to_town_t4b.json --fast --expect area_id:town",
+  "rm -rf shots/m22_golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m22_golden || exit 1; done; tools/frame-diff tests/golden/look shots/m22_golden",
+  "exists:docs/art/look-notes/town-t4b-main-flow.md"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

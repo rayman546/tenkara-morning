@@ -1,0 +1,27 @@
+{
+ "id": "autoplay-keybot-town",
+ "title": "Switch autoplay.gd and keybot.gd hub references to Cedar Town",
+ "size": "S",
+ "worker": "any",
+ "deps": [
+  "main-flow-test"
+ ],
+ "owns": [
+  "game/scripts/autoplay.gd",
+  "game/scripts/keybot.gd"
+ ],
+ "context": [
+  "game/scripts/autoplay.gd",
+  "game/scripts/keybot.gd",
+  "tests/test_main_flow_town.gd"
+ ],
+ "brief": "Pillar 3 and Pillar 5. Update `game/scripts/autoplay.gd` and `game/scripts/keybot.gd` to use Cedar Town (`\"town\"`) instead of `\"hub\"`:\n1) In `game/scripts/autoplay.gd`: replace every `g.load_area(\"hub\")` with `g.load_area(\"town\")`.\n2) In `game/scripts/keybot.gd`: replace `_wait_area(\"hub\")` with `_wait_area(\"town\")` (and update the town exit walk targets if needed for `exit_W` `(-50, 0)` / `exit_E` `(50, 0)`).\nKeep all autoplay tests (`test_b8_playable.gd`, `test_autoplay_audit.gd`, `test_b9_full_loop.gd`) green!",
+ "checks": [
+  "contains:game/scripts/autoplay.gd:load_area(\"town\")",
+  "! grep -q 'load_area(\"hub\")' game/scripts/autoplay.gd",
+  "contains:game/scripts/keybot.gd:_wait_area(\"town\")",
+  "out=$(TEST_ONLY=test_b8_playable.gd,test_autoplay_audit.gd,test_b9_full_loop.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

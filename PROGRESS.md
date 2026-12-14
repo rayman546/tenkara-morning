@@ -6,7 +6,30 @@ Builder agent: log each milestone here (What changed / What I ran / Label per it
 - DONE (Claude, 2026-12-09: prepare_godot copies the main checkout's *.import files; drop the test_ambience_loops exception from checks) `tools/crew` worktree `.import` loop mode (2026-12-09): `*.import` is gitignored, so fresh crew worktrees regenerate `game/assets/audio/amb_stream.wav.import` and `amb_pond.wav.import` with `edit/loop_mode=0` instead of `2`, causing `tests/test_sfx.gd::test_ambience_loops` to fail in every crew worktree. Either copy/preserve those `.import` settings in worktree setup or track those two `.import` files.
 - DONE (Claude, 2026-12-09: review diff = the job's counted files only) `tools/crew` `.crew-scratch/` leaked into reviewer diff (2026-12-09): during `m1-fixups/art3-fixups` (`crew/runs/m1-fixups/art3-fixups/tomato-1796871243`), `.crew-scratch/fishing_hud.gd` and `.crew-scratch/game.gd` appeared in the staged/review diff sent to `cloud`. The reviewer asked the author to unstage/delete them, which the guard blocks, deadlocking the job. Please exclude `.crew-scratch/` from staging and review diffs.
 - `tools/crew` `.uid` auto-allow (2026-12-09): `art3-fixups-test-v2` failed ownership check on `tests/test_art3_fixups.gd.uid` even though `tests/test_art3_fixups.gd` was in `owns`.
-- DONE (Claude, 2026-12-12: `tools/model-install --external <glb> [--name] [--kind] [--source] [--replace] [--dry-run]`, allow-listed to the trellis-test/out dir, tests/test_model_install_external.py; see AGENTS.md) `tools/model-install` external/Colab GLB support (2026-12-12, blocks **T1** & **T6**): T1 instructs `"Install cedar_town_terrain_draft.glb with tools/model-install"` (`~/Games/vibes/tenkara-reference/trellis-test/out/town_hub/out/cedar_town_terrain_draft.glb` + `.kit.json`), and T6 will install ~34 pixel-ified props from `~/Games/vibes/tenkara-reference/trellis-test/out/pixelified/*_px.glb`. Right now `tools/model-install` (`tools/model-install:24-38`) only accepts a blendkit model directory `<dir>/out/final/<name>.glb` with a `bk-final` `<name>.final.json` stamp, exiting 1 (`FAIL ...: no out/final/<name>.glb + .final.json`). Crew agents also cannot copy external GLBs directly because `~/Projects/crew/crewlib/agent_base/guard_core.mjs` (line 130) blocks `cp`/`install` when any path is outside the worktree. Please extend `tools/model-install` to accept external Claude/Colab-delivered `.glb` paths (copying the `.glb` and optional sibling `.kit.json` to `game/assets/models/`, while keeping the `bk-final` stamp gate for `assets-src/models/<name>` directories), or confirm an alternate sanctioned install path.
+- DONE (Claude, 2026-12-12: `tools/model-install --external <glb> [--name] [--kind] [--source] [--replace] [--dry-run]`, allow-listed to the trellis-test/out dir, tests/test_model_install_external.py; see AGENTS.md) `tools/model-install` external/Colab GLB support (2026-12-12, blocks **T1** & **T6**): T1 instructs `"Install cedar_town_terrain_draft.glb with tools/model-install"` (`~/Games/vibes/tenkara-reference/trellis-test/out/town_hub/out/cedar_town_terrain_draft.glb` + `.kit.json`), and T6 will install ~34 pixel-ified props from `~/Games/vibes/tenkara-reference/trellis-test/out/pixelified/*_px.glb`. Right now `tools/model-install` (`tools/model-install:24-38`) only accepts a blendkit model directory `<dir>/out/final/<name>.glb` with a `bk-final` `<name>.final.json` stamp, exiting 1 (`FAIL ...: no out/final/<name>.glb + .final.json`). CreSESSION PROMPT: Tenkara Morning (continue). Date 2026-12-13, late.
+
+0. READ FIRST, in this order: AGENTS.md, PROGRESS.md (last 3 milestones), crew/CREW.md, ~/Games/vibes/tenkara-reference/ASSET-REQUESTS/README.md, then the three new manifests listed in section 3. Do not edit tools/, DESIGN.md, PLAN.md or AGENTS.md. Never push: the repo is PUBLIC and main is 108 commits ahead of origin.
+
+1. STATE
+- main = ca9a85f. m20 (1,000,000-triangle per-scene cap, draw-call cap 450 unchanged) is merged.
+- m21-t3b-barrier-visuals is on crew/m21-t3b-barrier-visuals/integration, 275 tests green. Topher has seen the north-fence frame and it works. MERGE m21 to main now, then commit the untracked m21 queue/report files and PROGRESS.md as one tidy commit.
+- Open jobs from earlier: T4b (switch the start area from the old hub to the Cedar Town; shop logic is hard-wired to area_id == "hub", town has signposts [] and npcs []), J1 (fish-animation design note only; do NOT install sprite-kit output), T6, T7, T8 (includes the road-tile de-tiling item and the M15 frame-3 detailing fix). Check PROGRESS.md for exactly which of T6/T7/T8 you already did and do not redo them.
+
+2. THROUGHPUT (you queued only a few jobs per run last time)
+- Plan a job graph before queuing: 4-6 jobs per run, S jobs get "worker": "any", small exclusive `owns` so jobs can run in parallel, deps only where real. One merge at a time, not one milestone at a time. Run `crew lint <m> --deep` before `crew run`. Watch OpenRouter cost on the cloud reviewer.
+- Tests first. Open and describe every gshot frame. Merge to main only on Topher's OK, except the m21 merge above which is approved.
+
+3. NEW ASSETS (Claude made these on Colab; all in ~/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/)
+Read: MANIFEST-batch4-town-nature.md, MANIFEST-batch5-bridge-wall.md, MANIFEST-batch6-street.md.
+- p_footbridge_walk.glb is the ONLY bridge to install. It is scripted, 6.02 m long, deck top 0.28 m above bank, 12.2 deg ramps, 1.7 m clear width, open ends, colliders = the two rail strips only (see its .kit.json; sockets bridge_south_end / bridge_north_end / deck_centre). Do NOT install p_footbridge_a or _b. Put it across the pond inlet; both ends at bank level. Prove walkability with `tools/terrain-check` and a gshot that walks the angler across it.
+- Trees t_cedar_a/b, t_maple_a/b, t_willow_a/b (6000/5000/6000 tris), shrubs t_shrub_a/b, cattail t_cattail_a, b_shrine_hall (NW shrine hill), carts p_cart_sacks_a/b, w_stone_wall_a, and 12 street props: p_fence_picket, p_fence_rail, p_flowerbed, p_vending, p_postbox, p_bicycle, p_laundry_pole, p_lamppost, p_vegbed_a/b, b_busstop, p_bins.
+- Scale each by its real HEIGHT from the manifest (target_height_m). Orientation is unverified: use `tools/model-shot <glb> --area town --snap` first. Known flaws to handle, not hide: dark ground slabs under the _b trees and shrine (trim or sink them), tree textures soft (1024 px cap), lamppost has no glow (add a light), postbox/laundry/bicycle are thin.
+- Install through `tools/model-install --external <glb> --kind prop|building --source "SDXL + TRELLIS + pixelify"`. Dress the town with them in data/areas/town.json: fences at lot edges, flowerbeds and veg beds by the houses, lamp posts along the roads, trees and shrubs between lots, bus shelter and vending machine near the plaza, shrine on the NW hill, wall segments by the barriers. Keep within 1M triangles and 450 draw calls; test it.
+- Do NOT request more assets by editing files in ASSET-REQUESTS unless you really need one. Claude has the hedge and a "town edge" set (steps, bollard, bench, signpost post) available as an optional next round: ask for them in an ASSET-REQUESTS file if you want them.
+
+4. ORDER: merge m21 -> T4b (start in town) -> install bridge + dressing (one job graph) -> remaining T6/T7/T8 and J1 note.
+
+5. REPORT at the end: what merged, tests (count), frames you opened and what you saw, items labelled TESTED/CHANGED/NOT VERIFIED, and any asset flaw you want Claude to fix.w agents also cannot copy external GLBs directly because `~/Projects/crew/crewlib/agent_base/guard_core.mjs` (line 130) blocks `cp`/`install` when any path is outside the worktree. Please extend `tools/model-install` to accept external Claude/Colab-delivered `.glb` paths (copying the `.glb` and optional sibling `.kit.json` to `game/assets/models/`, while keeping the `bk-final` stamp gate for `assets-src/models/<name>` directories), or confirm an alternate sanctioned install path.
 
 ## Session handoff 2026-12-08 (end of night)
 DONE: toolchain A0-A5 (gshot, kokoro-say, npc-serve + gauntlet 20/20, sprite-check, GODOT-NOTES), design + plan, project folder. Pi NOT launched yet.
@@ -1131,3 +1154,31 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify
 - Visual frames for `reserved_NW` and `reserved_SW` (unit-tested for placement/height/budget, not separately photographed in `town_t3b_barriers.json`).
+
+
+## m22-t4b-main-flow-town — Switch main flow from old hub to Cedar Town (2026-12-13, Gemini orchestrator)
+
+### What changed (on `crew/m22-t4b-main-flow-town/integration`, awaiting Topher's OK to merge into `main`)
+- **Pillars served**: Pillar 3 (*A diorama at dawn* — game now opens directly into Cedar Town) and Pillar 5 (*Unhurried, never punished* — data-driven `shop_area` flag, every fishing area returns to town, old `hub` stays loadable and green).
+- Ran as a 6-job parallel graph (`01-main-flow-test` -> parallel `02a-shop-area-data` on `msi` + `02b-title-to-town` + `02c-autoplay-keybot-town` + `02d-area-base-shop-flag` on `tomato` -> `03-main-flow-gshot`).
+- Added `"shop_area": true` to `data/areas/town.json` and `data/areas/hub.json`, and added `to_town` return signpost (`[-6.8, 0.0, 3.8]`, outside golden camera frustum) to `data/areas/stream.json` (so `stream`, `stream2`, and `pond` all return to `town`, while keeping `to_hub` intact).
+- Updated `game/ui/title_screen.gd` (`_start_new_game` now travels to `res://game/scenes/town.tscn`).
+- Generalized `game/scripts/area_base.gd` (`_is_shop_area()` reads `shop_area` from area data, zero remaining `area_id == "hub"` checks; `hub` remains loadable with Dot and full shop catalog).
+- Updated `game/scripts/autoplay.gd` (`load_area("town")`) and `game/scripts/keybot.gd` (`_wait_area("town")`, town exit walk targets).
+- Added `tests/test_main_flow_town.gd` (4 tests), `tests/scenarios/title_to_town_t4b.json`, and `docs/art/look-notes/town-t4b-main-flow.md`.
+
+### What I ran
+- Full headless test suite in `/home/tomato/Games/vibes/tm-crew/_integration`: **279 passed, 0 failed**.
+- `GSHOT_FAST=1` golden `tools/frame-diff` on `stream`, `pond`, and `hub`: **OK on all 4 goldens at `0.000` mean / `0` changed px**.
+- `GSHOT_FAST=1 tools/gshot tests/scenarios/title_to_town_t4b.json shots/m22_verify` (`EVAL {"angler_pos":[-35.56,0.3,-0.9],"area_id":"town","scene":"Town"}`) and copied both frames to `~/Games/vibes/tenkara-reference/review/2026-12-13-m22-t4b-main-flow/`.
+
+### Screenshots opened and seen
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m22-t4b-main-flow/01_title_screen.png`: Pixel-art *Tenkara Morning* title screen with angler on stream bank and focused `New Game` / `Quit` wooden buttons.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m22-t4b-main-flow/02_arrived_in_town.png`: Pressing `Space` loads Cedar Town directly with the angler standing on the west dirt road in front of `HOUSE` (`b_house_b`), HUD showing `06:30`, `0/8`, and bottom bar `B sell fish · Tab notebook · Esc menu`.
+
+### Label per item
+- **TESTED**: `shop_area: true` on `town.json`/`hub.json`, `to_town` return signs on `stream`/`stream2`/`pond`, `title_screen.gd` -> `town.tscn`, `AreaBase._is_shop_area()` (zero `area_id == "hub"` checks), `autoplay.gd` + `keybot.gd` (`tests/test_main_flow_town.gd`), full suite (279/0), all 4 golden frame-diffs (0.000 / 0 px), and both opened `gshot` frames.
+- **CHANGED**: `PROGRESS.md` (this milestone log).
+
+### Could not verify
+- Live interactive walk test across every town exit and return trip (ready for Claude's interactive walk test once Topher approves merging T4b to `main`).

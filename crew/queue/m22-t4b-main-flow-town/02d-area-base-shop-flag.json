@@ -1,0 +1,27 @@
+{
+ "id": "area-base-shop-flag",
+ "title": "Generalize AreaBase area_id == 'hub' shop checks to data-driven shop_area flag",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [
+  "main-flow-test",
+  "shop-area-data"
+ ],
+ "owns": [
+  "game/scripts/area_base.gd"
+ ],
+ "context": [
+  "game/scripts/area_base.gd#_mount_hud",
+  "game/scripts/area_base.gd#_update_context_hint",
+  "game/scripts/area_base.gd#_unhandled_input",
+  "tests/test_main_flow_town.gd"
+ ],
+ "brief": "Pillar 3 and Pillar 5. Update ONLY `game/scripts/area_base.gd` to remove every hard-coded `area_id == \"hub\"` check:\n- Add `func _is_shop_area() -> bool` returning `bool(_area_data_cache.get(\"shop_area\", false))` (set `_area_data_cache = data` BEFORE `_mount_hud()` in `_ready()` so `_mount_hud()` can call `_is_shop_area()`!).\n- Replace all `area_id == \"hub\"` checks in `_mount_hud()`, `_update_context_hint()`, and `_unhandled_input()` with `_is_shop_area()` (keeping `fish_market` NPC mode when the area has a `fish_market` shopkeeper NPC and full shop mode when it does not, so `hub` still opens the full shop and `town` opens `fish_market` sell mode!).\n- Change the fallback target scene in `_unhandled_input` signpost travel from `hub.tscn` to `town.tscn`.\n- Verify `area_id == \"hub\"` no longer appears anywhere in `area_base.gd` and all tests pass (skipping `test_main_flow_town.gd` if sibling jobs haven't merged yet).",
+ "checks": [
+  "! grep -q 'area_id == \"hub\"' game/scripts/area_base.gd",
+  "contains:game/scripts/area_base.gd:_is_shop_area",
+  "out=$(TEST_SKIP=test_main_flow_town.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

@@ -1,0 +1,29 @@
+{
+ "id": "shop-area-data",
+ "title": "Add shop_area: true to town.json & hub.json and to_town return signpost to stream.json",
+ "size": "S",
+ "worker": "any",
+ "deps": [
+  "main-flow-test"
+ ],
+ "owns": [
+  "data/areas/town.json",
+  "data/areas/hub.json",
+  "data/areas/stream.json"
+ ],
+ "context": [
+  "data/areas/town.json",
+  "data/areas/hub.json",
+  "data/areas/stream.json",
+  "tests/test_main_flow_town.gd"
+ ],
+ "brief": "Pillar 3 and Pillar 5. Make these 3 minimal data edits (do NOT touch any script or test file):\n1) In `data/areas/town.json`: add `\"shop_area\": true` at the top level.\n2) In `data/areas/hub.json`: add `\"shop_area\": true` at the top level (keep all existing hub signposts, props, npcs untouched).\n3) In `data/areas/stream.json`: keep `to_hub` untouched and append `{\"id\": \"to_town\", \"label\": \"Cedar Town\", \"pos\": [-6.8, 0.0, 3.8], \"target_area\": \"town\", \"target_scene\": \"res://game/scenes/town.tscn\"}` (outside `golden_stream_*` camera frustum so golden frames stay 0.000 / 0 px!).",
+ "checks": [
+  "contains:data/areas/town.json:\"shop_area\"",
+  "contains:data/areas/hub.json:\"shop_area\"",
+  "contains:data/areas/stream.json:\"to_town\"",
+  "out=$(TEST_SKIP=test_main_flow_town.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

@@ -1,0 +1,24 @@
+{
+ "id": "title-to-town",
+ "title": "Switch title screen _start_new_game from hub.tscn to town.tscn",
+ "size": "S",
+ "worker": "any",
+ "deps": [
+  "main-flow-test"
+ ],
+ "owns": [
+  "game/ui/title_screen.gd"
+ ],
+ "context": [
+  "game/ui/title_screen.gd",
+  "tests/test_main_flow_town.gd"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn). Update ONLY `game/ui/title_screen.gd`: in `_start_new_game()`, change both occurrences of `\"res://game/scenes/hub.tscn\"` to `\"res://game/scenes/town.tscn\"`. Do NOT edit any other file.",
+ "checks": [
+  "contains:game/ui/title_screen.gd:res://game/scenes/town.tscn",
+  "! grep -q 'hub\\.tscn' game/ui/title_screen.gd",
+  "out=$(TEST_ONLY=test_art3_ui.gd,test_autoplay_audit.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

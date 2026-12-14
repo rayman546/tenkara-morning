@@ -1,0 +1,26 @@
+{
+ "id": "main-flow-test",
+ "title": "Failing test: Title starts in Cedar Town, shop_area data flag replaces hub hard-coding, bots and return signs wired",
+ "size": "S",
+ "worker": "tomato",
+ "expect_red": true,
+ "deps": [],
+ "owns": [
+  "tests/test_main_flow_town.gd"
+ ],
+ "context": [
+  "game/ui/title_screen.gd",
+  "game/scripts/area_base.gd#_mount_hud",
+  "game/scripts/autoplay.gd",
+  "game/scripts/keybot.gd",
+  "data/areas/town.json",
+  "data/areas/hub.json"
+ ],
+ "brief": "Pillar 3 (A diorama at dawn) and Pillar 5 (Unhurried, never punished). Write failing unit tests in tests/test_main_flow_town.gd (extends RefCounted) for milestone m22-t4b-main-flow-town. Do NOT edit game code or area JSONs; tests must fail cleanly now without syntax or load errors. Always restore Game.load_area('stream') before returning.\n\nWrite these 4 tests using real production call paths:\n1) test_shop_area_flag_and_return_signposts(t): Load town.json, hub.json, stream.json, stream2.json, pond.json via Game.load_area(). Assert town['shop_area'] == true and hub['shop_area'] == true. Assert stream, stream2, and pond ALL have a signpost with target_area == 'town' and target_scene == 'res://game/scenes/town.tscn' (while keeping their existing to_hub signposts so hub stays loadable).\n2) test_title_screen_starts_in_town(t): Read res://game/ui/title_screen.gd as text: assert it routes _start_new_game to 'res://game/scenes/town.tscn' and does NOT reference 'res://game/scenes/hub.tscn'. Instantiate res://game/scenes/title.tscn, assert it loads cleanly, free it.\n3) test_area_base_uses_shop_area_flag_not_hub_literal(t): Read res://game/scripts/area_base.gd as text: assert it does NOT contain `area_id == \"hub\"` and DOES read `shop_area`. Instantiate both town.tscn and hub.tscn into SceneTree.root: assert BOTH mount ShopPanel, BOTH report _is_shop_area() == true, and hub still has Npc_shopkeeper while town has Npc_fishmonger. Free both.\n4) test_autoplay_and_keybot_use_town(t): Read res://game/scripts/autoplay.gd and res://game/scripts/keybot.gd: assert autoplay.gd uses `load_area(\"town\")` (not `load_area(\"hub\")`) and keybot.gd waits for `\"town\"` after title. Run Game.autoplay('campaign', 1) and assert finished == true. Restore Game.load_area('stream'), end_screen_reached = false, free_play = false.",
+ "checks": [
+  "exists:tests/test_main_flow_town.gd",
+  "out=$(TEST_ONLY=test_main_flow_town.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_main_flow_town.gd::' && ! echo \"$out\" | grep -q 'could not load' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
