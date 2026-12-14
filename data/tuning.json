@@ -87,5 +87,7 @@
 	"geo_probe": 0.25,
 	"occlusion_screen_fraction": 0.40,
 	"occlusion_core_ratio": 0.60,
-	"occlusion_depth_margin_m": 0.35
+	"occlusion_depth_margin_m": 0.35,
+	"tree_near_cam_fade_m": 9.0,
+	"tree_near_cam_fade_band_m": 2.5
 }
