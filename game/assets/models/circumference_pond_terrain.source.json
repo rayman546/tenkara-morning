@@ -1,0 +1,9 @@
+{
+ "name": "circumference_pond_terrain",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pond_terrain/final/circumference_pond_terrain.glb",
+ "sha256": "1319e68547426a45c59f8a57737c8b57eac637e7fc56c238c9562b9bee97c782",
+ "tris": 28270,
+ "kind": "terrain",
+ "source": "blendkit heightfield + relief (Claude)",
+ "installed_by": "tools/model-install --external"
+}
