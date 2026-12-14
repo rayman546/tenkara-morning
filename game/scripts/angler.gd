@@ -3,6 +3,9 @@ extends CharacterBody3D
 
 @export var base_speed: float = 3.2
 
+var sprint_speed_mul: float = 1.8
+var is_sprinting: bool = false
+
 var bounds: Dictionary = {}
 var wade_bounds: Dictionary = {}
 var is_wading: bool = false
@@ -20,6 +23,26 @@ var _wade_ripple_mat: ShaderMaterial = null
 ## Speed taper while wading: 1.0 on dry ground down to 0.6 at `max_depth` metres of water.
 static func wade_speed_multiplier(depth: float, max_depth: float = 0.55) -> float:
 	return lerpf(1.0, 0.6, clampf(depth / maxf(0.01, max_depth), 0.0, 1.0))
+
+
+func is_running() -> bool:
+	return is_sprinting
+
+
+## The one condition for the sprint boost: dry ground (no water, not flagged wading) and the
+## line at rest (fishing_state "IDLE"). Used by both effective_move_speed() and _physics_process
+## so `is_sprinting` can never claim a boost that did not apply.
+func _sprint_boost_applies(sprinting: bool, fishing_state: String) -> bool:
+	return sprinting and wade_depth <= 0.0 and not is_wading and fishing_state == "IDLE"
+
+
+## Movement speed for one frame: the sprint boost applies only on dry ground (no water at the
+## boots, not flagged as wading) and only while the line is at rest (fishing_state "IDLE").
+## Anything else falls back to the wade-tapered base speed.
+func effective_move_speed(sprinting: bool, fishing_state: String = "IDLE") -> float:
+	if _sprint_boost_applies(sprinting, fishing_state):
+		return base_speed * sprint_speed_mul
+	return base_speed * wade_speed_multiplier(wade_depth)
 
 
 ## Push `pos` out of every collider (circle: {pos,radius}; box: {pos,size} on xz). Returns the corrected position.
@@ -110,6 +133,7 @@ func _ready() -> void:
 	if FileAccess.file_exists("res://data/tuning.json"):
 		var tuning := DataLoader.load_tuning()
 		base_speed = float(tuning.get("angler_move_speed", base_speed))
+		sprint_speed_mul = float(tuning.get("sprint_speed_mul", sprint_speed_mul))
 	_setup_wade_ripples()
 	setup_character("angler")
 
@@ -274,11 +298,16 @@ func _physics_process(delta: float) -> void:
 	var iz := Input.get_axis("move_up", "move_down")
 	if absf(ix) > 0.01 or absf(iz) > 0.01:
 		is_moving = true
-		var spd := base_speed
+		var sprint_pressed := Input.is_action_pressed("sprint")
+		# The live fishing state gates the boost: walking during CASTING / DRIFTING / FIGHTING
+		# must not sprint (area_base only disables physics during AIMING).
+		var fishing_state := "IDLE"
+		if get_tree() != null and get_tree().root.has_node("Fishing"):
+			fishing_state = str(get_tree().root.get_node("Fishing").get_state())
+		is_sprinting = _sprint_boost_applies(sprint_pressed, fishing_state)
+		var spd := effective_move_speed(is_sprinting, fishing_state)
 		if get_tree() != null and get_tree().root.has_node("Modifiers"):
-			spd = get_tree().root.get_node("Modifiers").get_stat("move_speed", base_speed)
-		if is_wading:
-			spd *= wade_speed_multiplier(wade_depth, 0.55)
+			spd = get_tree().root.get_node("Modifiers").get_stat("move_speed", spd)
 		var dir_x := ix
 		var dir_z := iz
 		var inv_len := 1.0 / sqrt(dir_x * dir_x + dir_z * dir_z)
@@ -289,8 +318,14 @@ func _physics_process(delta: float) -> void:
 			position = resolve_collisions(position, radius, colliders)
 		_update_wading()
 		set_facing(Vector2(dir_x, dir_z))
-		play("wade" if is_wading else "walk")
+		if is_wading:
+			play("wade")
+		elif is_sprinting:
+			play("run")
+		else:
+			play("walk")
 	else:
 		is_moving = false
+		is_sprinting = false
 		_update_wading()
 		play("idle")
