@@ -47,7 +47,7 @@ static func run(area_id: String, seed_val: int = 1, policy: String = "balanced")
 	var round_idx := 0
 	while (g.money + cr.count() * 14) < 170 and round_idx < 40 and stuck.is_empty():
 		var lane: Dictionary = lanes[rng.randi_range(0, maxi(0, lanes.size() - 1))] as Dictionary
-		var lane_id := str(lane.get("id", "boulder_pocket"))
+		var lane_id := str(lane.get("id", "deep_pool"))
 		h.inspect(area_id, "flip_rock")
 		fsh.cast(lane_id, 0.7)
 		fsh.advance_time(0.4)
@@ -87,7 +87,7 @@ static func run(area_id: String, seed_val: int = 1, policy: String = "balanced")
 	clk.season_id = trophy_season
 	clk.hour = trophy_hour
 	if g.is_trophy_active(area_id, clk.season_id, clk.hour):
-		var lane_id := str((lanes[0] as Dictionary).get("id", "boulder_pocket")) if not lanes.is_empty() else "boulder_pocket"
+		var lane_id := str((lanes[0] as Dictionary).get("id", "deep_pool")) if not lanes.is_empty() else "deep_pool"
 		fsh.cast(lane_id, 0.8)
 		fsh.advance_time(0.4)
 		fsh.trigger_rise(trophy_sp, true)
@@ -191,7 +191,7 @@ static func _run_campaign(seed_val: int, policy: String) -> Dictionary:
 	var round_i := 0
 	while (g.money + cr.count() * 14) < 290 and round_i < max_rounds and stuck.is_empty():
 		var lane: Dictionary = s_lanes[rng.randi_range(0, maxi(0, s_lanes.size() - 1))] as Dictionary
-		var lane_id := str(lane.get("id", "boulder_pocket"))
+		var lane_id := str(lane.get("id", "deep_pool"))
 		var sp_id := "fish_yamame_t2" if (rng.randf() < 0.55) else "fish_iwana_t1"
 		if _fish_one(fsh, h, "stream", lane_id, sp_id, eco, elapsed_ref, stuck):
 			var do_keep: bool = (policy == "keep") or (policy == "balanced" and not cr.is_full())

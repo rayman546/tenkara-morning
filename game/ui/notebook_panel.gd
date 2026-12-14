@@ -129,7 +129,7 @@ func refresh() -> void:
 				_gear_icons.add_child(card)
 
 	if _stream_label != null and clk != null and g != null:
-		var area_id: String = g.current_area_id if g.current_area_id != "" else "stream"
+		var area_id: String = g.current_area_id if g.current_area_id != "" else "stream2"
 		var area_name := str(g.current_area_data.get("name", "Cedar Brook"))
 		var hatch_str := "none"
 		var active_ids: Array[String] = []
