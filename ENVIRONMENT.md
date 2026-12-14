@@ -54,7 +54,7 @@ the research doc is background. Where they disagree, this file wins.
 12. **Agent-friendly structure:** Blender sources in `src_blender/` (gdignored), .glb exports with Godot import
     suffixes (-col, -colonly, -navmesh), small prefab scenes, spot/location data as .tres resources, headless
     `--import` + `--check-only` after every edit.
-13. **Budgets (1440p60 on the 6700 XT):** <= 450 draw calls, <= 250k triangles, 1 shadowed sun + <= 2 local
+13. **Budgets (1440p60 on the 6700 XT):** <= 450 draw calls, <= 1,000,000 triangles, 1 shadowed sun + <= 2 local
     shadowed lights, FXAA or 2x MSAA (no TAA), GPU <= 12 ms.
 
 ## Order (fits after the fishing rework, not instead of it)

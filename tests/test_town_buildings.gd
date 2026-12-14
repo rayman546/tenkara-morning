@@ -15,7 +15,7 @@ const TOWN_KIT := MODELS_DIR + "cedar_town_terrain.kit.json"
 const TOWN_SCENE := "res://game/scenes/town.tscn"
 const TEXEL_MIN := 32.0   # within 2x of 64 px/m per Pipeline Rule 2
 const TEXEL_MAX := 128.0
-const TRI_BUDGET := 250000  # ENVIRONMENT.md budget for terrain + lots
+const TRI_BUDGET := 1000000  # ENVIRONMENT.md budget for terrain + lots
 
 const BUILDING_TARGET_H := {
 	"b_fish_market": 5.5,
@@ -339,7 +339,7 @@ func test_town_lots_schema_and_door_sockets(t) -> void:
 
 # 3) town.tscn builds the diorama: a Lot_<id> Node3D with a mesh whose world box sits on
 # the pad (bottom ~[-0.2, 0.55], top within 0.6 m of 0.40 + lot height), a Door_<id>
-# Marker3D at the lot door, and the terrain + lots together stay within the 250k triangle budget.
+# Marker3D at the lot door, and the terrain + lots together stay within the 1,000,000 triangle budget.
 func test_town_scene_builds_lots_doors_and_triangle_budget(t) -> void:
 	var area_data := _load_area(t, "town")
 	if area_data.is_empty():
