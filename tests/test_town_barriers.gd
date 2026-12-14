@@ -380,6 +380,8 @@ func test_town_scene_barrier_heights_occlusion_and_budget(t) -> void:
 		t.assert_true(not mis.is_empty(), "Prop_%d must contain at least one MeshInstance3D" % i)
 		for mraw in mis:
 			var mi := mraw as MeshInstance3D
+			if mi.name == "ShadeBlob":
+				continue  # tree ground-shade disc; not part of the prop model meshes
 			t.assert_true(_uses_occlusion_cutout(mi),
 				"Prop_%d mesh '%s' must draw through the occlusion_cutout ShaderMaterial" % [i, mi.name])
 
