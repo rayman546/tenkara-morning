@@ -2,10 +2,11 @@ extends RefCounted
 # Failing tests for milestone m18-t3-town-exits (Pillar 1: area chain; Pillar 5:
 # closed exits read as "not open yet", never as a lock). Cedar Town must expose
 # 8 cardinal signposts whose positions come from the terrain kit sockets,
-# exit_W -> stream2 and exit_E -> pond are open, the other six are closed with
-# a friendly "not open" message, closed exits keep a barrier collider that
-# pushes the angler out but stays clear 1.6 m inward, and stream2/pond point
-# back at town (the hub is retired).
+# exit_W -> stream2 and exit_E -> circumference_pond are open, the other six are
+# closed with a friendly "not open" message, closed exits keep a barrier
+# collider that pushes the angler out but stays clear 1.6 m inward, and
+# stream2/circumference_pond point back at town (the hub is retired, the old
+# Mirror Pond is shelved).
 # GODOT axes: x right, y up, z toward the camera. Kit sockets are Blender:
 # Godot (x, y, z) = Blender (x, z, -y), so a socket at (bx, by, bz) is the
 # Godot point (bx, bz, -by).
@@ -13,7 +14,7 @@ extends RefCounted
 const KIT_PATH := "res://game/assets/models/cedar_town_terrain.kit.json"
 const TOWN_SCENE := "res://game/scenes/town.tscn"
 const STREAM2_SCENE_PATH := "res://game/scenes/stream2.tscn"
-const POND_SCENE_PATH := "res://game/scenes/pond.tscn"
+const CIRCUMFERENCE_SCENE_PATH := "res://game/scenes/circumference_pond.tscn"
 const PLAZA := Vector2(0.0, 0.0) # the town well / plaza at the map centre
 const CLOSED_IDS: Array[String] = ["exit_N", "exit_S", "reserved_NE", "reserved_SE", "reserved_SW", "reserved_NW"]
 const ALL_IDS: Array[String] = [
@@ -125,8 +126,8 @@ func test_town_exits_schema_and_kit_sockets(t) -> void:
 	var east := _signpost_by_id(signposts as Array, "exit_E")
 	if not east.is_empty():
 		t.assert_eq(str(east.get("status", "")), "open", "exit_E must have status 'open'")
-		t.assert_eq(str(east.get("target_area", "")), "pond", "exit_E must target area 'pond'")
-		t.assert_eq(str(east.get("target_scene", "")), POND_SCENE_PATH, "exit_E must target %s" % POND_SCENE_PATH)
+		t.assert_eq(str(east.get("target_area", "")), "circumference_pond", "exit_E must target area 'circumference_pond'")
+		t.assert_eq(str(east.get("target_scene", "")), CIRCUMFERENCE_SCENE_PATH, "exit_E must target %s" % CIRCUMFERENCE_SCENE_PATH)
 		t.assert_eq(str(east.get("branch", "")), "still_water", "exit_E must be branch 'still_water'")
 		t.assert_eq(str(east.get("direction", "")), "E", "exit_E must have direction 'E'")
 	# The six closed exits: no target, friendly "not open" message, no lock words.
@@ -279,10 +280,10 @@ func _inward_point(xz: Vector2, dist: float) -> Vector3:
 	return Vector3(xz.x + step.x, 0.0, xz.y + step.y)
 
 
-# 3) The area chain closes: stream2 and pond each have a signpost back to town
-# and none pointing at the retired hub.
+# 3) The area chain closes: stream2 and circumference_pond each have a
+# signpost back to town and none pointing at the retired hub.
 func test_return_signposts_point_at_town(t) -> void:
-	for path in ["res://data/areas/stream2.json", "res://data/areas/pond.json"]:
+	for path in ["res://data/areas/stream2.json", "res://data/areas/circumference_pond.json"]:
 		var area := _json_file(t, path)
 		if area.is_empty():
 			continue

@@ -6,7 +6,7 @@ extends RefCounted
 # actually exists — no signpost may point at the retired "stream" or "hub".
 
 # Areas that are knowingly not wired into the town signpost graph yet.
-const SHELVED: Array[String] = []
+const SHELVED: Array[String] = ["pond"]
 
 const AREAS_DIR := "res://data/areas"
 const START := "town"
@@ -42,6 +42,8 @@ func test_area_files_exist_and_names_are_usable(t) -> void:
 	var files := _area_files()
 	t.assert_true(files.has("town") and files.has("stream2") and files.has("pond"),
 		"data/areas must hold town, stream2 and pond (got %s)" % str(files))
+	t.assert_true(files.has("circumference_pond"),
+		"data/areas must hold circumference_pond (got %s)" % str(files))
 	t.assert_true(not files.has("stream") and not files.has("hub"),
 		"the retired stream.json and hub.json must be gone (got %s)" % str(files))
 
@@ -76,6 +78,8 @@ func test_every_area_reachable_from_town(t) -> void:
 			continue
 		t.assert_true(seen.has(id),
 			"area '%s' must be reachable from '%s' via signposts (reachable: %s)" % [id, START, str(seen)])
+	t.assert_true(seen.has("circumference_pond"),
+		"circumference_pond must be reachable from town via exit_E (reachable: %s)" % str(seen))
 
 
 func test_signpost_targets_exist(t) -> void:

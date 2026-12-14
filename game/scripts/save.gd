@@ -68,11 +68,11 @@ func migrate(d: Dictionary) -> Dictionary:
 			if not mapped_owned.has(oid):
 				mapped_owned.append(oid)
 		out["owned_items"] = mapped_owned
-	# Area defaults moved: the old "stream" and "hub" area ids are retired
-	# in favour of "stream2" and "town"; a loaded save carrying either
-	# starts in Cedar Town.
+	# Area defaults moved: the old "stream", "hub" and "pond" area ids are
+	# retired in favour of "stream2", "town" and the wired-up areas; a loaded
+	# save carrying any of them starts in Cedar Town.
 	var saved_area := str(out.get("area_id", ""))
-	if saved_area == "stream" or saved_area == "hub":
+	if saved_area == "stream" or saved_area == "hub" or saved_area == "pond":
 		out["area_id"] = "town"
 	if out.has("loadouts") and typeof(out["loadouts"]) == TYPE_ARRAY:
 		for raw_lo in out["loadouts"]:
