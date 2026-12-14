@@ -26,6 +26,7 @@ Everything Topher asks for lands here first, with a date, before it goes into a 
 - [ ] m25: sprint on Shift (Gemini).
 - [ ] NEXT after m25/m26: building interiors, starting with the player house and the fish market. Pipeline: Nano Banana reference image -> scripted walkable room shell + TRELLIS furniture (Claude) -> interior scene (Gemini) [Topher 2026-12-13].
   - Decisions 2026-12-14 [Topher]: keep the uneven floor from the reference (raised deck, stone entry, stilted edge); kettle on a low hook or stand (not the long pole); the house is TWO rooms joined by a threshold. Walking through it rotates the camera 90 degrees to show the second room from the side.
+  - Decision 2026-12-14 [Topher]: keep the thick cutaway posts and the roof beams in the interior models; the town's occlusion bubble (cutout shader) handles anything between the camera and the angler. Check the bubble size in a small room (global tuning is 40% of the screen).
   - [ ] Gemini job (code, independent of the art): area "camera_zones" (box -> yaw_deg, blend_s) with input remapped to the camera so "up" stays away from the camera; test with the existing 8-direction sprites.
   - [ ] Claude: house room shells (two rooms, exact steps <= 0.2 m, terrain-check) + furniture from Nano Banana/TRELLIS/pixelify.
 - [ ] m25 P2: reinstall the shrine base and cart fixes, from ASSET-REQUESTS/20261213-m24b-asset-fixes-2.md (Gemini).
