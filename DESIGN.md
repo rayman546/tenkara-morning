@@ -1,13 +1,13 @@
 # Tenkara Morning (working title) - Design
 
-Written 2026-12-08. Status: DRAFT awaiting Topher's approval. Nothing has been built yet. Items marked **[my call]** were decided by Claude, not by Topher.
+Written 2026-12-08; world map updated 2026-12-13 (Cedar Town replaces the hub; lower stream retired). Items marked **[my call]** were decided by Claude, not by Topher.
 
 ## Intent and why
 A cozy third-person tenkara fishing game in an HD-2D look (pixel-art sprites standing in a real 3D world, tilt-shift depth of field, glow, dynamic light, like Octopath Traveler), built almost entirely by a local coding agent (Pi running Qwen4-35B-A3B) to find out whether it can finish a real game with a real toolchain. The first build is a reusable **skeleton plus 1-2 levels**: new levels must be addable as data and art, not code.
 What makes it special: the locals are small on-device language models you can ask free-form questions ("what flies are working? where's the hot water? what's the biggest fish you caught?"), and **their answers are true**. The stream has hidden systems (hatches, time of day, seasons, hot spots, fish population), and an NPC's tip actually makes you catch more fish.
 
 ## Goals
-- A complete start-to-finish loop: title, hub, level 1, level 2, end screen, with **no soft-locks**.
+- A complete start-to-finish loop: title, Cedar Town, level 1, level 2, end screen, with **no soft-locks**.
 - Tenkara fishing that is learnable and has depth: read water, present the fly, strike the rise, short fight, net, keep or release.
 - True, useful NPC answers, spoken aloud (Kokoro) with subtitles that never clip or cover the play area.
 - Keep-or-release ecology and a sell-for-gear economy that make the choice matter.
@@ -17,7 +17,7 @@ What makes it special: the locals are small on-device language models you can as
 ## Non-goals
 - No combat, no survival, no multiplayer, no mobile build.
 - No speech input in the first build: typed questions only. **Voice input is a planned later phase [Topher]**, so the NPC question path must take plain text from any source, keeping a speech-to-text front end easy to add later.
-- First build: 2 seasons, 2 levels and 1 small hub. **The long-term target is 4 seasons [Topher]**, so every seasonal table, palette and hatch schedule must be written for N seasons from day one (adding summer and winter = adding data and art, not code).
+- First build: 2 seasons, 2 levels and 1 town (Cedar Town, which replaced the original small hub on 2026-12-13). **The long-term target is 4 seasons [Topher]**, so every seasonal table, palette and hatch schedule must be written for N seasons from day one (adding summer and winter = adding data and art, not code).
 - Idle-fishing numbers are a starting point and expected to be tuned after playtesting [Topher].
 - Not shipping to Steam; this is a capability test and a framework.
 
@@ -50,19 +50,27 @@ Sitting at the camp chair fishes for you with the currently selected fly and lan
 - **Hatches:** which insect is active when; which fly matches; a matching fly lengthens the bite window.
 - **Hot spots:** lanes, pools, boulders with a quality score per species per season/time.
 - **Ecology:** each water has a population per species. Release adds to it; keep subtracts. Each season, spawning adds growth capped by what the water can hold. Bite rate scales with population. There is a floor above zero so over-keeping can never soft-lock. **[Topher's idea; the formula is my call]**
-- **Economy:** kept fish sell at the hub; price scales with size (and idle fish are small, so cheap). Money buys rods, line, tippet and flies. Better gear (not a key item) is what makes level 2 worth fishing. **[Topher 2026-12-08: soft gating only]**
+- **Economy:** kept fish sell at the Cedar Town fish market (Hana); price scales with size (and idle fish are small, so cheap). Money buys rods, line, tippet and flies. Better gear (not a key item) is what makes level 2 worth fishing. **[Topher 2026-12-08: soft gating only]**
 ### NPCs
 - **Truth rule:** the game computes the truth (hatch, hot spot, recent catches from the journal, prices) and builds a small fact sheet for each question. The model only phrases facts it is handed and says it does not know otherwise. Quest-critical lines (what to do next, where the level 2 gate is) are pre-written and pre-voiced; the model never carries them.
 - **Questions:** typed, with 4 suggested chips ("What's working?", "Where's the hot water?", "What's your biggest catch?", "Where's the tackle shop?"). **[my call]**
 - **Voice:** every reply is spoken with the local Kokoro model, generated per sentence so audio starts early; subtitles are letterboxed and never cover the water.
 - **Verification:** a script asks N canned questions per level/season and fails any answer that states a fact not in its fact sheet.
 ### Scenes (first build)
-Title screen; hub trading post (one shop counter, one shopkeeper NPC); level 1 mountain stream (one angler NPC); level 2 pond or river; end screen. **No locked areas [Topher 2026-12-08]:** level 2 is walkable from the start, but low-tier gear cannot land most of its fish; better gear from the hub is what opens it up. The run ends when the player lands level 2's trophy fish; free play continues afterwards. **[my call]**
+Title screen; Cedar Town (start area: fish market with Hana, Dot's tackle shop, the player's house); level 1 = upper Cedar Brook (`stream2`, west exit, the Old Ranger as its guide NPC); level 2 = Mirror Pond (`pond`, east exit); end screen. **No locked areas [Topher 2026-12-08]:** level 2 is walkable from the start, but low-tier gear cannot land most of its fish; better gear from Dot's tackle shop in town is what opens it up. The run ends when the player lands level 2's trophy fish; free play continues afterwards. **[my call]**
+### World map (current, [Topher 2026-12-13])
+- **Cedar Town** is the start area and the only hub: a 100 m radial town with 8 road exits. Building interiors will be their own scenes, each with its own triangle budget [Topher 2026-12-13].
+- Live exits: **W -> upper Cedar Brook (`stream2`)**, **E -> Mirror Pond (`pond`)**. N (Alpine Trail) and S (Coast Road) are closed barriers; NE/SE/SW/NW are reserved for future areas. New areas attach to these exits.
+- Each water area has one exit back to town (`to_town`), reachable on foot from its spawn.
+- **Retired [Topher 2026-12-13]:** the original lower stream (`stream`) and the hub trading post (`hub`). Their species, NPCs and shop move into `stream2` and Cedar Town; their data and scenes are deleted. Do not re-add them.
+- Every area must be reachable from town, and every signpost must point at an area that exists or be explicitly closed/reserved (guard test).
+- Budget per scene: <= 1,000,000 primitives and <= 450 draw calls. Keep the town well under the cap (target < 900,000) so dressing has room.
+
 ### Look
 HD-2D: 3D terrain and props from Blender; pixel-art sprites (angler, NPCs, fish) as billboards; tilt-shift depth of field, glow, warm dynamic light, season palettes. Camera: fixed three-quarter angle that follows the angler, never clipping terrain.
 
 ## Long-term vision and progression [Topher's vision; structure and order are my calls]
-Target after many phases: **8-10 areas**, each with its own visuals, fish populations, fish species and insect species; **4 seasons**; a hub town with a fish market, rod store, line store and fly store, later a museum, pet store and outfit shop; the player's own home.
+Target after many phases: **8-10 areas**, each with its own visuals, fish populations, fish species and insect species; **4 seasons**; Cedar Town as the hub, with a fish market, rod store, line store and fly store, later a museum, pet store and outfit shop; the player's own home.
 - **Five tiers everywhere:** 5 rods, 5 effectiveness levels per fly pattern, 5 fish size/value tiers. Bigger fish are worth more.
 - **Soft gating through gear [Topher]:** every area is walkable once the player can afford the trip; there are no hard locks. Gear sets the biggest fish you can land (a tier-2 rod and tippet snap on tier-4 fish). Areas offer fish up to a tier ceiling, which draws players toward better gear naturally.
 - **Insects are a resource:** a bug net catches flying insects; flipping rocks and logs finds crawlers. Insects become flies or bait and are also the hatch clues. Fly patterns include kebari (the Japanese reverse-hackle fly) and keiryu-style hooks.
@@ -88,7 +96,7 @@ Target after many phases: **8-10 areas**, each with its own visuals, fish popula
 - A project-level `AGENTS.md` tells the builder what each tool is, where it lives, and the rules.
 
 ## Milestones (builder drives; stop at each checkpoint)
-M0 toolchain + gauntlets (NPC model, sprite pipeline day-one test). M1 Godot skeleton: HD-2D scene, angler sprite, camera, depth of field, `gshot` frames. M2 fishing loop. M3 hidden systems, ecology, creel, economy, journal. M4 NPCs + Kokoro + subtitles. M5 level 1 complete. M6 hub + level 2 + gate. M7 full audit and no-soft-lock autoplay of both levels, ending in a punch list.
+M0 toolchain + gauntlets (NPC model, sprite pipeline day-one test). M1 Godot skeleton: HD-2D scene, angler sprite, camera, depth of field, `gshot` frames. M2 fishing loop. M3 hidden systems, ecology, creel, economy, journal. M4 NPCs + Kokoro + subtitles. M5 level 1 complete. M6 hub + level 2 + gate (the hub was later replaced by Cedar Town, see World map). M7 full audit and no-soft-lock autoplay of both levels, ending in a punch list.
 
 ## Left to the builder
 Exact data schemas, node layout, formulas and balance numbers (subject to the rules above), sprite resolution and palette (must be one global standard, recorded in one file), NPC prompt wording.

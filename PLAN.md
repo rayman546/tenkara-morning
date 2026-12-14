@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans. Steps use checkbox (`- [ ]`) syntax. **Executor split:** Part A (toolchain) is built by Claude; Part B (the game) is built by Pi/Qwen4 in milestones with a checkpoint each. Pi never edits `tools/`.
 
+> **Update 2026-12-13 [Topher]:** Phase 1 is built. The world has since changed: Cedar Town replaced the hub as the start area and the only hub, `stream2` (upper Cedar Brook) is area 1 and `pond` is area 2. The original `stream` and `hub` are retired and deleted (see DESIGN.md, World map). Tasks B5/B6 below are kept as the record of what was built; their file lists name retired files.
+
 **Goal:** A playable HD-2D tenkara fishing skeleton (2 areas, 1 hub, 2 seasons) with true, spoken NPC answers, and the foundations later phases need.
 
 **Architecture:** Godot 4 project, GDScript, everything data-driven from JSON in `data/`. Blender (blendkit) builds 3D world assets; characters are built by `tools/npc-sprite` (3D rig -> pixel sheets, spec JSON, gated) and shown with `CharacterSprite`; static icons/fish are 48x64 pixel art gated by `sprite-check` (AI route only when Topher says so). Two local sidecars (NPC LLM server, Kokoro) are started by one launcher. The game computes truth; the NPC model only phrases the fact sheet it is handed.
@@ -14,7 +16,7 @@
 - Machine: Omarchy Linux, RX 6700 XT 12 GB, 12 threads, 62 GB RAM. Metric units everywhere.
 - Project root: `~/Games/vibes/tenkara-morning/`. the builder agent may edit `game/`, `data/`, `assets-src/`, `tests/`, `PROGRESS.md`; it may NOT edit `tools/`, `DESIGN.md`, `AGENTS.md`.
 - No hard locks, no soft-locks: population floor above zero; every state has a way forward.
-- First build: 2 seasons (spring, autumn), 2 areas + 1 hub. Code must be written for N seasons and N areas (data only to add).
+- First build: 2 seasons (spring, autumn), 2 areas + 1 hub (now: `stream2` + `pond` + Cedar Town). Code must be written for N seasons and N areas (data only to add).
 - Soft gating through gear: no area is locked; gear tier caps the fish tier you can land.
 - Typed NPC questions (4 chips + text box); the question path takes a plain string from any source (voice later).
 - Idle fishing: bite rate = 1/3 of active, fish size <= 40% of species max, trophies/biggest fish active-only, creel limit applies, default policy "release". Starting values, tunable.
@@ -124,12 +126,12 @@ Every milestone: write failing tests in `tests/`, implement, run `godot --headle
 - [ ] **NPC truth test:** `tools/gauntlet-npc.py` is reused with the game's real fact sheets over 12 questions x 2 seasons; any answer naming a fly, place or fish not in the sheet fails.
 - [ ] Verify: tests green; gshot frames show the ask panel, subtitles in the band, and an NPC reply (audio files exist and are non-silent).
 
-### Task B5: Area 1, the mountain stream (CHECKPOINT 5)
+### Task B5: Area 1, the mountain stream (CHECKPOINT 5) [DONE; `stream` retired 2026-12-13, area 1 is now `stream2`]
 **Files:** `data/areas/stream.json`, `assets-src/models/stream_*/…py`, `game/scenes/stream.tscn`, sprites (fish x3, NPC, props) generated per `AGENTS.md` decisions.
 - [ ] Build world assets with `bk-start`/`bk-run`/`bk-review`/`bk-final` (3 passes for foliage/terrain per the kit); generate sprites; run `sprite-check` on every sprite; level 1 has 3 fish species (tiers 1-3), 4 insects, 6 lanes, a trophy fish active only in autumn at dawn, and one NPC.
 - [ ] Verify: autoplay (`gshot --autoplay stream`) finishes the level goal with `finished:true`; frames of spring and autumn differ in palette; `sprite-check` passes for every shipped sprite.
 
-### Task B6: The hub and area 2 (CHECKPOINT 6)
+### Task B6: The hub and area 2 (CHECKPOINT 6) [DONE; `hub` retired 2026-12-13, shop and market now in Cedar Town]
 **Files:** `data/areas/hub.json`, `data/areas/pond.json`, shop UI scenes, the gear-upgrade items (no gate item).
 - [ ] Hub trading post: fish market (sell), one shop counter for rod/line/fly purchases, ONE shopkeeper NPC (the stream already has its angler NPC) [Topher 2026-12-08]. Area 2: a pond with different species and hatches. **Soft gating only, no gate item and no locked area [Topher 2026-12-08]:** area 2 is walkable from the start; with tier-1 gear most of its species are out of reach (the tippet snaps or the fish refuses) and anything above the gear's size cap snaps off; a better rod/line/tippet bought in the hub opens them up. The player must be able to see WHY (e.g. a "your tippet is too light for this fish" note), not just fail silently.
 - [ ] Verify: tests for buy/sell and for soft gating (tier-1 gear cannot land the pond's big species; after buying the upgrade it can); autoplay completes hub -> stream -> hub (buy upgrade) -> pond -> trophy -> end screen.
