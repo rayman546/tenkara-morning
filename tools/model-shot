@@ -4,7 +4,7 @@
     tools/model-shot game/assets/models/<name>.glb [--area stream|stream2|pond|hub|town] [--snap] [--material rock|ground|gltf]
                      [--at "dx,dz[,rot_y_deg[,scale]];dx,dz..."] [--out shots/models]
 
-  --area      which area scene to load (default stream). The camera, sun, tone and tilt-shift are the game's own.
+  --area      which area scene to load (default stream2). The camera, sun, tone and tilt-shift are the game's own.
   --material  rock / ground: put the game's rock.gdshader / ground.gdshader on every mesh (how a Blender rock or
               bank piece will really look); gltf (default): keep the materials from the .glb.
   --terrain [SOCKET]  preview a terrain piece: hide the area's own ground, water, rocks, trees and foreground, and place
@@ -27,9 +27,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-AREAS = {"stream": "res://game/scenes/stream.tscn", "pond": "res://game/scenes/pond.tscn",
-         "hub": "res://game/scenes/hub.tscn", "stream2": "res://game/scenes/stream2.tscn",
-         "town": "res://game/scenes/town.tscn"}
+AREAS = {"stream2": "res://game/scenes/stream2.tscn", "pond": "res://game/scenes/pond.tscn",
+         "town": "res://game/scenes/town.tscn"}   # stream + hub retired 2026-12-13
 
 
 def spawn_socket(glb: Path, name: str):
@@ -51,7 +50,7 @@ def spawn_socket(glb: Path, name: str):
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("glb")
-    ap.add_argument("--area", default="stream", choices=sorted(AREAS))
+    ap.add_argument("--area", default="stream2", choices=sorted(AREAS))
     ap.add_argument("--material", default="gltf", choices=["gltf", "rock", "ground"])
     ap.add_argument("--at", default="1.6,0.2")
     ap.add_argument("--out", default="shots/models")
