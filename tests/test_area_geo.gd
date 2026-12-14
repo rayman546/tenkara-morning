@@ -172,17 +172,19 @@ func test_move_refused_in_deep_water(t) -> void:
 
 
 # 6) Old area shape: no terrain, one old "water" box, move keeps y.
+# The old "stream" area json is retired; the same shape now lives in an
+# in-memory fixture (no terrain, one "water" box).
+func _old_area_fixture() -> Dictionary:
+	return {
+		"water": {"pos": [0.0, -0.12, -3.5], "size": [18.0, 0.14, 6.0]},
+	}
+
 func test_old_area_without_terrain(t) -> void:
-	var g := _autoload("Game")
-	t.assert_true(g != null, "Game autoload missing")
-	if g == null:
-		return
-	var area: Dictionary = g.call("load_area", "stream")
-	var geo: Variant = _new_geo(area)
-	if not _require(t, geo, "stream area"):
+	var geo: Variant = _new_geo(_old_area_fixture())
+	if not _require(t, geo, "old area fixture"):
 		return
 	var has: bool = geo.call("has_terrain")
-	t.assert_true(not has, "stream has no terrain")
+	t.assert_true(not has, "the old-area fixture has no terrain")
 	var gy: float = geo.call("ground_y", 3.0, 1.0)
 	t.assert_near(gy, 0.0, EPS, "ground_y without terrain is 0.0")
 	# Old box: pos (0, -0.12, -3.5), size (18, 0.14, 6) -> x -9..9, z -6.5..-0.5.

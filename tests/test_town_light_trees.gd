@@ -10,7 +10,8 @@ extends RefCounted
 #   3) the built town.tscn gives every tree prop shadow-casting-OFF Model meshes,
 #      a no-shadow ShadeBlob child and a near-camera fade distance > 0 on its
 #      wrapped ShaderMaterial, while the Lot_L12 building keeps casting shadows
-#      with no fade.
+#      and (since the m25 retire job) fades near the camera like every other
+#      town lot.
 # These tests fail cleanly while tuning.json has no fade keys, town.json's morning
 # is dark, trees are missing or still cast shadows, or the scene has no ShadeBlobs.
 #
@@ -36,13 +37,13 @@ func _game() -> Node:
 	return r.get_node_or_null("Game")
 
 
-# Game.load_area() also applies the area's SceneLook overrides; loading 'stream'
+# Game.load_area() also applies the area's SceneLook overrides; loading 'stream2'
 # again puts the look back to the reference area so one test cannot leak into another.
 func _restore_stream(t) -> void:
 	var g := _game()
 	t.assert_true(g != null, "Game autoload missing")
 	if g != null:
-		g.call("load_area", "stream")
+		g.call("load_area", "stream2")
 
 
 func _json_file(t, path: String) -> Dictionary:
@@ -289,13 +290,15 @@ func test_town_scene_tree_shadows_blobs_and_fade_live(t) -> void:
 				int(GeometryInstance3D.SHADOW_CASTING_SETTING_OFF),
 				"the ShadeBlob of Prop_%d must not cast shadows" % i)
 
-	# The Lot_L12 building keeps its shadows and gets no near-camera fade.
+	# The Lot_L12 building keeps its shadows; since the m25 retire job every
+	# town lot (L12 included) fades near the camera on purpose.
 	var lot := area.get_node_or_null("Lot_L12")
 	t.assert_true(lot is Node3D, "the town scene must keep a 'Lot_L12' node")
 	if lot != null:
 		var lmis: Array = []
 		_collect_mesh_instances(lot, lmis)
 		t.assert_true(not lmis.is_empty(), "Lot_L12 must contain at least one MeshInstance3D")
+		var faded := false
 		for mraw in lmis:
 			var mi := mraw as MeshInstance3D
 			t.assert_eq(int(mi.cast_shadow), int(GeometryInstance3D.SHADOW_CASTING_SETTING_ON),
@@ -309,8 +312,10 @@ func test_town_scene_tree_shadows_blobs_and_fade_live(t) -> void:
 					continue
 				var v: Variant = sm.get_shader_parameter("near_cam_fade_dist")
 				var got := 0.0 if not (v is float) else float(v)
-				t.assert_near(got, 0.0, 0.0001,
-					"Lot_L12 surface %d must have no near-camera fade (near_cam_fade_dist == 0.0)" % si)
+				if got > 0.0:
+					faded = true
+		t.assert_true(faded,
+				"Lot_L12 must carry a near-camera fade (near_cam_fade_dist > 0) like every other town lot")
 
 	area.free()
 	_restore_stream(t)

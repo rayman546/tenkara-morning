@@ -9,7 +9,6 @@ extends RefCounted
 
 const CEDAR_MODEL := "res://game/assets/models/cedar_tree_hd2d.glb"
 const STREAM2_SCENE := "res://game/scenes/stream2.tscn"
-const STREAM_SCENE := "res://game/scenes/stream.tscn"
 
 
 func _game() -> Node:
@@ -193,21 +192,7 @@ func test_stream2_tree_rotation(t) -> void:
 	inst.free()
 
 
-# 4) The old stream has no model trees: its cone trees are unnamed meshes, so
-# there is no "Tree_0" child.
-func test_old_stream_trees_still_cones(t) -> void:
-	var root := (Engine.get_main_loop() as SceneTree).root
-	var scene := load(STREAM_SCENE) as PackedScene
-	t.assert_true(scene != null, "%s must load" % STREAM_SCENE)
-	if scene == null:
-		return
-	var inst := scene.instantiate() as Node3D
-	t.assert_true(inst != null, "%s must instantiate" % STREAM_SCENE)
-	if inst == null:
-		return
-	root.add_child(inst)
-	t.assert_true(
-		inst.get_node_or_null("Tree_0") == null,
-		"the old stream's trees have no model, so it must NOT have a 'Tree_0' child"
-	)
-	inst.free()
+# 4) The retired stream scene is gone (stream2 replaced it).
+func test_old_stream_scene_is_retired(t) -> void:
+	t.assert_true(not ResourceLoader.exists("res://game/scenes/stream.tscn"),
+			"the retired stream.tscn must be deleted (stream2 replaced it)")

@@ -10,7 +10,6 @@ extends RefCounted
 # Every lookup of a not-yet-existing helper/property uses has_method / get() so the tests FAIL
 # cleanly instead of crashing the runner with a SCRIPT ERROR.
 
-const SCENE_STREAM := "res://game/scenes/stream.tscn"
 const SCENE_STREAM2 := "res://game/scenes/stream2.tscn"
 
 # Existence of the static helper is checked (and asserted) once per test-run object.
@@ -99,47 +98,6 @@ func test_angler_wade_speed_tapers_with_depth(t) -> void:
 	)
 
 
-# 2) Depth tracking + sprite sink on the old flat stream area: dry bank = no wading and the
-# sprite sits at y ~0; inside wade_bounds the angler wades and SpriteLayers sinks below 0;
-# stepping back onto the bank raises the sprite back to ~0.
-func test_angler_wade_depth_and_sink_flat_area(t) -> void:
-	var area := _instance_area(t, SCENE_STREAM)
-	if area == null:
-		return
-	var angler := _get_angler(t, area)
-	if angler == null:
-		area.free()
-		return
-	var sl := _sprite_layers(t, angler)
-
-	# Dry bank: the angler spawn spot in stream.json.
-	angler.position = Vector3(0.0, 0.0, 1.4)
-	angler.call("_update_wading")
-	t.assert_true(not angler.is_wading, "dry bank (0,0,1.4): is_wading must be false, got true")
-	t.assert_near(_wade_depth(t, angler, "dry bank"), 0.0, 0.001, "dry bank: wade_depth must be 0.0, got")
-	if sl != null:
-		t.assert_near(sl.position.y, 0.0, 0.001, "dry bank: SpriteLayers.position.y must stay ~0.0, got")
-
-	# Inside wade_bounds (stream.json wade_bounds max_z = -0.35, min_z = -1.35): wading.
-	angler.position = Vector3(0.0, 0.0, -1.1)
-	angler.call("_update_wading")
-	t.assert_true(angler.is_wading, "wade bounds (0,0,-1.1): is_wading must be true, got false")
-	var wd := _wade_depth(t, angler, "wading")
-	t.assert_true(wd > 0.05 and wd <= 0.55, "wading: wade_depth must be > 0.05 and <= 0.55, got %s" % str(wd))
-	if sl != null:
-		t.assert_true(
-			sl.position.y < -0.05,
-			"wading: SpriteLayers.position.y must sink below -0.05 (sprite in the water, not on top), got %s" % str(sl.position.y)
-		)
-
-	# Back onto the bank: the sprite must rise again.
-	angler.position = Vector3(0.0, 0.0, 1.4)
-	angler.call("_update_wading")
-	if sl != null:
-		t.assert_near(sl.position.y, 0.0, 0.001, "back on the bank: SpriteLayers.position.y must return to ~0.0, got")
-	area.free()
-
-
 # 3) Wade ripple collar on stream2: a WadeRipples node (Node3D holding a MeshInstance3D)
 # hidden on dry ground, visible while wading in the shallows.
 func test_angler_has_wade_ripple_collar(t) -> void:
@@ -215,7 +173,7 @@ func test_sfx_plays_water_footsteps_when_wading(t) -> void:
 			"Sfx.AMBIENCE must map 'stream2' to 'amb_stream'"
 		)
 
-	var area := _instance_area(t, SCENE_STREAM)
+	var area := _instance_area(t, SCENE_STREAM2)
 	if area == null:
 		return
 	var angler := _get_angler(t, area)

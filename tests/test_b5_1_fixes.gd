@@ -97,20 +97,14 @@ func test_fly_lands_on_water_not_bank(t) -> void:
 	t.assert_true(g != null, "Game autoload missing")
 	if g == null:
 		return
-	var area: Dictionary = g.load_area("stream")
-	var w: Dictionary = area["water"]
-	var w_z: float = float(w["pos"][2])
-	var w_half_z: float = float(w["size"][2]) * 0.5
-	var w_min_z: float = w_z - w_half_z
-	var w_max_z: float = w_z + w_half_z
-
-	var b: Dictionary = area["bank"]
-	var b_z: float = float(b["pos"][2])
-	var b_half_z: float = float(b["size"][2]) * 0.5
-	var b_min_z: float = b_z - b_half_z
+	var area: Dictionary = g.load_area("stream2")
+	var geo := AreaGeo.for_area(area)
+	t.assert_true(geo.has_terrain(), "stream2 must load its terrain for the water check")
 
 	for raw in area.get("lanes", []):
 		var lane := raw as Dictionary
-		var lz: float = float(lane["pos"][2])
-		t.assert_true(lz > w_min_z and lz < w_max_z, "lane %s z=%s must be inside water (%s..%s)" % [str(lane["id"]), str(lz), str(w_min_z), str(w_max_z)])
-		t.assert_true(lz < b_min_z, "lane %s z=%s must be outside bank (min_z=%s)" % [str(lane["id"]), str(lz), str(b_min_z)])
+		var pos: Array = lane["pos"]
+		var lx: float = float(pos[0])
+		var lz: float = float(pos[2])
+		var wid: String = geo.water_id(lx, lz)
+		t.assert_true(wid != "", "lane %s at (%s, %s) must sit on water (water_id was empty)" % [str(lane["id"]), str(lx), str(lz)])

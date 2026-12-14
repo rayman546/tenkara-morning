@@ -125,8 +125,8 @@ func test_area_loads_from_json(t) -> void:
 	t.assert_true(game != null, "Game autoload missing")
 	if game == null:
 		return
-	var area: Dictionary = game.load_area("stream")
-	t.assert_eq(str(area.get("id", "")), "stream", "area id")
+	var area: Dictionary = game.load_area("stream2")
+	t.assert_eq(str(area.get("id", "")), "stream2", "area id")
 	t.assert_true(area.has("spawn"), "area has spawn")
 	t.assert_true(area.has("bounds"), "area has bounds")
 	t.assert_true(area.has("lanes"), "area has lanes")

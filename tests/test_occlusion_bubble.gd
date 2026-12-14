@@ -30,7 +30,7 @@ func _restore_stream(t) -> void:
 	var g := _game()
 	t.assert_true(g != null, "Game autoload missing")
 	if g != null:
-		g.call("load_area", "stream")
+		g.call("load_area", "stream2")
 
 
 func _load_area(t, area_id: String) -> bool:
@@ -461,55 +461,61 @@ func test_stream2_trees_and_props_use_occlusion_shader(t) -> void:
 	_restore_stream(t)
 
 
-# 4) The hub's ShopCounter and FishMarketStall props draw through the occlusion cutout
-# shader, and apply_season_palette() completes cleanly with the leaf material converted
-# to a cutout ShaderMaterial.
-func test_hub_props_and_season_palette_compatible(t) -> void:
-	if not _load_area(t, "hub"):
+# 4) The retired hub is gone: its ShopCounter / FishMarketStall checks move to
+# town, whose model props draw through the occlusion cutout shader, and
+# apply_season_palette() completes cleanly there (the leaf material, when the
+# area builds one, is converted to a cutout ShaderMaterial).
+func test_town_props_and_season_palette_compatible(t) -> void:
+	if not _load_area(t, "town"):
 		_restore_stream(t)
 		return
 	var root := (Engine.get_main_loop() as SceneTree).root
-	var scene := load("res://game/scenes/hub.tscn") as PackedScene
-	t.assert_true(scene != null, "res://game/scenes/hub.tscn must load")
+	var scene := load("res://game/scenes/town.tscn") as PackedScene
+	t.assert_true(scene != null, "res://game/scenes/town.tscn must load")
 	if scene == null:
 		_restore_stream(t)
 		return
 	var area := scene.instantiate() as Node3D
-	t.assert_true(area != null, "hub.tscn must instantiate")
+	t.assert_true(area != null, "town.tscn must instantiate")
 	if area == null:
 		_restore_stream(t)
 		return
 	root.add_child(area)
 
-	for prop_name: String in ["ShopCounter", "FishMarketStall"]:
-		var mi := area.get_node_or_null(prop_name)
-		t.assert_true(mi is MeshInstance3D,
-			"the hub scene must have a MeshInstance3D '%s'" % prop_name)
-		if not (mi is MeshInstance3D):
+	# At least one town prop draws through the occlusion cutout shader.
+	var saw_occlusion := false
+	for prop: Node in area.get_children():
+		if not prop.name.begins_with("Prop_"):
 			continue
-		var mesh_mi := mi as MeshInstance3D
-		var count := mesh_mi.mesh.get_surface_count() if mesh_mi.mesh != null else 1
-		for si in maxi(count, 1):
-			var sp := _shader_path_of(_drawn_material(mesh_mi, si))
-			t.assert_eq(sp, OCCLUSION_SHADER_PATH,
-				"hub '%s' surface %d must use the occlusion cutout shader (got '%s')"
-				% [prop_name, si, sp])
+		var stack: Array[Node] = [prop]
+		while not stack.is_empty():
+			var n: Node = stack.pop_back()
+			for c in n.get_children():
+				stack.append(c)
+			var mi := n as MeshInstance3D
+			if mi == null or mi.mesh == null:
+				continue
+			for si in mi.mesh.get_surface_count():
+				var sp := _shader_path_of(_drawn_material(mi, si))
+				if sp == OCCLUSION_SHADER_PATH or sp == OCCLUSION_DOUBLE_SHADER_PATH:
+					saw_occlusion = true
+	t.assert_true(saw_occlusion,
+				"town props must draw through the occlusion cutout shader")
 
 	# apply_season_palette() must run without a script error (ErrorTrap fails the test if
-	# it raises one) and the leaf material must now be a cutout ShaderMaterial.
+	# it raises one) and the leaf material, when present, must be a cutout ShaderMaterial.
 	area.call("apply_season_palette")
 	var leaf: Variant = area.get("_leaf_mat")
-	t.assert_true(leaf is ShaderMaterial,
-		"the hub leaf material must be a ShaderMaterial after apply_season_palette (got %s)"
-		% (str(leaf.get_class()) if leaf != null else "null"))
-	if leaf is ShaderMaterial:
-		var sp := _shader_path_of(leaf as ShaderMaterial)
-		t.assert_eq(sp, OCCLUSION_SHADER_PATH,
-			"the hub leaf material must use the occlusion cutout shader (got '%s')" % sp)
+	if leaf != null:
+		t.assert_true(leaf is ShaderMaterial,
+				"the town leaf material must be a ShaderMaterial after apply_season_palette (got %s)"
+				% str(leaf.get_class()))
+		if leaf is ShaderMaterial:
+			var sp2 := _shader_path_of(leaf as ShaderMaterial)
+			t.assert_eq(sp2, OCCLUSION_SHADER_PATH,
+					"the town leaf material must use the occlusion cutout shader (got '%s')" % sp2)
 
 	area.free()
-	_restore_stream(t)
-
 
 # 5) The bubble size is data, not literals: data/tuning.json carries
 # occlusion_screen_fraction / occlusion_core_ratio / occlusion_depth_margin_m, and the

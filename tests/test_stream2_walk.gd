@@ -10,7 +10,6 @@ extends RefCounted
 # GODOT axes: x right (downstream), y up, z toward the camera.
 
 const SCENE_STREAM2 := "res://game/scenes/stream2.tscn"
-const SCENE_STREAM := "res://game/scenes/stream.tscn"
 
 const SPEED := 3.0
 const DT := 1.0 / 60.0
@@ -176,29 +175,11 @@ func test_walk_step_wading_limit(t) -> void:
 	)
 
 
-# 6) Old area, no terrain: walk_step must behave exactly like _physics_process does today
-# (one frame of step + clamp_to_walkable).
-func test_walk_step_old_stream_area_unchanged(t) -> void:
-	var area := _load_area(t, "stream")
-	if area.is_empty():
-		return
-	var geo := AreaGeo.for_area(area)
-	t.assert_true(not geo.has_terrain(), "the old stream area must have no heightmap")
-	var bounds: Dictionary = area.get("bounds", {}) as Dictionary
-	var wade: Dictionary = area.get("wade_bounds", {}) as Dictionary
-	var got := _walk_step(t, Vector3(0.0, 0.0, 1.4), Vector2(1.0, 0.0), geo, bounds, wade)
-	t.assert_near(got.x, 0.05, 0.001, "old stream: x must advance by speed*dt")
-	t.assert_near(got.y, 0.0, 0.001, "old stream: y must stay 0 (no terrain)")
-	t.assert_near(got.z, 1.4, 0.001, "old stream: z must stay 1.4")
-
-
-# 7) Scene wiring: the angler carries its AreaGeo as a new `geo` property; stream2 has terrain,
-# stream does not.
+# 7) Scene wiring: the angler carries its AreaGeo as a new `geo` property; stream2 has terrain.
 func test_scene_angler_carries_geo(t) -> void:
 	var root := (Engine.get_main_loop() as SceneTree).root
 	var cases := [
 		[SCENE_STREAM2, true],
-		[SCENE_STREAM, false],
 	]
 	for case in cases:
 		var path := str(case[0])

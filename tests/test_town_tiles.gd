@@ -38,7 +38,7 @@ func _restore_stream(t) -> void:
 	var g := _game()
 	t.assert_true(g != null, "Game autoload missing")
 	if g != null:
-		g.call("load_area", "stream")
+		g.call("load_area", "stream2")
 
 
 func _load_area(t, area_id: String) -> Dictionary:
@@ -316,22 +316,5 @@ func test_stream2_and_hub_keep_existing_ground_shaders(t) -> void:
 					"stream2 terrain must still have a grass surface on ground.gdshader")
 		s2.free()
 
-	# hub: the Bank box keeps the ground shader (its material is a material_override).
-	var hub_scene := load("res://game/scenes/hub.tscn") as PackedScene
-	t.assert_true(hub_scene != null, "res://game/scenes/hub.tscn must load")
-	if hub_scene != null:
-		var hub := hub_scene.instantiate() as Node3D
-		root.add_child(hub)
-		var bank := hub.get_node_or_null("Bank")
-		t.assert_true(bank is MeshInstance3D, "the hub must have a MeshInstance3D child 'Bank'")
-		if bank is MeshInstance3D:
-			var bm := (bank as MeshInstance3D).material_override
-			t.assert_true(bm is ShaderMaterial, "the hub Bank must carry a ShaderMaterial override")
-			if bm is ShaderMaterial:
-				t.assert_eq((bm as ShaderMaterial).shader.resource_path, GROUND_SHADER_PATH,
-					"the hub Bank must keep ground.gdshader")
-				t.assert_true((bm as ShaderMaterial).shader.resource_path != TERRAIN_SHADER_PATH,
-					"the hub Bank must NOT use terrain_tile.gdshader")
-		hub.free()
 
 	_restore_stream(t)

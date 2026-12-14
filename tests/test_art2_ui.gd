@@ -143,7 +143,7 @@ func test_notebook_gear_and_stream_tabs_show_textures(t) -> void:
 	var prev_hour: float = clk.hour
 	clk.season_id = "spring"
 	clk.hour = 6.5
-	g.load_area("stream")
+	g.load_area("stream2")
 
 	var nb_scene := load("res://game/ui/notebook_panel.tscn") as PackedScene
 	t.assert_true(nb_scene != null, "notebook_panel.tscn must load")
@@ -207,7 +207,7 @@ func test_hatch_check_popup_and_opaque_catch_panel(t) -> void:
 	var prev_hour: float = clk.hour
 	clk.season_id = "spring"
 	clk.hour = 6.5
-	g.load_area("stream")
+	g.load_area("stream2")
 
 	var hud_scene := load("res://game/ui/fishing_hud.tscn") as PackedScene
 	t.assert_true(hud_scene != null, "fishing_hud.tscn must load")

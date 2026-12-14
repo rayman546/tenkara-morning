@@ -2,13 +2,13 @@ extends RefCounted
 # Failing tests for milestone m19-t4-town-fish-market-npc (Pillar 4: the locals tell the truth,
 # Pillar 3: a diorama at dawn). The Cedar Town fishmonger NPC must exist as data + built sprite,
 # spawn on the L12 fish-market porch, open a sell-only shop UI from the talk panel, and gain a
-# truth-suite entry — while the hub shopkeeper keeps working unchanged.
+# truth-suite entry — while Dot's shop (shopkeeper) keeps working in town
+# after the hub retirement.
 #
 # AXES: kit sockets are Blender (+x east, +y north, +z up); Godot is (x, z, -y):
 #   Blender door_L12 (-20.21, 2.11, 0.324) -> Godot (-20.21, 0.324, -2.11)
 
 const TOWN_SCENE := "res://game/scenes/town.tscn"
-const HUB_SCENE := "res://game/scenes/hub.tscn"
 const TOWN_KIT := "res://game/assets/models/cedar_town_terrain.kit.json"
 
 const DOOR_L12_GODOT := Vector3(-20.21, 0.324, -2.11)
@@ -27,7 +27,7 @@ func _restore_stream(t) -> void:
 	var g := _autoload("Game")
 	t.assert_true(g != null, "Game autoload missing")
 	if g != null:
-		g.call("load_area", "stream")
+		g.call("load_area", "stream2")
 
 
 func _kit_sockets(t) -> Dictionary:
@@ -85,13 +85,8 @@ func test_fishmonger_sprite_and_npc_data(t) -> void:
 		var town_area: Dictionary = g.call("load_area", "town")
 		var town_npcs: Array = town_area.get("npcs", [])
 		t.assert_true(town_npcs.has("fishmonger"), "town.json npcs must contain 'fishmonger'")
+		t.assert_true(town_npcs.has("shopkeeper"), "town.json npcs must contain 'shopkeeper' (Dot moved here from the retired hub)")
 		_restore_stream(t)
-	var hub_area: Dictionary = {}
-	if g != null:
-		hub_area = g.call("load_area", "hub")
-	var hub_npcs: Array = hub_area.get("npcs", [])
-	t.assert_true(hub_npcs.has("shopkeeper"), "hub.json npcs must still contain 'shopkeeper'")
-	_restore_stream(t)
 
 
 # 2) The town diorama: the fishmonger stands on the L12 porch, the context hint offers talk+sell,
@@ -249,28 +244,29 @@ func test_fishmonger_factsheet_and_truth_suite_entry(t) -> void:
 	t.assert_true(names.has("Old Wren"), "truth suite must still have an entry for Old Wren")
 
 
-# 4) The regression side: the hub shopkeeper is untouched — same NPC, the shop keeps its
-# catalog scroll, and the built facts still mention Mirror Pond.
-func test_hub_shopkeeper_still_works_unchanged(t) -> void:
+# 4) The regression side: Dot's shop still works in town after the hub
+# retirement — the shopkeeper NPC spawns, the shop keeps its catalog scroll,
+# and the built facts still mention Mirror Pond.
+func test_town_shopkeeper_shop_still_works(t) -> void:
 	var r := _root()
 	if r == null:
 		t.assert_true(false, "SceneTree root missing")
 		return
-	var hub := (load(HUB_SCENE) as PackedScene).instantiate()
-	if hub == null:
-		t.assert_true(false, "hub.tscn must instantiate")
+	var town := (load(TOWN_SCENE) as PackedScene).instantiate()
+	if town == null:
+		t.assert_true(false, "town.tscn must instantiate")
 		return
-	r.add_child(hub)
-	t.assert_true(hub.get_node_or_null("Npc_shopkeeper") != null,
-			"hub must still spawn Npc_shopkeeper")
-	var shop_panel: CanvasLayer = hub.get_node_or_null("ShopPanel")
-	t.assert_true(shop_panel != null, "hub must mount a ShopPanel")
+	r.add_child(town)
+	t.assert_true(town.get_node_or_null("Npc_shopkeeper") != null,
+			"town must spawn Npc_shopkeeper (Dot moved here from the retired hub)")
+	var shop_panel: CanvasLayer = town.get_node_or_null("ShopPanel")
+	t.assert_true(shop_panel != null, "town must mount a ShopPanel")
 	if shop_panel != null:
 		shop_panel.call("open")
 		var catalog_scroll := shop_panel.get_node_or_null(
 				"ShopBox/VBox/Body/LeftCol/CatalogScroll") as ScrollContainer
 		t.assert_true(catalog_scroll != null and catalog_scroll.visible,
-				"the hub shop must keep its catalog scroll visible")
+				"the town shop must keep its catalog scroll visible")
 	var fs := _autoload("FactSheet")
 	t.assert_true(fs != null, "FactSheet autoload missing")
 	if fs != null:
@@ -278,5 +274,5 @@ func test_hub_shopkeeper_still_works_unchanged(t) -> void:
 		var joined := "\n".join(sheet.get("facts", []))
 		t.assert_true(joined.contains("Mirror Pond"),
 				"shopkeeper facts must still mention Mirror Pond (got '%s')" % joined)
-	hub.free()
+	town.free()
 	_restore_stream(t)

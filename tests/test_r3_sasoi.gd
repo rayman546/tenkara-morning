@@ -1,15 +1,15 @@
 extends RefCounted
 
 # R3 sasoi (FISHING-REWORK.md): tap to pulse the kebari; 1-2 pulses boost the
-# bite timer in slow pockets (boulder_pocket, current_speed 0.7), spamming
+# bite timer in slow pockets (deep_pool, current_speed 0.4), spamming
 # spooks the lane via cast_tracker wariness.
-# Every test drives the real Fishing code path: Game.load_area("stream"),
+# Every test drives the real Fishing code path: Game.load_area("stream2"),
 # Fishing.reset(), cast_to(), advance_time(), Fishing.sasoi_pulse().
 # The new API (sasoi_pulse, drift.sasoi_bonus, the "sasoi" input action) is
 # checked before use so tests FAIL cleanly while the feature is missing.
 
 
-const BOULDER_POCKET := Vector3(-2.2, -0.04, -2.3) # lane "boulder_pocket"
+const BOULDER_POCKET := Vector3(5.0, 0.0, -0.5) # lane "deep_pool" (the slow pocket of stream2)
 
 
 func _autoload(node_name: String) -> Node:
@@ -21,7 +21,7 @@ func _begin(t, g: Node, f: Node) -> bool:
 	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
 	if g == null or f == null:
 		return false
-	g.load_area("stream")
+	g.load_area("stream2")
 	f.reset()
 	f.set_seed(1)
 	# The new sasoi API must exist for the deterministic R3 behaviour.
@@ -38,7 +38,7 @@ func _begin(t, g: Node, f: Node) -> bool:
 func _drift_in_pocket(t, f: Node) -> bool:
 	f.cast_to(BOULDER_POCKET)
 	f.advance_time(0.4) # 0.35 s CASTING -> DRIFTING, then 0.05 s of drift
-	t.assert_eq(f.get_state(), "DRIFTING", "fly drifts in boulder_pocket after cast lands")
+	t.assert_eq(f.get_state(), "DRIFTING", "fly drifts in deep_pool after cast lands")
 	return f.get_state() == "DRIFTING"
 
 
@@ -73,7 +73,7 @@ func test_sasoi_1_to_2_pulses_boost_slow_pocket(t) -> void:
 	var r2: Dictionary = f.sasoi_pulse()
 	t.assert_eq(r2.get("ok"), true, "2nd sasoi pulse in a slow pocket is ok")
 	t.assert_eq(r2.get("spooking"), false, "2nd sasoi pulse does not spook")
-	t.assert_near(float(f.cast_tracker.get_wariness("boulder_pocket", f._clock_s)), 0.0, 0.0,
+	t.assert_near(float(f.cast_tracker.get_wariness("deep_pool", f._clock_s)), 0.0, 0.0,
 		"two calm pulses add no wariness")
 	t.assert_true(float(f.drift.sasoi_bonus) > 0.0,
 		"sasoi pulses add a bite bonus in slow water, got %s" % str(f.drift.sasoi_bonus))
@@ -96,8 +96,8 @@ func test_sasoi_spam_4_pulses_spooks_lane(t) -> void:
 		if i < 3:
 			f.advance_time(0.3)
 	t.assert_eq(r.get("spooking"), true, "4th sasoi pulse in quick succession spooks the fish")
-	t.assert_true(float(f.cast_tracker.get_wariness("boulder_pocket", f._clock_s)) > 0.0,
-		"spammed sasoi raises lane wariness, got %s" % str(f.cast_tracker.get_wariness("boulder_pocket", f._clock_s)))
+	t.assert_true(float(f.cast_tracker.get_wariness("deep_pool", f._clock_s)) > 0.0,
+		"spammed sasoi raises lane wariness, got %s" % str(f.cast_tracker.get_wariness("deep_pool", f._clock_s)))
 	_end(f)
 
 
@@ -109,6 +109,6 @@ func test_sasoi_ignored_when_not_drifting(t) -> void:
 	t.assert_eq(f.get_state(), "IDLE", "fresh reset is IDLE")
 	var r: Dictionary = f.sasoi_pulse()
 	t.assert_eq(r.get("ok"), false, "sasoi is refused outside DRIFTING")
-	t.assert_near(float(f.cast_tracker.get_wariness("boulder_pocket", f._clock_s)), 0.0, 0.0,
+	t.assert_near(float(f.cast_tracker.get_wariness("deep_pool", f._clock_s)), 0.0, 0.0,
 		"ignored sasoi pulse adds no wariness")
 	_end(f)

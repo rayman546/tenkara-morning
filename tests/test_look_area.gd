@@ -73,9 +73,9 @@ func test_load_area_applies_and_clears_area_look(t) -> void:
 		t.assert_true(false, "SceneLook.set_area_look missing")
 		return
 	var base := _base_look()
-	# Old areas carry no "look" key: loading one must leave load_look() equal
-	# to data/look.json exactly.
-	g.load_area("stream")
+	# Areas without a "look" key (the retired stream/hub; pond is the surviving
+	# example) must leave load_look() equal to data/look.json exactly.
+	g.load_area("pond")
 	t.assert_eq(SceneLook.load_look(), base, "load_area without look gives plain look.json")
 	s.call("set_area_look", {"water_flow_speed": 7.0})
 	g.load_area("pond")
