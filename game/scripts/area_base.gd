@@ -84,6 +84,11 @@ var _far_bank_mat: ShaderMaterial = null
 var _leaf_mat: Material = null
 # Occlusion-bubble shader wrappers, keyed by the original Material (m16-t5).
 var _occlusion_mat_cache: Dictionary = {}
+# Near-cam-fade clones of the wrappers above, keyed by the shared wrapper
+# (only "near_cam_fade": true props get one, so shared draw calls survive).
+var _occlusion_fade_mat_cache: Dictionary = {}
+# Shade-blob materials, keyed by shade_alpha (one shared blob shader).
+var _shade_blob_mat_cache: Dictionary = {}
 # Headless-testable mirror of the occlusion globals (m16-t5).
 var _occlusion_active: bool = false
 var _occlusion_player_pos: Vector3 = Vector3.ZERO
@@ -900,7 +905,14 @@ func _build_props(data: Dictionary) -> void:
 				holder.scale = Vector3.ONE * float(p.get("scale", 1.0))
 			holder.rotation_degrees.y = float(p.get("rot_y", 0.0))
 			holder.add_child(model)
+			if not bool(p.get("cast_shadow", true)):
+				_set_subtree_cast_shadow(model, false)
 			_apply_occlusion_to_subtree(holder)
+			if bool(p.get("near_cam_fade", false)):
+				_apply_near_cam_fade(model)
+			var shade_r := float(p.get("shade_radius_m", 0.0))
+			if shade_r > 0.0:
+				_add_shade_blob(holder, shade_r, float(p.get("shade_alpha", 0.42)))
 			add_child(holder)
 		else:
 			_add_box(
@@ -1911,6 +1923,86 @@ func _wrap_occlusion_material(orig: Material) -> ShaderMaterial:
 	sm.set_shader_parameter("depth_margin_m", depth_m)
 	_occlusion_mat_cache[orig] = sm
 	return sm
+
+
+## Turn shadows off (or on) for every MeshInstance3D under `root`.
+func _set_subtree_cast_shadow(root: Node, cast: bool) -> void:
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		var mi := n as MeshInstance3D
+		if mi == null:
+			continue
+		if cast:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		else:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## A near-cam-fade twin of a wrapped occlusion ShaderMaterial: a duplicate with
+## the fade distance/band from data/tuning.json. Cached by the shared wrapper so
+## props that share one wrapper share one fade clone (and one draw call), while
+## props without "near_cam_fade" keep the untouched wrapper at 0.0.
+func _fade_wrap_material(orig: ShaderMaterial) -> ShaderMaterial:
+	if orig == null:
+		return null
+	if _occlusion_fade_mat_cache.has(orig):
+		return _occlusion_fade_mat_cache[orig] as ShaderMaterial
+	var sm := orig.duplicate() as ShaderMaterial
+	sm.set_shader_parameter("near_cam_fade_dist", float(Game.tuning.get("tree_near_cam_fade_m", 9.0)))
+	sm.set_shader_parameter("near_cam_fade_band", float(Game.tuning.get("tree_near_cam_fade_band_m", 2.5)))
+	_occlusion_fade_mat_cache[orig] = sm
+	return sm
+
+
+## Swap the wrapped occlusion materials drawn by every mesh under `root` for
+## their near-cam-fade clones ("near_cam_fade": true props, e.g. town trees).
+func _apply_near_cam_fade(root: Node) -> void:
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var mo := mi.material_override as ShaderMaterial
+		if mo != null:
+			mi.material_override = _fade_wrap_material(mo)
+			continue
+		for si in mi.mesh.get_surface_count():
+			var m := mi.get_surface_override_material(si) as ShaderMaterial
+			if m == null:
+				continue
+			mi.set_surface_override_material(si, _fade_wrap_material(m))
+
+
+## The soft contact-shadow quad under a canopy: cached shader material per alpha.
+func _shade_blob_material(alpha: float) -> ShaderMaterial:
+	if _shade_blob_mat_cache.has(alpha):
+		return _shade_blob_mat_cache[alpha] as ShaderMaterial
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://game/shaders/tree_shade_blob.gdshader") as Shader
+	sm.set_shader_parameter("shade_alpha", alpha)
+	_shade_blob_mat_cache[alpha] = sm
+	return sm
+
+
+## Add the fake contact shadow under a prop: a no-shadow 2-triangle plane the
+## size of the declared shade radius. Added AFTER _apply_occlusion_to_subtree
+## ran, so the blob is never wrapped in the cutout shader.
+func _add_shade_blob(holder: Node3D, radius: float, alpha: float) -> void:
+	var blob := MeshInstance3D.new()
+	blob.name = "ShadeBlob"
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(radius * 2.0, radius * 2.0)
+	blob.mesh = pm
+	blob.position = Vector3(0.0, 0.03, 0.0)
+	blob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	blob.material_override = _shade_blob_material(alpha)
+	holder.add_child(blob)
 
 
 ## Wrap every material drawn by a subtree (material_override first, else each
