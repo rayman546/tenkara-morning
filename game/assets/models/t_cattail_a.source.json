@@ -1,0 +1,9 @@
+{
+ "name": "t_cattail_a",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/t_cattail_a_px.glb",
+ "sha256": "f0415b47fe3342c6f4327ccc5ccca55b835a1a73a4ae12d49cdde8c9b69eb3f6",
+ "tris": 2500,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}

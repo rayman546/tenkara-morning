@@ -1,0 +1,9 @@
+{
+ "name": "b_shrine_hall",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/b_shrine_hall_px.glb",
+ "sha256": "76634b8f1742eb461004cadbc3d153bd0bc836f927a35ec29903df4194e95f2e",
+ "tris": 6000,
+ "kind": "building",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}

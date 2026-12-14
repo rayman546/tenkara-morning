@@ -1,0 +1,9 @@
+{
+ "name": "t_cedar_b",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/t_cedar_b_px.glb",
+ "sha256": "dc6b06c62540e205a6cb6b9e9e30c89285b5483f6195c67e28d04fbb01b3ae02",
+ "tris": 6000,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}

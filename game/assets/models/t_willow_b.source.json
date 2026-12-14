@@ -1,0 +1,9 @@
+{
+ "name": "t_willow_b",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/t_willow_b_px.glb",
+ "sha256": "314d1f1df0419a4832154a1b72833f0b0f4bb0bb3dc30b93b797c860cc9b6a1c",
+ "tris": 5999,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}

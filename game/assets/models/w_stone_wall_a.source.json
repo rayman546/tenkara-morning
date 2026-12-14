@@ -1,0 +1,9 @@
+{
+ "name": "w_stone_wall_a",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/w_stone_wall_a_px.glb",
+ "sha256": "9ddd5a249496bc4a42168d713e08c7eb18639af46633d538f7a24146a0154cab",
+ "tris": 3000,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}
