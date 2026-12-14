@@ -1,0 +1,9 @@
+{
+ "name": "p_fence_picket",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_fence_picket_px.glb",
+ "sha256": "a428d4142a18f49211bb154d508b5e526ae75676930ad62e5f4cc9b3e0fa6b8f",
+ "tris": 2499,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}

@@ -1,0 +1,9 @@
+{
+ "name": "p_bins",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_bins_px.glb",
+ "sha256": "08623bf06979d9a7d64488eba8fd283d493fd103882572daee14b3ab71d67b39",
+ "tris": 2000,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}

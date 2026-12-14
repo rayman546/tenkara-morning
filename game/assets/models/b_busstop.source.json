@@ -1,0 +1,9 @@
+{
+ "name": "b_busstop",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/b_busstop_px.glb",
+ "sha256": "0c414496818933157b89ee5629a575909890c1b8ddc536332fe926dbbfcab772",
+ "tris": 4000,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}

@@ -1,0 +1,9 @@
+{
+ "name": "p_flowerbed",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_flowerbed_px.glb",
+ "sha256": "0f5b86e256552737d7f4d42a5c254363a7b7d2d016debaa03061a257a62ae667",
+ "tris": 3000,
+ "kind": "prop",
+ "source": "SDXL + TRELLIS + pixelify",
+ "installed_by": "tools/model-install --external"
+}
