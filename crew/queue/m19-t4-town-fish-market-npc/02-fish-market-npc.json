@@ -1,0 +1,51 @@
+{
+ "id": "fish-market-npc",
+ "title": "Add Cedar Town L12 fishmonger NPC (Hana), sell-fish UI from talking, FactSheet, and truth suite",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "fish-market-npc-test"
+ ],
+ "owns": [
+  "data/characters/fishmonger.json",
+  "game/assets/characters/fishmonger/**",
+  "data/npc/fishmonger.json",
+  "data/areas/town.json",
+  "game/scripts/area_base.gd",
+  "game/ui/ask_panel.gd",
+  "game/ui/shop_panel.gd",
+  "game/scripts/npc/factsheet.gd",
+  "tests/npc/build_truth_suite.gd",
+  "tests/npc/truth_suite.json",
+  "tests/scenarios/town_t4_fish_market.json",
+  "docs/art/look-notes/town-t4-fish-market.md"
+ ],
+ "context": [
+  "tests/test_town_fish_market.gd",
+  "data/characters/shopkeeper.json",
+  "data/npc/shopkeeper.json",
+  "data/areas/town.json",
+  "game/scripts/area_base.gd#_spawn_npcs",
+  "game/scripts/area_base.gd#_mount_hud",
+  "game/scripts/area_base.gd#_update_context_hint",
+  "game/scripts/area_base.gd#_unhandled_input",
+  "game/ui/ask_panel.gd",
+  "game/ui/shop_panel.gd",
+  "game/scripts/npc/factsheet.gd",
+  "tests/npc/build_truth_suite.gd"
+ ],
+ "brief": "Pillar 4 (The locals tell the truth) and Pillar 3 (A diorama at dawn). Make tests/test_town_fish_market.gd and the full test suite pass with ZERO golden-frame regressions (hub, stream, pond stay 0.000 / 0 px; keep hub's shopkeeper Dot untouched!).\n\nSTEP 1 (Sprite via tools/npc-sprite — NEVER hand-edit PNGs):\n- Run `tools/npc-sprite list` to pick valid keys distinct from shopkeeper. Write `data/characters/fishmonger.json` (name `\"fishmonger\"`, scale `0.95`, anims `[\"idle\", \"walk\"]`, warm muted fish-market apron/vest + navy/slate palette). Run `tools/npc-sprite build data/characters/fishmonger.json` (must print `success:true`), then `godot --headless --path . --import`.\n\nSTEP 2 (NPC data & town.json):\n- Create `data/npc/fishmonger.json`: `id: \"fishmonger\"`, `name: \"Hana\"`, `character_sprite: \"fishmonger\"`, `area_id: \"town\"`, `shop_role: \"fish_market\"`, `voice: \"af_heart\"`, `spawn: [-20.21, 0.324, -2.11]` (Door_L12), `facing: [0.0, 1.0]` (faces south toward west road), `persona`, `hot_spots` (Cedar Brook west exit, Mirror Pond east exit), `shop_directions` (Cedar Town Fish Market on the west road beside your house).\n- In `data/areas/town.json`, set `\"npcs\": [\"fishmonger\"]`.\n\nSTEP 3 (AreaBase, AskPanel, ShopPanel):\n- `game/scripts/area_base.gd`: in `_spawn_npcs`, snap `cs.position.y` to `geo.ground_y` when terrain exists and read optional `facing` (default `[-1.0, 0.0]`). In `_mount_hud`, mount `ShopPanel` when `area_id == \"hub\"` OR any NPC in `data.get(\"npcs\", [])` has non-empty `shop_role`. In `_update_context_hint`, when near an NPC with `shop_role == \"fish_market\"`, show `\"E talk · B sell fish\"`; in `_unhandled_input`, pressing `shop` (`B`) in town (or near fishmonger) opens `ShopPanel.open_mode(\"fish_market\")`. Keep `hub` behavior identical.\n- `game/ui/shop_panel.gd`: add `func open_mode(mode: String = \"full\") -> void` (\"fish_market\" hides `_catalog_scroll` and `_preview_panel`, keeps `_sell_btn`, `_creel_label`, `CreelIcons`, `_coins_label`, `_msg_label` visible; `open()` calls `open_mode(\"full\")` so hub is unchanged).\n- `game/ui/ask_panel.gd`: create a `_shop_btn` Button (`\"Sell Fish\"` / `\"Open Shop\"`) in `_ready()` inside `AskBox/VBox`, visible in `open_for(npc_id)` ONLY when the NPC has `shop_role != \"\"`; add `func has_shop_button() -> bool` and `func open_shop_from_talk() -> void` (closes AskPanel, clears `set_talking_npc(\"\")`, calls `ShopPanel.open_mode(shop_role)`).\n\nSTEP 4 (FactSheet & Truth Suite):\n- `game/scripts/npc/factsheet.gd`: when `str(npc.get(\"shop_role\", \"\")) == \"fish_market\"`, include Cedar Town Fish Market tier base prices read from `Game.tuning['economy_tier_base_prices']` (10, 25, 60, 140, 320 coins by tier, scaled by size), `hot_spots`, `shop_directions`, and Mirror Pond species list. Keep `shopkeeper` and `old_ranger` facts unchanged.\n- `tests/npc/build_truth_suite.gd`: add `\"fishmonger\"` to `NPCS` and `\"town\"` to `_all_names()`, then run `godot --headless --path . -s tests/npc/build_truth_suite.gd` to regenerate `tests/npc/truth_suite.json` (72 cases).\n\nSTEP 5 (gshot verification):\n- Create `tests/scenarios/town_t4_fish_market.json` on `town.tscn`: `01_fishmonger_porch` (angler at `(-20.21, 0.35, -0.7)`, wait 1.0s, shot), `02_talk_panel_sell_btn` (`AskPanel.open_for(\"fishmonger\")`, wait 0.4s, shot), `03_sell_fish_ui` (`AskPanel.open_shop_from_talk()`, wait 0.4s, shot), end with `eval \"Game.state_summary()\"`.\n- Run `GSHOT_FAST=1 tools/gshot`, OPEN all 3 frames, verify golden `frame-diff` (0.000 / 0 px), write `docs/art/look-notes/town-t4-fish-market.md`.",
+ "checks": [
+  "exists:data/characters/fishmonger.json",
+  "exists:game/assets/characters/fishmonger/manifest.json",
+  "exists:data/npc/fishmonger.json",
+  "out=$(TEST_ONLY=test_town_fish_market.gd,test_npc_systems.gd,test_fact_sheet_full.gd,test_b8_playable.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "suite",
+  "tools/crew-check gshot tests/scenarios/town_t4_fish_market.json --fast --expect area_id:town",
+  "rm -rf shots/m19_golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m19_golden || exit 1; done; tools/frame-diff tests/golden/look shots/m19_golden",
+  "exists:docs/art/look-notes/town-t4-fish-market.md"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

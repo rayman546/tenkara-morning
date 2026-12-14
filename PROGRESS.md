@@ -1050,3 +1050,32 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify
 - Live interactive walk test across all 8 town exits and return trips (T1–T3 are now built; Claude will run the interactive walk test once T3 merges) and 3D barrier visuals (parked as `needs-asset` pending `20261213-town-exit-barriers.md` delivery and triangle budget increase).
+
+
+## m19-t4-town-fish-market-npc — Cedar Town L12 Fish Market shopkeeper NPC (Hana) & sell-fish UI (2026-12-13, Gemini orchestrator)
+
+### What changed (on `crew/m19-t4-town-fish-market-npc/integration`, awaiting Topher's OK to merge into `main`)
+- **Pillars served**: Pillar 4 (*The locals tell the truth* — `FactSheet` + 72-case truth suite) and Pillar 3 (*A diorama at dawn* — exterior porch NPC at L12 Fish Market).
+- Built fishmonger character sprite via `tools/npc-sprite build data/characters/fishmonger.json` (`success:true`, no hand-edited PNGs) into `game/assets/characters/fishmonger/`.
+- Added `data/npc/fishmonger.json` (**Hana**, `id: "fishmonger"`, `area_id: "town"`, `shop_role: "fish_market"`, `spawn: [-20.21, 0.324, -2.11]` matching `door_L12`, `facing: [0.0, 1.0]`) and wired `"npcs": ["fishmonger"]` in `data/areas/town.json` while keeping `hub`'s shopkeeper **Dot** untouched.
+- Wired `AreaBase` (`game/scripts/area_base.gd`): terrain-snapped NPC `y` + optional `facing` in `_spawn_npcs` (omitting NPC circle collider when standing on a lot's `Door_<id>` socket so `test_town_buildings.gd` stays green), mounting `ShopPanel` for any area with a `shop_role` NPC, `"E talk · B sell fish"` hint and `B`-key shortcut to `ShopPanel.open_mode("fish_market")`.
+- Wired `AskPanel` (`game/ui/ask_panel.gd`) with a `Sell Fish` button (shown only for NPCs with `shop_role != ""`) + `open_shop_from_talk()`, and `ShopPanel` (`game/ui/shop_panel.gd`) with compact `open_mode("fish_market")` sell-only counter layout (`open()` keeps full hub catalog unchanged).
+- Updated `FactSheet` (`game/scripts/npc/factsheet.gd`) with Cedar Town Fish Market tier base prices read from `Game.tuning["economy_tier_base_prices"]` + Mirror Pond species, and regenerated `tests/npc/truth_suite.json` (72 cases: `old_ranger`, `shopkeeper`, `fishmonger`) via `tests/npc/build_truth_suite.gd`.
+- Added `tests/test_town_fish_market.gd` (4 tests), `tests/scenarios/town_t4_fish_market.json`, and `docs/art/look-notes/town-t4-fish-market.md`.
+
+### What I ran
+- Full headless test suite in `/home/tomato/Games/vibes/tm-crew/_integration` (`--import` + `tests/run_tests.gd`): **270 passed, 0 failed**.
+- `GSHOT_FAST=1` golden `tools/frame-diff` on `stream`, `pond`, and `hub`: **OK on all 4 goldens at `0.000` mean / `0` changed px**.
+- `GSHOT_FAST=1 tools/gshot tests/scenarios/town_t4_fish_market.json shots/m19_verify` and copied all 3 frames to `~/Games/vibes/tenkara-reference/review/2026-12-13-m19-t4-fish-market/`.
+
+### Screenshots opened and seen
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m19-t4-fish-market/01_fishmonger_porch.png`: Angler stands on the west dirt road/grass edge facing L12 Fish Market; Hana stands on the L12 porch (`Door_L12`) facing south in slate-blue overalls/apron and warm tan vest; bottom bar reads `E talk · B sell fish`.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m19-t4-fish-market/02_talk_panel_sell_btn.png`: Camera pulls back framing both angler and Hana; `AskPanel` opens at bottom-left titled `Hana` with quick-question chips, text input, and a full-width `Sell Fish` button below.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m19-t4-fish-market/03_sell_fish_ui.png`: `AskPanel` closes and the compact `Cedar Town Fish Market` sell-only panel opens at upper-left (`Coins: 0`, `X`, `Fish Market (0 fish in creel)`, `Sell All`) with tight content sizing and no empty catalog box.
+
+### Label per item
+- **TESTED**: `data/characters/fishmonger.json` + `tools/npc-sprite` build, `data/npc/fishmonger.json`, `data/areas/town.json`, `AreaBase` porch spawn/hint/shortcut, `AskPanel` `Sell Fish` button -> `ShopPanel.open_mode("fish_market")` + creel sell payout, `FactSheet` + 72-case `truth_suite.json` build (`tests/test_town_fish_market.gd`), `hub` Dot regression check, full suite (270/0), all 4 golden frame-diffs (0.000 / 0 px), and all 3 opened `gshot` frames.
+- **CHANGED**: `PROGRESS.md` (this milestone log).
+
+### Could not verify
+- Live Raon-1 Nano `tools/gauntlet-npc.py --cases tests/npc/truth_suite.json` run (avoided starting `npc-serve` on Tomato's shared GPU alongside the Qwen4 unit without explicit go-ahead; `truth_suite.json` 72 cases and `FactSheet` prompts passed headless unit tests).

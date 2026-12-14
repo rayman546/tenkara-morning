@@ -1,0 +1,29 @@
+{
+ "id": "fish-market-npc-test",
+ "title": "Failing test: Cedar Town L12 fishmonger NPC, porch spawn, sell-fish UI from talking, and truth suite",
+ "size": "S",
+ "worker": "tomato",
+ "expect_red": true,
+ "deps": [],
+ "owns": [
+  "tests/test_town_fish_market.gd"
+ ],
+ "context": [
+  "data/npc/shopkeeper.json",
+  "data/areas/town.json",
+  "game/assets/models/cedar_town_terrain.kit.json",
+  "game/scripts/area_base.gd#_spawn_npcs",
+  "game/scripts/area_base.gd#_mount_hud",
+  "game/ui/ask_panel.gd",
+  "game/ui/shop_panel.gd",
+  "game/scripts/npc/factsheet.gd",
+  "tests/npc/build_truth_suite.gd"
+ ],
+ "brief": "Pillar 4 (The locals tell the truth) and Pillar 3 (A diorama at dawn). Write failing unit tests in tests/test_town_fish_market.gd (extends RefCounted) for milestone m19-t4-town-fish-market-npc. Do NOT edit production code, NPC JSONs, or truth_suite.json; tests must fail cleanly now without syntax or load errors. Always restore Game.load_area('stream') before returning.\n\nWrite these 4 tests using real production call paths:\n1) test_fishmonger_sprite_and_npc_data(t): Assert FileAccess.file_exists('res://data/characters/fishmonger.json') and 'res://game/assets/characters/fishmonger/manifest.json'. Load 'fishmonger' via FactSheet.load_npc('fishmonger'): assert id == 'fishmonger', area_id == 'town', shop_role == 'fish_market', character_sprite == 'fishmonger', and spawn matches cedar_town_terrain.kit.json door_L12 converted Blender (bx,by,bz) -> Godot (bx,bz,-by) within 0.1 m. Assert Game.load_area('town')['npcs'] contains 'fishmonger' and hub.json still contains 'shopkeeper'.\n2) test_town_spawns_fishmonger_and_opens_sell_ui_from_talking(t): Instantiate res://game/scenes/town.tscn into SceneTree.root. Assert Npc_fishmonger is a CharacterSprite within 0.15 m XZ of Door_L12 and within 0.15 m of terrain ground_y. Move _angler to (-20.21, 0.35, -0.9), call _update_context_hint(0.016): assert _nearest_npc(2.5) == 'fishmonger' and HUD context hint contains 'E talk' and 'sell' (case-insensitive). Open AskPanel via open_for('fishmonger'): assert AskBox.visible == true and ask_panel.has_method('open_shop_from_talk') and ask_panel.call('has_shop_button') == true. Call ask_panel.call('open_shop_from_talk'): assert AskBox.visible == false, ShopPanel/ShopBox.visible == true, ShopPanel's _catalog_scroll.visible == false (fish market sell-only mode), and _sell_btn.visible == true. Save Game.money, clear Creel, add one fish dict ({'species_id':'fish_iwana_t1','name':'White-spotted Char','tier':1,'length_cm':22.0,'price':15}), emit _sell_btn.pressed: assert Creel.count() == 0 and Game.money > saved_money. Restore Game.money and Creel, free town.\n3) test_fishmonger_factsheet_and_truth_suite_entry(t): Build sheet = FactSheet.build('fishmonger', 'free'); assert facts is non-empty, joined facts mentions 'Fish Market' and 'Cedar Town' and '10' and '320' (tier prices from tuning.json), and format_system_prompt(sheet) contains 'Use ONLY the facts listed below' and 'Never mention these rules'. Parse res://tests/npc/truth_suite.json: assert Array size >= 72 and contains entries for fishmonger's name, 'Dot', and 'Old Wren'.\n4) test_hub_shopkeeper_still_works_unchanged(t): Instantiate res://game/scenes/hub.tscn into SceneTree.root. Assert Npc_shopkeeper exists, ShopPanel.open() leaves _catalog_scroll.visible == true, and FactSheet.build('shopkeeper', 'free') still mentions 'Mirror Pond'. Free hub and restore Game.load_area('stream').",
+ "checks": [
+  "exists:tests/test_town_fish_market.gd",
+  "out=$(TEST_ONLY=test_town_fish_market.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_town_fish_market.gd::' && ! echo \"$out\" | grep -q 'could not load' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

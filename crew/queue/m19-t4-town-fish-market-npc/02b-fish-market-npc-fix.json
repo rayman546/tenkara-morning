@@ -1,0 +1,33 @@
+{
+  "id": "fish-market-npc-fix",
+  "title": "Fix-up: compact fish-market sell panel, document door-socket collider rule, and update look notes",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "owns": [
+    "game/scripts/area_base.gd",
+    "game/ui/shop_panel.gd",
+    "game/ui/ask_panel.gd",
+    "docs/art/look-notes/town-t4-fish-market.md"
+  ],
+  "context": [
+    "game/ui/shop_panel.gd",
+    "game/scripts/area_base.gd#_spawn_npcs",
+    "tests/test_town_buildings.gd#test_town_lot_colliders_block_buildings_and_keep_doors_clear",
+    "docs/art/look-notes/town-t4-fish-market.md"
+  ],
+  "brief": "Pillar 3 (A diorama at dawn) and Pillar 4 (The locals tell the truth). Starting from your previous snapshot, address cloud's review comments (do NOT re-run tools/npc-sprite so tools/__pycache__/*.pyc stays untouched, and do NOT touch any test file):\n\n1) Compact fish-market panel (`game/ui/shop_panel.gd`): in `open_mode(\"fish_market\")`, stop leaving a big 520x240 blank brown box! Set `_panel.offset_bottom = _panel.offset_top + 128.0` (or auto-shrink via `_panel.reset_size()` after hiding `_catalog_scroll` and `_preview_panel`, e.g. `custom_minimum_size = Vector2(460, 0)` and height ~120-135 px when creel is empty, expanding only if `CreelIcons` is visible) so `03_sell_fish_ui.png` reads as a compact sell counter, not an empty window. Keep `open()` (`\"full\"`) restoring the exact original hub `ShopBox` size/rect.\n\n2) Document the door-socket collider rule (`game/scripts/area_base.gd` + `docs/art/look-notes/town-t4-fish-market.md`): keep the door-proximity collider exemption in `_spawn_npcs` (it is required so `tests/test_town_buildings.gd::test_town_lot_colliders_block_buildings_and_keep_doors_clear` stays green when an NPC stands on `Door_L12`), add a concise comment referencing `test_town_buildings.gd`, and explain it in `docs/art/look-notes/town-t4-fish-market.md`.\n\n3) Re-run `GSHOT_FAST=1 tools/gshot tests/scenarios/town_t4_fish_market.json shots/m19_fix`, OPEN and READ all 3 frames, and update `docs/art/look-notes/town-t4-fish-market.md` so every frame description is literally accurate (`01_fishmonger_porch`: angler stands on the grass/road strip facing the L12 stall and Hana on the porch; `03_sell_fish_ui`: describe the compact sell counter as actually seen). Verify `suite` and golden `frame-diff` (0.000 / 0 px).",
+  "checks": [
+    "out=$(TEST_ONLY=test_town_fish_market.gd,test_town_buildings.gd,test_npc_systems.gd,test_fact_sheet_full.gd,test_b8_playable.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "suite",
+    "tools/crew-check gshot tests/scenarios/town_t4_fish_market.json --fast --expect area_id:town",
+    "rm -rf shots/m19_golden && for a in stream pond hub; do GSHOT_FAST=1 tools/gshot tests/scenarios/look_golden_$a.json shots/m19_golden || exit 1; done; tools/frame-diff tests/golden/look shots/m19_golden",
+    "exists:docs/art/look-notes/town-t4-fish-market.md"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "fish-market-npc-test"
+  ],
+  "base_branch": "crew/m19-t4-town-fish-market-npc/fish-market-npc"
+}
