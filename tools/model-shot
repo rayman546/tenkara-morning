@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """model-shot: see a .glb model IN THE GAME (real area, light, shaders, camera, angler for scale). Crew tool.
 
-    tools/model-shot game/assets/models/<name>.glb [--area stream|stream2|pond|hub] [--snap] [--material rock|ground|gltf]
+    tools/model-shot game/assets/models/<name>.glb [--area stream|stream2|pond|hub|town] [--snap] [--material rock|ground|gltf]
                      [--at "dx,dz[,rot_y_deg[,scale]];dx,dz..."] [--out shots/models]
 
   --area      which area scene to load (default stream). The camera, sun, tone and tilt-shift are the game's own.
@@ -28,7 +28,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 AREAS = {"stream": "res://game/scenes/stream.tscn", "pond": "res://game/scenes/pond.tscn",
-         "hub": "res://game/scenes/hub.tscn", "stream2": "res://game/scenes/stream2.tscn"}
+         "hub": "res://game/scenes/hub.tscn", "stream2": "res://game/scenes/stream2.tscn",
+         "town": "res://game/scenes/town.tscn"}
 
 
 def spawn_socket(glb: Path, name: str):
