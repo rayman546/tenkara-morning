@@ -24,6 +24,8 @@ var _old_water: Dictionary = {}  # the old "water" box: pos, size
 var _bounds: Dictionary = {}  # area "bounds": min_x/max_x/min_z/max_z (the walkable bank)
 var _wade_bounds: Dictionary = {}  # area "wade_bounds": the shallow strip, when there is no terrain
 
+var _bridges: Array = []  # walkable bridge decks: pos [x,y,z], rot_y (deg), length, width, deck_height, ramp_len
+
 var _max_step: float = 0.12
 var _max_slope_deg: float = 30.0
 var _wade_max_depth: float = 0.55
@@ -41,6 +43,11 @@ static func for_area(area: Dictionary, tuning: Dictionary = {}) -> AreaGeo:
 	var wb: Variant = area.get("wade_bounds", {})
 	if wb is Dictionary:
 		geo._wade_bounds = wb as Dictionary
+	var bridges: Variant = area.get("bridges", [])
+	if bridges is Array:
+		for raw in bridges as Array:
+			if raw is Dictionary:
+				geo._bridges.append(raw as Dictionary)
 	return geo
 
 
@@ -120,7 +127,41 @@ func has_terrain() -> bool:
 	return _has_terrain
 
 
+func _bridge_y(x: float, z: float) -> float:
+	# Height of a walkable bridge deck under (x, z), NAN when off every bridge.
+	if _bridges.is_empty():
+		return NAN
+	if not is_finite(x) or not is_finite(z):
+		return NAN
+	for raw in _bridges:
+		var b := raw as Dictionary
+		var pos: Array = b.get("pos", [])
+		if pos.size() < 3:
+			continue
+		var bx := float(pos[0])
+		var by := float(pos[1])
+		var bz := float(pos[2])
+		var rot := -deg_to_rad(float(b.get("rot_y", 0.0)))
+		var length := float(b.get("length", 6.02))
+		var width := float(b.get("width", 1.7))
+		var deck_height := float(b.get("deck_height", 0.28))
+		var ramp_len := float(b.get("ramp_len", 1.3))
+		var dx := x - bx
+		var dz := z - bz
+		var lx := dx * cos(rot) + dz * sin(rot)
+		var lz := -dx * sin(rot) + dz * cos(rot)
+		if absf(lx) > width * 0.5 or absf(lz) > length * 0.5:
+			continue
+		var dist_from_end := (length * 0.5) - absf(lz)
+		var ramp_t := clampf(dist_from_end / maxf(0.01, ramp_len), 0.0, 1.0)
+		return by + deck_height * ramp_t
+	return NAN
+
+
 func ground_y(x: float, z: float) -> float:
+	var bridge_y := _bridge_y(x, z)
+	if is_finite(bridge_y):
+		return bridge_y  # a walkable deck overrides the terrain (and sunken pond bed) beneath it
 	if not _has_terrain:
 		return 0.0
 	if not is_finite(x) or not is_finite(z):
@@ -199,6 +240,8 @@ func _body_level(w: Dictionary, x: float) -> float:
 
 
 func depth(x: float, z: float) -> float:
+	if is_finite(_bridge_y(x, z)):
+		return 0.0  # dry bridge deck: never wades or blocks on the deep water underneath
 	var level := water_level(x, z)
 	if is_nan(level):
 		return 0.0
