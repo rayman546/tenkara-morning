@@ -1,0 +1,29 @@
+{
+  "id": "p2-asset-fixes",
+  "title": "Reinstall b_shrine_hall (base darken) and p_cart_sacks_a (front blob cut)",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [],
+  "owns": [
+    "game/assets/models/b_shrine_hall.glb",
+    "game/assets/models/b_shrine_hall.glb.import",
+    "game/assets/models/b_shrine_hall.source.json",
+    "game/assets/models/b_shrine_hall_pixel_tex.png",
+    "game/assets/models/b_shrine_hall_pixel_tex.png.import",
+    "game/assets/models/p_cart_sacks_a.glb",
+    "game/assets/models/p_cart_sacks_a.glb.import",
+    "game/assets/models/p_cart_sacks_a.source.json",
+    "game/assets/models/p_cart_sacks_a_pixel_tex.png",
+    "game/assets/models/p_cart_sacks_a_pixel_tex.png.import"
+  ],
+  "context": [
+    "tests/test_town_bridge_dressing.gd"
+  ],
+  "brief": "Reinstall the two delivered GLBs from /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/:\n1) tools/model-install --external /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/b_shrine_hall_px.glb --name b_shrine_hall --kind building --replace --source \"SDXL + TRELLIS + pixelify (base darken, Claude)\"\n2) tools/model-install --external /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_cart_sacks_a_px.glb --name p_cart_sacks_a --kind prop --replace --source \"SDXL + TRELLIS + pixelify (front blob cut, Claude)\"\nThen run `godot --headless --path . --import` so all .glb.import and .png.import files are updated.",
+  "checks": [
+    "contains:game/assets/models/b_shrine_hall.source.json:base darken",
+    "contains:game/assets/models/p_cart_sacks_a.source.json:front blob cut"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

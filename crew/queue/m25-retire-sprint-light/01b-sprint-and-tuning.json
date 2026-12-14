@@ -1,0 +1,24 @@
+{
+  "id": "sprint-and-tuning",
+  "title": "Add Shift sprint input action, tuning keys, Angler sprint speed, and tests",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "project.godot",
+    "data/tuning.json",
+    "game/scripts/angler.gd",
+    "tests/test_sprint.gd"
+  ],
+  "context": [
+    "game/scripts/area_base.gd",
+    "tests/test_wading_mechanics.gd"
+  ],
+  "brief": "1) In project.godot [input]: add \"sprint\" input action bound to KEY_SHIFT (physical_keycode: 4194325, matching existing action format). Do NOT touch [autoload].\n2) In data/tuning.json: add \"sprint_speed_mul\": 1.8, \"near_cam_fade_m\": 9.0, \"near_cam_fade_band_m\": 2.5, \"prop_vis_range_m\": 34.0, \"tree_vis_range_m\": 46.0, \"lot_vis_range_m\": 52.0, \"vis_fade_margin_m\": 4.0.\n3) In game/scripts/angler.gd: load sprint_speed_mul from data/tuning.json (default 1.8), add `var is_sprinting: bool = false`, `func is_running() -> bool: return is_sprinting`, and `func effective_move_speed(sprinting: bool, fishing_state: String = \"IDLE\") -> float` returning `base_speed * sprint_speed_mul` ONLY when `sprinting and wade_depth <= 0.0 and not is_wading and fishing_state == \"IDLE\"`; otherwise returning `base_speed * wade_speed_multiplier(wade_depth)`. When moving and is_sprinting, play \"run\" animation.\n4) Write tests/test_sprint.gd: test \"sprint\" input action exists in InputMap/project.godot, tuning.json has sprint_speed_mul == 1.8, speed is 1.8x when sprinting on dry ground in IDLE, sprint is blocked when wade_depth > 0.0 or is_wading, and sprint is blocked when fishing_state is AIMING, CASTING, DRIFTING, or FIGHTING.",
+  "checks": [
+    "test:tests/test_sprint.gd",
+    "test:tests/test_wading_mechanics.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

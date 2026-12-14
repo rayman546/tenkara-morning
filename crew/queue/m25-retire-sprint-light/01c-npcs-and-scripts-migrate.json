@@ -1,0 +1,39 @@
+{
+  "id": "npcs-and-scripts-migrate",
+  "title": "Migrate Dot to Cedar Town, Old Wren to stream2, and replace hardcoded stream/hub area defaults",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "p2-asset-fixes"
+  ],
+  "owns": [
+    "data/npc/shopkeeper.json",
+    "data/npc/old_ranger.json",
+    "game/scripts/npc/factsheet.gd",
+    "game/scripts/fishing/fishing.gd",
+    "game/scripts/world/journal.gd",
+    "game/scripts/world/idle.gd",
+    "game/scripts/audio/sfx.gd",
+    "game/scripts/save.gd",
+    "game/scripts/autoplay.gd",
+    "game/ui/shop_panel.gd",
+    "game/ui/ask_panel.gd",
+    "tests/npc/truth_suite.json",
+    "tests/test_old_ranger_town_dirs.gd",
+    "tests/test_fact_sheet_full.gd"
+  ],
+  "context": [
+    "data/areas/town.json",
+    "data/areas/stream2.json",
+    "data/npc/fishmonger.json",
+    "tests/npc/build_truth_suite.gd"
+  ],
+  "brief": "IMPORTANT AREA vs ECOLOGY RULE: keep \"stream\" for ecology_id / species / hatches; change only AREA / SCENE / SAVE defaults to \"stream2\" or \"town\".\n1) data/npc/shopkeeper.json (Dot): set \"area_id\": \"town\", \"shop_role\": \"tackle\", \"spawn\": [21.2, 0.344, -2.33] (Door_L4, b_rod_shop near plaza), \"facing\": [0.0, 1.0]. Rewrite persona, shop_directions, and quest_lines to say Cedar Town / Dot's tackle shop (drop all Trading Post wording).\n2) data/npc/old_ranger.json (Old Wren): set \"area_id\": \"stream2\", \"spawn\": [0.5, 0.25, 5.2] (flat gravel bar near stream2 spawn), and quest_lines.level2_gate = \"You'll want a stronger rod and heavier tippet from Dot's tackle shop in Cedar Town before tangling with Mirror Pond's big carp.\".\n3) game/ui/shop_panel.gd: open_mode(\"tackle\") (and \"full\") opens the full catalog + sell panel titled \"Dot's Tackle Shop\"; open_mode(\"fish_market\") opens the compact sell-only counter titled \"Cedar Town Fish Market\". Drop \"Cedar Trading Post\".\n4) game/ui/ask_panel.gd: show \"Buy Tackle\" button for shop_role == \"tackle\" and \"Sell Fish\" for shop_role == \"fish_market\"; clicking it opens ShopPanel.open_mode(shop_role).\n5) game/scripts/npc/factsheet.gd: replace area_id == \"hub\" checks with shop_role == \"tackle\" (or shop_role != \"\"), and default area_id fallback from \"stream\" to \"stream2\".\n6) Update hardcoded area defaults: fishing.gd, journal.gd, idle.gd, autoplay.gd (load_area(\"stream2\")), sfx.gd AMBIENCE (drop \"stream\" and \"hub\" keys, keep stream2, pond, town), and save.gd (loaded save with area_id == \"stream\" or \"hub\" migrates safely to \"town\").\n7) Rebuild tests/npc/truth_suite.json via `godot --headless --path . -s tests/npc/build_truth_suite.gd`.\n8) Update tests/test_old_ranger_town_dirs.gd (allow Dot's tackle shop in Cedar Town in level2_gate) and tests/test_fact_sheet_full.gd (point old_ranger lane/trophy assertions at stream2).",
+  "checks": [
+    "test:tests/test_npc_systems.gd",
+    "test:tests/test_old_ranger_town_dirs.gd",
+    "test:tests/test_world_systems.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

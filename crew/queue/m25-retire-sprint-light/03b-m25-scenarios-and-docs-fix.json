@@ -1,0 +1,35 @@
+{
+  "id": "m25-scenarios-and-docs-fix",
+  "title": "Fix-up: Add m25 gshot scenarios (new game loop, sprint timing, blur/shops/budget) and look note",
+  "size": "M",
+  "worker": "tomato",
+  "owns": [
+    "tests/scenarios/m25_new_game_loop.json",
+    "tests/scenarios/m25_sprint_timing.json",
+    "tests/scenarios/m25_blur_and_shops.json",
+    "docs/art/look-notes/town-m25-retire-sprint-light.md",
+    "game/scripts/world/ecology.gd"
+  ],
+  "context": [
+    "data/areas/town.json",
+    "data/areas/stream2.json",
+    "tests/scenarios/town_m23_bridge_dressing.json",
+    "tests/scenarios/walk_stream2_return.json"
+  ],
+  "brief": "Keep stream2.json's \"ecology_id\": \"stream\" untouched! Fix the Ecology resolver in game/scripts/world/ecology.gd so it never calls DataLoader.load_area(\"stream\") on the deleted stream.json:\n1) In game/scripts/world/ecology.gd:\n   - In every public method (`capacity`, `floor_value`, `population`, `add_catch`, `release`, etc.), call `_ensure_area(area_id)` BEFORE rewriting `area_id = DataLoader.ecology_id(area_id)` so `stream2` loads `data/areas/stream2.json` directly.\n   - In `_ensure_area(area_id)`: compute `var eco_id := DataLoader.ecology_id(area_id)`, return early if `_caps.has(eco_id)`; load `DataLoader.load_area(area_id)` first if `FileAccess.file_exists(\"res://data/areas/%s.json\" % area_id)`, and if `area_id` is an ecology id (like \"stream\") with no matching area file, scan `res://data/areas/*.json` (skipping `*_height.json`) for the area whose `ecology_id == eco_id` (i.e. `stream2.json`), never calling `load_area(\"stream\")` on a missing file.\n2) Keep the scenarios and look note in the snapshot clean and accurate.",
+  "checks": [
+    "exists:tests/scenarios/m25_new_game_loop.json",
+    "exists:tests/scenarios/m25_sprint_timing.json",
+    "exists:tests/scenarios/m25_blur_and_shops.json",
+    "exists:docs/art/look-notes/town-m25-retire-sprint-light.md",
+    "test:tests/test_eco_bite_area.gd",
+    "test:tests/test_m25_retire_and_budget.gd"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "retire-stream-and-hub",
+    "retire-stream-and-hub-fix"
+  ],
+  "base_branch": "crew/m25-retire-sprint-light/m25-scenarios-and-docs"
+}

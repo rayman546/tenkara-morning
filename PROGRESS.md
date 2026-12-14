@@ -1308,3 +1308,46 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify
 - Live Raon-1 Nano `tools/gauntlet-npc.py` run on the updated `old_ranger.json` (unit-tested in `truth_suite.json` and `test_old_ranger_town_dirs.gd`).
+
+
+## m25-retire-sprint-light — Retire stream/hub areas, Shift sprint, <900k visibility ranges, shrine blur fix, and P2 asset fixes (2026-12-13, Gemini orchestrator)
+
+### What changed (on `crew/m25-retire-sprint-light/integration`, awaiting Topher's OK to merge into `main`)
+- **Pillars served**: Pillar 3 (*A diorama at dawn* — clean `05_shrine_hill` without `HOUSE` roof blur smear, darkened shrine base, clean sack cart, visibility-ranged town), Pillar 4 (*The locals tell the truth* — Dot moved to Cedar Town `Door_L4`, Old Wren moved to `stream2`, `truth_suite.json` & `game_gauntlet.json` updated), and Pillar 5 (*Unhurried, never punished* — Shift sprint across town, old `stream`/`hub` saves migrate safely to `town`).
+- **P0 Retire `stream` + `hub` areas** (keeping `"stream"` ecology id in `data/species.json`, `data/hatches.json`, and `stream2.json` `"ecology_id": "stream"` intact):
+  - Migrated Dot (`data/npc/shopkeeper.json`) to `area_id: "town"`, `shop_role: "tackle"`, `Door_L4` (`[21.2, 0.344, -2.33]`, `b_rod_shop` near plaza — all 16 lots already have buildings); updated `ShopPanel` (`"Dot's Tackle Shop"`), `AskPanel` (`"Buy Tackle"` / `"Sell Fish"`), and `FactSheet` (`shop_role` instead of `area_id == "hub"`).
+  - Migrated Old Wren (`data/npc/old_ranger.json`) to `area_id: "stream2"`, `spawn: [0.5, 0.25, 5.2]` on the gravel bar, pointing `level2_gate` to `"Dot's tackle shop in Cedar Town"`; rebuilt `tests/npc/truth_suite.json` and updated `tests/npc/game_gauntlet.json` and `tests/npc/build_truth_suite.gd`.
+  - Replaced hardcoded area defaults `"stream"` / `"hub"` with `"stream2"` / `"town"` across `fishing.gd`, `journal.gd`, `idle.gd`, `sfx.gd` `AMBIENCE`, `save.gd` (migrates old `stream`/`hub` saves to `town`), `autoplay.gd`, `notebook_panel.gd`, `fishing_hud.gd`, and `area_base.gd`.
+  - Fixed `Ecology._ensure_area()` (`game/scripts/world/ecology.gd`) so `"stream2"` loads `stream2.json` directly instead of calling `DataLoader.load_area("stream")` on the deleted `stream.json`.
+  - Deleted retired files: `data/areas/stream.json`, `data/areas/hub.json`, `game/scenes/stream.tscn`, `game/scenes/hub.tscn`.
+  - Updated affected tests and added `tests/test_area_reachability.gd` (all areas in `data/areas/` reachable from `town` via signposts; `SHELVED = []`) and `tests/test_m25_retire_and_budget.gd`.
+- **P1 Shift sprint**: added `"sprint"` (`KEY_SHIFT`) in `project.godot`, `"sprint_speed_mul": 1.8` in `data/tuning.json`, `Angler.effective_move_speed()` + `is_running()` + `"run"` animation in `game/scripts/angler.gd` (blocked while `wade_depth > 0` or fishing state != `IDLE`), wired in `AreaBase` + idle hint (`Shift sprint`), and added `tests/test_sprint.gd`.
+- **P1 Visibility ranges & Foreground blur fix (`AreaBase` + `data/tuning.json`)**:
+  - Added `prop_vis_range_m: 34.0`, `tree_vis_range_m: 46.0`, `lot_vis_range_m: 52.0`, `vis_fade_margin_m: 4.0` on `town` `MeshInstance3D`s (`VISIBILITY_RANGE_FADE_SELF`), keeping all 15 trees.
+  - Enabled `near_cam_fade_dist = 9.0` / `near_cam_fade_band = 2.5` on ALL `Lot_*` building materials as well as trees/props in `town` (eliminating the `HOUSE` foreground roof blur smear in `05_shrine_hill.png` and tree crown smears).
+- **P2 Asset fixes**: reinstalled `b_shrine_hall` (darkened stone base) and `p_cart_sacks_a` (grey front wheel blob cut, `solid: false`).
+
+### What I ran
+- Full headless test suite in `/home/tomato/Games/vibes/tm-crew/_integration` (`--import` + `tests/run_tests.gd`): **291 passed, 0 failed**.
+- `GSHOT_FAST=1 tools/gshot` scenarios:
+  - `tests/scenarios/town_m23_bridge_dressing.json` (`04_plaza_street_dressing`): **Before (`m24b`)** `154` draw calls, `991,777` primitives -> **After (`m25`)** **`135` draw calls**, **`921,638` primitives** (note: slightly above 900k at `[-8, 0.3, -6]` with `lot_vis_range_m = 52.0`).
+  - `tests/scenarios/m25_blur_and_shops.json` (central plaza `[0, 0, 0]`): **`119` draw calls**, **`856,116` primitives** (`< 900,000`).
+  - `tests/scenarios/m25_sprint_timing.json` (`4.0 s` east along town road): **Walking** `12.853 m` (`3.213 m/s` -> **`31.12 s`** per 100 m town crossing) vs **Sprinting** `23.136 m` (`5.784 m/s` -> **`17.29 s`** per 100 m town crossing, `1.80x`).
+  - `tests/scenarios/m25_new_game_loop.json`: started at `title.tscn` -> `town` -> `stream2` -> talked to Old Wren -> `DRIFTING` -> `CAUGHT` -> creel `1` -> returned to `town` -> sold to Hana (`19` coins, creel `1 -> 0`).
+- Copied all 9 review frames to `~/Games/vibes/tenkara-reference/review/2026-12-13-m25-retire-sprint-light/`.
+
+### Screenshots opened and seen
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m25-retire-sprint-light/01_dot_tackle_shop.png`: Angler on `Door_L4` stone pad facing Dot under the red `b_rod_shop` awning; bottom bar reads `E talk · B buy tackle`.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m25-retire-sprint-light/01_talk_old_ranger.png`: Angler on `stream2` gravel bar talking to Old Wren with `AskPanel` open (`Old Wren` quick questions).
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m25-retire-sprint-light/02_hana_sell.png`: Cedar Town Fish Market UI open at `Door_L12` after selling caught fish (`Coins: 19`, `0 fish in creel`, `Sold catch for 19 coins!`).
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m25-retire-sprint-light/04d_market_sack_cart.png`: `p_cart_sacks_a` on grass left of L12 Fish Market with the grey front-wheel blob completely gone; bottom bar shows `B sell fish · Shift sprint · Tab notebook · Esc menu`.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m25-retire-sprint-light/05_shrine_hill.png`: NW shrine hill completely clear of the 40% foreground roof blur smear; `b_shrine_hall` shows its darkened stone base.
+- `~/Games/vibes/tenkara-reference/review/2026-12-13-m25-retire-sprint-light/05b_shrine_hill_west.png`: Unobstructed west view of `b_shrine_hall` confirming darkened stone base.
+- `06_tree_crown_a.png`, `07_tree_crown_b.png`, `08_tree_crown_c.png`: Occluding tree crowns between camera and angler dithered cleanly via `near_cam_fade` with no large blur smear.
+
+### Label per item
+- **TESTED**: P0 `stream`+`hub` retirement, Dot & Old Wren migration, `Ecology._ensure_area()`, `test_area_reachability.gd`, `test_m25_retire_and_budget.gd`, Shift sprint (`test_sprint.gd` + `m25_sprint_timing.json`), `m25_new_game_loop.json`, visibility ranges, `Lot_*` + tree `near_cam_fade`, P2 `b_shrine_hall`/`p_cart_sacks_a` reinstalls, full suite (`291/0`), and all 9 opened `gshot` frames.
+- **CHANGED**: `PROGRESS.md` (this milestone log).
+
+### Could not verify
+- Live interactive playtest on Tomato (waiting for Topher's OK to merge `m25` before `m26`). Note: `04_plaza_street_dressing` (`921,638` primitives) is slightly above `900,000` while central plaza `[0,0,0]` is `856,116`.

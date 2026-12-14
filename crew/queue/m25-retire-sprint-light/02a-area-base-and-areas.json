@@ -1,0 +1,31 @@
+{
+  "id": "area-base-and-areas",
+  "title": "Wire sprint, multi-NPC shops, near-cam fade on buildings/trees, and visibility ranges in AreaBase",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "sprint-and-tuning",
+    "npcs-and-scripts-migrate",
+    "npcs-and-scripts-migrate-fix"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "data/areas/town.json",
+    "data/areas/stream2.json"
+  ],
+  "context": [
+    "game/scripts/angler.gd",
+    "data/tuning.json",
+    "data/npc/shopkeeper.json",
+    "data/npc/old_ranger.json",
+    "tests/test_town_light_trees.gd"
+  ],
+  "brief": "1) data/areas/town.json: set \"npcs\": [\"fishmonger\", \"shopkeeper\"]. Keep all 15 trees and bridge at [-47.0, 0.24, 6.5]. Keep p_cart_sacks_a solid: false.\n2) data/areas/stream2.json: set \"npcs\": [\"old_ranger\"].\n3) game/scripts/area_base.gd:\n   - Default `@export var area_id: String = \"stream2\"`.\n   - Wire Shift sprint (`Input.is_action_pressed(\"sprint\")`): compute speed via `_angler.effective_move_speed(sprinting, fishing_state)`, set `_angler.is_sprinting`, play \"run\" when sprinting, and include `Shift sprint` in the idle context hint/controls text.\n   - Multi-NPC shop handling in town: nearest NPC's `shop_role` (\"tackle\" for Dot, \"fish_market\" for Hana) controls B shortcut, AskPanel button, and context hint (\"E talk \u00b7 B buy tackle\" near Dot, \"E talk \u00b7 B sell fish\" near Hana); fallback B in town opens fish_market or tackle cleanly. Zero area_id == \"hub\" checks.\n   - Foreground blur fix (P1): in town (`area_id == \"town\"`), apply `near_cam_fade_dist = float(Game.tuning.get(\"near_cam_fade_m\", 9.0))` and `near_cam_fade_band = float(Game.tuning.get(\"near_cam_fade_band_m\", 2.5))` to ALL wrapped Lot_* building materials AND tree/prop materials in town (via `_occlusion_fade_mat_cache`), while keeping `near_cam_fade_dist = 0.0` in non-town areas! This removes the 40% HOUSE roof blur smear in 05_shrine_hill.png and near-camera tree smears.\n   - Triangle budget < 900,000 (P1): in town (`area_id == \"town\"`), set `visibility_range_end`, `visibility_range_end_margin`, and `visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF` on MeshInstance3Ds from Game.tuning (prop_vis_range_m: 34.0 for small non-tree props, tree_vis_range_m: 46.0 for trees, lot_vis_range_m: 52.0 for Lot_* buildings, vis_fade_margin_m: 4.0). Keep all 15 trees and all 16 lots intact!",
+  "checks": [
+    "test:tests/test_sprint.gd",
+    "test:tests/test_town_buildings.gd",
+    "test:tests/test_town_barriers.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

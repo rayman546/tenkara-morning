@@ -1,0 +1,31 @@
+{
+  "id": "m25-scenarios-and-docs",
+  "title": "Add m25 gshot scenarios (new game loop, sprint timing, blur/shops/budget) and look note",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "retire-stream-and-hub",
+    "retire-stream-and-hub-fix"
+  ],
+  "owns": [
+    "tests/scenarios/m25_new_game_loop.json",
+    "tests/scenarios/m25_sprint_timing.json",
+    "tests/scenarios/m25_blur_and_shops.json",
+    "docs/art/look-notes/town-m25-retire-sprint-light.md"
+  ],
+  "context": [
+    "data/areas/town.json",
+    "data/areas/stream2.json",
+    "tests/scenarios/town_m23_bridge_dressing.json",
+    "tests/scenarios/walk_stream2_return.json"
+  ],
+  "brief": "1) Write tests/scenarios/m25_new_game_loop.json: starts at res://game/scenes/title.tscn, presses Space to enter town, walks to exit_W, presses E to enter stream2, walks to Old Wren ([0.5, 0.25, 5.2]) and talks (shot 01_talk_old_ranger), closes talk, casts/catches a fish via real Fishing flow, walks to to_town ([9.0, 0.25, 5.8]), presses E to return to town, walks to Hana (Door_L12) and opens fish market / sells (shot 02_hana_sell).\n2) Write tests/scenarios/m25_sprint_timing.json: in town.tscn, sets angler to [-35.0, 0.3, 0.0], holds move_right for 4.0 s + eval Town/Angler.get(\"global_position\"), resets to [-35.0, 0.3, 0.0], holds sprint + move_right for 4.0 s + eval Town/Angler.get(\"global_position\") (to time walking vs sprinting across the 100 m town road).\n3) Write tests/scenarios/m25_blur_and_shops.json: in town.tscn, shoots Dot's tackle shop at Door_L4 (01_dot_tackle_shop), 04d_market_sack_cart, 05_shrine_hill, 05b_shrine_hill_west, 3 views with a tree crown between camera and angler (06_tree_crown_a, 07_tree_crown_b, 08_tree_crown_c), and busiest central-plaza Town.perf_summary().\n4) Write docs/art/look-notes/town-m25-retire-sprint-light.md documenting P0 retirement, P1 Shift sprint, P1 <900k visibility ranges, P1 HOUSE roof foreground blur root cause & fix in 05_shrine_hill.png, and P2 shrine/cart reinstalls.",
+  "checks": [
+    "exists:tests/scenarios/m25_new_game_loop.json",
+    "exists:tests/scenarios/m25_sprint_timing.json",
+    "exists:tests/scenarios/m25_blur_and_shops.json",
+    "exists:docs/art/look-notes/town-m25-retire-sprint-light.md"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
