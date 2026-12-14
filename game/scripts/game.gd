@@ -22,6 +22,9 @@ var current_area_id: String = ""
 var current_area_data: Dictionary = {}
 var assists: Dictionary = {"relaxed_cast": false, "show_tension_meter": true}
 var is_traveling: bool = false
+## Set by a signpost with a "target_spawn" field before travel_to(): the next
+## area's _spawn_angler() consumes it (and clears it) to place the angler.
+var pending_spawn: Variant = null
 var _fade_layer: CanvasLayer = null
 var _fade_rect: ColorRect = null
 

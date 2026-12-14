@@ -94,6 +94,11 @@ var _occlusion_active: bool = false
 var _occlusion_player_pos: Vector3 = Vector3.ZERO
 var _foreground: ForegroundProps = null
 var _seams: Array[MeshInstance3D] = []
+## Camp chair spot + optional idle-fishing lane id ("camp_chair" / "idle_lane"
+## in the area json); E near the chair toggles Idle.start()/Idle.stop().
+var _camp_chair_pos: Vector3 = Vector3.ZERO
+var _idle_lane_id: String = ""
+var _camp_chair_placed: bool = false
 
 
 func _enter_tree() -> void:
@@ -446,6 +451,11 @@ func _update_context_hint(_delta: float) -> void:
 		elif st == "CASTING":
 			_hud.call("set_context_hint", "Watching drift... (%s lift)" % _action_label("cancel"))
 			return
+	if _near_camp_chair():
+		var idle := _idle_node()
+		var sitting: bool = idle != null and bool(idle.get("active"))
+		_hud.call("set_context_hint", "E stand up (idle fishing)" if sitting else "E sit & idle fish")
+		return
 	var sp := _nearest_signpost(2.0)
 	if not sp.is_empty():
 		if str(sp.get("status", "open")) == "closed":
@@ -510,10 +520,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("interact"):
+		if _near_camp_chair():
+			var idle := _idle_node()
+			if idle != null:
+				if bool(idle.get("active")):
+					idle.call("stop")
+				else:
+					idle.call("start", area_id, _idle_lane_id, "keep")
+				get_viewport().set_input_as_handled()
+			return
 		var sp := _nearest_signpost(2.0)
 		if not sp.is_empty():
 			# Closed exits never travel (Pillar 5: "not open yet", not a lock).
 			if str(sp.get("status", "open")) != "closed":
+				if sp.has("target_spawn") and typeof(sp["target_spawn"]) == TYPE_ARRAY \
+						and (sp["target_spawn"] as Array).size() == 3:
+					Game.pending_spawn = _arr_vec3(sp["target_spawn"])
 				Game.travel_to(str(sp.get("target_scene", "res://game/scenes/town.tscn")))
 				get_viewport().set_input_as_handled()
 			return
@@ -781,6 +803,14 @@ func _build_signposts(data: Dictionary) -> void:
 		_add_box("SignBoard_" + str(sp.get("id", "")), p + Vector3(0.0, 0.82, 0.0), Vector3(0.75, 0.28, 0.08), board_mat)
 		var entry := sp.duplicate(true)
 		entry["world_pos"] = p
+		# Optional "target_spawn": a 3-element Array the travel handler turns into
+		# a spawn Vector3 (anything else is dropped so _unhandled_input can trust
+		# the shape it finds here).
+		var ts: Variant = sp.get("target_spawn", null)
+		if typeof(ts) == TYPE_ARRAY and (ts as Array).size() == 3:
+			entry["target_spawn"] = ts
+		else:
+			entry.erase("target_spawn")
 		_signposts.append(entry)
 
 
@@ -1850,13 +1880,36 @@ func _build_foreground(data: Dictionary) -> void:
 
 
 func _build_camp_chair(data: Dictionary) -> void:
+	_idle_lane_id = str(data.get("idle_lane", ""))
 	if not data.has("camp_chair"):
 		return
 	var p := _arr_vec3(data["camp_chair"])
+	_camp_chair_pos = p
+	_camp_chair_placed = true
+	# A real p_camp_chair GLB prop (data "props") already renders at the spot:
+	# skip the fallback boxes so it is not drawn through a stand-in.
+	for raw_prop in data.get("props", []):
+		if typeof(raw_prop) == TYPE_DICTIONARY and str((raw_prop as Dictionary).get("model", "")).contains("p_camp_chair"):
+			return
 	var wood_mat := _mat(Color(0.45, 0.30, 0.18), 0.9)
 	var seat_mat := _mat(Color(0.72, 0.36, 0.22), 0.85)
 	_add_box("CampChairSeat", p + Vector3(0.0, 0.32, 0.0), Vector3(0.55, 0.08, 0.50), seat_mat)
 	_add_box("CampChairBack", p + Vector3(0.0, 0.62, 0.22), Vector3(0.55, 0.55, 0.08), wood_mat)
+
+
+func _idle_node() -> Node:
+	if get_tree() != null and get_tree().root.has_node("Idle"):
+		return get_tree().root.get_node("Idle") as Node
+	return null
+
+
+func _near_camp_chair() -> bool:
+	if _angler == null or _idle_lane_id == "" or not _camp_chair_placed:
+		return false
+	var d := Vector2(
+		_angler.global_position.x - _camp_chair_pos.x,
+		_angler.global_position.z - _camp_chair_pos.z)
+	return d.length() <= 2.0
 
 
 func _build_environment() -> void:
@@ -2392,10 +2445,15 @@ func _spawn_angler(data: Dictionary) -> void:
 	_angler.name = "Angler"
 	_angler.position = _arr_vec3(data.get("spawn", [0.0, 0.0, 1.4]))
 	_angler.geo = AreaGeo.for_area(data)
+	# A signpost travel with a "target_spawn" overrides the area's spawn point;
+	# the terrain snap below fixes y (pending_spawn y is only a fallback).
+	if Game.pending_spawn is Vector3:
+		_angler.position = Game.pending_spawn as Vector3
 	if _angler.geo.has_terrain():
 		var gy := _angler.geo.ground_y(_angler.position.x, _angler.position.z)
 		if not is_nan(gy):
 			_angler.position.y = gy
+	Game.pending_spawn = null
 	_angler.bounds = data.get("bounds", {})
 	_angler.wade_bounds = data.get("wade_bounds", {})
 	add_child(_angler)
