@@ -2,10 +2,10 @@
 	"id": "old_ranger",
 	"name": "Old Wren",
 	"character_sprite": "old_ranger",
-	"area_id": "stream",
+	"area_id": "stream2",
 	"voice": "am_adam",
 	"persona": "a gruff, warm-hearted retired mountain-stream guide who spent forty autumns on Cedar Brook, speaks in folksy short sentences, dislikes noisy splashing, and always notices what the water is doing",
-	"spawn": [1.8, 0.0, 1.2],
+	"spawn": [0.5, 0.25, 5.2],
 	"hot_spots": [
 		"Boulder Pocket (slow water behind the big rock)",
 		"Deep Pool (steady char spot on the east bend)"
@@ -13,6 +13,6 @@
 	"shop_directions": "Hana's fish market is right back up the trail in Cedar Town — sell your catch at her porch counter.",
 	"quest_lines": {
 		"welcome": "Keep your line off the fast seam and watch for the rise ring.",
-		"level2_gate": "You'll want a stronger rod and heavier tippet from the tackle shops in Cedar Town before tangling with Mirror Pond's big carp."
+		"level2_gate": "You'll want a stronger rod and heavier tippet from Dot's tackle shop in Cedar Town before tangling with Mirror Pond's big carp."
 	}
 }

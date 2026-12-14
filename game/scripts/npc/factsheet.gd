@@ -34,7 +34,8 @@ func _pond_area() -> Dictionary:
 
 func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 	var npc := load_npc(npc_id)
-	var area_id: String = str(npc.get("area_id", "stream"))
+	var shop_role := str(npc.get("shop_role", ""))
+	var area_id: String = str(npc.get("area_id", "stream2"))
 	var area_data := DataLoader.load_area(area_id)
 	var area_name := str(area_data.get("name", area_id))
 	var season_id := "spring"
@@ -68,7 +69,7 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 		biggest = get_tree().root.get_node("Journal").biggest(area_id)
 
 	var facts: Array[String] = []
-	if area_id == "hub":
+	if shop_role == "tackle":
 		if get_tree() != null and get_tree().root.has_node("Economy"):
 			var cat: Array = get_tree().root.get_node("Economy").shop_catalog()
 			var price_strs: Array[String] = []
@@ -114,7 +115,7 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 			facts.append("Cedar Town Fish Market base prices by size tier: " + "; ".join(tp_strs) + ", scaled by fish size.")
 
 	# Facts every "free" question may need, added when they apply to this NPC.
-	if area_id == "hub":
+	if shop_role == "tackle":
 		# Rod ladder for the shopkeeper: insert first so the tier order of this
 		# fact is the first place any rod name appears.
 		if get_tree() != null and get_tree().root.has_node("Registry"):

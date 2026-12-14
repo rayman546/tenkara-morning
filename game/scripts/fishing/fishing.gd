@@ -589,7 +589,7 @@ func _is_active_fly_matched(area_id: String) -> bool:
 
 
 func _schedule_natural_bite() -> void:
-	var area_id := "stream"
+	var area_id := "stream2"
 	if get_tree() != null and get_tree().root.has_node("Game"):
 		var aid: String = get_tree().root.get_node("Game").current_area_id
 		if aid != "":
@@ -790,7 +790,7 @@ func complete_net() -> void:
 
 func resolve_catch(keep: bool) -> void:
 	if not current_catch.is_empty():
-		var area := "stream"
+		var area := "stream2"
 		if get_tree() != null and get_tree().root.has_node("Game"):
 			var aid: String = get_tree().root.get_node("Game").current_area_id
 			if aid != "":
@@ -846,7 +846,7 @@ func advance_time(dt: float, rod_input: float = 0.0) -> void:
 		if natural_bites_enabled and not drift.drag_refused and active_lane_id != "" and _drift_bite_timer > 0.0:
 			_drift_bite_timer -= dt
 			if _drift_bite_timer <= 0.0:
-				var area_id := "stream"
+				var area_id := "stream2"
 				if get_tree() != null and get_tree().root.has_node("Game"):
 					var aid: String = get_tree().root.get_node("Game").current_area_id
 					if aid != "":

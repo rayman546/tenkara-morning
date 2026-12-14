@@ -185,7 +185,7 @@ static func _run_campaign(seed_val: int, policy: String) -> Dictionary:
 
 	# 1. Hub -> Cedar Brook: fish tier-1/tier-2 species honestly until we can afford Master Rod (200) + 2X Tippet (90) = 290
 	g.load_area("town")
-	var stream_data: Dictionary = g.load_area("stream")
+	var stream_data: Dictionary = g.load_area("stream2")
 	var s_lanes: Array = stream_data.get("lanes", [])
 	var max_rounds := 100
 	var round_i := 0
@@ -205,7 +205,7 @@ static func _run_campaign(seed_val: int, policy: String) -> Dictionary:
 				g.load_area("town")
 				econ.sell_all_creel()
 				if g.money < 290:
-					g.load_area("stream")
+					g.load_area("stream2")
 		round_i += 1
 
 	# 2. Return to Hub, sell any remaining creel, buy Master Rod (200) + 2X Heavy Tippet (90)
@@ -275,6 +275,44 @@ static func _natural_point_in_lane(lane: Dictionary, rng: RandomNumberGenerator)
 	return Vector3(px, float(lane.get("pos", [0.0, -0.04, 0.0])[1]), pz)
 
 
+## Bank stand for areas without wade_bounds (stream2): stand a couple of
+## metres outside the water rectangle nearest the lane target, so the cast
+## point is within reach of real water. Returns Vector3.ZERO when the area
+## has no matching waters[] rectangle.
+static func _natural_bank_stand(area: Dictionary, target: Vector3) -> Vector3:
+	var waters: Array = area.get("waters", [])
+	for raw in waters:
+		var w := raw as Dictionary
+		var min_x := float(w.get("min_x", 0.0))
+		var max_x := float(w.get("max_x", 0.0))
+		var min_z := float(w.get("min_z", 0.0))
+		var max_z := float(w.get("max_z", 0.0))
+		if min_x >= max_x or min_z >= max_z:
+			continue
+		if target.x < min_x - 0.5 or target.x > max_x + 0.5 or target.z < min_z - 0.5 or target.z > max_z + 0.5:
+			continue
+		var d_left := target.x - min_x
+		var d_right := max_x - target.x
+		var d_near := target.z - min_z
+		var d_far := max_z - target.z
+		var m := minf(minf(d_left, d_right), minf(d_near, d_far))
+		var sx := target.x
+		var sz := target.z
+		if m == d_near:
+			sz = min_z - 2.0
+		elif m == d_far:
+			sz = max_z + 2.0
+		elif m == d_left:
+			sx = min_x - 2.0
+		else:
+			sx = max_x + 2.0
+		var b: Dictionary = area.get("bounds", {})
+		sx = clampf(sx, float(b.get("min_x", sx)), float(b.get("max_x", sx)))
+		sz = clampf(sz, float(b.get("min_z", sz)), float(b.get("max_z", sz)))
+		return Vector3(sx, 0.0, sz)
+	return Vector3.ZERO
+
+
 static func _natural_stand_pos(area: Dictionary, rng: RandomNumberGenerator, lane_x: float) -> Vector3:
 	var b: Dictionary = area.get("bounds", {})
 	var wb: Dictionary = area.get("wade_bounds", {})
@@ -293,11 +331,17 @@ static func _natural_fish_once(fsh: Node, rng: RandomNumberGenerator, area: Dict
 	var raw_target: Vector3 = _natural_point_in_lane(lane, rng)
 	var stand_pos: Vector3 = _natural_stand_pos(area, rng, raw_target.x)
 	if Vector2(raw_target.x - stand_pos.x, raw_target.z - stand_pos.z).length() > reach:
-		var wb: Dictionary = area.get("wade_bounds", {})
-		var b: Dictionary = area.get("bounds", {})
-		var wx := clampf(raw_target.x, float(wb.get("min_x", b.get("min_x", -5.0))), float(wb.get("max_x", b.get("max_x", 5.0))))
-		var wz := float(wb.get("min_z", b.get("min_z", -0.35))) + 0.15
-		stand_pos = Vector3(wx, 0.0, wz)
+		# Areas without wade_bounds (stream2): stand on the bank beside the
+		# water rectangle that holds the lane target.
+		var bank_pos := _natural_bank_stand(area, raw_target)
+		if bank_pos != Vector3.ZERO:
+			stand_pos = bank_pos
+		else:
+			var wb: Dictionary = area.get("wade_bounds", {})
+			var b: Dictionary = area.get("bounds", {})
+			var wx := clampf(raw_target.x, float(wb.get("min_x", b.get("min_x", -5.0))), float(wb.get("max_x", b.get("max_x", 5.0))))
+			var wz := float(wb.get("min_z", b.get("min_z", -0.35))) + 0.15
+			stand_pos = Vector3(wx, 0.0, wz)
 	var target_pos: Vector3 = fsh.clamp_aim_point(stand_pos, raw_target, reach, area)
 	fsh.lock_aim(stand_pos, target_pos)
 	fsh.start_swing()
@@ -387,7 +431,7 @@ static func _run_natural(seed_val: int, policy: String) -> Dictionary:
 
 	# 1. Start at Hub -> Cedar Brook; fish naturally (no trigger_rise!) until >= 290 coins
 	g.load_area("town")
-	var stream_data: Dictionary = g.load_area("stream")
+	var stream_data: Dictionary = g.load_area("stream2")
 	clk.season_id = "spring"
 	clk.hour = 7.0
 	var round_i := 0
@@ -405,7 +449,7 @@ static func _run_natural(seed_val: int, policy: String) -> Dictionary:
 				g.load_area("town")
 				econ.sell_all_creel()
 				if g.money < 290:
-					g.load_area("stream")
+					g.load_area("stream2")
 		elif res == "no_rise":
 			stuck.append("natural stream bite timeout")
 			break

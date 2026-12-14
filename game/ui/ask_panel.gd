@@ -54,6 +54,8 @@ func open_for(npc_id: String) -> void:
 		_shop_btn.visible = shop_role != ""
 		if shop_role == "fish_market":
 			_shop_btn.text = "Sell Fish"
+		elif shop_role == "tackle":
+			_shop_btn.text = "Buy Tackle"
 		else:
 			_shop_btn.text = "Open Shop"
 	if _ask_box != null:
