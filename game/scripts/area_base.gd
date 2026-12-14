@@ -18,7 +18,7 @@ class RibbonMesh extends ImmediateMesh:
 	func surface_get_primitive_type(_surface_index: int) -> Mesh.PrimitiveType:
 		return _prim_type
 
-@export var area_id: String = "stream"
+@export var area_id: String = "stream2"
 
 var _angler: Angler = null
 var _camera: Camera3D = null
@@ -366,6 +366,19 @@ func _area_shop_mode() -> String:
 	return ""
 
 
+## The B-shortcut context text for a shop role: sell fish at the fish market,
+## buy tackle at the tackle shop, plain "B shop" for a full trading post.
+func _shop_action_text(role: String) -> String:
+	match role:
+		"fish_market":
+			return "B sell fish"
+		"tackle":
+			return "B buy tackle"
+		"":
+			return "B shop"
+	return "B shop"
+
+
 func _update_context_hint(_delta: float) -> void:
 	if _angler != null:
 		var f_chk := get_tree().root.get_node("Fishing") if get_tree().root.has_node("Fishing") else null
@@ -443,18 +456,19 @@ func _update_context_hint(_delta: float) -> void:
 	var nid := _nearest_npc(2.5)
 	if nid != "":
 		var hint := "E talk"
-		if _area_shop_mode() != "":
-			hint = "E talk · B sell fish"
+		var near_role := _npc_shop_role(nid)
+		if near_role != "":
+			hint = "E talk · %s" % _shop_action_text(near_role)
 		elif _is_shop_area():
 			hint = "E talk · B shop"
 		_hud.call("set_context_hint", hint)
 		return
 	if not _lanes.is_empty():
 		var lock_txt := "Click to lock aim" if _last_device == "mouse" else ("Press %s to lock aim" % _action_label("cast"))
-		_hud.call("set_context_hint", "%s · H check hatch · Tab notebook · Esc menu" % lock_txt)
+		_hud.call("set_context_hint", "%s · Shift sprint · H check hatch · Tab notebook · Esc menu" % lock_txt)
 	else:
-		var shop_hint := "B sell fish" if _area_shop_mode() != "" else "B shop"
-		_hud.call("set_context_hint", "%s · Tab notebook · Esc menu" % shop_hint)
+		var shop_hint := _shop_action_text(_area_shop_mode()) if _area_shop_mode() != "" else "B shop"
+		_hud.call("set_context_hint", "%s · Shift sprint · Tab notebook · Esc menu" % shop_hint)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -477,24 +491,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _any_modal_open():
 		return
-	if event.is_action_pressed("shop") and _is_shop_area() and _shop_panel != null:
+	if event.is_action_pressed("shop") and _shop_panel != null:
 		var sb := _shop_panel.get_node_or_null("ShopBox") as Control
 		if sb != null and sb.visible:
 			_shop_panel.call("close")
 		else:
-			var mode := _area_shop_mode()
+			# The nearest NPC's shop_role wins (a multi-NPC town has a tackle
+			# shop AND a fish market); with no shop NPC in range the area's
+			# own shop mode ("shop_area") is the clean fallback.
+			var near_id := _nearest_npc(3.0)
+			var mode := _npc_shop_role(near_id) if near_id != "" else ""
+			if mode == "" and _is_shop_area():
+				mode = _area_shop_mode()
 			if mode != "":
 				_shop_panel.call("open_mode", mode)
 			else:
 				_shop_panel.call("open")
-		get_viewport().set_input_as_handled()
-		return
-	if event.is_action_pressed("shop") and _shop_panel != null and _npc_shop_role(_nearest_npc(2.5)) != "":
-		var tsb := _shop_panel.get_node_or_null("ShopBox") as Control
-		if tsb != null and tsb.visible:
-			_shop_panel.call("close")
-		else:
-			_shop_panel.call("open_mode", _npc_shop_role(_nearest_npc(2.5)))
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("interact"):
@@ -908,8 +920,16 @@ func _build_props(data: Dictionary) -> void:
 			if not bool(p.get("cast_shadow", true)):
 				_set_subtree_cast_shadow(model, false)
 			_apply_occlusion_to_subtree(holder)
-			if bool(p.get("near_cam_fade", false)):
+			# P1: in town every tree/prop material gets the near-cam-fade
+			# clone (not only "near_cam_fade": true entries), and every prop
+			# gets its triangle-budget visibility range.
+			if area_id == "town" or bool(p.get("near_cam_fade", false)):
 				_apply_near_cam_fade(model)
+			if area_id == "town":
+				var model_file := model_path.get_file()
+				var is_tree := model_file.begins_with("t_") and float(p.get("target_height_m", 0.0)) >= 4.0
+				var vis_m := float(Game.tuning.get("tree_vis_range_m", 46.0)) if is_tree else float(Game.tuning.get("prop_vis_range_m", 34.0))
+				_apply_visibility_range(holder, vis_m)
 			var shade_r := float(p.get("shade_radius_m", 0.0))
 			if shade_r > 0.0:
 				_add_shade_blob(holder, shade_r, float(p.get("shade_alpha", 0.42)))
@@ -1034,6 +1054,10 @@ func _build_lots(data: Dictionary) -> void:
 			holder.add_child(model)
 			holder.rotation_degrees.y = float(lot.get("model_rot_y", 0.0))
 			_apply_occlusion_to_subtree(holder)
+			# P1: town buildings fade near the camera and cull at the lot range.
+			if area_id == "town":
+				_apply_near_cam_fade(holder)
+				_apply_visibility_range(holder, float(Game.tuning.get("lot_vis_range_m", 52.0)))
 			add_child(holder)
 		else:
 			var h := float(lot.get("height_m", 4.0))
@@ -1073,6 +1097,8 @@ func _build_lots(data: Dictionary) -> void:
 			dm.material_override = _mat(Color(0.22, 0.15, 0.10), 0.9)
 			holder.add_child(dm)
 			_apply_occlusion_to_subtree(holder)
+			if area_id == "town":
+				_apply_visibility_range(holder, float(Game.tuning.get("lot_vis_range_m", 52.0)))
 			add_child(holder)
 		var dm3 := Marker3D.new()
 		dm3.name = "Door_" + id
@@ -1951,8 +1977,16 @@ func _fade_wrap_material(orig: ShaderMaterial) -> ShaderMaterial:
 	if _occlusion_fade_mat_cache.has(orig):
 		return _occlusion_fade_mat_cache[orig] as ShaderMaterial
 	var sm := orig.duplicate() as ShaderMaterial
-	sm.set_shader_parameter("near_cam_fade_dist", float(Game.tuning.get("tree_near_cam_fade_m", 9.0)))
-	sm.set_shader_parameter("near_cam_fade_band", float(Game.tuning.get("tree_near_cam_fade_band_m", 2.5)))
+	# P1: town applies the near-cam fade to EVERY wrapped lot/tree/prop
+	# material (buildings included) from the shared near_cam_fade_* keys;
+	# non-town areas keep near_cam_fade_dist at 0.0 (fade disabled).
+	var fade_dist := 0.0
+	var fade_band := 0.0
+	if area_id == "town":
+		fade_dist = float(Game.tuning.get("near_cam_fade_m", 9.0))
+		fade_band = float(Game.tuning.get("near_cam_fade_band_m", 2.5))
+	sm.set_shader_parameter("near_cam_fade_dist", fade_dist)
+	sm.set_shader_parameter("near_cam_fade_band", fade_band)
 	_occlusion_fade_mat_cache[orig] = sm
 	return sm
 
@@ -1977,6 +2011,26 @@ func _apply_near_cam_fade(root: Node) -> void:
 			if m == null:
 				continue
 			mi.set_surface_override_material(si, _fade_wrap_material(m))
+
+
+## P1 triangle budget: town MeshInstance3Ds cull beyond `end_m` metres from
+## the camera, fading themselves out over vis_fade_margin_m so nothing pops.
+## No-op outside town (the range keys are town-only P1 tuning).
+func _apply_visibility_range(root: Node, end_m: float) -> void:
+	if area_id != "town":
+		return
+	var margin := float(Game.tuning.get("vis_fade_margin_m", 4.0))
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		var mi := n as MeshInstance3D
+		if mi == null:
+			continue
+		mi.visibility_range_end = end_m
+		mi.visibility_range_end_margin = margin
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 
 
 ## The soft contact-shadow quad under a canopy: cached shader material per alpha.
