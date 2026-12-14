@@ -28,7 +28,7 @@ func _cleanup(hud: CanvasLayer) -> void:
 	hud.queue_free()
 	var g := _autoload("Game")
 	if g != null:
-		g.call("load_area", "stream")
+		g.call("load_area", "stream2")
 
 
 func _expected_hatch_text(area_id: String) -> String:
@@ -131,13 +131,13 @@ func test_hud_refresh_uses_lane_display_name_and_caches(t) -> void:
 	t.assert_eq(third, second, "repeated refresh with unchanged state must be a no-op on label text")
 
 	# The status label must be populated from the real area data, not empty:
-	# load "stream", select "mid_seam", refresh, and compare against the
-	# Game.lane_display_name() delegation result.
-	g.call("load_area", "stream")
-	fishing.set("active_lane_id", "mid_seam")
+	# load "stream2", select a real lane ("cliff_seam"), refresh, and compare
+	# against the Game.lane_display_name() delegation result.
+	g.call("load_area", "stream2")
+	fishing.set("active_lane_id", "cliff_seam")
 	hud.call("refresh")
-	var expected_name: String = g.call("lane_display_name", "mid_seam")
-	t.assert_true(status.text.contains(expected_name), "status label must contain Game.lane_display_name(\"mid_seam\"), got <%s>" % status.text)
+	var expected_name: String = g.call("lane_display_name", "cliff_seam")
+	t.assert_true(status.text.contains(expected_name), "status label must contain Game.lane_display_name(\"cliff_seam\"), got <%s>" % status.text)
 
 	_cleanup(hud)
 
@@ -162,10 +162,10 @@ func test_hud_cache_counters_observable_and_invalidate_per_input(t) -> void:
 		_cleanup(hud)
 		return
 
-	# Warm the cache: load "stream", pick a lane, one refresh.
+	# Warm the cache: load "stream2", pick a real lane, one refresh.
 	var money_before: int = g.get("money")
-	g.call("load_area", "stream")
-	fishing.set("active_lane_id", "mid_seam")
+	g.call("load_area", "stream2")
+	fishing.set("active_lane_id", "cliff_seam")
 	hud.call("refresh")
 	var w0: int = hud.get("_status_writes")
 	var h0: int = hud.get("_hatch_resolves")
@@ -184,7 +184,7 @@ func test_hud_cache_counters_observable_and_invalidate_per_input(t) -> void:
 	t.assert_eq(hud.get("_hatch_resolves"), h0, "money change must not invalidate hatch resolves")
 
 	# 4) Lane change invalidates exactly one status write.
-	fishing.set("active_lane_id", "boulder_pocket")
+	fishing.set("active_lane_id", "tailout")
 	hud.call("refresh")
 	t.assert_eq(hud.get("_status_writes"), w0 + 1, "lane change must add exactly one status write")
 
@@ -216,9 +216,10 @@ func test_inplace_lane_name_mutation_invalidates_status(t) -> void:
 	var hud := _hud()
 	var status: Label = hud.get("_status_label")
 
-	g.call("load_area", "stream")
+	# The old "stream" area is retired: use "stream2" and its first real lane id.
+	g.call("load_area", "stream2")
 	var lanes: Array = (g.get("current_area_data") as Dictionary)["lanes"]
-	t.assert_true(lanes.size() > 0, "stream area must have lanes")
+	t.assert_true(lanes.size() > 0, "stream2 area must have lanes")
 	var first_lane: Dictionary = lanes[0]
 	var first_id: String = str(first_lane.get("id", ""))
 	var original_name: String = str(first_lane.get("name", ""))
@@ -248,18 +249,18 @@ func test_each_cached_input_change_updates_matching_label(t) -> void:
 	var creel_label: Label = hud.get("_creel_label")
 	var coin_label: Label = hud.get("_coin_label")
 
-	# Baseline refresh on "stream".
+	# Baseline refresh on "stream2".
 	var money_before: int = g.get("money")
 	var lane_before: String = fishing.get("active_lane_id")
 	var hour_before: float = clock.get("hour")
 	var fly_before: String = g.get("active_loadout").fly_or_bait_id
-	g.call("load_area", "stream")
-	fishing.set("active_lane_id", "mid_seam")
+	g.call("load_area", "stream2")
+	fishing.set("active_lane_id", "cliff_seam")
 	hud.call("refresh")
 
 	# 1) Fishing.active_lane_id flips the status label.
 	var status_before: String = status.text
-	fishing.set("active_lane_id", "boulder_pocket")
+	fishing.set("active_lane_id", "tailout")
 	hud.call("refresh")
 	t.assert_true(status.text != status_before, "lane change must change the status label")
 

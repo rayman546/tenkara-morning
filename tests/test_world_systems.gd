@@ -152,7 +152,7 @@ func test_full_creel_releases_hooked_fish(t) -> void:
 	t.assert_true(cr != null and fsh != null and eco != null and g != null, "Creel/Fishing/Ecology/Game autoload missing")
 	if cr == null or fsh == null or eco == null or g == null:
 		return
-	g.load_area("stream")
+	g.load_area("stream2")  # the old "stream" area is retired; its ecology id stays "stream".
 	cr.clear()
 	eco.reset()
 	eco.keep("stream", "fish_iwana_t1")

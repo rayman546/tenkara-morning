@@ -27,13 +27,14 @@ func _game() -> Node:
 	return r.get_node_or_null("Game")
 
 
-# Game.load_area() also applies the area's SceneLook overrides; loading 'stream' again
+# Game.load_area() also applies the area's SceneLook overrides; loading 'stream2' again
 # puts the look back to the reference area so one test cannot leak into another.
+# (The old 'stream' and 'hub' area ids are retired.)
 func _restore_stream(t) -> void:
 	var g := _game()
 	t.assert_true(g != null, "Game autoload missing")
 	if g != null:
-		g.call("load_area", "stream")
+		g.call("load_area", "stream2")
 
 
 func _load_area(t, area_id: String) -> Dictionary:
@@ -195,9 +196,9 @@ func test_town_geo_waters_and_wading(t) -> void:
 	_restore_stream(t)
 
 
-# 3) The town scene: terrain + Water_pond + angler and no old stream-style boxes;
-# the hub area keeps its bank, props, shopkeeper and signposts.
-func test_town_scene_and_old_hub_intact(t) -> void:
+# 3) The town scene: terrain + Water_pond + angler and no old stream-style boxes.
+# The old "hub" area (bank/props/shopkeeper/signposts) is retired and no longer checked here.
+func test_town_scene_built_without_old_stream_boxes(t) -> void:
 	var root := (Engine.get_main_loop() as SceneTree).root
 	var scene := load(TOWN_SCENE) as PackedScene
 	t.assert_true(scene != null, "%s must load" % TOWN_SCENE)
@@ -227,23 +228,7 @@ func test_town_scene_and_old_hub_intact(t) -> void:
 				t.assert_near(p.z, SPAWN.z, 0.05, "town angler z must be ~-0.90")
 			area.free()
 
-	var hub := _load_area(t, "hub")
-	if not hub.is_empty():
-		var bank: Variant = hub.get("bank")
-		t.assert_true(bank is Dictionary and not (bank as Dictionary).is_empty(),
-			"the hub must still have a 'bank' box")
-		var props: Variant = hub.get("props")
-		t.assert_true(props is Array and not (props as Array).is_empty(),
-			"the hub must still have 'props'")
-		var npcs: Variant = hub.get("npcs")
-		t.assert_true(npcs is Array and (npcs as Array).has("shopkeeper"),
-			"the hub must still have the 'shopkeeper' npc (got %s)" % str(npcs))
-		var targets: Array[String] = []
-		for raw in hub.get("signposts", []):
-			if raw is Dictionary:
-				targets.append(str((raw as Dictionary).get("target_area", "")))
-		t.assert_true(targets.has("stream"), "the hub must still have a signpost to 'stream' (got %s)" % str(targets))
-		t.assert_true(targets.has("pond"), "the hub must still have a signpost to 'pond' (got %s)" % str(targets))
+	# The retired "hub" area (bank/props/npcs/signposts) is gone; only the town scene is checked here.
 	_restore_stream(t)
 
 
