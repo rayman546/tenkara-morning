@@ -1,0 +1,25 @@
+{
+  "id": "area-base-tree-light",
+  "title": "Wire optional cast_shadow, near_cam_fade, and shade_radius_m prop flags in AreaBase",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "shaders-and-tuning"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd"
+  ],
+  "context": [
+    "tests/test_town_light_trees.gd",
+    "game/shaders/occlusion_cutout.gdshader",
+    "game/shaders/tree_shade_blob.gdshader",
+    "data/tuning.json"
+  ],
+  "brief": "Extend AreaBase._build_props(data) in game/scripts/area_base.gd with three optional per-prop JSON keys (defaulting to current behavior when omitted, so zero changes to other areas):\n- \"cast_shadow\": false -> set mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF on every MeshInstance3D under model.\n- \"near_cam_fade\": true -> after _apply_occlusion_to_subtree(holder), wrap or clone each wrapped ShaderMaterial on model's MeshInstance3Ds using a separate _occlusion_fade_mat_cache Dictionary (so non-fading buildings/props keep near_cam_fade_dist = 0.0 and draw calls stay shared across tree types) and set near_cam_fade_dist = float(Game.tuning.get(\"tree_near_cam_fade_m\", 9.0)) and near_cam_fade_band = float(Game.tuning.get(\"tree_near_cam_fade_band_m\", 2.5)).\n- \"shade_radius_m\": <float> (with optional \"shade_alpha\": <float>, default 0.42) -> add a child MeshInstance3D named \"ShadeBlob\" on holder with a 2-triangle PlaneMesh (size = Vector2(r * 2.0, r * 2.0)), position = Vector3(0.0, 0.03, 0.0), cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, using a cached ShaderMaterial for res://game/shaders/tree_shade_blob.gdshader (with shade_alpha applied). Keep ShadeBlob outside _apply_occlusion_to_subtree so it is never wrapped in the cutout shader.",
+  "checks": [
+    "test:tests/test_occlusion_bubble.gd",
+    "test:tests/test_town_buildings.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

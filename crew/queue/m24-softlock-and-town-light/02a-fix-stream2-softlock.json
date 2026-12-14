@@ -1,0 +1,24 @@
+{
+  "id": "fix-stream2-softlock",
+  "title": "Move stream2 to_town signpost down to flat gravel arrival bar",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "stream2-walk-test"
+  ],
+  "owns": [
+    "data/areas/stream2.json"
+  ],
+  "context": [
+    "tests/test_stream2_return_walk.gd",
+    "data/areas/stream2_height.json"
+  ],
+  "brief": "Fix the stream2 P0 soft lock by moving the 'to_town' signpost in data/areas/stream2.json from [14.2, 1.10, 8.5] down to the flat gravel arrival bar at [9.0, 0.25, 5.8] (dry y = 0.25 gravel, outside waters max_z = 5.6, clear of ferns at x = 5.2..6.6, directly walkable on foot from spawn [2.5, 0.25, 5.0]). Do not change any other field in data/areas/stream2.json.",
+  "checks": [
+    "test:tests/test_stream2_return_walk.gd",
+    "test:tests/test_area_stream2.gd",
+    "test:tests/test_town_exits.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

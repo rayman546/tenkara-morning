@@ -1226,3 +1226,56 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 - `t_cattail_a` lacks brown sausage heads (reads as green/white reeds in `01`/`03`).
 - `p_lamppost` lantern head has no emissive glow on the mesh itself (compensated with `PoolLight_*` `OmniLight3D`).
 - `p_laundry_pole` (`04e`), `p_postbox` (`04`), and `p_bicycle` (`04c`) are very thin from certain camera angles (especially `p_laundry_pole` edge-on).
+
+
+## m24-softlock-and-town-light — Stream2 P0 soft-lock fix + Cedar Town morning lighting & tree shade/fade (2026-12-13, Gemini orchestrator)
+
+### What changed (on `crew/m24-softlock-and-town-light/integration`, branched from `3c44ba6`, awaiting Topher's OK to merge into `main`)
+- **Pillars served**: Pillar 3 (*A diorama at dawn* — lit morning plaza, roads, porches, and pond footbridge while keeping all 15 town trees with soft ground shade blobs and near-camera dither fade) and Pillar 5 (*Unhurried, never punished* — `stream2` return signpost `to_town` reachable on foot from spawn with zero ledges).
+- Ran as a 6-job crew graph (`01a-stream2-walk-test`, `01b-town-light-trees-test`, `02a-fix-stream2-softlock`, `02b-shaders-and-tuning` on `msi`, `02c-area-base-tree-light` on `tomato`, `03b-town-light-data-and-verify-fix` on `tomato`).
+- **P0 soft lock (`data/areas/stream2.json`)**: moved `to_town` signpost from `[14.2, 1.10, 8.5]` down to `[9.0, 0.25, 5.8]` on the dry gravel arrival bar, walkable on foot from `[2.5, 0.25, 5.0]`.
+- **Lighting & trees (`data/tuning.json`, `game/shaders/occlusion_cutout*.gdshader`, `game/shaders/tree_shade_blob.gdshader`, `game/scripts/area_base.gd`, `data/areas/town.json`)**:
+  - Added `tree_near_cam_fade_m = 9.0` and `tree_near_cam_fade_band_m = 2.5` to `data/tuning.json`.
+  - Added `near_cam_fade_dist` / `near_cam_fade_band` Bayer-dither fade in `occlusion_cutout.gdshader` and `occlusion_cutout_double.gdshader`, and added `game/shaders/tree_shade_blob.gdshader` (2-triangle radial soft shade disc).
+  - Extended `AreaBase._build_props` with optional `cast_shadow`, `near_cam_fade` (`_occlusion_fade_mat_cache`), and `shade_radius_m`/`shade_alpha` (`ShadeBlob`).
+  - Updated `town.json` `look` (`ambient_energy: 0.52`, `ambient_color: [0.66, 0.76, 0.90]`, `sun_energy: 2.75`, `sun_rotation_deg: [-22.0, 32.0, 0.0]`) and annotated all 15 existing town trees with `cast_shadow: false`, `near_cam_fade: true`, `shade_radius_m` (`3.6`/`3.0`/`2.4`), `shade_alpha: 0.42`; kept the pond footbridge at `[-47.0, 0.24, 6.5]`; skipped `ShadeBlob` in `tests/test_town_barriers.gd`.
+  - Added `tests/test_stream2_return_walk.gd`, `tests/scenarios/walk_stream2_return.json`, `tests/scenarios/walk_pond_return.json`, `tests/test_town_light_trees.gd`, and `docs/art/look-notes/town-m24-light-trees.md`.
+
+### What I ran
+- Full headless test suite in `/home/tomato/Games/vibes/tm-crew/_integration` (`--import` + `tests/run_tests.gd`): **287 passed, 0 failed**.
+- `GSHOT_FAST=1` golden `tools/frame-diff` on `stream`, `pond`, and `hub`:
+  - `golden_hub_idle.png`: `mean 0.000`, `changed px 0` — **OK**.
+  - `golden_stream_idle.png` / `golden_stream_drift.png`: `mean 0.084`, `changed px 2008 / 2006` — **OK** (delta from `3c44ba6` removing `to_hub` in `stream.json`).
+  - `golden_pond_idle.png`: `mean 0.265 (max 0.25)`, `changed px 12128 (max 1500)` — **FAIL against old golden** because `3c44ba6` removed the `to_hub` signpost at `[-5.2, 0.0, 1.5]` (visually confirmed pixel-identical elsewhere).
+- `GSHOT_FAST=1 tools/gshot` pure-input walk-and-return scenarios:
+  - `tests/scenarios/walk_stream2_return.json`: `area_id == "stream2"` (`[2.5, 0.25, 5.0]`) -> `move_right` + `move_down` + `E` -> `area_id == "town"` (`[-35.56, 0.3, -0.9]`).
+  - `tests/scenarios/walk_pond_return.json`: `area_id == "pond"` (`[-1.0, 0.0, 1.5]`) -> `move_down` + `move_left` + `E` -> `area_id == "town"` (`[-35.56, 0.3, -0.9]`).
+- `GSHOT_FAST=1 tools/gshot tests/scenarios/town_m23_bridge_dressing.json shots/m24_town_light`:
+  - **Before (`m23`)**: `141` draw calls, `952,094` primitives.
+  - **After (`m24`)**: **`154` draw calls** (`<= 450`), **`991,738` primitives** (`<= 1,000,000`).
+- Copied all 15 review frames to `~/Games/vibes/tenkara-reference/review/2026-12-13-m24-softlock-and-town-light/`.
+
+### Screenshots opened and seen
+- `01_stream2_arrived.png`: Angler on dry gravel bar in `stream2` facing the stream and mossy cliff bank after travelling from town via `E`.
+- `02_stream2_at_to_town.png`: Angler standing beside the relocated `to_town` signpost on the flat east gravel bar (`E travel to Cedar Town` prompt active).
+- `03_stream2_returned_town.png`: Angler back on the west dirt road in front of `HOUSE` in Cedar Town after pressing `E`.
+- `01_pond_arrived.png`: Angler on Mirror Pond grass bank facing the lily-pad pond (`to_hub` signpost absent per `3c44ba6`).
+- `02_pond_at_to_town.png`: Angler at the southwest `to_town` signpost (`E travel to Cedar Town` prompt active).
+- `03_pond_returned_town.png`: Angler back in front of `HOUSE` in Cedar Town after pressing `E`.
+- `01_bridge_south_approach.png`: Warm lit morning light across the south pond bank, water, and `p_footbridge_walk` deck; near-camera trees at bottom corners dithered cleanly.
+- `02_bridge_mid_deck.png`: Angler walking mid-deck on bright sunlit wooden planks with crisp rail shadows; no deep black canopy shadow across the bridge.
+- `03_bridge_north_bank.png`: Angler on north dirt road; soft `ShadeBlob` disc visible under the upper-left tree (pre-m24b GLB root slab still present until asset-fix reinstall).
+- `04_plaza_street_dressing.png`: Lit plaza flagstones, `p_vending`, `p_postbox`, and crisp building shadows; a near-camera tree just past the 9 m fade distance still shows soft near-DOF blur at bottom-right.
+- `04b_plaza_busstop_lampposts.png`: Lit east plaza edge with iron lamppost and bus shelter; soft near-DOF tree blur at bottom-left.
+- `05_shrine_hill.png`: Lit NW shrine hill grass and `b_shrine_hall` (pre-m24b white front panel), foreground tree dithered by occlusion bubble on right.
+- `05b_shrine_hill_west.png`: Unobstructed lit view of NW shrine hill grass and `b_shrine_hall` from the west.
+- `06_house_gardens.png`: Lit morning view of `HOUSE`, flowering shrubs, flowerbeds, and rail fence.
+- `07_east_perimeter_trees.png`: Lit east-perimeter grass and flared tree roots with long morning angler shadow.
+
+### Label per item
+- **TESTED**: `stream2.json` `to_town` walkability (`test_stream2_return_walk.gd` + `walk_stream2_return.json` + `walk_pond_return.json`), `tuning.json` fade keys, `occlusion_cutout*.gdshader` near-cam fade, `tree_shade_blob.gdshader`, `AreaBase._build_props` flags, `town.json` morning look + 15 trees + untouched bridge (`test_town_light_trees.gd`), `test_town_barriers.gd` ShadeBlob skip, full suite (`287/0`), perf (`154` draw calls, `991,738` primitives), and all 15 opened `gshot` frames.
+- **CHANGED**: `PROGRESS.md` (this milestone log).
+
+### Could not verify
+- `golden_pond_idle.png` `0.000` match against the stale pre-`3c44ba6` golden (golden PNGs still include the removed `to_hub` signpost and await Topher's OK to regenerate).
+- Live interactive walk-around on Tomato (Claude runs interactive walk tests).

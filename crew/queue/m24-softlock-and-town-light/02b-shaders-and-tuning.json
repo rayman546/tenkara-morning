@@ -1,0 +1,26 @@
+{
+  "id": "shaders-and-tuning",
+  "title": "Add near-camera tree dither fade and tree_shade_blob shader plus tuning keys",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "town-light-trees-test"
+  ],
+  "owns": [
+    "game/shaders/occlusion_cutout.gdshader",
+    "game/shaders/occlusion_cutout_double.gdshader",
+    "game/shaders/tree_shade_blob.gdshader",
+    "data/tuning.json"
+  ],
+  "context": [
+    "tests/test_town_light_trees.gd",
+    "tests/test_occlusion_bubble.gd"
+  ],
+  "brief": "1) Add \"tree_near_cam_fade_m\": 9.0 and \"tree_near_cam_fade_band_m\": 2.5 to data/tuning.json.\n2) In BOTH game/shaders/occlusion_cutout.gdshader and game/shaders/occlusion_cutout_double.gdshader: add uniform float near_cam_fade_dist : hint_range(0.0, 20.0) = 0.0; and uniform float near_cam_fade_band : hint_range(0.1, 10.0) = 2.5;. Inside if (occlusion_active > 0.5 && PROJECTION_MATRIX[3][3] < 0.5), right after computing frag_depth, if (near_cam_fade_dist > 0.0 && frag_depth < near_cam_fade_dist), compute float nf_t = clamp((frag_depth - (near_cam_fade_dist - near_cam_fade_band)) / max(0.001, near_cam_fade_band), 0.0, 1.0); and discard if nf_t < (bayer4(ivec2(floor(FRAGCOORD.xy * 0.5)) & ivec2(3)) + 0.5) / 16.0;. Keep all existing occlusion bubble math, diffuse_burley, specular_schlick_ggx, and shadow-pass guard untouched.\n3) Create game/shaders/tree_shade_blob.gdshader (shader_type spatial; render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;) with uniform vec3 shade_color : source_color = vec3(0.05, 0.08, 0.13); and uniform float shade_alpha : hint_range(0.0, 1.0) = 0.42;: radial smoothstep falloff float r = length(UV - vec2(0.5)) * 2.0; float a = (1.0 - smoothstep(0.15, 1.0, r)) * shade_alpha; if (a < 0.01) discard; ALBEDO = shade_color; ALPHA = a;.",
+  "checks": [
+    "test:tests/test_occlusion_bubble.gd",
+    "exists:game/shaders/tree_shade_blob.gdshader"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

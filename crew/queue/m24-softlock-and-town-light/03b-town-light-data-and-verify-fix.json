@@ -1,0 +1,30 @@
+{
+  "id": "town-light-data-and-verify-fix",
+  "title": "Fix-up: Update town.json morning lighting + tree props and write m24 look note",
+  "size": "M",
+  "worker": "tomato",
+  "owns": [
+    "data/areas/town.json",
+    "docs/art/look-notes/town-m24-light-trees.md",
+    "tests/test_town_barriers.gd",
+    "tests/test_town_light_trees.gd"
+  ],
+  "context": [
+    "tests/test_town_bridge_dressing.gd",
+    "tests/scenarios/town_m23_bridge_dressing.json"
+  ],
+  "brief": "Apply these exact fixes:\n1) In data/areas/town.json: remove the 3 newly added tree props at [52,-14], [54,-2], and [-56,20] so ONLY the 15 original cedar/maple/willow tree props remain (zero trees added or removed, all 15 annotated with cast_shadow: false, near_cam_fade: true, shade_radius_m, and shade_alpha: 0.42). Keep the look values, barrier props, and bridge at [-47.0, 0.24, 6.5].\n2) In tests/test_town_light_trees.gd: update MIN_TREE_PROPS from 18 to 15 (the actual number of tree props in town.json; do not weaken any other assertion).\n3) In docs/art/look-notes/town-m24-light-trees.md:\n   - Fix (c): state that the 15 existing trees are untouched (no trees added or removed; the earlier '18' was a counting error in the test/brief) and report the actual measured primitives/draw calls from gshot.\n   - Fix (a) sun wording: yaw is unchanged at 32 deg; only pitch goes -14 -> -22 (sun elevation 14 deg -> 22 deg), which shortens building shadows from ~48 m to ~30 m on top of the tree fix.\n   - Fix ambient_color wording: [0.58,0.70,0.88] -> [0.66,0.76,0.90] is a lighter fill lifted toward dawn blue (not 'warmed').\n4) Keep the ShadeBlob skip in tests/test_town_barriers.gd.",
+  "checks": [
+    "suite",
+    "test:tests/test_town_light_trees.gd",
+    "test:tests/test_stream2_return_walk.gd",
+    "exists:docs/art/look-notes/town-m24-light-trees.md"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "fix-stream2-softlock",
+    "area-base-tree-light"
+  ],
+  "base_branch": "crew/m24-softlock-and-town-light/town-light-data-and-verify"
+}

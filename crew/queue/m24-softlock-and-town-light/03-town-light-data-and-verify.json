@@ -1,0 +1,29 @@
+{
+  "id": "town-light-data-and-verify",
+  "title": "Update town.json morning lighting + tree props and write m24 look note",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "fix-stream2-softlock",
+    "area-base-tree-light"
+  ],
+  "owns": [
+    "data/areas/town.json",
+    "docs/art/look-notes/town-m24-light-trees.md",
+    "tests/test_town_barriers.gd"
+  ],
+  "context": [
+    "tests/test_town_light_trees.gd",
+    "tests/test_town_bridge_dressing.gd",
+    "tests/scenarios/town_m23_bridge_dressing.json"
+  ],
+  "brief": "1) Update data/areas/town.json:\n   - In \"look\": set \"ambient_energy\": 0.52, \"ambient_color\": [0.66, 0.76, 0.90], \"sun_energy\": 2.75, and \"sun_rotation_deg\": [-22.0, 32.0, 0.0].\n   - On all 18 town tree props (t_cedar_a/b, t_maple_a/b, t_willow_a/b — keep every tree, do NOT remove any tree, do NOT touch the bridge at [-47.0, 0.24, 6.5]): add \"cast_shadow\": false, \"near_cam_fade\": true, \"shade_radius_m\" (3.6 for t_cedar_*, 3.0 for t_willow_*, 2.4 for t_maple_*), and \"shade_alpha\": 0.42.\n2) Write docs/art/look-notes/town-m24-light-trees.md documenting: (a) why 06:30 was too dark (14 deg sun casting ~48 m shadows from 12 m trees + ambient_energy 0.25) and the lighting fix (cast_shadow: false on town trees + 2-tri ShadeBlob ground shade discs + ambient_energy 0.52, sun_rotation_deg [-22, 32, 0], keeping building shadows intact), (b) why near-camera trees blurred across m23 frames 01-05 and the near_cam_fade_dist Bayer-dither fix for trees between camera and angler, (c) that all 18 trees and the bridge position remain intact within 1M primitives / 450 draw calls.\n3) In tests/test_town_barriers.gd: skip any child MeshInstance3D named \"ShadeBlob\" when checking that prop model meshes draw through occlusion_cutout (keep all barrier checks intact).",
+  "checks": [
+    "suite",
+    "test:tests/test_town_light_trees.gd",
+    "test:tests/test_stream2_return_walk.gd",
+    "exists:docs/art/look-notes/town-m24-light-trees.md"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

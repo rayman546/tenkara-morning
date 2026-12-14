@@ -1,0 +1,25 @@
+{
+  "id": "town-light-trees-test",
+  "title": "Failing test for Cedar Town morning lighting, tree shade blobs, and near-camera tree fade",
+  "size": "S",
+  "worker": "any",
+  "expect_red": true,
+  "deps": [],
+  "owns": [
+    "tests/test_town_light_trees.gd"
+  ],
+  "context": [
+    "data/areas/town.json",
+    "data/tuning.json",
+    "game/shaders/occlusion_cutout.gdshader",
+    "game/shaders/occlusion_cutout_double.gdshader",
+    "tests/test_occlusion_bubble.gd",
+    "tests/test_town_bridge_dressing.gd"
+  ],
+  "brief": "Write failing test tests/test_town_light_trees.gd with 3 tests:\n1) test_tree_near_cam_fade_tuning_and_shaders(t): assert data/tuning.json has tree_near_cam_fade_m in [5.0, 12.0] and tree_near_cam_fade_band_m in [0.5, 5.0]; assert res://game/shaders/tree_shade_blob.gdshader exists; assert both game/shaders/occlusion_cutout.gdshader and game/shaders/occlusion_cutout_double.gdshader declare and use near_cam_fade_dist and near_cam_fade_band.\n2) test_town_json_keeps_trees_bridge_and_lit_morning(t): assert data/areas/town.json look.ambient_energy >= 0.45, keeps >= 18 tree props (model containing t_cedar_, t_maple_, or t_willow_), every town tree prop has cast_shadow == false, near_cam_fade == true, and shade_radius_m > 0.0, and bridges[0].pos is still [-47.0, 0.24, 6.5].\n3) test_town_scene_tree_shadows_blobs_and_fade_live(t): instantiate res://game/scenes/town.tscn, check every tree prop node (Prop_<idx> matching the tree prop indices in town.json) has cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF on its Model meshes, has a child ShadeBlob MeshInstance3D with cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, and has near_cam_fade_dist > 0.0 on its wrapped ShaderMaterial; check Lot_L12 building meshes still have cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and near_cam_fade_dist == 0.0. Always free() the instantiated scene.",
+  "checks": [
+    "test:tests/test_town_light_trees.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

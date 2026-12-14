@@ -1,0 +1,26 @@
+{
+  "id": "stream2-walk-test",
+  "title": "Failing test and pure-input walk-return gshot scenarios for stream2 and pond",
+  "size": "S",
+  "worker": "tomato",
+  "expect_red": true,
+  "deps": [],
+  "owns": [
+    "tests/test_stream2_return_walk.gd",
+    "tests/scenarios/walk_stream2_return.json",
+    "tests/scenarios/walk_pond_return.json"
+  ],
+  "context": [
+    "data/areas/stream2.json",
+    "data/areas/pond.json",
+    "data/areas/town.json",
+    "game/scripts/area_base.gd",
+    "tests/test_town_exits.gd"
+  ],
+  "brief": "Write failing test tests/test_stream2_return_walk.gd (following tests/test_town_exits.gd patterns) with two tests:\n1) test_stream2_to_town_reachable_on_foot(t): load data/areas/stream2.json and AreaGeo.for_area(stream2); find the 'to_town' signpost pos; sample a straight ground walk from stream2.spawn [2.5, 0.25, 5.0] to to_town pos in 0.25 m steps and assert every step has valid ground_y <= 0.55 and abs(dy) <= 0.30 between consecutive steps, AND assert to_town.y <= 0.55 (this FAILS today because to_town is at [14.2, 1.10, 8.5] behind a 0.85 m ledge).\n2) test_pond_to_town_reachable_on_foot(t): load data/areas/pond.json, find 'to_town' signpost, assert it lies inside pond bounds and clear of water/wade_bounds (passes today).\nAlso write two pure-input gshot scenarios (ZERO global_position sets, only move_* actions and key E/Space):\n- tests/scenarios/walk_stream2_return.json: scene res://game/scenes/title.tscn -> wait 0.5 -> key Space hold 0.1 -> wait 2.0 -> action move_left hold 4.5 -> wait 0.4 -> key E hold 0.1 -> wait 3.0 -> eval Game.state_summary() -> shot 01_stream2_arrived -> action move_right hold 2.0 -> action move_down hold 0.25 -> shot 02_stream2_at_to_town -> wait 0.4 -> key E hold 0.1 -> wait 3.0 -> eval Game.state_summary() -> shot 03_stream2_returned_town.\n- tests/scenarios/walk_pond_return.json: scene res://game/scenes/title.tscn -> wait 0.5 -> key Space hold 0.1 -> wait 2.0 -> action move_right hold 26.7 -> wait 0.4 -> key E hold 0.1 -> wait 3.0 -> eval Game.state_summary() -> shot 01_pond_arrived -> action move_down hold 0.72 -> action move_left hold 1.81 -> shot 02_pond_at_to_town -> wait 0.4 -> key E hold 0.1 -> wait 3.0 -> eval Game.state_summary() -> shot 03_pond_returned_town.",
+  "checks": [
+    "test:tests/test_stream2_return_walk.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
