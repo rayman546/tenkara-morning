@@ -1,0 +1,9 @@
+{
+ "name": "t_cattail_clump",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/t_cattail_clump.glb",
+ "sha256": "f2279961cae4da8483ff3ad0f214cd89b092ce3c1632842aaf94ac90ab6489da",
+ "tris": 392,
+ "kind": "prop",
+ "source": "blendkit (Claude)",
+ "installed_by": "tools/model-install --external"
+}

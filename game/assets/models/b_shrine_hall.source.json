@@ -1,9 +1,9 @@
 {
  "name": "b_shrine_hall",
  "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/b_shrine_hall_px.glb",
- "sha256": "76634b8f1742eb461004cadbc3d153bd0bc836f927a35ec29903df4194e95f2e",
+ "sha256": "80fadf311dc9e589f84af72b5ddf8bb6890d313647fd45943c67e0ad410c3a4b",
  "tris": 6000,
  "kind": "building",
- "source": "SDXL + TRELLIS + pixelify",
+ "source": "SDXL + TRELLIS + pixelify (slab trim, Claude)",
  "installed_by": "tools/model-install --external"
 }
