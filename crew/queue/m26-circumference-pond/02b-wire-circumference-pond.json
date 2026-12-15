@@ -1,0 +1,33 @@
+{
+  "id": "wire-circumference-pond",
+  "title": "Create circumference_pond area/scene, wire town exit_E, shelve Mirror Pond, add full-ring walk and reachability tests",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "install-pond-terrain-and-chair",
+    "area-base-camp-chair-and-spawn"
+  ],
+  "owns": [
+    "data/areas/circumference_pond.json",
+    "game/scenes/circumference_pond.tscn",
+    "data/areas/town.json",
+    "tests/test_area_reachability.gd",
+    "tests/test_town_exits.gd",
+    "tests/test_circumference_pond.gd",
+    "game/scripts/save.gd"
+  ],
+  "context": [
+    "data/areas/circumference_pond_height.json",
+    "game/assets/models/circumference_pond_terrain.kit.json",
+    "data/areas/pond.json"
+  ],
+  "brief": "0) In game/scripts/save.gd: in migrate(), also map saved_area == \"pond\" to \"town\" (alongside \"stream\" and \"hub\").\n1) Copy /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pond_terrain/final/circumference_pond.draft.json to data/areas/circumference_pond.json and make it real:\n   - Keep id \"circumference_pond\", ecology_id \"pond\", all 6 lanes untouched (do NOT retune lane beds), species_caps, trophy, waters, and bridges (p_footbridge_walk.glb at [3.546, 0.3, -12.2], rot_y 90.0).\n   - Match Cedar Town's lit morning look (ambient_energy 0.52, ambient_color [0.66, 0.76, 0.90], sun_energy 2.75, sun_rotation_deg [-22.0, 32.0, 0.0]).\n   - Add \"camp_chair\": [-3.0, 0.3, -12.6] and \"idle_lane\": \"idle_shallows\".\n   - On the to_town signpost ([-9.5, 0.3, -0.3]), add \"target_spawn\": [46.0, 0.3, 0.0] so returning to town lands at the town east exit.\n   - Dress it via \"props\" (keep \"trees\": [] so TRELLIS trees use target_height_m): p_camp_chair.glb at [-3.0, 0.3, -12.6] (rot_y 180, target_height_m 0.9, solid false), t_willow_a.glb at [8.9, 0.3, -5.2] (rot_y -30, target_height_m 8.0, y_offset -0.16, cast_shadow false, near_cam_fade true, shade_radius_m 3.0, shade_alpha 0.42, solid false), t_willow_b.glb at [10.8, 0.3, -8.5] (same willow flags, rot_y 45), plus t_cattail_clump.glb (scale 1.0, solid false) along marsh_edge and inlet and 2-3 t_shrub_a/b (target_height_m 1.2, solid false) on dry banks.\n2) Create game/scenes/circumference_pond.tscn (matching town.tscn, root name CircumferencePond, area_id = \"circumference_pond\").\n3) In data/areas/town.json: point exit_E to target_area \"circumference_pond\", target_scene \"res://game/scenes/circumference_pond.tscn\", label \"Circumference Pond\". Keep data/areas/pond.json and game/scenes/pond.tscn untouched in the repo.\n4) In tests/test_area_reachability.gd: set `const SHELVED: Array[String] = [\"pond\"]` and assert circumference_pond is present and reachable from town.\n5) In tests/test_town_exits.gd: update exit_E expectation to circumference_pond / res://game/scenes/circumference_pond.tscn and check circumference_pond.json has to_town.\n6) Write tests/test_circumference_pond.gd verifying: ecology_id == \"pond\", 6 lanes, camp_chair + idle_lane == \"idle_shallows\", bridges[0] at [3.546, 0.3, -12.2] rot_y 90, Save.migrate({\"area_id\": \"pond\"}) == \"town\", full-ring walkability via AreaGeo.for_area (spawn -> east shore -> footbridge -> camp_chair -> west shore -> to_town -> spawn, AND across stepping stones to stance_island [1.3, 0.35, -5.0] and back, with finite ground_y and every step height delta <= 0.20 m), and live scene instantiation with Bridge_inlet and < 900,000 static triangles.",
+  "checks": [
+    "suite",
+    "test:tests/test_area_reachability.gd",
+    "test:tests/test_town_exits.gd",
+    "test:tests/test_circumference_pond.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

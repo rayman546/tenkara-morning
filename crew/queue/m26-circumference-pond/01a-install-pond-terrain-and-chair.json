@@ -1,0 +1,29 @@
+{
+  "id": "install-pond-terrain-and-chair",
+  "title": "Install circumference_pond_terrain.glb, re-bake heightmap, install p_camp_chair.glb, verify terrain-check 81/81",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [],
+  "owns": [
+    "game/assets/models/circumference_pond_terrain.glb",
+    "game/assets/models/circumference_pond_terrain.glb.import",
+    "game/assets/models/circumference_pond_terrain.kit.json",
+    "game/assets/models/circumference_pond_terrain.source.json",
+    "data/areas/circumference_pond_height.json",
+    "game/assets/models/p_camp_chair.glb",
+    "game/assets/models/p_camp_chair.glb.import",
+    "game/assets/models/p_camp_chair.source.json",
+    "game/assets/models/p_camp_chair_pixel_tex.png",
+    "game/assets/models/p_camp_chair_pixel_tex.png.import"
+  ],
+  "context": [],
+  "brief": "1) Install Circumference Pond terrain:\n   tools/model-install --external /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pond_terrain/final/circumference_pond_terrain.glb --kind terrain --source \"blendkit heightfield + relief (Claude)\"\n2) Re-bake height grid so source and sha point at the installed glb:\n   tools/terrain-bake game/assets/models/circumference_pond_terrain.glb data/areas/circumference_pond_height.json\n3) Install camp chair prop:\n   tools/model-install --external /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pixelified/v2/p_camp_chair_px.glb --name p_camp_chair --kind prop --source \"SDXL + TRELLIS + pixelify\"\n4) Run `godot --headless --path . --import` and verify `tools/terrain-check game/assets/models/circumference_pond_terrain.glb /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pond_terrain/final/checks.json` passes 81/81.",
+  "checks": [
+    "exists:game/assets/models/circumference_pond_terrain.glb",
+    "exists:data/areas/circumference_pond_height.json",
+    "exists:game/assets/models/p_camp_chair.glb",
+    "tools/terrain-check game/assets/models/circumference_pond_terrain.glb /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pond_terrain/final/checks.json"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

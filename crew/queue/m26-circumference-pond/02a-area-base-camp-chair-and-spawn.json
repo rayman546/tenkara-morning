@@ -1,0 +1,24 @@
+{
+  "id": "area-base-camp-chair-and-spawn",
+  "title": "Wire signpost target_spawn return and camp_chair idle-fishing interaction in AreaBase",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "save-sfx-and-town-budget"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "game/scripts/game.gd"
+  ],
+  "context": [
+    "game/scripts/world/idle.gd"
+  ],
+  "brief": "1) Signpost target_spawn: in game/scripts/game.gd add `var pending_spawn: Variant = null`. In game/scripts/area_base.gd: carry optional \"target_spawn\" through `_build_signposts`; in _unhandled_input when pressing interact at an open signpost, if `sp.has(\"target_spawn\")` and it is a 3-element Array, set `Game.pending_spawn = _arr_vec3(sp[\"target_spawn\"])` before calling `Game.travel_to(...)`. In _ready() when spawning `_angler`, if `Game.pending_spawn is Vector3`, use it (snapping y to `geo.ground_y` when terrain exists) and clear `Game.pending_spawn = null`.\n2) Camp chair prop: in `_build_camp_chair(data)`, if `data.get(\"props\", [])` already contains a prop whose `model` includes `p_camp_chair`, skip creating the fallback BoxMesh `CampChairSeat`/`CampChairBack` so the real GLB prop renders cleanly at the socket.\n3) Idle fishing hook on `camp_chair`: read `_camp_chair_pos` (when `data.has(\"camp_chair\")`) and `_idle_lane_id = str(data.get(\"idle_lane\", \"\"))`. When the angler is within 2.0 m of `_camp_chair_pos` and `_idle_lane_id != \"\"`, show context hint `\"E sit & idle fish\"` (or `\"E stand up (idle fishing)\"` while `Idle.active`), and pressing `interact` (`E`) toggles `Idle.start(area_id, _idle_lane_id, \"keep\")` / `Idle.stop()`.",
+  "checks": [
+    "test:tests/test_town_buildings.gd",
+    "test:tests/test_wading_mechanics.gd",
+    "test:tests/test_world_systems.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

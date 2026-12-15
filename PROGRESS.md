@@ -1351,3 +1351,52 @@ A single GPU-swap script that stops strata, probes fps (hello vs stream, plus a 
 
 ### Could not verify
 - Live interactive playtest on Tomato (waiting for Topher's OK to merge `m25` before `m26`). Note: `04_plaza_street_dressing` (`921,638` primitives) is slightly above `900,000` while central plaza `[0,0,0]` is `856,116`.
+
+
+## m26-circumference-pond — Circumference Pond terrain, dressing, camp chair idle hook, and <900k town budget (2026-12-14, Gemini orchestrator)
+
+### What changed (on `crew/m26-circumference-pond/integration`, awaiting Topher's OK to merge into `main`)
+- **Pillars served**: Pillar 1 (*Read the water* — 6 distinct measured lanes, island, pier spit, willow basin, marsh edge, inlet riffle), Pillar 3 (*A diorama at dawn* — lit morning look matching Cedar Town, < 900k primitives in both town and pond), and Pillar 5 (*Unhurried, never punished* — walkable full ring + stepping stones + footbridge, camp chair idle fishing, old `pond` saves migrate safely to `town`).
+- **P0 Install & wire**:
+  - Installed `circumference_pond_terrain.glb` (`tools/model-install --external ... --kind terrain`), re-baked `data/areas/circumference_pond_height.json` (`tools/terrain-bake`), installed `p_camp_chair.glb` (`tools/model-install --external ... --name p_camp_chair --kind prop`), and verified `tools/terrain-check` **81/81 PASS**.
+  - Created `data/areas/circumference_pond.json` (`ecology_id: "pond"`, 6 lanes untouched, `bridges` inlet footbridge at `[3.546, 0.3, -12.2]` `rot_y: 90.0`, `camp_chair: [-3.0, 0.3, -12.6]`, `idle_lane: "idle_shallows"`, `to_town` with `target_spawn: [46.0, 0.3, 0.0]`) and `game/scenes/circumference_pond.tscn`.
+  - Pointed `town.json` `exit_E` to `circumference_pond`; kept Mirror Pond (`pond.json`/`pond.tscn`) shelved in the repo (`SHELVED = ["pond"]` in `tests/test_area_reachability.gd`), mapped saved `area_id == "pond"` -> `"town"` in `game/scripts/save.gd`, and added `"circumference_pond": "amb_pond"` in `game/scripts/audio/sfx.gd`.
+  - Added `Game.pending_spawn` (`game/scripts/game.gd`) + `target_spawn` consumption and `camp_chair` `E sit & idle fish` interaction in `game/scripts/area_base.gd`.
+- **P1 Dressing & budget**:
+  - Dressed Circumference Pond with `p_camp_chair.glb`, `t_willow_a/b` (`target_height_m: 8.0`, `cast_shadow: false`, `near_cam_fade: true`, `shade_radius_m: 3.0`), `t_cattail_clump.glb` along `marsh_edge` and inlet, and bank shrubs (`t_shrub_a/b`), matching Cedar Town's lit morning `look`.
+  - Trimmed `data/tuning.json` town visibility ranges (`lot_vis_range_m: 42.0`, `tree_vis_range_m: 40.0`, `prop_vis_range_m: 30.0`) with zero tree removals.
+  - Added `tests/test_circumference_pond.gd` (full-ring + stepping-stone walkability with step `<= 0.20 m`, ecology/save/scene checks), `tests/scenarios/m26_pond_ring_and_views.json`, `tests/scenarios/m26_new_game_pond_loop.json`, and `docs/art/look-notes/m26-circumference-pond.md`.
+
+### What I ran
+- `tools/terrain-check` on installed `circumference_pond_terrain.glb` with `checks.json`: **`TERRAIN-CHECK {"ok": true, "failed": [], "checked": 81}`**.
+- Full headless test suite in `/home/tomato/Games/vibes/tm-crew/_integration` (`--import` + `tests/run_tests.gd`): **295 passed, 0 failed**.
+- `GSHOT_FAST=1 tools/gshot`:
+  - `tests/scenarios/town_m23_bridge_dressing.json` (`04_plaza_street_dressing`): **Before (`m25`)** `135` draw calls / `921,638` primitives -> **After (`m26`)** **`130` draw calls** / **`884,639` primitives** (`< 900,000`, zero trees removed).
+  - `tests/scenarios/m26_pond_ring_and_views.json`: worst camera spot = **`218,735` primitives** (`06_camp_chair_idle`, `92` draw calls) and **`100` draw calls** (`03_island_stones`, `216,165` primitives) — well under `900,000` / `450`.
+  - `tests/scenarios/m26_new_game_pond_loop.json`: title -> `town` -> east exit -> `circumference_pond` -> caught `Crucian Carp` on `Pier Drop` (`creel 1`) + `Pond Minnow` on `Island Drop` (`creel 2`) -> returned to `town` east exit `[46.0, 0.3, 0.0]` -> sold both to Hana (`15` coins, `creel 0`).
+- Copied all 12 review frames to `~/Games/vibes/tenkara-reference/review/2026-12-14-m26-circumference-pond/`.
+
+### Screenshots opened and seen
+- `01_spawn_pier.png`: Angler at `spawn_angler` overlooking pier spit, stepping stones to the island, marsh cattails on left, willow on right, and sparkling pond water.
+- `02_pier_spit.png`: Angler at the tip of the pier spit; camp chair, footbridge, island, and stepping stones all read clearly; stair-stepped 0.25 m bank rim visible along the curved north/NW shore.
+- `03_island_stones.png`: Angler standing on the central island facing the footbridge, camp chair, and hanging willow branches on right.
+- `04_willow_basin.png`: Angler wading with ripples in `Willow Deep` beneath the weeping willow; upper willow fronds blur slightly in the upper-right near-DOF band.
+- `05_footbridge_crossing.png`: Angler standing on the sunlit dry planks of `p_footbridge_walk` spanning the pond inlet.
+- `06_camp_chair_idle.png`: Angler beside `p_camp_chair` on the north bank with bottom prompt reading `E sit & idle fish`.
+- `07_marsh_edge.png`: Angler wading in `Marsh Edge` beside brown-headed `t_cattail_clump` clumps; sawtooth bank rim and outer terrain edge against sky visible.
+- `08_to_town_sign.png`: Angler at `to_town` signpost on the west bank (`E travel to Cedar Town`); stair-stepped shoreline and sharp outer west terrain edge visible.
+- `01_pond_lane1.png`: Caught `Crucian Carp (Tier 1, 21.9 cm)` on `Pier Drop`.
+- `02_pond_lane2.png`: Caught `Pond Minnow (Tier 1, 11.3 cm)` on `Island Drop` (`1/8` -> `2/8` creel).
+- `03_returned_town_east.png`: Returned to Cedar Town at the east exit `[46.0, 0.3, 0.0]` with `2/8` creel.
+- `04_sold_to_hana.png`: Sold both fish at Cedar Town Fish Market (`Coins: 15`, `Sold catch for 15 coins!`).
+
+### Label per item
+- **TESTED**: Terrain install + height bake + `81/81` `terrain-check`, `p_camp_chair` install + idle hook, `circumference_pond` area/scene + 6 lanes + `Bridge_inlet`, `town` `exit_E` + `target_spawn` return, Mirror Pond shelved (`SHELVED = ["pond"]`), `Save.migrate` `pond -> town`, full-ring + stepping-stone walk test (`<= 0.20 m`), town worst view `< 900,000` (`884,639`), pond worst view (`218,735`), full suite (`295/0`), and all 12 opened `gshot` frames.
+- **CHANGED**: `PROGRESS.md`, `ROADMAP.md`.
+
+### Could not verify
+- Live interactive walk-around on Tomato (awaiting Topher's OK to merge `m26`).
+
+### Terrain / asset notes for Claude
+- **Stair-stepped bank rim**: With tiles on, the 0.25 m grid sawtooth along the curved north/NW bank rim (`02_pier_spit`, `06_camp_chair_idle`, `07_marsh_edge`, `08_to_town_sign`) still reads visibly jaggy — recommend the mesh smoothing pass.
+- **Outer terrain skirt**: The outer west/north grass hills drop sharply to empty sky (`07_marsh_edge`, `08_to_town_sign`) — worth adding a soft perimeter backdrop/rim when smoothing.

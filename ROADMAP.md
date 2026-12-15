@@ -31,7 +31,7 @@ Everything Topher asks for lands here first, with a date, before it goes into a 
   - [ ] Claude: house room shells (two rooms, exact steps <= 0.2 m, terrain-check) + furniture from Nano Banana/TRELLIS/pixelify.
 - [x] m25 P2: reinstall the shrine base and cart fixes, from ASSET-REQUESTS/20261213-m24b-asset-fixes-2.md (Gemini). *(2026-12-14, e5990c2)*
 - [x] Circumference Pond terrain baked (Claude, 2026-12-13): terrain + height grid + draft area json + checks 81/81, footbridge closes the ring. Handoff: ASSET-REQUESTS/20261213-circumference-pond-bake.md. The stepping stones and pier spit are part of the terrain; wooden pier planks are optional dressing.
-- [ ] m26 Circumference Pond (Gemini): install, wire it to the east exit (ecology_id "pond" carries the species and the koi), shelve Mirror Pond, dress it, add a camp chair, and run the full-ring walk test.
+- [x] m26 Circumference Pond (Gemini): install, wire it to the east exit (ecology_id "pond" carries the species and the koi), shelve Mirror Pond, dress it, add a camp chair, and run the full-ring walk test. *(2026-12-14, 27d96d5)*
 - [ ] Earlier open jobs: T6 / T7 (town pond fishing) / T8 (look pass, road de-tiling) / J1 (fish-animation note).
 
 **Later (parked, not scheduled)**

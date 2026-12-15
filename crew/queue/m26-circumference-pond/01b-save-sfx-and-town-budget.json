@@ -1,0 +1,23 @@
+{
+  "id": "save-sfx-and-town-budget",
+  "title": "Migrate pond saves to town, add circumference_pond ambience, pending_spawn, and trim town visibility ranges <900k",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "game/scripts/save.gd",
+    "game/scripts/audio/sfx.gd",
+    "data/tuning.json",
+    "game/scripts/game.gd"
+  ],
+  "context": [
+    "tests/test_m25_retire_and_budget.gd"
+  ],
+  "brief": "1) game/scripts/save.gd: in migrate(), map saved_area == \"pond\" to \"town\" (alongside \"stream\" and \"hub\").\n2) game/scripts/audio/sfx.gd: add \"circumference_pond\": \"amb_pond\" to AMBIENCE.\n3) data/tuning.json: trim \"lot_vis_range_m\" from 52.0 to 42.0, \"tree_vis_range_m\" from 46.0 to 40.0, and \"prop_vis_range_m\" from 34.0 to 30.0 so even the worst town view stays under 900,000 primitives with zero tree removals.\n4) game/scripts/game.gd: add `var pending_spawn: Variant = null` so signposts with a \"target_spawn\" can land the angler at a specific return socket (e.g. town east exit) without affecting normal spawns.",
+  "checks": [
+    "test:tests/test_b1_foundations.gd",
+    "test:tests/test_m25_retire_and_budget.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

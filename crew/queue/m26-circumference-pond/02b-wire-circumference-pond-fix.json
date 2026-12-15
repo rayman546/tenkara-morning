@@ -1,0 +1,35 @@
+{
+  "id": "wire-circumference-pond-fix",
+  "title": "Fix-up: Create circumference_pond area/scene, wire town exit_E, shelve Mirror Pond, add full-ring walk and reachability tests",
+  "size": "M",
+  "worker": "tomato",
+  "owns": [
+    "data/areas/circumference_pond.json",
+    "game/scenes/circumference_pond.tscn",
+    "data/areas/town.json",
+    "tests/test_area_reachability.gd",
+    "tests/test_town_exits.gd",
+    "tests/test_circumference_pond.gd",
+    "game/scripts/save.gd",
+    "tests/test_b8_playable.gd"
+  ],
+  "context": [
+    "data/areas/circumference_pond_height.json",
+    "game/assets/models/circumference_pond_terrain.kit.json",
+    "data/areas/pond.json"
+  ],
+  "brief": "All circumference_pond files and tests are already in the snapshot. Update tests/test_b8_playable.gd::test_all_areas_have_travel_signposts so town_targets expects \"circumference_pond\" (instead of shelved \"pond\"), verify the full headless suite (`suite`) passes with 0 failures, and keep all other files clean.",
+  "checks": [
+    "suite",
+    "test:tests/test_area_reachability.gd",
+    "test:tests/test_town_exits.gd",
+    "test:tests/test_circumference_pond.gd"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "install-pond-terrain-and-chair",
+    "area-base-camp-chair-and-spawn"
+  ],
+  "base_branch": "crew/m26-circumference-pond/wire-circumference-pond"
+}
