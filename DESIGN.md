@@ -125,22 +125,36 @@ off water) → strike when the line goes taut → fight with side pressure → n
 - **Take (R3 baseline; R4 planned):** primary cue is the LINE going taut then sliding off in the fish's
   swim direction; species/fly take differently; fake-outs exist. **R4 (per-species take styles &
   windows, auto-strike assist) is NOT built yet.**
-- **Fight (R2.2 baseline; R5 planned):** 1D side pressure: the hooked fish swims left/right; the player
-  swings the rod the opposite way (mouse/arrows/right stick). Fish has lateral `fish_x`, runs, surges
-  (`tier >= 2`), stamina drain; opposing the run reduces fish speed to ~half and drains stamina 1.35×;
-  tension follows opposing load, surges, fast water, tier overreach; over-tension for
-  `snap_sustain_seconds` snaps; `line_out` overflow loses the fish. **Known feel problems (Topher
-  2026-12-14, verbatim):** "The little bar at the bottom for the tension, I think it is. It works, but
-  it feels too loose, if that makes sense. It doesn't feel like my movements translate to where the bar
-  sits, per se. What I'm thinking that we need to do is we make it a bar where the center point is
-  where your rod starts, and then if you move the rod to the right, you see the bar go in that
-  direction, and then there's like another overlaid bar for like the fish fight direction or
-  something. I don't know, we're definitely going to have to work on that. And then, when you're
-  pulling the rod to the right, even though the fish is moving to the left, it doesn't seem to slow
-  down, so it seems like you're having no effect. I think that if you move the rod to the right when
-  the fish is swimming to the left, that you should. It should pull back on the fish a little bit,
-  maybe slow its velocity." **R5 (2D fish position, cover, footwork, tier durations, +1 tier landable,
-  +2 tier snaps with reason, camera framing, assists) is NOT built yet.**
+- **Fight (R2.2 baseline; directional bar + braking rework approved 2026-12-15; R5 planned):** 1D
+  side pressure: the hooked fish swims left/right; the player swings the rod the opposite way
+  (mouse/arrows/right stick). Fish has lateral `fish_x`, runs, surges (`tier >= 2`), stamina drain.
+  **Known feel problems (Topher 2026-12-14, verbatim):** "The little bar at the bottom for the
+  tension, I think it is. It works, but it feels too loose, if that makes sense. It doesn't feel like
+  my movements translate to where the bar sits, per se. What I'm thinking that we need to do is we
+  make it a bar where the center point is where your rod starts, and then if you move the rod to the
+  right, you see the bar go in that direction, and then there's like another overlaid bar for like the
+  fish fight direction or something. I don't know, we're definitely going to have to work on that.
+  And then, when you're pulling the rod to the right, even though the fish is moving to the left, it
+  doesn't seem to slow down, so it seems like you're having no effect. I think that if you move the
+  rod to the right when the fish is swimming to the left, that you should. It should pull back on the
+  fish a little bit, maybe slow its velocity."
+  **Approved rework (Topher 2026-12-15 — design locked, build queued as `fish-feel`):**
+  - **Fight bar:** one horizontal track in `FightPanel` above the existing Line Tension / Fish
+    Stamina bars; center tick = rod neutral. **Gold rod knob** follows the rod input **1:1** (no
+    easing/looseness; the same frame's `rod_angle`). **Fish marker** (teal/blue; turns red on a surge)
+    sits on the fish's side and its offset = signed actual fish lateral velocity normalized to nominal
+    run speed, so opposing visibly slides it inward toward center as the fish slows. Existing
+    `show_tension_meter` assist still hides/shows the whole fight panel.
+  - **Fish braking:** full rod directly opposing the fish's run cuts the fish's actual lateral
+    velocity to **0.35×** nominal run speed; centered rod **0.85×**; full same-direction rod **1.30×**;
+    surges multiply speed by **1.5×** (and stay dangerous). Velocity eases to its target over ~0.25 s
+    (`fight_velocity_tau_s`), `fish_x += fish_velocity * dt`; line-out accumulates from actual velocity
+    when not opposed and reels in while opposing; stamina drain retains opposite 1.35× / center 0.35×.
+    All values live in `data/tuning.json`.
+  - **Fail rules unchanged:** tension follows opposing load/surges/fast water/tier overreach; >1.0 for
+    `snap_sustain_seconds` (0.55 s) snaps; line_out overflow loses the fish; +1 tier ease lands /
+    hard hold snaps; +2 tier snaps with reason. **R5 (2D fish position, cover, footwork, tier
+    durations, camera framing, assists beyond this) is NOT built yet.**
 - **Landing/release (baseline; R6 planned):** steer tired fish within net range, net prompt, keep or
   release calm beat. **R6 NOT built.**
 - **Spooking (R7 planned):** gentle, short recovery (~11 s), always shows why; distance falloff; run,
@@ -159,8 +173,8 @@ off water) → strike when the line goes taut → fight with side pressure → n
 
 **Planned after R3 (not built):** R4 takes, R5 fight, R6 landing/release, R7 spooking & fish shadows,
 R8 idle on new loop, final animation pass (cast rhythm, drift stance, strike, fight lean, footwork, net,
-release). Fish-feel rework (directional rod-vs-fish bar + real fish deceleration) is queued after NPC
-fact sheets (order finalized in the master ordering pass).
+release). Fish-feel rework (directional rod-vs-fish bar + real fish deceleration) is the current
+milestone (`fish-feel`, design approved 2026-12-15).
 
 ### Cast flow reference (invariant)
 

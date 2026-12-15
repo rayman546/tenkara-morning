@@ -1,0 +1,27 @@
+{
+ "id": "fight-hud-bar",
+ "title": "HUD directional fight track: gold rod knob + teal/red fish marker above tension/stamina bars",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "fight-feel-physics"
+ ],
+ "owns": [
+  "game/ui/fishing_hud.gd",
+  "game/ui/fishing_hud.tscn"
+ ],
+ "context": [
+  "tests/test_fight_hud_bar.gd",
+  "tests/test_art1_fish.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/fishing_hud.tscn",
+  "DESIGN.md"
+ ],
+ "brief": "Build the approved fight bar in `game/ui/fishing_hud.gd` + `fishing_hud.tscn` so `tests/test_fight_hud_bar.gd` and the full suite pass (do not edit tests/Fishing).\n1. In `FightPanel/VBox`, add first child `StruggleTrack` (Control, custom_minimum_size ~Vector2(300, 32)) with children: `TrackBg` (ColorRect full track, dark), `CenterTick` (thin 2x22 light ColorRect at center), `FishMarker` (ColorRect ~20x24, teal `Color(0.35,0.78,0.95,1)`), `RodMarker` (ColorRect ~10x28, gold `Color(1.0,0.82,0.35,1)`). Keep node paths `FightPanel/VBox/TensionBar` and `StaminaBar` intact. Markers mouse_filter ignore.\n2. Adjust FightPanel offsets/sizes/separations so the panel fits the new track WITHOUT overlapping `RiseBanner` above or `ContextHintPanel` below (test_art1_fish checks rects; RiseBanner bottom -222, ContextHintPanel top -56, FightPanel bottom -64; use available vertical room with gaps).\n3. Ensure StruggleTrack and its marker ColorRects have explicit sizes in the .tscn (Track sz ~300x32, RodMarker ~10x28, FishMarker ~20x24, CenterTick ~2x22) and use each marker's actual `marker.size.x`. In fishing_hud.gd onready refs + refresh() when st == \"FIGHTING\": track_w = StruggleTrack.size.x (fallback 300), center_x = track_w*0.5, usable = track_w - marker_w; place each marker CENTER at `center_x + value*(usable*0.5)` via TopLeft x = center - marker_w*0.5 with value = clampf(f.get_rod_angle(), -1, 1) for RodMarker and clampf(f.get_fish_pull(), -1, 1) (0 if missing) for FishMarker; CenterTick at center. FishMarker colour normal teal; if `f.is_fish_surging()` set red `Color(1.0,0.28,0.22,1)` (color or modulate; test checks color*modulate). RodMarker gold. Ensure refresh updates markers during FIGHTING despite other caches.\n4. Keep show_tension_meter assist behavior (false hides whole FightPanel). Run `TEST_ONLY=test_fight_hud_bar.gd godot --headless --path . -s tests/run_tests.gd` then full `suite` (0 failed incl. test_art1_fish overlap + fight/log tests).",
+ "checks": [
+  "test:tests/test_fight_hud_bar.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

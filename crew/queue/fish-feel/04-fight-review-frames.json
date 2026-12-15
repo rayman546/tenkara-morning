@@ -1,0 +1,29 @@
+{
+ "id": "fight-review-frames",
+ "title": "Fish-feel review gshot scenario: centered, opposing/slowed, same-direction, surge; opened look note",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "fight-hud-bar"
+ ],
+ "owns": [
+  "tests/scenarios/fish_feel_review.json",
+  "docs/art/look-notes/fish-feel.md"
+ ],
+ "context": [
+  "game/ui/fishing_hud.tscn",
+  "tests/scenarios/r2_2.json",
+  "tests/test_fight_hud_bar.gd",
+  "game/scripts/fishing/fishing.gd",
+  "DESIGN.md"
+ ],
+ "brief": "Create `tests/scenarios/fish_feel_review.json` (stream2 scene) and capture review frames of the new directional fight bar on the real HUD; then open EVERY frame (you have vision) and write `docs/art/look-notes/fish-feel.md`.\n1. Scenario: start `res://game/scenes/stream2.tscn`; wait 0.5; eval set seed/reset (check tests/test_fight_hud_bar.gd for the exact real cast/rise/strike sequence). Cast to a valid stream2 point via `Fishing.cast_to(Vector3(0.0, -0.04, -2.7))`, wait ~0.6, `Fishing.trigger_rise(\"fish_iwana_t1\", true)`, `Fishing.strike()`. Force deterministic fight via evals: `Fishing.fight.run_dir = -1`, `Fishing.fight.fish_x = 0.0`, `Fishing.fight.run_timer = 999.0`, `Fishing.fight.surge_cooldown = 999.0`, `Fishing.fight.is_surging = false`, `Fishing.rod_angle_input = 0.0`, wait 0.6 -> shot `fish_feel_01_centered_fish_left`, eval `Fishing.get_fish_pull()`. Set `Fishing.rod_angle_input = 1.0` (rod right, fish left = opposing), wait 0.7 -> shot `fish_feel_02_opposing_rod_right_fish_left`, eval object with rod+pull. Keep rod 1.0 wait 0.8 -> shot `fish_feel_03_opposed_fish_slowed`. Set `Fishing.rod_angle_input = -1.0`, wait 0.8 -> shot `fish_feel_04_same_direction_running`, eval pull. Set rod 1.0 + `Fishing.fight.is_surging = true`, `Fishing.fight.surge_timer = 2.0`, wait 0.35 -> shot `fish_feel_05_surge_red_marker`, eval surging+pull. Reset `Fishing.fight.stamina = 1.0` before surge if needed; end with eval `Game.state_summary()`.\n2. Run `GSHOT_FAST=1 tools/gshot tests/scenarios/fish_feel_review.json shots`; confirm 5 `fish_feel_...` shots exist with no SCRIPT ERROR, no GSHOT ERROR, no DataLoader error, no TIMEOUT (pre-existing renderer `leaked at exit` lines after quit are OK). Tune scenario evals until HUD FightPanel is visible in frames.\n3. Open ALL 5 frames and write `docs/art/look-notes/fish-feel.md`: build summary per DESIGN.md; per frame transcribe visible bar state (rod knob side, fish marker side/offset/colour, tension/stamina, surge banner) and evaluated rod/pull values; one line per frame saying what you SEE; verify opposing pulls fish marker toward center vs centered/same-side; note any clipping/overlap/rough edges honestly. No invented claims.",
+ "checks": [
+  "exists:tests/scenarios/fish_feel_review.json",
+  "exists:docs/art/look-notes/fish-feel.md",
+  "out=$(GSHOT_FAST=1 tools/gshot tests/scenarios/fish_feel_review.json shots 2>&1); for n in 01_centered_fish_left 02_opposing_rod_right_fish_left 03_opposed_fish_slowed 04_same_direction_running 05_surge_red_marker; do echo \"$out\" | grep -q \"SHOT .*fish_feel_$n.png\" || exit 1; done; ! echo \"$out\" | grep -q 'SCRIPT ERROR' && ! echo \"$out\" | grep -q 'GSHOT ERROR' && ! echo \"$out\" | grep -q 'ERROR: DataLoader' && ! echo \"$out\" | grep -q 'TIMEOUT' && echo GSHOT_FIGHT_REVIEW_PASS"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

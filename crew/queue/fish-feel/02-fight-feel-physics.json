@@ -1,0 +1,28 @@
+{
+  "id": "fight-feel-physics",
+  "title": "Implement fight braking physics: rod 1:1, velocity (0.35/0.85/1.30 x, surge 1.5x), fish_pull API",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "fight-feel-tests",
+    "fight-feel-tests-fix"
+  ],
+  "owns": [
+    "game/scripts/fishing/fight.gd",
+    "game/scripts/fishing/fishing.gd",
+    "data/tuning.json"
+  ],
+  "context": [
+    "tests/test_fight_feel.gd",
+    "game/scripts/fishing/fight.gd",
+    "game/scripts/fishing/fishing.gd",
+    "data/tuning.json",
+    "DESIGN.md"
+  ],
+  "brief": "Implement the approved fight braking physics in `game/scripts/fishing/fight.gd` (+ getter in `fishing.gd`, tuning keys in `data/tuning.json`) so `tests/test_fight_feel.gd` passes and existing fight tests stay green. Do not edit tests/HUD.\n1. Add tuning keys in `data/tuning.json` and read them in `FishingFight.start()` with current defaults: `fight_opposite_speed_mul` 0.35, `fight_center_speed_mul` 0.85, `fight_same_dir_speed_mul` 1.30, `fight_surge_speed_mul` 1.5, `fight_velocity_tau_s` 0.25. Keep existing keys/behavior.\n2. Physics per step(dt, rod_input):\n- `rod_angle = clampf(rod_input, -1, 1)` immediately (already; no smoothing).\n- `var fish_velocity: float = 0.0` (add, reset in start). Nominal run speed = `_base_speed * (0.85 + 0.20*float(fish_tier)) * (surge_mul if is_surging else 1.0)` where surge_mul = `_surge_speed_mul` (1.5).\n- Opposition `opp = -rod_angle * float(run_dir)`: if opp > 0 factor = lerp(center_mul, opposite_mul, clamp(opp,0,1)); elif opp < 0 factor = lerp(center_mul, same_mul, clamp(-opp,0,1)); else center_mul. Target velocity = run_dir * nominal * factor. Ease actual velocity: `fish_velocity = lerpf(fish_velocity, target_vel, 1.0 - exp(-dt / tau))` (tau>=0.01 guard). Move `fish_x += fish_velocity * dt` (replace fixed fish_spd movement in all branches; keep run_dir/timer/bounds flips).\n- line_out: opposing (`opp > 0.25`) -> `line_out = maxf(0.0, line_out - 0.6*dt)`; centered (`absf(rod_angle) <= 0.25` and opp<=0.25) -> if is_surging `line_out += 0.35*dt`, else unchanged; same-direction -> `line_out += absf(fish_velocity)*dt`. Keep line_out_max tracking.\n- Stamina drain, run_timer, tension formula, surge timing, snap/line_out/landed outcomes, fail_reason unchanged (existing tests: opposite lands faster than centered, same direction line_out, +1 tier ease lands / hard hold snaps, +2 tier snaps, no-input line_out; keep snap_sustain_s default 0.55).\n3. `func get_fish_pull() -> float` on FishingFight: clampf(fish_velocity / maxf(0.05, _base_speed*(0.85+0.20*float(fish_tier))), -1.0, 1.0) (nominal without surge, so opposing surge sits ~0.525). On Fishing autoload: `func get_fish_pull() -> float` returns 0.0 unless state == \"FIGHTING\", else fight.get_fish_pull().\nRun the scoped check; all listed tests + test_fight_feel pass 0 failed, no SCRIPT ERROR. (HUD test stays red until HUD job.)",
+  "checks": [
+    "out=$(TEST_ONLY=test_fight_feel.gd,test_r2_rhythm_cast.gd,test_fishing_loop.gd,test_fight_log.gd,test_stream2_fishing.gd,test_hub_and_pond.gd,test_r3_visuals.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

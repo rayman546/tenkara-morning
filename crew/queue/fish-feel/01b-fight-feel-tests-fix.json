@@ -1,0 +1,28 @@
+{
+ "id": "fight-feel-tests-fix",
+ "title": "Fix-up: Failing test: fight bar markers (1:1 rod knob, fish velocity marker) + fish braking ratios",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "tests/test_fight_feel.gd",
+  "tests/test_fight_hud_bar.gd"
+ ],
+ "context": [
+  "game/scripts/fishing/fight.gd",
+  "game/scripts/fishing/fishing.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/fishing_hud.tscn",
+  "tests/test_r2_rhythm_cast.gd",
+  "tests/test_art1_fish.gd",
+  "DESIGN.md"
+ ],
+ "brief": "Fix ONLY `tests/test_fight_hud_bar.gd` (and `tests/test_fight_feel.gd` if needed) in your snapshot; do NOT edit game code; tests must stay red with FAIL lines and no SCRIPT ERROR until the implementation jobs run.\nReviewer fixes:\n1. `run_tests.gd` calls test methods synchronously: NEVER use `await` in these tests (anything after await is skipped and falsely passes). Remove `await st.process_frame` and any other await; assertions must run synchronously.\n2. Do not depend on deferred VBox/container layout. In the HUD test after `root.add_child(hud)`, explicitly set deterministic sizes on the nodes before calling `hud.refresh()`: e.g. `track.size = Vector2(300, 32)`; set marker sizes explicitly if zero (RodMarker 10x28, FishMarker 20x24, CenterTick 2x22 \u2014 use `node.size = node.get_combined_minimum_size()` if size.x <= 0). Call `hud.call(\"refresh\")` after every state change (rod input/advance_time/surge/assist).\n3. Compute marker positions in TRACK-LOCAL coordinates, not global rects: marker center x = `marker.position.x + marker.size.x * 0.5`; track center = `track.size.x * 0.5`; expected marker center = track_center + value * ((track.size.x - marker.size.x) * 0.5). Normalize offset = (marker_center - track_center) / ((track.size.x - marker.size.x) * 0.5). Tolerance 3 px / normalized 0.1 as before.\n4. Move the CenterTick assertion AFTER the `track.size` assignment and a `hud.refresh()` call, and compute expected tick center from `track.size.x * 0.5` (relative to track: `tick.position.x + tick.size.x*0.5`), tolerance +/-2 px \u2014 no hardcoded 148..152.\n5. Keep all other assertions from the original brief (rod marker 1:1 at 0.6; fish marker right; centered offset >0.6; opposing shrinks <0.6x and still >0.05, rod marker left; same-direction offset >=0.9 and greater than opposing; surge effective colour red-dominant; non-surge not red; show_tension_meter assist hides/shows FightPanel; cleanup f.reset). Run `TEST_ONLY=test_fight_feel.gd,test_fight_hud_bar.gd godot --headless --path . -s tests/run_tests.gd` and confirm FAIL lines in both with no SCRIPT ERROR.",
+ "checks": [
+  "test -f tests/test_fight_feel.gd && test -f tests/test_fight_hud_bar.gd && grep -q 'func test_' tests/test_fight_feel.gd && grep -q 'func test_' tests/test_fight_hud_bar.gd && out=$(TEST_ONLY=test_fight_feel.gd,test_fight_hud_bar.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fight_feel.gd::' && echo \"$out\" | grep -q 'FAIL test_fight_hud_bar.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/fish-feel/fight-feel-tests",
+ "expect_red": true
+}

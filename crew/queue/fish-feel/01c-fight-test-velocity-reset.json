@@ -1,0 +1,20 @@
+{
+ "id": "fight-test-velocity-reset",
+ "title": "Fix-up test: reset fish_velocity between rod-condition blocks in test_fight_feel._force_steady",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "tests/test_fight_feel.gd"
+ ],
+ "context": [
+  "tests/test_fight_feel.gd",
+  "tests/test_fight_hud_bar.gd"
+ ],
+ "brief": "Fix the carryover bug in `tests/test_fight_feel.gd` (own only this file; tests must stay red now because the physics API isn't implemented in the base branch, no SCRIPT ERROR). `test_motion_and_line_out` reuses one `FishingFight` across centered/opposing/same-direction blocks; `_force_steady()` resets run_dir/run_timer/surge/fish_x/line_out/outcome but NOT the new signed `fish_velocity`, so with tau 0.25 the opposing block starts with ~0.96 m/s carried over and travels too far. Update `_force_steady(f)` to also reset the fish velocity safely via dynamic access: `if f.get(\"fish_velocity\") != null: f.set(\"fish_velocity\", 0.0)` (and reset `line_out_max`, `max_tension`, `over_tension_time` if helpful; keep run_dir=1 etc). Keep every assertion/ratio unchanged (0.35/0.85/1.30, surge 1.5, line_out rules). Run `TEST_ONLY=test_fight_feel.gd godot --headless --path . -s tests/run_tests.gd`; confirm it still FAILS on missing API assertions (red) with no SCRIPT ERROR.",
+ "checks": [
+  "test -f tests/test_fight_feel.gd && out=$(TEST_ONLY=test_fight_feel.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fight_feel.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
