@@ -1,0 +1,25 @@
+{
+  "id": "camera-zone-math-and-tests-fix",
+  "title": "Fix-up: Add explicit down/left vectors to test_input_remapping_four_cardinal_yaws",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [],
+  "base_branch": "crew/m27-camera-zones-and-interiors/camera-zone-math-and-tests",
+  "owns": [
+    "game/scripts/world/camera_zones.gd",
+    "game/scripts/world/camera_zones.gd.uid",
+    "tests/test_camera_zones.gd",
+    "tests/test_camera_zones.gd.uid"
+  ],
+  "context": [
+    "game/scripts/character_sprite.gd"
+  ],
+  "brief": "Both `camera_zones.gd` and `test_camera_zones.gd` are already in the base branch. Fix the single reviewer comment in `tests/test_camera_zones.gd::test_input_remapping_four_cardinal_yaws`:\n- Explicitly assert `CameraZones.screen_input_to_world` for ALL FOUR directions: up `(0, -1)`, right `(1, 0)`, down `(0, 1)`, AND left `(-1, 0)` at each of the four cardinal yaws `0`, `90`, `180`, `270` degrees.\n- Include all four directions (up, right, down, left) in the `world_to_screen(screen_input_to_world(v, yaw_rad), yaw_rad) == v` round-trip checks.\n- Run `godot --headless --path . --import && godot --headless --path . -s tests/run_tests.gd` and verify 0 failures.",
+  "checks": [
+    "exists:game/scripts/world/camera_zones.gd",
+    "exists:tests/test_camera_zones.gd",
+    "godot --headless --path . --import && godot --headless --path . -s tests/run_tests.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

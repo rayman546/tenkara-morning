@@ -1,0 +1,33 @@
+{
+  "id": "test-interior-fixture-and-tests-v2",
+  "title": "Add test_interior fixture, wire town HOUSE door, shelve in reachability guard, and add test_interiors.gd",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "fix-deck-walk-and-doors"
+  ],
+  "owns": [
+    "data/areas/test_interior.json",
+    "game/scenes/test_interior.tscn",
+    "data/areas/town.json",
+    "tests/test_area_reachability.gd",
+    "tests/test_interiors.gd"
+  ],
+  "context": [
+    "game/scripts/area_base.gd",
+    "game/scripts/angler.gd",
+    "game/scripts/world/area_geo.gd",
+    "game/scripts/game.gd",
+    "game/scripts/save.gd",
+    "game/scenes/town.tscn"
+  ],
+  "brief": "Add the plain-box `test_interior` fixture, wire Cedar Town's `HOUSE` door, shelve `test_interior`, and add `tests/test_interiors.gd`.\n\n1) `data/areas/test_interior.json`:\n- `id: \"test_interior\"`, `kind: \"interior\"`, `name: \"Test House Interior\"`, `occlusion_screen_fraction: 0.22`, `max_step_m: 0.20`, `spawn: [-2.5, 0.0, 0.6]`, `bounds: {min_x: -4.7, max_x: 4.7, min_z: -1.7, max_z: 1.7}`, `camera: {offset_y: 4.2, offset_z: 6.2, look_y: 0.85}`, `bg_color: [0.09, 0.08, 0.07]`, `ambient_color: [0.85, 0.78, 0.68]`, `ambient_energy: 0.55`.\n- Two 5 x 4 m rooms (Room 1 `x [-5,0]`, Room 2 `x [0,5]`, `z [-2,2]`) joined by a 1.2 m threshold at `x=0, z [-0.6, 0.6]`:\n  - `floors`: Room 1 cedar `[0.42, 0.30, 0.20]`, Room 2 tatami `[0.55, 0.52, 0.36]` (top at `y=0`).\n  - `walls`: perimeter walls (height 2.4 m, thickness 0.2 m) plus dividing wall at `x=0` in two segments: `[0, 1.2, -1.3]` size `[0.2, 2.4, 1.4]` and `[0, 1.2, 1.3]` size `[0.2, 2.4, 1.4]`, leaving `z [-0.6, 0.6]` open.\n  - `decks`: `{id: \"corner_deck\", pos: [3.6, 0.075, -1.0], size: [2.2, 0.15, 1.6], top_y: 0.15, color: [0.48, 0.34, 0.22]}`.\n  - `blocked_boxes`: `{id: \"hearth_block\", pos: [2.4, 0.35, 0.9], size: [1.2, 0.7, 1.0], color: [0.28, 0.24, 0.22]}`.\n  - `camera_zones`: `[{id: \"room2\", min: [0.0, -1.0, -2.5], max: [5.5, 4.0, 2.5], yaw_deg: 90.0, blend_s: 0.45}]`.\n  - `lights`: warm OmniLight3D in Room 1 `[-2.5, 2.4, 0.0]` and Room 2 `[2.5, 2.4, 0.0]`.\n  - `doors`: `[{id: \"exit_to_town\", label: \"Cedar Town\", verb: \"exit to\", pos: [-2.5, 0.0, 1.5], target_area: \"town\", target_scene: \"res://game/scenes/town.tscn\", target_spawn: [-35.56, 0.32, -1.5]}]` (canonical keys ONLY, no duplicate `interior_*`).\n  - Empty `lanes`, `npcs`, `signposts`, `props`.\n\n2) `game/scenes/test_interior.tscn`: 7-line scene matching `town.tscn` (`TestInterior`, `area_id = \"test_interior\"`).\n\n3) `data/areas/town.json`: on lot `HOUSE` ONLY, add flat keys: `interior: \"test_interior\"`, `interior_scene: \"res://game/scenes/test_interior.tscn\"`, `interior_spawn: [-2.5, 0.0, 0.6]`, `interior_label: \"Test House\"`.\n\n4) `tests/test_area_reachability.gd`: add `\"test_interior\"` to `SHELVED`.\n\n5) `tests/test_interiors.gd`:\n- `test_interior_loads_and_bubble_override`: interior skips terrain/water/foreground, `get_occlusion_screen_fraction() == 0.22`, wrapped wall material `cutout_screen_fraction == 0.22`, initial yaw == 0.\n- `test_held_key_through_threshold_keeps_heading`: `Angler.resolve_move_dir` holds `(1,0)` across yaw `0 -> PI/2` without U-turning; after release `(0,0)` and re-press `(1,0)`, returns `(0,-1)`.\n- `test_interior_deck_climb_and_blocked_box`: test stepping onto `corner_deck` (`y == 0.15`) through `Angler.walk_step(...)` + `resolve_collisions`; walking into `hearth_block` is stopped.\n- `test_door_round_trip_town_and_test_interior`: exercise `_nearest_door(2.0)` on `town` at `Door_HOUSE` (verify `target_scene` + `target_spawn`), enter `test_interior`, verify room 2 yaw eases to 90, exercise `_nearest_door(2.0)` at `exit_to_town` (verify `target_scene == \"res://game/scenes/town.tscn\"` and `target_spawn == [-35.56, 0.32, -1.5]`), and verify spawning back in `town` at `[-35.56, _, -1.5]`.\n- `test_save_load_in_room2_and_missing_interior_fallback`: serialize/migrate/apply in room 2 restores `test_interior` + position + snapped yaw 90; missing interior id migrates to `town` and clears `angler_pos`. Do not overwrite save slot 0.\n\nRun `godot --headless --path . -s tests/run_tests.gd` (0 failures).",
+  "checks": [
+    "exists:data/areas/test_interior.json",
+    "exists:game/scenes/test_interior.tscn",
+    "exists:tests/test_interiors.gd",
+    "godot --headless --path . -s tests/run_tests.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

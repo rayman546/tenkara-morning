@@ -1,0 +1,19 @@
+{
+  "id": "area-geo-interior-decks",
+  "title": "Extend AreaGeo for interior walkable raised decks (step <= 0.2 m) without terrain heightmap",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "game/scripts/world/area_geo.gd"
+  ],
+  "context": [
+    "game/scripts/angler.gd"
+  ],
+  "brief": "Extend `game/scripts/world/area_geo.gd` so interior areas (no terrain heightmap) can define walkable raised decks/platforms with `step <= 0.20 m` using the existing `AreaGeo` bridge/height-override and `_try_step` machinery.\n\n1) Add `var _decks: Array = []` alongside `_bridges`.\n2) In `AreaGeo.for_area(area, tuning)`: \n- Read optional per-area `max_step_m`: if `area.has(\"max_step_m\")`, set `geo._max_step = float(area[\"max_step_m\"])` (interiors set `\"max_step_m\": 0.20`, while exteriors keep `geo_max_step` from tuning = 0.12).\n- Read `area.get(\"decks\", [])`: if Array, append every Dictionary entry into `geo._decks`. Each deck dict supports either `{min_x, max_x, min_z, max_z, top_y}` OR `{pos: [x,y,z], size: [w,h,d]}` (where `top_y = pos[1] + size[1] * 0.5` unless explicit `top_y` is given, and `min_x/max_x = pos[0] +/- size[0]*0.5`, `min_z/max_z = pos[2] +/- size[2]*0.5`).\n3) Add `func _deck_y(x: float, z: float) -> float`: returns the highest `top_y` among decks containing `(x, z)` (with `is_finite` guard), or `NAN` when not on any deck.\n4) In `ground_y(x, z)`: check `_bridge_y(x, z)` first; if finite return it. Next check `_deck_y(x, z)`; if finite return it. Then existing terrain heightmap lookup, else `0.0`.\n5) In `move(from, step)`: today line 348 returns early when `not _has_terrain`. Change that guard to `if not _has_terrain and _decks.is_empty() and _bridges.is_empty(): return Vector3(from.x + step.x, from.y, from.z + step.y)`. When `_decks` or `_bridges` are present, fall through to `_try_step(from, step)` so stepping onto a 0.15 m raised deck succeeds (y becomes 0.15 when `0.15 <= _max_step + slope`) while steps taller than `_max_step` are blocked cleanly!\n6) Check `_try_step` when `not _has_terrain`: `gy_from` is `ground_y(from.x, from.z)` (0.0 on floor, 0.15 on deck), `gy_t` is `ground_y(target.x, target.y)`, and `gy_p` is `ground_y(probe_point.x, probe_point.y)`. Note: for a sharp vertical step (0.0 -> 0.15) with `_max_step = 0.20`, `absf(gy_p - gy_from) = 0.15 <= 0.20 + tan(30)*0.25`, so climbing a 0.15 m deck succeeds! And if a deck is 0.50 m tall (> `0.20 + tan(30)*0.25 = 0.344`), it is blocked! Keep all existing terrain/bridge/wade behavior 100% identical.\n\nRun `godot --headless --path . -s tests/run_tests.gd` and verify all existing tests pass with 0 failures.",
+  "checks": [
+    "godot --headless --path . -s tests/run_tests.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

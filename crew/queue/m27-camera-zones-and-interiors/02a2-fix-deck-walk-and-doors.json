@@ -1,0 +1,21 @@
+{
+  "id": "fix-deck-walk-and-doors",
+  "title": "Use AreaGeo.move for interior decks in Angler.walk_step and align AreaBase._build_doors schema",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "area-base-zones-doors-interiors-fix"
+  ],
+  "owns": [
+    "game/scripts/world/area_geo.gd",
+    "game/scripts/angler.gd",
+    "game/scripts/area_base.gd"
+  ],
+  "context": [],
+  "brief": "Two targeted fixes discovered during m27 review:\n\n1) `game/scripts/world/area_geo.gd` + `game/scripts/angler.gd` (so interior decks climb through the real `Angler.walk_step` path):\n- In `AreaGeo`, add `func has_walkable_surfaces() -> bool: return _has_terrain or not _decks.is_empty() or not _bridges.is_empty()`.\n- In `Angler.walk_step` (around line 174), change `if geo != null and geo.has_terrain():` to `if geo != null and geo.has_walkable_surfaces():`. That way an interior with `decks` (and `has_terrain() == false`) walks through `geo.move(p, step)` so stepping onto a 0.15 m raised deck raises `p.y` to `0.15` in real gameplay and tests.\n\n2) `game/scripts/area_base.gd::_build_doors(data)` (align with the canonical flat door & lot schema):\n- For each dict `d` in `data.get(\"doors\", [])`: read `scene_path = str(d.get(\"target_scene\", d.get(\"interior_scene\", \"\")))`, `spawn = d.get(\"target_spawn\", d.get(\"interior_spawn\", null))`, `label = str(d.get(\"label\", d.get(\"interior_label\", \"the room\")))`, `verb = str(d.get(\"verb\", \"exit to\" if _is_interior(data) else \"enter\"))`. Store `verb` on the normalized door entry and use `verb` in `_update_context_hint` (`\"E %s %s\" % [verb, label]`).\n- For each dict `lot` in `data.get(\"lots\", [])`: support flat lot keys when `lot.get(\"interior\", \"\") is String` and non-empty (`scene_path = str(lot.get(\"interior_scene\", \"res://game/scenes/%s.tscn\" % lot[\"interior\"]))`, `spawn = lot.get(\"interior_spawn\", null)`, `label = str(lot.get(\"interior_label\", lot.get(\"id\", \"the room\")))`, `verb = \"enter\"`) using `lot[\"door\"]` as position.\n\nRun `godot --headless --path . -s tests/run_tests.gd` (0 failures).",
+  "checks": [
+    "godot --headless --path . -s tests/run_tests.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

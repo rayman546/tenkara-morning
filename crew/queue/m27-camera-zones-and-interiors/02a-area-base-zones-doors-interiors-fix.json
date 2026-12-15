@@ -1,0 +1,25 @@
+{
+  "id": "area-base-zones-doors-interiors-fix",
+  "title": "Fix-up: Move interior WorldEnvironment construction into SceneLook.build_interior_environment",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "camera-zone-math-and-tests-fix",
+    "area-geo-interior-decks",
+    "angler-cam-relative-and-save"
+  ],
+  "base_branch": "crew/m27-camera-zones-and-interiors/area-base-zones-doors-interiors",
+  "owns": [
+    "game/scripts/area_base.gd",
+    "game/scripts/world/scene_look.gd"
+  ],
+  "context": [
+    "tests/test_scene_look.gd"
+  ],
+  "brief": "All camera_zones, occlusion_screen_fraction, interior geometry, and door transition code in `game/scripts/area_base.gd` is already in the base branch. Fix the single reviewer comment:\n1) In `game/scripts/world/scene_look.gd`, add `func build_interior_environment(parent: Node, data: Dictionary) -> void`: creates the interior `WorldEnvironment` + `Environment` directly (using `Environment.new()` and `WorldEnvironment.new()`, NO `ClassDB.instantiate`), configures `background_mode = Environment.BG_COLOR`, `background_color` from `data.get(\"bg_color\", [0.09, 0.08, 0.07])`, `ambient_light_source = Environment.AMBIENT_SOURCE_COLOR`, `ambient_light_color` from `data.get(\"ambient_color\", [0.85, 0.78, 0.68])`, `ambient_light_energy` from `data.get(\"ambient_energy\", 0.55)` (no sky, no fog, no weather, no outdoor sun), sets `self.env = env`, `self.sun = null`, and adds the `WorldEnvironment` to `parent`.\n2) In `game/scripts/area_base.gd::_build_interior_environment(data)`, remove the `ClassDB.instantiate()` workaround and instead call `_look = SceneLook.new(); _look.build_interior_environment(self, data); _env = _look.env; _sun = null`.\n3) Run `godot --headless --path . -s tests/run_tests.gd` and verify all tests (including `tests/test_scene_look.gd`) pass with 0 failures.",
+  "checks": [
+    "godot --headless --path . -s tests/run_tests.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

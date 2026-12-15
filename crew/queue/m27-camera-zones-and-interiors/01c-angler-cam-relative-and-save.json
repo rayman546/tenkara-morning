@@ -1,0 +1,25 @@
+{
+  "id": "angler-cam-relative-and-save",
+  "title": "Camera-relative input with held-key latch, screen-space facing in Angler, and interior save/load in Game/Save/TitleScreen",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "camera-zone-math-and-tests-fix"
+  ],
+  "owns": [
+    "game/scripts/angler.gd",
+    "game/scripts/game.gd",
+    "game/scripts/save.gd",
+    "game/ui/title_screen.gd"
+  ],
+  "context": [
+    "game/scripts/world/camera_zones.gd",
+    "game/scripts/character_sprite.gd"
+  ],
+  "brief": "Update `angler.gd` for camera-relative movement, held-key-through-threshold latching, and screen-space sprite facing; update `game.gd`, `save.gd`, and `title_screen.gd` so saving and loading inside an interior restores the interior + angler position (and missing/deleted interiors fall back cleanly to `town`).\n\n1) `game/scripts/angler.gd`:\n- Add `var camera_yaw_rad: float = 0.0` and held-key latch state: `var _move_latch_active: bool = false`, `var _move_latch_yaw_rad: float = 0.0`.\n- Add pure testable method `func resolve_move_dir(raw_input: Vector2, current_yaw_rad: float) -> Vector2`:\n  - If `raw_input.length_squared() < 0.0001`: set `_move_latch_active = false`, return `Vector2.ZERO`.\n  - If `not _move_latch_active`: set `_move_latch_active = true` and `_move_latch_yaw_rad = current_yaw_rad`.\n  - Return `CameraZones.screen_input_to_world(raw_input.normalized(), _move_latch_yaw_rad)`.\n  - Why: if a direction key is held continuously while crossing a camera zone threshold, `_move_latch_yaw_rad` stays fixed at the yaw when the key was pressed, so the angler keeps walking in the intended direction without a mid-step U-turn until the key is released and pressed again.\n- In `_physics_process(delta)`: call `var world_dir := resolve_move_dir(Vector2(ix, iz), camera_yaw_rad)` and use `world_dir` (instead of raw `(ix, iz)`) for `walk_step(...)` and `set_facing(world_dir)`. When not moving (`absf(ix) <= 0.01 and absf(iz) <= 0.01`), call `_move_latch_active = false`.\n- In `set_facing(dir: Vector2)`: keep storing world-space `facing = dir.normalized()`, then convert to screen space via `var screen_dir := CameraZones.world_to_screen(facing, camera_yaw_rad)` and call `_body.set_facing(screen_dir)` (syncing `_hat.flip_h` and `_vest.flip_h` from `_body.flip_h` as before).\n- Add `func refresh_facing_for_camera() -> void`: if `_body != null` and `facing.length_squared() >= 0.0001`, re-applies `_body.set_facing(CameraZones.world_to_screen(facing, camera_yaw_rad))` and syncs `_hat.flip_h` / `_vest.flip_h`. (Called by `AreaBase` when camera yaw updates so even a stationary angler turns smoothly to the right screen-space sprite view.)\n- Sprint, wading, and collision resolution remain unchanged and work at every camera yaw.\n\n2) `game/scripts/game.gd`:\n- Add `func scene_path_for_area(area_id: String) -> String`: if `area_id != \"\"` and `ResourceLoader.exists(\"res://game/scenes/%s.tscn\" % area_id)`, return `\"res://game/scenes/%s.tscn\" % area_id`; else return `\"res://game/scenes/town.tscn\"`.\n- In `serialize_state()`: include `\"area_id\": current_area_id if current_area_id != \"\" else \"town\"`, and if `get_tree() != null and get_tree().current_scene != null and get_tree().current_scene.has_node(\"Angler\")`, include `\"angler_pos\": [p.x, p.y, p.z]` (from `Angler.global_position`).\n- In `apply_state(d)`: after `Save.migrate(d)`, set `var saved_area := str(m.get(\"area_id\", \"\"))`; if `saved_area != \"\"`, set `current_area_id = saved_area`. If `m.has(\"angler_pos\") and typeof(m[\"angler_pos\"]) == TYPE_ARRAY and (m[\"angler_pos\"] as Array).size() == 3`, set `pending_spawn = Vector3(float(ap[0]), float(ap[1]), float(ap[2]))`.\n\n3) `game/scripts/save.gd`:\n- In `migrate(d)`: check `saved_area := str(out.get(\"area_id\", \"\"))`. If `saved_area != \"\"` and (`saved_area == \"stream\" or saved_area == \"hub\" or saved_area == \"pond\"` OR `not FileAccess.file_exists(\"res://data/areas/%s.json\" % saved_area)` OR `not ResourceLoader.exists(\"res://game/scenes/%s.tscn\" % saved_area)`): set `out[\"area_id\"] = \"town\"` and `out.erase(\"angler_pos\")` so an old save pointing at a retired or deleted interior loads cleanly into Cedar Town at town's spawn.\n\n4) `game/ui/title_screen.gd`:\n- In `_continue_game()`: after `Game.apply_state(data)`, travel to `game.scene_path_for_area(game.current_area_id)` (fallback to `res://game/scenes/town.tscn` if no save data).\n\n5) Add a unit test in `tests/test_camera_zones.gd`? No — `test_camera_zones.gd` is owned by `01a`; `02b` will test held-key latch and save/load in `tests/test_interiors.gd`.\n\nRun `godot --headless --path . -s tests/run_tests.gd` and verify all existing tests pass with 0 failures.",
+  "checks": [
+    "godot --headless --path . -s tests/run_tests.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

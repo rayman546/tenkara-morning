@@ -1,0 +1,25 @@
+{
+  "id": "m27-gshot-and-contract-fix",
+  "title": "Fix-up: Single-base gshot eval expressions and lower z bound on blocked-box check",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "test-interior-fixture-and-tests-v2"
+  ],
+  "base_branch": "crew/m27-camera-zones-and-interiors/m27-gshot-and-contract",
+  "owns": [
+    "tests/scenarios/m27_interior_camera_walk.json",
+    "docs/art/look-notes/m27-camera-zones-interiors.md"
+  ],
+  "context": [
+    "data/areas/test_interior.json"
+  ],
+  "brief": "Both `tests/scenarios/m27_interior_camera_walk.json` and `docs/art/look-notes/m27-camera-zones-interiors.md` are already in the base branch. Fix ONLY the two gshot eval expressions in `tests/scenarios/m27_interior_camera_walk.json` flagged by the reviewer:\n1) Mid-blend yaw assertion: gshot `_eval` resolves one base prefix only. Replace the double-prefixed expression with single-base `\"TestInterior.get_camera_yaw_deg() >= 10.0 and get_camera_yaw_deg() <= 80.0\"` (or two separate eval steps).\n2) Blocked-box assertion: replace the double-prefixed expression with single-base `\"TestInterior/Angler.get(\\\"position\\\").z <= 0.02 and get(\\\"position\\\").z >= -0.05 and get(\\\"position\\\").x >= 1.8 and get(\\\"position\\\").x <= 3.0\"` (adding the lower `z >= -0.05` bound near the `-z` face at `z=0.4 - 0.4 = 0.0` so the check proves the angler walked up to the box and stopped against it rather than staying on the deck).\n3) Verify `python3 -m json.tool tests/scenarios/m27_interior_camera_walk.json > /dev/null` and keep `docs/art/look-notes/m27-camera-zones-interiors.md` intact.",
+  "checks": [
+    "exists:tests/scenarios/m27_interior_camera_walk.json",
+    "exists:docs/art/look-notes/m27-camera-zones-interiors.md",
+    "python3 -m json.tool tests/scenarios/m27_interior_camera_walk.json > /dev/null"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
