@@ -429,10 +429,17 @@ func _split_sentences(text: String) -> Array[String]:
 		var ch := text.substr(i, 1)
 		cur += ch
 		if ch == "." or ch == "!" or ch == "?":
-			var trimmed := cur.strip_edges()
-			if trimmed != "":
-				out.append(trimmed)
-			cur = ""
+			# Only a real sentence end: the terminator must be followed by the
+			# end of string, whitespace, or a quote — never a digit/letter, so
+			# decimals (3.9, 31.5) and tokens like 2.5X stay intact.
+			var next_ch := ""
+			if i + 1 < text.length():
+				next_ch = text.substr(i + 1, 1)
+			if next_ch == "" or next_ch in " \t\n\r" or next_ch == "\"":
+				var trimmed := cur.strip_edges()
+				if trimmed != "":
+					out.append(trimmed)
+				cur = ""
 	if cur.strip_edges() != "":
 		out.append(cur.strip_edges())
 	if out.is_empty():
