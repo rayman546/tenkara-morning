@@ -25,6 +25,7 @@ var _bounds: Dictionary = {}  # area "bounds": min_x/max_x/min_z/max_z (the walk
 var _wade_bounds: Dictionary = {}  # area "wade_bounds": the shallow strip, when there is no terrain
 
 var _bridges: Array = []  # walkable bridge decks: pos [x,y,z], rot_y (deg), length, width, deck_height, ramp_len
+var _decks: Array = []  # walkable raised decks/platforms: min_x/max_x/min_z/max_z and top_y (interiors, no heightmap)
 
 var _max_step: float = 0.12
 var _max_slope_deg: float = 30.0
@@ -48,6 +49,13 @@ static func for_area(area: Dictionary, tuning: Dictionary = {}) -> AreaGeo:
 		for raw in bridges as Array:
 			if raw is Dictionary:
 				geo._bridges.append(raw as Dictionary)
+	if area.has("max_step_m"):
+		geo._max_step = float(area["max_step_m"])
+	var decks: Variant = area.get("decks", [])
+	if decks is Array:
+		for raw in decks as Array:
+			if raw is Dictionary:
+				geo._decks.append(raw as Dictionary)
 	return geo
 
 
@@ -158,10 +166,55 @@ func _bridge_y(x: float, z: float) -> float:
 	return NAN
 
 
+func _deck_y(x: float, z: float) -> float:
+	# Height of the highest walkable raised deck under (x, z), NAN when off every deck.
+	if _decks.is_empty():
+		return NAN
+	if not is_finite(x) or not is_finite(z):
+		return NAN
+	var best := NAN
+	for raw in _decks:
+		var d := raw as Dictionary
+		var bounds := _deck_bounds(d)
+		if x < float(bounds[0]) or x > float(bounds[1]) or z < float(bounds[2]) or z > float(bounds[3]):
+			continue
+		var top_y := _deck_top_y(d)
+		if is_finite(top_y) and (is_nan(best) or top_y > best):
+			best = top_y
+	return best
+
+
+static func _deck_bounds(d: Dictionary) -> Array:
+	# [min_x, max_x, min_z, max_z] from an explicit rect or from pos + size.
+	var pos: Array = d.get("pos", [])
+	var size: Array = d.get("size", [])
+	if pos.size() >= 3 and size.size() >= 3 and not d.has("min_x"):
+		var hx := float(size[0]) * 0.5
+		var hz := float(size[2]) * 0.5
+		return [float(pos[0]) - hx, float(pos[0]) + hx, float(pos[2]) - hz, float(pos[2]) + hz]
+	return [
+		float(d.get("min_x", 0.0)), float(d.get("max_x", 0.0)),
+		float(d.get("min_z", 0.0)), float(d.get("max_z", 0.0)),
+	]
+
+
+static func _deck_top_y(d: Dictionary) -> float:
+	if d.has("top_y"):
+		return float(d["top_y"])
+	var pos: Array = d.get("pos", [])
+	var size: Array = d.get("size", [])
+	if pos.size() >= 3 and size.size() >= 3:
+		return float(pos[1]) + float(size[1]) * 0.5
+	return NAN
+
+
 func ground_y(x: float, z: float) -> float:
 	var bridge_y := _bridge_y(x, z)
 	if is_finite(bridge_y):
 		return bridge_y  # a walkable deck overrides the terrain (and sunken pond bed) beneath it
+	var deck_y := _deck_y(x, z)
+	if is_finite(deck_y):
+		return deck_y  # a walkable raised deck overrides the floor beneath it
 	if not _has_terrain:
 		return 0.0
 	if not is_finite(x) or not is_finite(z):
@@ -345,7 +398,7 @@ static func _xz_touch(a: Array, b: Array) -> bool:
 
 
 func move(from: Vector3, step: Vector2) -> Vector3:
-	if not _has_terrain:
+	if not _has_terrain and _decks.is_empty() and _bridges.is_empty():
 		return Vector3(from.x + step.x, from.y, from.z + step.y)
 	if is_zero_approx(step.x) and is_zero_approx(step.y):
 		return from
