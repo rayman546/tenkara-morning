@@ -87,6 +87,12 @@ func _apply_suggested_chips(npc: Dictionary) -> void:
 func _show_greeting(npc: Dictionary) -> void:
 	var greetings: Array = npc.get("greetings", [])
 	if greetings.is_empty():
+		# No greeting for this NPC: clear any stale reply and subtitle left
+		# over from the previous NPC so nothing lingers on screen.
+		if _reply_label != null:
+			_reply_label.text = ""
+		if _subtitles != null:
+			_subtitles.visible = false
 		return
 	var idx := 0
 	if get_tree() != null and get_tree().root.has_node("Clock"):

@@ -289,22 +289,52 @@ func _best_time_reply(sheet: Dictionary) -> String:
 	return "Best time is the %s hatch—%s." % [season, "; ".join(windows)]
 
 
+## Short keywords that identify a sheet area inside a question (the full area
+## name plus distinctive words: "circumference", "mirror pond", "cedar brook",
+## "stream").
+func _area_match_keys(entry: Dictionary) -> Array[String]:
+	var id := str(entry.get("id", ""))
+	var name_low := str(entry.get("name", "")).to_lower()
+	var keys: Array[String] = []
+	if name_low != "":
+		keys.append(name_low)
+	if id.find("circumference") >= 0 or name_low.find("circumference") >= 0:
+		keys.append("circumference")
+	if name_low.find("mirror") >= 0:
+		keys.append("mirror pond")
+	if id.find("stream") >= 0 or name_low.find("brook") >= 0:
+		keys.append("cedar brook")
+		keys.append("stream")
+	return keys
+
+
+## No area named in the question: name the species across every area on the sheet.
+func _all_species_reply(sheet: Dictionary) -> String:
+	var all_species: Array[String] = []
+	for raw in sheet.get("areas", []):
+		for sp_raw in (raw as Dictionary).get("species", []):
+			var sp := str(sp_raw)
+			if sp != "" and not all_species.has(sp):
+				all_species.append(sp)
+	if all_species.is_empty():
+		return "I couldn't say what's down there."
+	return "Across the valley you'll find %s." % ", ".join(all_species)
+
+
 func _pond_species_reply(sheet: Dictionary, low: String) -> String:
 	var picked: Dictionary = {}
-	for raw in sheet.get("areas", []):
+	var entries: Array = sheet.get("areas", [])
+	# The question names one area: full area name first, then short keywords.
+	for raw in entries:
 		var entry := raw as Dictionary
-		var entry_name := str(entry.get("name", "")).to_lower()
-		if entry_name != "" and low.find(entry_name) >= 0:
-			picked = entry
-			break
-	if picked.is_empty():
-		for raw in sheet.get("areas", []):
-			var entry := raw as Dictionary
-			if str(entry.get("name", "")).to_lower().find("pond") >= 0:
+		for key in _area_match_keys(entry):
+			if low.find(key) >= 0:
 				picked = entry
 				break
+		if not picked.is_empty():
+			break
 	if picked.is_empty():
-		return "I couldn't say what's down there."
+		return _all_species_reply(sheet)
 	var species: Array = picked.get("species", [])
 	if species.is_empty():
 		return "I couldn't say what lives in %s." % str(picked.get("name", "the water"))
@@ -358,13 +388,21 @@ func _offline_reply(q: String, sheet: Dictionary) -> String:
 		return _worth_reply(sheet)
 	if low.find("tier") >= 0:
 		return _tier_price_reply(sheet, low)
+	# Favourite questions are personal: answer before the rod/tackle pricing
+	# routing, except colour questions (we can't know those — stay honest).
+	if (low.find("favorite") >= 0 or low.find("favourite") >= 0) and low.find("color") == -1 and low.find("colour") == -1:
+		return _favorite_reply(sheet)
+	# Rod/tackle pricing only for an NPC that actually sells tackle.
 	if low.find("rod") >= 0 or low.find("how much") >= 0 or low.find("cost") >= 0:
-		return _rod_reply(sheet, low)
+		var npc_sheet: Dictionary = sheet.get("npc", {})
+		var shop_items: Array = sheet.get("shop_items", [])
+		if str(npc_sheet.get("shop_role", "")) == "tackle" or not shop_items.is_empty():
+			return _rod_reply(sheet, low)
 	if low.find("trophy") >= 0:
 		return _trophy_reply(sheet)
 	if low.find("best time") >= 0:
 		return _best_time_reply(sheet)
-	if low.find("live") >= 0 or low.find("lives") >= 0:
+	if low.find("species") >= 0 or low.find("live") >= 0 or low.find("lives") >= 0:
 		return _pond_species_reply(sheet, low)
 	if low.find("latest") >= 0 or ((low.find("last") >= 0) and low.find("catch") >= 0):
 		return _latest_reply(sheet)
@@ -374,8 +412,6 @@ func _offline_reply(q: String, sheet: Dictionary) -> String:
 		return _hot_water_reply(sheet)
 	if low.find("biggest") >= 0 or low.find("catch") >= 0:
 		return _biggest_reply(sheet)
-	if (low.find("favorite") >= 0 or low.find("favourite") >= 0) and low.find("fish") >= 0:
-		return _favorite_reply(sheet)
 	if low.find("yourself") >= 0 or low.find("about you") >= 0 or low.find("personal") >= 0 or low.find("who are you") >= 0:
 		return _favorite_reply(sheet)
 	if low.find("shop") >= 0 or low.find("tackle") >= 0:
