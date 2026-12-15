@@ -86,13 +86,10 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
    - **Execution: delegated to the crew by the orchestrator** *(Topher 2026-12-14: "I really want to
      make sure Qwen4 is up to the task")* — write crew queue jobs for chop/normalize/manifest/wire;
      orchestrator reviews output + guides the jobs; Topher judges the review frames before merge.
-   - **Palette (Topher 2026-12-14): use the project master palette `data/palette_master.gpl`, not a
-     per-character palette.** CAVEAT to verify in review: master is 68 colours with no skin tones;
-     0 of angler_v2's 3,651 colours are in it; the 12-13 sprite-kit test found snapping characters to
-     it muddies vest/skin and flickers frame to frame. Planned approach: merge the measured skin ramp
-     (`~/Projects/sprite-kit/palette_skin.gpl`, 15 colours sampled from angler_v2) into
-     `data/palette_master.gpl` so there is ONE master palette, snap to it, and show the review gif;
-     if it looks bad, stop and show Topher rather than quietly switching palettes.
+   - **Palette (Topher 2026-12-14, final): use a per-character palette (~40 colours from
+     `~/Projects/sprite-kit/mkpalette.py`) for now** — the snap to the 68-colour master palette has
+     no skin tones and muddies/flickers. Building a master palette that works for everything
+     (characters included) is queued for later.
    - **Cast shape: use what was already generated** (12-frame cast = casta 6 + castb 6, plus hookset,
      net; refine later).
    - **Order (Topher approved):** chop → normalize heights/feet → palette → manifest (cell 128, anchor
