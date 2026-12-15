@@ -635,3 +635,126 @@ func test_no_internal_ids_in_facts(t) -> void:
 		for token in banned:
 			t.assert_true(joined.find(token) == -1,
 				"%s facts must not leak internal id token '%s'" % [npc_id, token])
+
+
+# --- Contract 7: every NPC (incl. the tackle shopkeeper) gets the area/
+# hatch/trophy/species/most-valuable/active-by-water facts ---
+
+func test_all_npcs_get_fishing_area_facts(t) -> void:
+	var fs := _autoload("FactSheet")
+	var clk := _autoload("Clock")
+	t.assert_true(fs != null and clk != null, "FactSheet/Clock autoload missing")
+	if fs == null or clk == null:
+		return
+	# Fixed conditions: spring, 6:30 in the morning.
+	var prev_season := str(clk.season_id)
+	var prev_hour := float(clk.hour)
+	clk.season_id = "spring"
+	clk.hour = 6.5
+	var banned: Array[String] = ["fish_", "rod_", "tippet_", "fly_", "line_", "insect_",
+		"deep_pool", "cliff_seam"]
+	for area_id in FISHING_AREAS:
+		for raw in DataLoader.load_area(area_id).get("lanes", []):
+			var lid := str((raw as Dictionary).get("id", ""))
+			if lid.contains("_"):
+				banned.append(lid)
+	for npc_id in ["old_ranger", "shopkeeper", "fishmonger"]:
+		var sheet: Dictionary = fs.build(npc_id, "free")
+		var joined := _joined(sheet)
+		# Fishing-area facts for all three waters.
+		for needle in ["Fish in Cedar Brook (upper)", "Fish in Circumference Pond",
+				"Fish in Mirror Pond", "Best lanes in Cedar Brook (upper)",
+				"Best lanes in Circumference Pond", "Casting lanes in"]:
+			t.assert_true(joined.find(needle) >= 0,
+				"%s facts must contain the fishing-area fact '%s'" % [npc_id, needle])
+		# Trophy fact for Circumference Pond naming its own trophy fish.
+		var trophy_line := false
+		for f in sheet.get("facts", []):
+			var line := str(f)
+			if line.find("Trophy fish in Circumference Pond") >= 0 and line.find("Golden Pond Koi") >= 0:
+				trophy_line = true
+				break
+		t.assert_true(trophy_line,
+				"%s facts must have a 'Trophy fish in Circumference Pond' fact naming Golden Pond Koi" % npc_id)
+		t.assert_true(joined.find("Golden Pond Koi") >= 0,
+				"%s facts must name the pond trophy fish Golden Pond Koi" % npc_id)
+		# Hatch window facts for both seasons on all three display areas, with
+		# honest half-hour labels (never a rounded "5:00" for a 5:30 window).
+		for needle in ["Cedar Brook (upper) spring hatch", "Cedar Brook (upper) autumn hatch",
+				"Circumference Pond spring hatch", "Mirror Pond autumn hatch"]:
+			t.assert_true(joined.find(needle) >= 0,
+				"%s facts must contain the hatch fact '%s'" % [npc_id, needle])
+		t.assert_true(joined.find("5:30") >= 0,
+				"%s facts must format the 5:30 hatch window start as '5:30'" % npc_id)
+		t.assert_true(joined.find("10:30") >= 0,
+				"%s facts must format the 10:30 hatch window end as '10:30'" % npc_id)
+		# Most-valuable-fish fact naming Golden Pond Koi and 320 on one line,
+		# plus the structured most_valuable_fish dictionary.
+		var best_fact := false
+		for f in sheet.get("facts", []):
+			var fs_txt := str(f)
+			if fs_txt.to_lower().find("most valuable fish") >= 0 \
+					and fs_txt.find("Golden Pond Koi") >= 0 and _contains_number(fs_txt, 320):
+				best_fact = true
+				break
+		t.assert_true(best_fact,
+				"%s facts must have a most-valuable-fish fact naming Golden Pond Koi and 320" % npc_id)
+		var mvf: Variant = sheet.get("most_valuable_fish", null)
+		t.assert_true(mvf is Dictionary and not (mvf as Dictionary).is_empty(),
+			"%s sheet must expose a non-empty most_valuable_fish dictionary" % npc_id)
+		if mvf is Dictionary:
+			var mvf_dict := mvf as Dictionary
+			t.assert_eq(str(mvf_dict.get("name", "")), "Golden Pond Koi",
+				"%s most_valuable_fish name must be Golden Pond Koi" % npc_id)
+			t.assert_eq(int(mvf_dict.get("price", -1)), 320,
+				"%s most_valuable_fish price must be 320" % npc_id)
+		# Active-right-now facts at spring 6:30 for the two open fishing waters.
+		# These must appear for shopkeeper and fishmonger too, who stand in town
+		# and have no water of their own.
+		var active_checks: Array = [
+			["Cedar Brook (upper)", ["Blue-Winged Olive", "Stream Midge"],
+				["Sakasa Kebari", "Blue-Winged Olive Dry"]],
+			["Circumference Pond", ["Blue Damselfly", "Pond Mayfly"], []],
+		]
+		for check in active_checks:
+			var area_nm := str(check[0])
+			var insect_needles: Array = check[1]
+			var fly_needles: Array = check[2]
+			var found := false
+			for f in sheet.get("facts", []):
+				var line := str(f)
+				if line.find(area_nm) < 0:
+					continue
+				var line_ok := true
+				for nm in insect_needles:
+					if line.find(str(nm)) < 0:
+						line_ok = false
+				for fl in fly_needles:
+					if line.find(str(fl)) < 0:
+						line_ok = false
+				if line_ok:
+					found = true
+					break
+			t.assert_true(found,
+				"%s facts must have an active-right-now fact for %s naming %s%s" % [
+					npc_id, area_nm, str(insect_needles),
+					(" and matching flies " + str(fly_needles)) if not fly_needles.is_empty() else ""])
+		# For the town NPCs the bare "Active insects right now: none" line must
+		# not be the only active fact: something must name live insects.
+		if npc_id == "shopkeeper" or npc_id == "fishmonger":
+			var names_live := false
+			for f in sheet.get("facts", []):
+				var line := str(f)
+				if line.find("Active insects right now: none") >= 0:
+					continue
+				if line.find("Blue-Winged Olive") >= 0 or line.find("Blue Damselfly") >= 0:
+					names_live = true
+					break
+			t.assert_true(names_live,
+				"%s facts must name live insects, not only 'Active insects right now: none'" % npc_id)
+		# Facts still must not leak internal ids (same token set as above).
+		for token in banned:
+			t.assert_true(joined.find(token) == -1,
+				"%s facts must not leak internal id token '%s'" % [npc_id, token])
+	clk.season_id = prev_season
+	clk.hour = prev_hour
