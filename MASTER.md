@@ -164,6 +164,7 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 - Music? (undecided); real SFX/ambience recordings; Kokoro voice per NPC (different voices).
 
 **Look, UI, polish**
+- **Unified master palette that works for characters** (add skin tones etc.; replace per-character palettes) — Topher 2026-12-14, later.
 - Ground texture placeholders → real; angler/NPC faces; richer palette; modular clothing layers.
 - Sprite lighting (Sprite3D no normal maps → QuadMesh/shader) for HD-2D light.
 - Fish sprites for caught-fish/catalog and menu icons (RD Flow 64 test; Topher eye-verifies).
