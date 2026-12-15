@@ -64,17 +64,14 @@ func _contains_number(text: String, n: int) -> bool:
 	return false
 
 
-# Acceptable renderings of an hour float: "5:00", "5:30", "5.5".
+# The honest rendering of an hour float: "H:00" only when the minutes are 0,
+# otherwise "H:30" for .5 etc. A half hour must never match "H:00".
 func _hour_labels(h: float) -> Array[String]:
 	var hi := int(floor(h))
 	var mi := int(round((h - float(hi)) * 60.0))
-	var out: Array[String] = ["%d:00" % hi]
-	if mi != 0:
-		out.append("%d:%02d" % [hi, mi])
-	var dec := str(h)
-	if not out.has(dec):
-		out.append(dec)
-	return out
+	if mi == 0:
+		return ["%d:00" % hi]
+	return ["%d:%02d" % [hi, mi]]
 
 
 func _contains_hour(text: String, h: float) -> bool:
@@ -194,6 +191,9 @@ func test_trophy_entries_support_both_data_shapes(t) -> void:
 	t.assert_true(fs != null, "FactSheet autoload missing")
 	if fs == null:
 		return
+	var jrnl := _autoload("Journal")
+	if jrnl != null:
+		jrnl.clear()
 	var sheet: Dictionary = fs.build("old_ranger", "free")
 	# season_id string shape (stream2): Old Cedar Char, autumn, 5.0..8.0.
 	var stream_entry := _find_area_entry(sheet, "stream2")
@@ -203,8 +203,10 @@ func test_trophy_entries_support_both_data_shapes(t) -> void:
 	t.assert_eq(st.get("seasons", []), ["autumn"], "stream2 trophy seasons must be ['autumn']")
 	t.assert_near(float(st.get("start_hour", -1.0)), 5.0, 0.001, "stream2 trophy start_hour")
 	t.assert_near(float(st.get("end_hour", -1.0)), 8.0, 0.001, "stream2 trophy end_hour")
-	t.assert_true(st.get("caught", null) is bool or st.has("caught"),
+	t.assert_true(st.get("caught", null) is bool,
 		"stream2 trophy must carry a caught boolean")
+	t.assert_eq(st.get("caught", null), false,
+		"stream2 trophy caught must default to false with an empty journal")
 	# seasons array shape (both ponds): Golden Pond Koi, spring+autumn, 5.0..20.0.
 	for area_id in ["circumference_pond", "pond"]:
 		var entry := _find_area_entry(sheet, area_id)
@@ -272,7 +274,6 @@ func test_hatches_resolved_to_display_names(t) -> void:
 	t.assert_eq(hatches.size(), raw_hatches.size(),
 		"hatches array must cover every data/hatches.json entry")
 	var insects := _insect_names_by_id()
-	var joined := _joined(sheet)
 	for area_id in FISHING_AREAS:
 		var area_data := DataLoader.load_area(area_id)
 		var area_name := str(area_data.get("name", ""))
@@ -323,14 +324,32 @@ func test_hatches_resolved_to_display_names(t) -> void:
 			t.assert_true(found,
 				"hatches must have an entry for %s %s %s-%s with insects %s" % [
 					area_name, season, str(s_hr), str(e_hr), str(expected_names)])
-			# Facts must mention the window: insect names + start/end times.
-			for nm in expected_names:
-				t.assert_true(joined.find(nm) >= 0,
-					"facts must name hatching insect '%s' (%s %s)" % [nm, area_name, season])
-			t.assert_true(_contains_hour(joined, s_hr),
-				"facts must name hatch start hour %s for %s %s" % [str(s_hr), area_name, season])
-			t.assert_true(_contains_hour(joined, e_hr),
-				"facts must name hatch end hour %s for %s %s" % [str(e_hr), area_name, season])
+			# Facts must mention the window on ONE fact line that contains, together:
+			# this area's display name (so the other pond's name or a global joined
+			# substring cannot satisfy an area), the season, every insect display name
+			# of the entry and the exact start/end hour labels ("5:30", never a
+			# rounded "5:00"). The pond-ecology windows are checked for BOTH pond
+			# display areas (Circumference Pond and Mirror Pond) via this loop.
+			var start_lbl := _hour_labels(s_hr)[0]
+			var end_lbl := _hour_labels(e_hr)[0]
+			var window_line := false
+			for f in sheet.get("facts", []):
+				var line := str(f)
+				if line.find(area_name) < 0 or line.find(season) < 0:
+					continue
+				if line.find(start_lbl) < 0 or line.find(end_lbl) < 0:
+					continue
+				var names_ok := true
+				for nm in expected_names:
+					if line.find(nm) < 0:
+						names_ok = false
+						break
+				if names_ok:
+					window_line = true
+					break
+			t.assert_true(window_line,
+				"a fact line must name %s, %s, insects %s and the window %s-%s" % [
+					area_name, season, str(expected_names), start_lbl, end_lbl])
 		t.assert_true(matched_for_area >= 2,
 			"area '%s' must resolve at least a spring and an autumn hatch window" % area_id)
 
