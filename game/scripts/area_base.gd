@@ -498,7 +498,7 @@ func _update_context_hint(_delta: float) -> void:
 		return
 	var door := _nearest_door()
 	if not door.is_empty():
-		_hud.call("set_context_hint", "E %s %s" % ["enter", str(door.get("label", "the room"))])
+		_hud.call("set_context_hint", "E %s %s" % [str(door.get("verb", "enter")), str(door.get("label", "the room"))])
 		return
 	var nid := _nearest_npc(2.5)
 	if nid != "":
@@ -939,43 +939,57 @@ func _interior_box(node_name: String, pos: Vector3, size: Vector3, mat: Material
 
 
 ## Doors into interiors: "doors" entries plus any lot with a non-empty
-## "interior" block (its door position is the lot's "door"). Each door entry is
-## normalized to {pos, target_scene, target_spawn (3-array or absent), label}.
+## "interior" (flat keys on the lot) or a non-empty "interior" block (its door
+## position is the lot's "door"). Each door entry is normalized to
+## {pos, target_scene, target_spawn (3-array or absent), label, verb}.
 func _build_doors(data: Dictionary) -> void:
 	_doors.clear()
 	for raw in data.get("doors", []):
 		if typeof(raw) != TYPE_DICTIONARY:
 			continue
 		var d := raw as Dictionary
-		var scene_path := str(d.get("interior_scene", ""))
+		var scene_path := str(d.get("target_scene", d.get("interior_scene", "")))
 		if scene_path == "":
 			continue
+		var spawn: Variant = d.get("target_spawn", d.get("interior_spawn", null))
+		var label := str(d.get("label", d.get("interior_label", "the room")))
+		var verb := str(d.get("verb", "exit to" if _is_interior(data) else "enter"))
 		_doors.append(_door_entry(_arr_vec3(d.get("pos", [0.0, 0.0, 0.0])), scene_path,
-				d.get("interior_spawn", null), str(d.get("interior_label", "the room"))))
+				spawn, label, verb))
 	for raw in data.get("lots", []):
 		if typeof(raw) != TYPE_DICTIONARY:
 			continue
 		var lot := raw as Dictionary
-		var inter: Variant = lot.get("interior", null)
-		if typeof(inter) != TYPE_DICTIONARY or (inter as Dictionary).is_empty():
-			continue
 		if not lot.has("door"):
 			continue
-		var scene_path := str((inter as Dictionary).get("interior_scene", ""))
+		var scene_path := ""
+		var spawn: Variant = null
+		var label := "the room"
+		var inter: Variant = lot.get("interior", null)
+		if typeof(inter) == TYPE_STRING and not (inter as String).is_empty():
+			scene_path = str(lot.get("interior_scene", "res://game/scenes/%s.tscn" % inter))
+			spawn = lot.get("interior_spawn", null)
+			label = str(lot.get("interior_label", lot.get("id", "the room")))
+		elif typeof(inter) == TYPE_DICTIONARY and not (inter as Dictionary).is_empty():
+			scene_path = str((inter as Dictionary).get("interior_scene", ""))
+			spawn = (inter as Dictionary).get("interior_spawn", null)
+			label = str((inter as Dictionary).get("interior_label", "the room"))
+		else:
+			continue
 		if scene_path == "":
 			continue
 		_doors.append(_door_entry(_arr_vec3(lot["door"]), scene_path,
-				(inter as Dictionary).get("interior_spawn", null),
-				str((inter as Dictionary).get("interior_label", "the room"))))
+				spawn, label, "enter"))
 
 
 ## One normalized door entry; target_spawn is kept only as a 3-element array
 ## (the same shape rule _build_signposts uses, so _unhandled_input can trust it).
-func _door_entry(pos: Vector3, scene_path: String, spawn: Variant, label: String) -> Dictionary:
+func _door_entry(pos: Vector3, scene_path: String, spawn: Variant, label: String, verb: String) -> Dictionary:
 	var entry := {
 		"pos": pos,
 		"target_scene": scene_path,
 		"label": label,
+		"verb": verb,
 	}
 	if typeof(spawn) == TYPE_ARRAY and (spawn as Array).size() == 3:
 		entry["target_spawn"] = spawn as Array
