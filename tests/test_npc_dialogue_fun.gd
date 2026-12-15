@@ -178,3 +178,48 @@ func test_offline_replies_answer_from_sheet(t) -> void:
 	clk.season_id = old_season
 	clk.hour = old_hour
 	npc_client.offline_mode = old_offline
+
+
+# --- 3. Sentence split keeps decimals intact ---------------------------------
+
+
+func test_sentence_split_keeps_decimals_intact(t) -> void:
+	var j := _autoload("Journal")
+	var npc_client := _autoload("NpcClient")
+	t.assert_true(j != null and npc_client != null, "Journal/NpcClient autoload missing")
+	if j == null or npc_client == null:
+		return
+	var old_offline: bool = bool(npc_client.offline_mode)
+	npc_client.offline_mode = true
+	var sentences: Array[String] = []
+	var cb := func(text: String, _idx: int) -> void:
+		sentences.append(text)
+	npc_client.sentence.connect(cb)
+	# Rod price: decimals inside "3.9m" must never split the sentence.
+	npc_client.ask("shopkeeper", "How much does a better rod cost?")
+	t.assert_true(not sentences.is_empty(), "shopkeeper rod question must emit at least one sentence")
+	for s in sentences:
+		t.assert_true(not s.begins_with("9m"), "rod reply split inside 3.9: sentence starts with 9m <%s>" % s)
+		t.assert_true(not s.begins_with("3.") or s.length() > 2,
+				"rod reply split into a standalone 3. fragment <%s>" % s)
+	var joined := " ".join(sentences)
+	t.assert_true(joined.find("3.9m Keiryu Master Rod") >= 0,
+			"rod sentences must keep 3.9m Keiryu Master Rod intact, got <%s>" % joined)
+	t.assert_true(joined.find("200 coins.") >= 0,
+			"rod sentences must end with the 200 coins price, got <%s>" % joined)
+	# Biggest catch from Journal: 31.5 must survive as one token.
+	sentences.clear()
+	j.clear()
+	var yamame := {"species_id": "fish_yamame_t2", "name": "Yamame Trout", "tier": 2, "length_cm": 31.5}
+	j.record(yamame, "stream")
+	npc_client.ask("shopkeeper", "What's your biggest catch?")
+	var has_decimal := false
+	for s in sentences:
+		t.assert_true(not s.begins_with("5 cm"), "biggest-catch reply split inside 31.5: sentence starts with '5 cm' <%s>" % s)
+		if s.find("31.5") >= 0:
+			has_decimal = true
+	t.assert_true(has_decimal, "biggest-catch reply must contain 31.5 in one sentence, got <%s>" % " ".join(sentences))
+	sentences.clear()
+	j.clear()
+	npc_client.sentence.disconnect(cb)
+	npc_client.offline_mode = old_offline
