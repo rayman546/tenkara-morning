@@ -1,6 +1,6 @@
 extends RefCounted
 
-# DOF focus modes (docs/art/hd2d-look-target.md): the sharp band of the
+# DOF focus modes (docs/archive/art/hd2d-look-target.md): the sharp band of the
 # tilt-shift DOF must follow the fly while fishing, with two switchable
 # designs. New API: area.update_dof_focus(focus_pos: Vector3, near_subject_pos: Vector3)
 # on the area script. Mode = Game.get_meta("dof_focus_mode") if Game has that

@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley;
 
-// Pixel-art grass-stroke ground (docs/art/hd2d-look-target.md trait 6,
+// Pixel-art grass-stroke ground (docs/archive/art/hd2d-look-target.md trait 6,
 // Topher/orchestrator 2026-12-12 round 2): the texel grid is at the sprite's
 // pixel size (look.ground_texel_density 32 = the angler's ppu, so a ground
 // texel and a sprite pixel are the same size on screen — never coarser), and

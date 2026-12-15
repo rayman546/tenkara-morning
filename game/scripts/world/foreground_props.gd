@@ -1,7 +1,7 @@
 class_name ForegroundProps
 extends Node3D
 
-## The blurred foreground strip (docs/art/hd2d-look-target.md trait 1,
+## The blurred foreground strip (docs/archive/art/hd2d-look-target.md trait 1,
 ## Octopath zoom_106): small 3D props — grass clumps, ferns, reeds, logs,
 ## rocks — spaced along the bottom of the frame between the camera and the
 ## angler, where the near depth-of-field band melts them. The strip is a

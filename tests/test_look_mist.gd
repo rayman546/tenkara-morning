@@ -1,6 +1,6 @@
 extends RefCounted
 
-# Dawn mist (docs/art/hd2d-look-target.md): every area's water carries a
+# Dawn mist (docs/archive/art/hd2d-look-target.md): every area's water carries a
 # low-lying FogVolume ("WaterMist") over the water box, driven by
 # look.mist_density / look.mist_height_m / look.mist_color in data/look.json,
 # and the WorldEnvironment must have volumetric fog so the volume renders.

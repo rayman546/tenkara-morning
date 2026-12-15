@@ -46,7 +46,7 @@ The one thing that would make the next session better:
 
 ## Claude's section (filled in after, Topher doesn't touch)
 
-- Pillars this touches (`docs/design/PILLARS.md`):
+- Pillars this touches (`DESIGN.md "Pillars"`):
 - Tuning changes, one variable each, with the value now and the value to try:
 - Crew jobs written:
 - Next playtest should check:

@@ -4,7 +4,7 @@ Capture: `tools/gshot tests/scenarios/look_golden_stream.json` and
 `look_golden_pond.json` into `shots/m5/look-grade/` (every run in this pass
 completed with SHOT lines and no WARN/TIMEOUT). References: `ot1_02.jpg`
 (riverside town), `ot2_106.jpg` (beach, long sprite shadows), `ot2_107.jpg`
-(jungle village, god rays). Traits 2 and 5 of `docs/art/hd2d-look-target.md`
+(jungle village, god rays). Traits 2 and 5 of `docs/archive/art/hd2d-look-target.md`
 (low-key pools of light; bloom + filmic grade, warm lights against cool
 shadows). All tuning lives in `data/look.json` and `data/seasons.json`.
 

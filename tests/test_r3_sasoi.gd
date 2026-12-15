@@ -1,6 +1,6 @@
 extends RefCounted
 
-# R3 sasoi (FISHING-REWORK.md): tap to pulse the kebari; 1-2 pulses boost the
+# R3 sasoi (docs/archive/FISHING-REWORK.md): tap to pulse the kebari; 1-2 pulses boost the
 # bite timer in slow pockets (deep_pool, current_speed 0.4), spamming
 # spooks the lane via cast_tracker wariness.
 # Every test drives the real Fishing code path: Game.load_area("stream2"),
@@ -48,7 +48,7 @@ func _end(f: Node) -> void:
 
 
 func test_sasoi_input_action_defined(t) -> void:
-	# FISHING-REWORK.md: sasoi = Q / right mouse button / RB.
+	# docs/archive/FISHING-REWORK.md: sasoi = Q / right mouse button / RB.
 	t.assert_true(InputMap.has_action("sasoi"), "InputMap must define the 'sasoi' action")
 	if not InputMap.has_action("sasoi"):
 		return

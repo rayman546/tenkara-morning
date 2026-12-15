@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Water look: the water surface must be a real spatial shader loaded from
-# res://game/shaders/water.gdshader (see docs/art/hd2d-look-target.md, "Water is
+# res://game/shaders/water.gdshader (see docs/archive/art/hd2d-look-target.md, "Water is
 # NOT pixel art"), built by SceneLook.water_material() and driven entirely by
 # the numbers in data/look.json. These tests fail while water is still a plain
 # StandardMaterial3D, data/look.json has no water shader keys, or stream.tscn

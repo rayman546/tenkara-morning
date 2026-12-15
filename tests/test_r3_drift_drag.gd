@@ -1,7 +1,7 @@
 extends RefCounted
 
 # R3: current advection + rod-tip-height line drag with a sweet-spot band
-# (FISHING-REWORK.md). Inside [drag_tip_band_low, drag_tip_band_high] the
+# (docs/archive/FISHING-REWORK.md). Inside [drag_tip_band_low, drag_tip_band_high] the
 # drift is a clean dead drift; below the band the tip drags the line
 # ("low" cause, drag builds fast); above the band the tip skates the line
 # ("high" cause, drag builds slower). drift.drag_cause reports which side

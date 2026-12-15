@@ -50,7 +50,7 @@ func is_drag_refused(fly_spd: float, current_spd: float, drag_ratio_max: float =
 
 
 # R3: advect the fly with the sampled current and model line-on-water drag
-# from the rod-tip height (FISHING-REWORK.md R3). A high tip keeps the line
+# from the rod-tip height (docs/archive/FISHING-REWORK.md R3). A high tip keeps the line
 # off the water (clean dead drift); a low tip in moving water builds drag
 # until the drift is refused.
 func step_drift(dt: float, current_vec: Vector2, mid_current_vec: Vector2, tip_height: float, line_length_m: float, drag_resistance: float, tuning: Dictionary) -> void:

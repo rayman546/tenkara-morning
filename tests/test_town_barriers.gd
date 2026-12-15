@@ -20,7 +20,7 @@ extends RefCounted
 
 const MODELS_DIR := "res://game/assets/models/"
 const TOWN_SCENE := "res://game/scenes/town.tscn"
-const TRI_BUDGET := 1000000  # ENVIRONMENT.md budget for terrain + lots + props
+const TRI_BUDGET := 1000000  # docs/archive/ENVIRONMENT.md budget for terrain + lots + props
 
 const BARRIER_MODELS: Array[String] = [
 	"p_road_barricade_fence", "p_road_barricade_sawhorse",

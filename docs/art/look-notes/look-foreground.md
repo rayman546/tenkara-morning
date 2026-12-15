@@ -1,6 +1,6 @@
 # Look notes: foreground props (blurred grass, ferns, reeds, logs, rocks)
 
-Job: look-foreground. Trait 1 of `docs/art/hd2d-look-target.md` — the Octopath
+Job: look-foreground. Trait 1 of `docs/archive/art/hd2d-look-target.md` — the Octopath
 diorama has huge blurry bushes/rocks in front of the lens (`zoom_106.png`);
 before this job the near bank had nothing to blur. New `ForegroundProps`
 (`game/scripts/world/foreground_props.gd`) builds a seeded strip per area from

@@ -3,7 +3,7 @@
 Decision (Topher, 2026-12-11): split is the default (look.json dof_focus_mode).
 Offset stays available. Why: on the short cast offset needs a 5 m band to keep the angler sharp on long casts, which leaves the far bank crisp; split melts it.
 
-Job: look-dof fix-up, second pass. Trait 1 of `docs/art/hd2d-look-target.md`: the
+Job: look-dof fix-up, second pass. Trait 1 of `docs/archive/art/hd2d-look-target.md`: the
 diorama is seen through a macro lens; the sharp band follows the fly / aim point
 and everything nearer or farther melts. Two switchable focus modes so Topher can
 compare them by eye (`Game.set_meta("dof_focus_mode", "split"|"offset")` wins

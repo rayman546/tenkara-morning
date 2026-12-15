@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode cull_back;
 
-// Dark, reflective HD-2D water with sun glitter (docs/art/hd2d-look-target.md
+// Dark, reflective HD-2D water with sun glitter (docs/archive/art/hd2d-look-target.md
 // trait 7). All tunables come from data/look.json via SceneLook.water_material().
 uniform vec4 deep_color : source_color = vec4(0.018, 0.075, 0.095, 1.0);
 uniform vec4 shallow_color : source_color = vec4(0.05, 0.21, 0.23, 1.0);
@@ -78,7 +78,7 @@ void fragment() {
 
 	// Sun glitter: sparse tiny cells from a high-frequency hash, thresholded
 	// and twinkling with TIME; clumped into drifting bands and brighter where
-	// the reflection aims at the sun (see docs/art/hd2d-look-target.md #7).
+	// the reflection aims at the sun (see docs/archive/art/hd2d-look-target.md #7).
 	vec2 cell = floor(vec2(fp.x * glitter_scale / glitter_aspect, fp.y * glitter_scale));
 	float h = hash12(cell);
 	float twinkle = 0.5 + 0.5 * sin(TIME * shimmer_speed * (1.0 + 4.0 * fract(h * 13.7)) + h * 43.0);

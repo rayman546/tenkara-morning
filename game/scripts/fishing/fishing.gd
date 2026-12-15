@@ -123,7 +123,7 @@ func _reset_rhythm() -> void:
 	_swing_elapsed = 0.0
 
 
-# R3 sasoi (FISHING-REWORK.md): tap Q / RMB / RB to pulse the kebari. Calm
+# R3 sasoi (docs/archive/FISHING-REWORK.md): tap Q / RMB / RB to pulse the kebari. Calm
 # pulses in slow water shorten the bite timer; spamming spooks the lane.
 func sasoi_pulse() -> Dictionary:
 	if state != "DRIFTING":

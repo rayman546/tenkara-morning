@@ -3,7 +3,7 @@ extends RefCounted
 # Scene look settings: the environment, sun and camera DOF numbers must live in
 # data/look.json and be applied by game/scripts/world/scene_look.gd, not built
 # inside area_base.gd, so the look can be restyled in data alone (see
-# docs/art/hd2d-look-target.md). These tests fail while the numbers are still
+# docs/archive/art/hd2d-look-target.md). These tests fail while the numbers are still
 # hard-coded in area_base.gd and data/look.json does not exist.
 
 const LOOK_KEYS: Array[String] = [

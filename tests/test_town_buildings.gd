@@ -15,7 +15,7 @@ const TOWN_KIT := MODELS_DIR + "cedar_town_terrain.kit.json"
 const TOWN_SCENE := "res://game/scenes/town.tscn"
 const TEXEL_MIN := 32.0   # within 2x of 64 px/m per Pipeline Rule 2
 const TEXEL_MAX := 128.0
-const TRI_BUDGET := 1000000  # ENVIRONMENT.md budget for terrain + lots
+const TRI_BUDGET := 1000000  # docs/archive/ENVIRONMENT.md budget for terrain + lots
 
 const BUILDING_TARGET_H := {
 	"b_fish_market": 5.5,

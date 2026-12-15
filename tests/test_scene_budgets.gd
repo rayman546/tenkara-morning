@@ -1,7 +1,7 @@
 extends RefCounted
 # Failing tests for milestone m20-tri-cap-1m (pillar 3 A diorama at dawn):
 # Topher raised the per-scene triangle cap from 250,000 to 1,000,000 while keeping
-# the <= 450 draw-call budget. These tests fail cleanly while ENVIRONMENT.md still
+# the <= 450 draw-call budget. These tests fail cleanly while docs/archive/ENVIRONMENT.md still
 # says '250k triangles' and tests/test_town_buildings.gd still carries
 # TRI_BUDGET := 250000.
 #
@@ -59,18 +59,18 @@ func _triangles_of(mi: MeshInstance3D) -> int:
 	return tris
 
 
-# 1) The docs and the town-buildings test agree on the new cap: ENVIRONMENT.md carries
+# 1) The docs and the town-buildings test agree on the new cap: DESIGN.md carries
 # '<= 1,000,000 triangles' and '<= 450 draw calls' with no '250k triangles' left, and
 # tests/test_town_buildings.gd declares TRI_BUDGET := 1000000 with no 250000 anywhere.
 func test_budget_docs_and_constants_set_to_one_million(t) -> void:
-	var env_text := _read_file_text(t, "res://ENVIRONMENT.md")
+	var env_text := _read_file_text(t, "res://DESIGN.md")
 	if env_text != "":
 		t.assert_true(env_text.contains("<= 1,000,000 triangles"),
-			"ENVIRONMENT.md must state the new cap '<= 1,000,000 triangles'")
+			"DESIGN.md must state the new cap '<= 1,000,000 triangles'")
 		t.assert_true(env_text.contains("<= 450 draw calls"),
-			"ENVIRONMENT.md must keep the draw-call budget '<= 450 draw calls'")
+			"DESIGN.md must keep the draw-call budget '<= 450 draw calls'")
 		t.assert_true(not env_text.contains("250k triangles"),
-			"ENVIRONMENT.md must no longer mention the old '250k triangles' cap")
+			"DESIGN.md must no longer mention the old '250k triangles' cap")
 
 	var tb_text := _read_file_text(t, "res://tests/test_town_buildings.gd")
 	if tb_text != "":

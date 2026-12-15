@@ -645,7 +645,7 @@ func set_talking_npc(npc_id: String) -> void:
 	_talking_npc = _npcs.get(npc_id, null) as CharacterSprite
 
 
-## Tilt-shift DOF (hd2d-look-target.md trait 1): place the sharp band from
+## Tilt-shift DOF (docs/archive/art/hd2d-look-target.md trait 1): place the sharp band from
 ## `focus_pos` (the fly / aim point) and `near_subject_pos` (the angler)
 ## relative to the camera. THE shipping DOF entry point: the game's _process
 ## calls it every frame, tests call it directly. Both distances glide onto
@@ -2046,7 +2046,7 @@ func _update_seams(delta: float) -> void:
 			s.position.x = -7.5
 
 
-## Dawn mist lying on the water (hd2d-look-target.md trait 4): one WaterMist
+## Dawn mist lying on the water (docs/archive/art/hd2d-look-target.md trait 4): one WaterMist
 ## FogVolume per area that builds a water box, whatever the water_shape
 ## (stream box, pond lobes, any future shape) — the single place the mist is
 ## built, so no area can silently miss it.
@@ -2088,8 +2088,8 @@ func _build_water_mist(data: Dictionary) -> void:
 	_look.build_mist(self, Vector3(cx, avg_y - 0.1, cz), Vector3(max_x - min_x, 0.2, max_z - min_z))
 
 
-## The blurred foreground strip (foreground-props job, hd2d-look-target trait
-## 1): seeded clumps of grass/fern/reeds/log/rock along the bottom of the
+## The blurred foreground strip (foreground-props job; DESIGN.md "Look & camera
+## canon" trait 1): seeded clumps of grass/fern/reeds/log/rock along the bottom of the
 ## frame, built from the area json's "foreground" block and the look.json
 ## foreground_* keys. Its z is driven at the end of _process.
 func _build_foreground(data: Dictionary) -> void:

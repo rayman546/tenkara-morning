@@ -1,6 +1,6 @@
 extends RefCounted
 
-# Look grade: the HD-2D / Octopath target (docs/art/hd2d-look-target.md) wants
+# Look grade: the HD-2D / Octopath target (docs/archive/art/hd2d-look-target.md) wants
 # an AgX tonemap, a stronger glow, a vignette overlay and a low warm sun. These
 # tests fail while data/look.json still says tonemap "filmic", glow_intensity is
 # 0.5, there is no vignette config or shader, and the sun sits at 48 degrees.

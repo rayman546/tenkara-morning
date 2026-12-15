@@ -2,7 +2,7 @@ extends RefCounted
 
 # R3 visuals: hi-vis ribbon line material, tapered ribbon rod, boat-wake
 # ripples (DragWake) and nose-down rod tip under drag tension
-# (FISHING-REWORK.md). Drives the real Fishing code path and the real
+# (docs/archive/FISHING-REWORK.md). Drives the real Fishing code path and the real
 # stream.tscn node so tests FAIL cleanly while the feature is missing.
 
 

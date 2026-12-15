@@ -3,7 +3,7 @@ extends RefCounted
 
 ## The shared "look" of every area: WorldEnvironment, sun, camera DOF and the
 ## water materials. All numbers live in data/look.json so the picture can be
-## restyled in data alone (see docs/art/hd2d-look-target.md). Area scenes build
+## restyled in data alone (see docs/archive/art/hd2d-look-target.md). Area scenes build
 ## their look through this class and keep the per-area colours (bank, foliage)
 ## in their own script.
 
@@ -91,7 +91,7 @@ func build_environment(parent: Node, season: Dictionary) -> void:
 	env.fog_light_color = fog_col
 	env.fog_density = float(season.get("fog_density", 0.004))
 	# Volumetric fog must be on for FogVolume (WaterMist) to render at all
-	# (hd2d-look-target.md trait 4). Keep the global density tiny: the visible
+	# (docs/archive/art/hd2d-look-target.md trait 4). Keep the global density tiny: the visible
 	# dawn mist comes from the WaterMist volume, not this.
 	env.volumetric_fog_enabled = true
 	env.volumetric_fog_density = float(_look.get("volumetric_fog_density", 0.0008))
@@ -135,7 +135,7 @@ func build_interior_environment(parent: Node, data: Dictionary) -> void:
 	sun = null
 
 
-## Low dawn mist lying on the water (hd2d-look-target.md trait 4): one
+## Low dawn mist lying on the water (docs/archive/art/hd2d-look-target.md trait 4): one
 ## FogVolume named "WaterMist" with a FogMaterial, spanning the water box
 ## (plus look.mist_margin_m so the hard box edge hides under the banks) and
 ## reaching look.mist_height_m above the water surface. All tunables come from

@@ -1,6 +1,6 @@
 extends RefCounted
 
-# Blurred foreground strip (docs/art/hd2d-look-target.md, Octopath-style):
+# Blurred foreground strip (docs/archive/art/hd2d-look-target.md, Octopath-style):
 # each area carries a strip of small 3D props (grass tufts, ferns, reeds,
 # logs, rocks) that the near depth of field blurs. The strip rides in FRONT
 # of the camera: Foreground.global_position.z tracks

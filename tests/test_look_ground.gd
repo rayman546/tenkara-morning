@@ -1,6 +1,6 @@
 extends RefCounted
 
-# Textured ground and rocks (docs/art/hd2d-look-target.md): the Bank/FarBank
+# Textured ground and rocks (docs/archive/art/hd2d-look-target.md): the Bank/FarBank
 # boxes and every Boulder_/Stone_ prop must carry ShaderMaterial instances of
 # res://game/shaders/ground.gdshader / res://game/shaders/rock.gdshader, the
 # rock shader is shared, look.ground_texel_density feeds the ground shader's
