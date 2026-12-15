@@ -8,9 +8,11 @@ upper-45% bbox centre x = anchor_x).
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
+from typing import Optional
 from collections import deque
 from pathlib import Path
 
@@ -90,15 +92,40 @@ def hard_alpha_bin(a: np.ndarray) -> np.ndarray:
     return np.where(a >= 128, 255, 0).astype(np.uint8)
 
 
-def clear_out(out: Path) -> None:
-    """Remove stale PNGs and manifest.json from the output dir."""
+def clear_out(out: Path, src: Optional[Path] = None) -> None:
+    """Remove every pre-existing entry (files AND subdirectories) from the output dir.
+
+    Stale build leftovers (preview/ dirs, spec.json, old sheets, *.png.import sidecars)
+    must not survive into a fresh build. Safety guard: refuse to clean if out resolves
+    to "/", the home dir, the repo root (or an ancestor of it), is a parent of cwd/src,
+    or is empty/"."/"/"/"~". Checks run on the resolved path so symlinks and odd
+    literals cannot slip past.
+    """
+    if str(out) in ("", ".", "~", "/"):
+        die("clear_out: refusing to clean ambiguous path %r" % str(out))
+    rp = out.resolve()
+    root_rp = ROOT.resolve()
+    home_rp = Path.home().resolve()
+    if rp == Path("/"):
+        die("clear_out: refusing to clean filesystem root")
+    if rp == home_rp:
+        die("clear_out: refusing to clean home directory %s" % rp)
+    if rp == root_rp or rp in root_rp.parents:
+        die("clear_out: refusing to clean repo root or an ancestor of it: %s" % rp)
+    for base in [Path.cwd().resolve()] + ([Path(src).resolve()] if src else []):
+        if rp != base and rp in base.parents:
+            die("clear_out: refusing to clean %s: it is a parent of %s" % (out, base))
+    if not rp.is_dir():
+        return  # fresh out path: nothing stale to remove
     n = 0
-    for p in list(out.glob("*.png")) + [out / "manifest.json"]:
-        if p.is_file():
+    for p in sorted(rp.iterdir()):
+        if p.is_dir() and not p.is_symlink():
+            shutil.rmtree(p)
+        else:
             p.unlink()
-            n += 1
+        n += 1
     if n:
-        print("normalize: cleared %d stale file(s) from %s" % (n, out))
+        print("normalize: cleared %d stale entr(y/ies) from %s" % (n, out))
 
 
 def _magenta_mask(a: np.ndarray) -> np.ndarray:
@@ -235,7 +262,7 @@ def cmd_normalize(cfg: dict) -> None:
     th = cfg["target_height_px"]
     if not isinstance(th, int) or th <= 0:
         die("normalize: target_height_px must be a positive integer")
-    clear_out(cfg["out"])
+    clear_out(cfg["out"], cfg.get("src"))
     n = 0
     for anim, a in cfg["anims"].items():
         for view in cfg["views"]:
@@ -341,7 +368,7 @@ def cmd_manifest(cfg: dict) -> None:
 
 def cmd_all(cfg: dict, do_chop: bool) -> None:
     if not do_chop:
-        clear_out(cfg["out"])  # stale frames must not masquerade as chop output
+        clear_out(cfg["out"], cfg.get("src"))  # stale frames must not masquerade as chop output
     if do_chop:
         cmd_chop(cfg)
     cmd_normalize(cfg)
