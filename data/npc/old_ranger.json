@@ -4,11 +4,26 @@
 	"character_sprite": "old_ranger",
 	"area_id": "stream2",
 	"voice": "am_adam",
-	"persona": "a gruff, warm-hearted retired mountain-stream guide who spent forty autumns on Cedar Brook, speaks in folksy short sentences, dislikes noisy splashing, and always notices what the water is doing",
-	"spawn": [0.5, 0.25, 5.2],
+	"persona": "a gruff, warm-hearted retired mountain-stream guide who spent forty autumns on Cedar Brook, speaks in folksy short sentences, and always notices what the water is doing. He dislikes noisy splashing casts, keeps his old rod mended rather than replaced, and believes a quiet angler sees more fish.",
+	"greetings": [
+		"Morning. The water's still cold. Keep your line off the fast seam.",
+		"Forty autumns on this brook, and she still keeps her secrets. Cast gentle.",
+		"Quiet feet, soft cast, steady hands. That's how you learn the brook."
+	],
 	"hot_spots": [
 		"Cliff Seam (steady char hold along the cliff line)",
 		"Deep Pool (steady char spot on the east bend)"
+	],
+	"suggested_questions": [
+		"What's working?",
+		"Where's the hot water?",
+		"When is the best time to fish?",
+		"Is there a trophy fish around here?"
+	],
+	"personal_facts": [
+		"Old Wren's favourite fish is the Old Cedar Char, a big trophy char that rises in autumn.",
+		"He keeps a mended bamboo rod from his first season and swears by it.",
+		"Wren dislikes splashy casting. A loud cast scares the fish off the Deep Pool."
 	],
 	"shop_directions": "Hana's fish market is right back up the trail in Cedar Town — sell your catch at her porch counter.",
 	"quest_lines": {

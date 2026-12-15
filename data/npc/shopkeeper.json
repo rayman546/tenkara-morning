@@ -5,14 +5,30 @@
 	"area_id": "town",
 	"shop_role": "tackle",
 	"voice": "af_heart",
-	"persona": "the cheerful, practical owner of Dot's tackle shop in Cedar Town who knows every rod and tippet on her shelves, loves hearing about fresh catches, and gives brisk, friendly advice",
 	"spawn": [21.2, 0.344, -2.33],
 	"facing": [0.0, 1.0],
+	"persona": "the cheerful, practical owner of Dot's tackle shop in Cedar Town, who knows every rod and tippet on her shelves and gives brisk, friendly advice. She loves hearing about fresh catches and would rather sell the right rod than the expensive one.",
+	"greetings": [
+		"Welcome to Dot's tackle shop! What's on the line this morning?",
+		"Fresh air and good tackle. Come in, take a look at the shelves.",
+		"Off to Mirror Pond? Let's get you sorted before you go."
+	],
 	"hot_spots": [
 		"Cedar Brook (west exit for char and yamame)",
 		"Mirror Pond (east exit for big carp and koi)"
 	],
 	"shop_directions": "My tackle shop stands just off the plaza in Cedar Town—come by for rods or tippets, and Hana's fish market is down the west road when you need to sell a catch.",
+	"suggested_questions": [
+		"What's working?",
+		"How much does a better rod cost?",
+		"What rod do I need for the pond?",
+		"What's your biggest catch?"
+	],
+	"personal_facts": [
+		"Dot's shelf favourite is the 3.9m Keiryu Master Rod. She tells every pond angler it will hold a big carp.",
+		"She keeps a tally of everyone's fresh catches on the counter board and never loses count.",
+		"Dot greets every customer by the fish they last caught, even when they tell her they never caught anything."
+	],
 	"quest_lines": {
 		"welcome": "Welcome to Dot's tackle shop! Gear up here whenever you're ready for Mirror Pond, and stop by the fish market on the west road to sell your catch.",
 		"upgrade_hint": "A Keiryu Master Rod and 2X Heavy Tippet will hold those Mirror Pond carp."
