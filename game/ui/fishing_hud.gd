@@ -9,6 +9,11 @@ extends CanvasLayer
 @onready var _world_label: Label = $TopRightPanel/HBox/WorldLabel
 @onready var _rise_banner: PanelContainer = $RiseBanner
 @onready var _fight_panel: PanelContainer = $FightPanel
+@onready var _struggle_track: Control = $FightPanel/VBox/StruggleTrack
+@onready var _track_bg: ColorRect = $FightPanel/VBox/StruggleTrack/TrackBg
+@onready var _track_center_tick: ColorRect = $FightPanel/VBox/StruggleTrack/CenterTick
+@onready var _track_fish_marker: ColorRect = $FightPanel/VBox/StruggleTrack/FishMarker
+@onready var _track_rod_marker: ColorRect = $FightPanel/VBox/StruggleTrack/RodMarker
 @onready var _tension_bar: ProgressBar = $FightPanel/VBox/TensionBar
 @onready var _stamina_bar: ProgressBar = $FightPanel/VBox/StaminaBar
 @onready var _catch_panel: PanelContainer = $CatchPanel
@@ -291,6 +296,7 @@ func refresh() -> void:
 			_tension_bar.modulate = Color(1.0, 0.85, 0.3)
 		else:
 			_tension_bar.modulate = Color(0.45, 0.9, 0.55)
+		_update_struggle_track(f)
 	elif st == "CAUGHT":
 		var c: Dictionary = f.current_catch
 		if _catch_sprite != null:
@@ -304,6 +310,34 @@ func refresh() -> void:
 			int(c.get("tier", 1)),
 			float(c.get("length_cm", 20.0))
 		]
+
+
+func _place_track_marker(marker: Control, track_w: float, value: float) -> void:
+	var marker_w: float = marker.size.x
+	if marker_w <= 0.0:
+		marker_w = marker.custom_minimum_size.x
+	var center_x: float = track_w * 0.5
+	var usable: float = track_w - marker_w
+	marker.position = Vector2(center_x + value * usable * 0.5 - marker_w * 0.5, marker.position.y)
+
+
+func _update_struggle_track(f: Node) -> void:
+	if _struggle_track == null or _track_fish_marker == null or _track_rod_marker == null:
+		return
+	var track_w: float = _struggle_track.size.x
+	if track_w <= 0.0:
+		track_w = 300.0
+	if _track_center_tick != null and _track_center_tick.size.x > 0.0:
+		_track_center_tick.position = Vector2(track_w * 0.5 - _track_center_tick.size.x * 0.5, _track_center_tick.position.y)
+	var rod_val: float = clampf(f.get_rod_angle(), -1.0, 1.0) if f.has_method("get_rod_angle") else 0.0
+	_place_track_marker(_track_rod_marker, track_w, rod_val)
+	var fish_val: float = 0.0
+	if f.has_method("get_fish_pull"):
+		fish_val = clampf(f.get_fish_pull(), -1.0, 1.0)
+	_place_track_marker(_track_fish_marker, track_w, fish_val)
+	var surging: bool = f.has_method("is_fish_surging") and f.is_fish_surging()
+	_track_fish_marker.color = Color(1.0, 0.28, 0.22, 1.0) if surging else Color(0.35, 0.78, 0.95, 1.0)
+	_track_rod_marker.color = Color(1.0, 0.82, 0.35, 1.0)
 
 
 func get_visible_strings() -> Array[String]:
