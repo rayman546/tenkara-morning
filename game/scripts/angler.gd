@@ -171,7 +171,7 @@ func _setup_wade_ripples() -> void:
 static func walk_step(pos: Vector3, dir: Vector2, speed: float, dt: float, geo: AreaGeo, bounds: Dictionary, wade_bounds: Dictionary) -> Vector3:
 	var step := dir * speed * dt
 	var p := pos
-	if geo != null and geo.has_terrain():
+	if geo != null and geo.has_walkable_surfaces():
 		p = geo.move(p, step)
 		var pre_clamp := p
 		# Clamp only the axes bounds actually names: no silent data defaults.

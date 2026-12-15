@@ -135,6 +135,10 @@ func has_terrain() -> bool:
 	return _has_terrain
 
 
+func has_walkable_surfaces() -> bool:
+	return _has_terrain or not _decks.is_empty() or not _bridges.is_empty()
+
+
 func _bridge_y(x: float, z: float) -> float:
 	# Height of a walkable bridge deck under (x, z), NAN when off every bridge.
 	if _bridges.is_empty():
