@@ -95,16 +95,26 @@ func test_struggle_track_maps_rod_and_fish(t) -> void:
 		f.reset()
 		hud.queue_free()
 		return
-	track.set_size(Vector2(300.0, 12.0))
-	t.assert_true(tick.get_position().x + tick.get_size().x * 0.5 >= 148.0
-		and tick.get_position().x + tick.get_size().x * 0.5 <= 152.0,
-		"CenterTick must sit at track center +/- 2 px")
+	# Deterministic layout: run_tests calls tests synchronously, so never rely on
+	# deferred VBox/container re-layout — pin sizes before asserting or refreshing.
+	track.size = Vector2(300.0, 32.0)
+	if rod_marker.size.x <= 0.0:
+		rod_marker.size = rod_marker.get_combined_minimum_size()
+	if fish_marker.size.x <= 0.0:
+		fish_marker.size = fish_marker.get_combined_minimum_size()
+	if tick.size.x <= 0.0:
+		tick.size = tick.get_combined_minimum_size()
+	hud.call("refresh")
+	# CenterTick center in track-local coordinates, from track.size — no hardcoding.
+	var tick_center_x: float = tick.get_position().x + tick.get_size().x * 0.5
+	t.assert_true(absf(tick_center_x - track.get_size().x * 0.5) <= 2.0,
+		"CenterTick must sit at track center +/- 2 px (center %.1f vs %.1f)" % [tick_center_x, track.get_size().x * 0.5])
 	# Real Fishing: hook a fish, hold rod at 0.6.
 	_start_fight(f, hud)
 	t.assert_eq(f.get_state(), "FIGHTING", "must be FIGHTING after forced strike")
 	f.rod_angle_input = 0.6
 	_step_s(f, 0.05, 0.6)
-	hud.refresh()
+	hud.call("refresh")
 	var track_center_x: float = track.get_size().x * 0.5
 	t.assert_true(rod_marker.get_position().x + rod_marker.get_size().x * 0.5 - track_center_x > 0.0,
 		"rod 0.6 must put RodMarker right of track center")
@@ -115,12 +125,12 @@ func test_struggle_track_maps_rod_and_fish(t) -> void:
 		"FishMarker must sit right of track center while the fish runs right")
 	# Centered 0.8 s: fish offset must grow past 0.6 of the track.
 	_step_s(f, 0.8, 0.0)
-	hud.refresh()
+	hud.call("refresh")
 	var fish_centered := _norm(fish_marker, track)
 	t.assert_true(fish_centered > 0.6, "after 0.8 s centered the fish marker offset must be > 0.6 (got %.3f)" % fish_centered)
 	# Opposing rod 1.2 s: fish offset shrinks, rod marker left of center.
 	_step_s(f, 1.2, -1.0)
-	hud.refresh()
+	hud.call("refresh")
 	var fish_opp := _norm(fish_marker, track)
 	t.assert_true(fish_opp < 0.6 * fish_centered,
 		"opposing rod must shrink the fish offset (was %.3f now %.3f)" % [fish_centered, fish_opp])
@@ -129,7 +139,7 @@ func test_struggle_track_maps_rod_and_fish(t) -> void:
 		"rod -1 must put RodMarker left of track center")
 	# Same-direction rod 1.2 s: fish offset near full and greater than opposing.
 	_step_s(f, 1.2, 1.0)
-	hud.refresh()
+	hud.call("refresh")
 	var fish_same := _norm(fish_marker, track)
 	t.assert_true(fish_same >= 0.9, "same-direction rod must push fish offset >= 0.9 (got %.3f)" % fish_same)
 	t.assert_true(fish_same > fish_opp, "same-direction fish offset must exceed opposing")
@@ -158,12 +168,12 @@ func test_struggle_track_surge_colour(t) -> void:
 	_step_s(f, 0.3, 0.0)
 	f.fight.is_surging = true
 	f.fight.surge_timer = 99.0
-	hud.refresh()
+	hud.call("refresh")
 	var surge_col := _effective_color(fish_marker)
 	t.assert_true(surge_col.r > surge_col.g * 1.2 and surge_col.r > surge_col.b * 1.2,
 		"surging FishMarker must be red-dominant (color*modulate = %s)" % str(surge_col))
 	f.fight.is_surging = false
-	hud.refresh()
+	hud.call("refresh")
 	var calm_col := _effective_color(fish_marker)
 	t.assert_true(not (calm_col.r > calm_col.g * 1.2 and calm_col.r > calm_col.b * 1.2),
 		"non-surging FishMarker must not be red-dominant (%s)" % str(calm_col))
@@ -190,10 +200,10 @@ func test_struggle_track_tension_meter_assist(t) -> void:
 	_start_fight(f, hud)
 	f.rod_angle_input = 0.0
 	g.assists["show_tension_meter"] = false
-	hud.refresh()
+	hud.call("refresh")
 	t.assert_true(not bool(panel.visible), "show_tension_meter assist off must hide FightPanel in FIGHTING")
 	g.assists["show_tension_meter"] = true
-	hud.refresh()
+	hud.call("refresh")
 	t.assert_true(bool(panel.visible), "show_tension_meter assist on must show FightPanel in FIGHTING")
 	g.assists["show_tension_meter"] = true
 	f.rod_angle_input = 0.0
