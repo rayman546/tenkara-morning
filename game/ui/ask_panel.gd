@@ -7,6 +7,7 @@ extends CanvasLayer
 @onready var _subtitles: Subtitles = $Subtitles
 
 var _shop_btn: Button = null
+var _chip_defaults: Dictionary = {}
 
 var current_npc_id: String = "old_ranger"
 var tts_enabled: bool = false
@@ -25,6 +26,7 @@ func _ready() -> void:
 	for btn_name in ["Chip1", "Chip2", "Chip3", "Chip4"]:
 		var btn := get_node_or_null("AskBox/VBox/Chips/" + btn_name) as Button
 		if btn != null:
+			_chip_defaults[btn_name] = btn.text
 			btn.pressed.connect(func() -> void: submit_question(btn.text))
 	var ask_btn := get_node_or_null("AskBox/VBox/InputRow/AskButton") as Button
 	if ask_btn != null:
@@ -50,6 +52,8 @@ func open_for(npc_id: String) -> void:
 		if _npc_name != null:
 			_npc_name.text = str(npc.get("name", npc_id))
 			_npc_voice = str(npc.get("voice", "af_heart"))
+		_apply_suggested_chips(npc)
+		_show_greeting(npc)
 	if _shop_btn != null:
 		_shop_btn.visible = shop_role != ""
 		if shop_role == "fish_market":
@@ -60,6 +64,47 @@ func open_for(npc_id: String) -> void:
 			_shop_btn.text = "Open Shop"
 	if _ask_box != null:
 		_ask_box.visible = true
+
+
+## Fill the four question chips from the NPC's suggested_questions (data-driven);
+## chips without a suggestion keep their scene text.
+func _apply_suggested_chips(npc: Dictionary) -> void:
+	var sugg: Array = npc.get("suggested_questions", [])
+	for i in range(1, 5):
+		var btn_name := "Chip%d" % i
+		var btn := get_node_or_null("AskBox/VBox/Chips/" + btn_name) as Button
+		if btn == null:
+			continue
+		# Suggested question when the NPC has one, otherwise the scene default
+		# (never a stale chip left over from the previous NPC).
+		if sugg.size() >= i:
+			btn.text = str(sugg[i - 1])
+		else:
+			btn.text = str(_chip_defaults.get(btn_name, ""))
+
+
+## Deterministic per-day greeting into ReplyLabel + subtitles (+ TTS when on).
+func _show_greeting(npc: Dictionary) -> void:
+	var greetings: Array = npc.get("greetings", [])
+	if greetings.is_empty():
+		# No greeting for this NPC: clear any stale reply and subtitle left
+		# over from the previous NPC so nothing lingers on screen.
+		if _reply_label != null:
+			_reply_label.text = ""
+		if _subtitles != null:
+			_subtitles.visible = false
+		return
+	var idx := 0
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		var clk: Node = get_tree().root.get_node("Clock")
+		var day := absi(int(clk.get("day")))
+		idx = day % greetings.size()
+	var greeting := str(greetings[idx])
+	if _reply_label != null:
+		_reply_label.text = greeting
+	show_subtitle(greeting, 4.5)
+	if tts_enabled and get_tree() != null and get_tree().root.has_node("TtsClient"):
+		get_tree().root.get_node("TtsClient").say_async(greeting, _npc_voice)
 
 
 func has_shop_button() -> bool:
