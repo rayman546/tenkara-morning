@@ -1,0 +1,23 @@
+{
+ "name": "angler",
+ "src": "art/characters/angler_v2",
+ "out": "game/assets/characters/angler",
+ "cell": [128, 128],
+ "anchor": [64, 127],
+ "ppu": 64,
+ "views": ["front", "front34", "side", "back34", "back"],
+ "anims": {
+  "idle": {"frames": 4, "fps": 4, "loop": true},
+  "walk": {"frames": 6, "fps": 8, "loop": true},
+  "run": {"frames": 6, "fps": 12, "loop": true},
+  "wade": {"frames": 6, "fps": 6, "loop": true},
+  "cast": {"frames": 12, "fps": 10, "loop": false},
+  "hookset": {"frames": 4, "fps": 12, "loop": false},
+  "fight": {"frames": 6, "fps": 8, "loop": true},
+  "net": {"frames": 6, "fps": 8, "loop": false}
+ },
+ "target_height_px": 112,
+ "palette_colors": 40,
+ "palette_out": "art/characters/angler_v2/palette.gpl",
+ "hand_r": "art/characters/angler_v2/hand_r.json"
+}
