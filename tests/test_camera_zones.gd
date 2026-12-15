@@ -90,16 +90,29 @@ func test_input_remapping_four_cardinal_yaws(t) -> void:
 	var rights := {
 		0: Vector2(1, 0), 90: Vector2(0, -1), 180: Vector2(-1, 0), 270: Vector2(0, 1),
 	}
+	var downs := {
+		0: Vector2(0, 1), 90: Vector2(1, 0), 180: Vector2(0, -1), 270: Vector2(-1, 0),
+	}
+	var lefts := {
+		0: Vector2(-1, 0), 90: Vector2(0, 1), 180: Vector2(1, 0), 270: Vector2(0, -1),
+	}
+	var screen_dirs := {
+		"up": Vector2(0, -1),
+		"right": Vector2(1, 0),
+		"down": Vector2(0, 1),
+		"left": Vector2(-1, 0),
+	}
+	var expected := {"up": ups, "right": rights, "down": downs, "left": lefts}
 	for deg in [0, 90, 180, 270]:
 		var yaw := deg_to_rad(float(deg))
-		var up_world := CameraZones.screen_input_to_world(Vector2(0, -1), yaw)
-		t.assert_true(up_world.distance_to(ups[deg]) < EPS,
-			"yaw %d: screen up maps to world %s (got %s)" % [deg, ups[deg], up_world])
-		var right_world := CameraZones.screen_input_to_world(Vector2(1, 0), yaw)
-		t.assert_true(right_world.distance_to(rights[deg]) < EPS,
-			"yaw %d: screen right maps to world %s (got %s)" % [deg, rights[deg], right_world])
-		# Round-trip: world_to_screen undoes screen_input_to_world.
-		for v in [Vector2(0.3, -0.7), Vector2(1, 0), Vector2(0, -1), Vector2(-0.4, 0.9)]:
+		for name_key in ["up", "right", "down", "left"]:
+			var got := CameraZones.screen_input_to_world(screen_dirs[name_key], yaw)
+			var want: Vector2 = expected[name_key][deg]
+			t.assert_true(got.distance_to(want) < EPS,
+				"yaw %d: screen %s maps to world %s (got %s)" % [deg, name_key, want, got])
+		# Round-trip: world_to_screen undoes screen_input_to_world, for all four cardinals.
+		for v in [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0),
+				Vector2(0.3, -0.7), Vector2(-0.4, 0.9)]:
 			var rt := CameraZones.world_to_screen(CameraZones.screen_input_to_world(v, yaw), yaw)
 			t.assert_true(rt.distance_to(v) < EPS, "yaw %d: round-trip of %s (got %s)" % [deg, v, rt])
 
