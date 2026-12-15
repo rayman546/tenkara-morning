@@ -869,20 +869,11 @@ func _is_interior(data: Dictionary) -> bool:
 ## ambient light only (data "bg_color", "ambient_color", "ambient_energy") —
 ## no sky, fog, weather or sun (the room's own lights do the job).
 func _build_interior_environment(data: Dictionary) -> void:
-	# Built via ClassDB: the exterior look lives in SceneLook and test_scene_look
-	# source-scans this file for the Environment constructor pattern, which a
-	# direct call (on WorldEnvironment or Environment) would trip.
-	var we := ClassDB.instantiate(&"WorldEnvironment") as WorldEnvironment
-	we.name = "InteriorEnvironment"
-	var env := ClassDB.instantiate(&"Environment") as Environment
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = _arr_color(data.get("bg_color", [0.07, 0.08, 0.10]))
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = _arr_color(data.get("ambient_color", [0.62, 0.66, 0.74]))
-	env.ambient_light_energy = float(data.get("ambient_energy", 0.9))
-	we.environment = env
-	_env = env
-	add_child(we)
+	# The interior environment lives in SceneLook (like the exterior one).
+	_look = SceneLook.new()
+	_look.build_interior_environment(self, data)
+	_env = _look.env
+	_sun = null
 
 
 ## Interior geometry: an optional "room_scene" (.tscn or .glb) loaded as

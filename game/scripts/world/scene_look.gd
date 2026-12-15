@@ -114,6 +114,27 @@ func build_environment(parent: Node, season: Dictionary) -> void:
 	build_vignette(parent)
 
 
+## Interior environment: a WorldEnvironment with a flat background colour and
+## ambient light only (data "bg_color", "ambient_color", "ambient_energy") —
+## no sky, fog, weather or outdoor sun (the room's own lights do the job).
+func build_interior_environment(parent: Node, data: Dictionary) -> void:
+	if parent == null:
+		return
+	env = Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = _arr_color(data, "bg_color", [0.09, 0.08, 0.07])
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = _arr_color(data, "ambient_color", [0.85, 0.78, 0.68])
+	env.ambient_light_energy = float(data.get("ambient_energy", 0.55))
+
+	var we := WorldEnvironment.new()
+	we.name = "InteriorEnvironment"
+	we.environment = env
+	parent.add_child(we)
+
+	sun = null
+
+
 ## Low dawn mist lying on the water (hd2d-look-target.md trait 4): one
 ## FogVolume named "WaterMist" with a FogMaterial, spanning the water box
 ## (plus look.mist_margin_m so the hard box edge hides under the banks) and
