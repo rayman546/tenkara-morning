@@ -31,7 +31,7 @@ Everything Topher asks for lands here first, with a date, before it goes into a 
   - [x] Claude: house room shells (two rooms, steps <= 0.18 m, terrain-check 12/12) + 12 furniture models (TRELLIS + pixelify). *(2026-12-14)* Handoff: ASSET-REQUESTS/20261214-player-house-interior.md. Still Claude: tile textures, flat wall cards (fish print, rails, rod rack, scroll, net), fish market room.
   - [ ] m27 (Gemini): camera zones + interior scene support (code only), then m28: wire the real player house from the handoff.
   - [x] Claude: Circumference Pond shore smoothing + terrain edge rim, delivered 2026-12-14 (86/86 checks). Gemini installs it after m27: ASSET-REQUESTS/20261214-circumference-pond-smooth-rim.md.
-  - [ ] Claude (next): house tile textures + flat wall cards [Topher 2026-12-14, order: pond first, then house].
+  - [x] Claude: house textures (8 palette tiles at 64 px/m) + 7 wall cards, delivered 2026-12-14 (same handoff file). Next Claude: fish market room (enclosed shop) [Topher 2026-12-13].
   - [x] Reviewer model -> deepseek-v4.1-flash-1214 (image input verified), crew tests run as a package only [2026-12-14].
 - [x] m25 P2: reinstall the shrine base and cart fixes, from ASSET-REQUESTS/20261213-m24b-asset-fixes-2.md (Gemini). *(2026-12-14, e5990c2)*
 - [x] Circumference Pond terrain baked (Claude, 2026-12-13): terrain + height grid + draft area json + checks 81/81, footbridge closes the ring. Handoff: ASSET-REQUESTS/20261213-circumference-pond-bake.md. The stepping stones and pier spit are part of the terrain; wooden pier planks are optional dressing.
