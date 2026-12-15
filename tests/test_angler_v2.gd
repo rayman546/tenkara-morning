@@ -100,8 +100,8 @@ func test_angler_v2_frames_128_alpha_and_silhouette(t) -> void:
 					t.assert_true(false, "%s must be %dx%d (got %dx%d)" %
 						[path, CELL, CELL, img.get_width(), img.get_height()])
 					continue
-				var px: PackedColorArray = img.to_rgba32()
-				var y_top_zone := int(float(CELL) * 0.45)   # rows 0..56 are the "upper 45%"
+				img.convert(Image.FORMAT_RGBA8)
+				var data: PackedByteArray = img.get_data()
 				var bad_alpha := 0
 				var top_row := CELL
 				var bottom_row := -1
@@ -109,22 +109,27 @@ func test_angler_v2_frames_128_alpha_and_silhouette(t) -> void:
 				var tz_maxx := -1
 				var magenta := 0
 				for y in CELL:
-					var row := y * CELL
 					for x in CELL:
-						var c := px[row + x]
-						if c.a > 0.001 and c.a < 0.999:
+						var bi := (y * CELL + x) * 4
+						var al := data[bi + 3]
+						if al > 0 and al < 255:
 							bad_alpha += 1
-						if c.a >= 0.5:
+						if al >= 128:
 							bottom_row = y
 							top_row = mini(top_row, y)
-							if y < y_top_zone:
-								tz_minx = mini(tz_minx, x)
-								tz_maxx = maxi(tz_maxx, x)
-						if c.r > 200.0 / 255.0 and c.g < 60.0 / 255.0 and c.b > 200.0 / 255.0:
+						if data[bi] > 200 and data[bi + 1] < 60 and data[bi + 2] > 200:
 							magenta += 1
 				t.assert_eq(bad_alpha, 0, "%s alpha must be only 0 or 255 (got %d soft pixels)" % [path, bad_alpha])
 				t.assert_eq(bottom_row, 126, "%s lowest opaque row must be 126 (feet on the anchor)" % path)
 				t.assert_true(top_row >= 1, "%s top opaque row must be >= 1 (got %d)" % [path, top_row])
+				# The upper 45% is measured on the frame's OWN opaque bbox, matching
+				# tools/anim-chop / tools/char_build/build.py placement (not fixed cell rows).
+				var y_end := top_row + maxi(1, int(float(bottom_row - top_row + 1) * 0.45))
+				for y in range(top_row, y_end):
+					for x in CELL:
+						if data[(y * CELL + x) * 4 + 3] >= 128:
+							tz_minx = mini(tz_minx, x)
+							tz_maxx = maxi(tz_maxx, x)
 				t.assert_true(tz_maxx >= tz_minx, "%s upper-45%% band must contain opaque pixels" % path)
 				if tz_maxx >= tz_minx:
 					var cx := float(tz_minx + tz_maxx) * 0.5
@@ -150,11 +155,13 @@ func test_angler_v2_palette_cap(t) -> void:
 				var img := Image.load_from_file(path)
 				if img == null or img.get_width() != CELL or img.get_height() != CELL:
 					continue   # existence/size are asserted in test_angler_v2_frames_128_alpha_and_silhouette
-				var px: PackedColorArray = img.to_rgba32()
-				for c in px:
-					if c.a < 0.999:
+				img.convert(Image.FORMAT_RGBA8)
+				var data: PackedByteArray = img.get_data()
+				for p in CELL * CELL:
+					var j := p * 4
+					if data[j + 3] < 255:
 						continue
-					var key := (int(round(c.r * 255.0)) << 16) | (int(round(c.g * 255.0)) << 8) | int(round(c.b * 255.0))
+					var key := (data[j] << 16) | (data[j + 1] << 8) | data[j + 2]
 					colors[key] = true
 	t.assert_true(colors.size() <= 40,
 		"the union of opaque colours across all 250 frames must be <= 40 (got %d)" % colors.size())
