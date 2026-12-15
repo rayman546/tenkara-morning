@@ -82,12 +82,24 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 1. **Angler v2 sprite upgrade** *(Topher 2026-12-14: "I want to do that before we do the NPC talking
    thing")*. Replace the blocky npc-sprite angler (64×64, ppu 32) with the Nano Banana `angler_v2` art
    (128×128, 147 frames already chopped for idle/walk/run/wade/fight in `art/characters/angler_v2/` +
-   raw magenta strips for casta/castb/hookset/net in `art/outgoing/angler/`). Needs: chop remaining
-   strips, normalize per-sheet height drift (105–127 px) + palette (character palette from mkpalette /
-   sprite-kit findings), write a manifest (cell 128, anchor, ppu 64, hand_r per anim/view/frame),
-   wire through `CharacterSprite`, verify with gshot + Topher's eye. **Build the pipeline generic: NPCs
-   get the same Nano Banana -> Aseprite treatment later (Topher 2026-12-14)**, so the angler path is the
-   reusable character build (strips -> chop -> palette -> .aseprite tags -> frames + manifest + hand_r).
+   raw magenta strips for casta/castb/hookset/net in `art/outgoing/angler/`).
+   - **Execution: delegated to the crew by the orchestrator** *(Topher 2026-12-14: "I really want to
+     make sure Qwen4 is up to the task")* — write crew queue jobs for chop/normalize/manifest/wire;
+     orchestrator reviews output + guides the jobs; Topher judges the review frames before merge.
+   - **Palette (Topher 2026-12-14): use the project master palette `data/palette_master.gpl`, not a
+     per-character palette.** CAVEAT to verify in review: master is 68 colours with no skin tones;
+     0 of angler_v2's 3,651 colours are in it; the 12-13 sprite-kit test found snapping characters to
+     it muddies vest/skin and flickers frame to frame. Planned approach: merge the measured skin ramp
+     (`~/Projects/sprite-kit/palette_skin.gpl`, 15 colours sampled from angler_v2) into
+     `data/palette_master.gpl` so there is ONE master palette, snap to it, and show the review gif;
+     if it looks bad, stop and show Topher rather than quietly switching palettes.
+   - **Cast shape: use what was already generated** (12-frame cast = casta 6 + castb 6, plus hookset,
+     net; refine later).
+   - **Order (Topher approved):** chop → normalize heights/feet → palette → manifest (cell 128, anchor
+     feet y=127, ppu 64, hand_r per anim/view/frame) → wire via `CharacterSprite` → gshot frames with
+     rod → Topher judges fight "boxing guard" + mirrored walk_front34 frames 4–5.
+   - **Build the pipeline generic: NPCs get the same Nano Banana -> Aseprite treatment later (Topher
+     2026-12-14)**, so the angler path is the reusable character build.
 2. **NPC fact sheets + dialogue fun** *(next — "that'll get me excited about working on the rest of the
    game")*. Fill fact sheets from journal/trophy/species/shop/area data so NPCs stop saying "I don't
    know" for things the game knows; richer personas in `data/npc/`; rerun truth suite + gauntlet;
