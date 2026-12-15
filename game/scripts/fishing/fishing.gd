@@ -696,6 +696,8 @@ func strike() -> bool:
 		_hook_origin = drift.fly_pos
 		var cur_spd := sample_current(_hook_origin).length()
 		fight.start(current_fish_id, fish_tier, _gear_max_tier(), _tuning(), cur_spd, _rng.randi())
+		var bounds := _water_lateral_bounds(_hook_origin, fight.max_lateral_x)
+		fight.set_lateral_bounds(bounds.x, bounds.y)
 		_set_state("FIGHTING")
 		hooked.emit(current_fish_id)
 		return true
@@ -875,6 +877,33 @@ func get_fish_run_dir() -> int:
 
 func is_fish_surging() -> bool:
 	return fight.is_surging
+
+
+# Scan left/right from the hook point along world x for the real water extent
+# (0.1 m steps, up to 6.0 m), keeping a 0.25 m safety margin inside the last
+# confirmed wet point, intersected with the fight's default lateral limit. A
+# side with no dry point within 6.0 m is open water and keeps the default;
+# a side with no valid wet extent at all falls back symmetrically. Returns
+# Vector2(lo, hi).
+func _water_lateral_bounds(origin: Vector3, default_extent: float) -> Vector2:
+	var step := 0.1
+	var pos_hi := default_extent
+	var neg_lo := -default_extent
+	var d := step
+	while d <= 6.0:
+		if not is_in_water(Vector3(float(origin.x) + d, origin.y, float(origin.z))):
+			pos_hi = d - step - 0.25
+			break
+		d += step
+	d = step
+	while d <= 6.0:
+		if not is_in_water(Vector3(float(origin.x) - d, origin.y, float(origin.z))):
+			neg_lo = -(d - step - 0.25)
+			break
+		d += step
+	if pos_hi < 0.0 or neg_lo > 0.0:
+		return Vector2(-default_extent, default_extent)
+	return Vector2(maxf(-default_extent, neg_lo), minf(default_extent, pos_hi))
 
 
 func get_fish_world_pos() -> Vector3:

@@ -15,6 +15,7 @@ var outcome: String = ""
 var fail_reason: String = ""
 
 var fish_x: float = 0.0
+var min_lateral_x: float = -3.6
 var max_lateral_x: float = 3.6
 var run_dir: int = 1
 var run_timer: float = 2.5
@@ -84,6 +85,8 @@ func start(p_fish_id: String, p_fish_tier: int, p_gear_max_tier: int, p_tuning: 
 	outcome = ""
 	fail_reason = ""
 	fish_x = 0.0
+	min_lateral_x = -3.6
+	max_lateral_x = 3.6
 	line_out = 0.0
 	line_out_max = 0.0
 	max_tension = 0.0
@@ -153,11 +156,9 @@ func step(dt: float, rod_input: float) -> bool:
 	if fish_x >= max_lateral_x:
 		fish_x = max_lateral_x
 		run_dir = -1
-		run_timer = _rng.randf_range(_run_min_s, _run_max_s)
-	elif fish_x <= -max_lateral_x:
-		fish_x = -max_lateral_x
+	elif fish_x <= min_lateral_x:
+		fish_x = min_lateral_x
 		run_dir = 1
-		run_timer = _rng.randf_range(_run_min_s, _run_max_s)
 	elif run_timer <= 0.0:
 		run_dir = -run_dir
 		run_timer = _rng.randf_range(_run_min_s, _run_max_s)
@@ -182,6 +183,13 @@ func step(dt: float, rod_input: float) -> bool:
 	if stamina <= 0.0:
 		outcome = "landed"
 	return started_surge
+
+
+# Set the fight lateral bounds (metres relative to the hook point). The fight
+# guarantees at least +/-0.2 m of travel either way so bounds never collapse.
+func set_lateral_bounds(lo: float, hi: float) -> void:
+	min_lateral_x = minf(lo, -0.2)
+	max_lateral_x = maxf(hi, 0.2)
 
 
 func get_fish_pull() -> float:
