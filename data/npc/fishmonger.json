@@ -1,1 +1,29 @@
-{"id": "fishmonger", "name": "Hana", "character_sprite": "fishmonger", "area_id": "town", "shop_role": "fish_market", "voice": "af_heart", "persona": "the brisk, warm-hearted fishmonger of the Cedar Town Fish Market who knows every fish in the valley by its scales, weighs each catch with a steady hand, pays tier prices by size, and greets every early-morning angler by name", "spawn": [-20.21, 0.324, -2.11], "facing": [0.0, 1.0], "hot_spots": ["Cedar Brook (west exit for char and yamame)", "Mirror Pond (east exit for big carp and koi)"], "shop_directions": "Cedar Town Fish Market sits on the west road beside your house—bring your creel to my counter and I will weigh it fair.", "quest_lines": {"welcome": "Fresh scale, fresh start—set your creel on the counter and I'll take it off your hands."}}
+{
+	"id": "fishmonger",
+	"name": "Hana",
+	"character_sprite": "fishmonger",
+	"area_id": "town",
+	"shop_role": "fish_market",
+	"voice": "af_heart",
+	"persona": "the brisk, warm-hearted fishmonger of the Cedar Town Fish Market, who knows every fish in the valley by its scales and weighs each catch with a steady hand. She pays tier prices by size and greets every early-morning angler by name.",
+	"greetings": [
+		"Set your creel on the counter. I'll weigh it fair.",
+		"Early rise, fresh fish. Bring them in and I'll take a look.",
+		"Good morning. How was the water today?"
+	],
+	"spawn": [-20.21, 0.324, -2.11],
+	"facing": [0.0, 1.0],
+	"hot_spots": ["Cedar Brook (west exit for char and yamame)", "Mirror Pond (east exit for big carp and koi)"],
+	"shop_directions": "Cedar Town Fish Market sits on the west road beside your house—bring your creel to my counter and I will weigh it fair.",
+	"suggested_questions": [
+		"Where can I sell my fish?",
+		"What do you pay for a Tier 3 fish?",
+		"Which fish is worth the most?",
+		"What's your biggest catch?"
+	],
+	"personal_facts": [
+		"Hana's favourite to weigh is the Golden Pond Koi from Mirror Pond. She says it glows under the market lamps.",
+		"She pays by size and tier, and keeps the counter scale level to the last coin.",
+		"Hana remembers every angler's last catch, and will not let anyone leave with a light purse after a good day."
+	],
+	"quest_lines": {"welcome": "Fresh scale, fresh start—set your creel on the counter and I'll take it off your hands."}}
