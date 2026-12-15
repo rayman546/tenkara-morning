@@ -70,10 +70,15 @@ func migrate(d: Dictionary) -> Dictionary:
 		out["owned_items"] = mapped_owned
 	# Area defaults moved: the old "stream", "hub" and "pond" area ids are
 	# retired in favour of "stream2", "town" and the wired-up areas; a loaded
-	# save carrying any of them starts in Cedar Town.
+	# save carrying any of them starts in Cedar Town. A saved area whose data or
+	# scene no longer exists (deleted/renamed interior) also falls back to town,
+	# dropping the saved position so the angler spawns at town's spawn.
 	var saved_area := str(out.get("area_id", ""))
-	if saved_area == "stream" or saved_area == "hub" or saved_area == "pond":
+	if saved_area != "" and (saved_area == "stream" or saved_area == "hub" or saved_area == "pond"
+			or not FileAccess.file_exists("res://data/areas/%s.json" % saved_area)
+			or not ResourceLoader.exists("res://game/scenes/%s.tscn" % saved_area)):
 		out["area_id"] = "town"
+		out.erase("angler_pos")
 	if out.has("loadouts") and typeof(out["loadouts"]) == TYPE_ARRAY:
 		for raw_lo in out["loadouts"]:
 			if typeof(raw_lo) == TYPE_DICTIONARY:
