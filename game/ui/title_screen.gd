@@ -129,16 +129,18 @@ func _focus_step(delta: int) -> void:
 	btns[(idx + delta + btns.size()) % btns.size()].grab_focus()
 
 
-func _start_new_game() -> void:
-	if get_tree().root.has_node("Game"):
-		get_tree().root.get_node("Game").travel_to("res://game/scenes/town.tscn")
-	else:
-		get_tree().change_scene_to_file("res://game/scenes/town.tscn")
-
-
 func _continue_game() -> void:
+	var target_scene := "res://game/scenes/town.tscn"
 	if get_tree().root.has_node("Save") and get_tree().root.has_node("Game"):
 		var data: Dictionary = get_tree().root.get_node("Save").read(0)
 		if not data.is_empty():
 			get_tree().root.get_node("Game").apply_state(data)
-	_start_new_game()
+			target_scene = get_tree().root.get_node("Game").scene_path_for_area(get_tree().root.get_node("Game").current_area_id)
+	_start_new_game(target_scene)
+
+
+func _start_new_game(scene_path: String = "res://game/scenes/town.tscn") -> void:
+	if get_tree().root.has_node("Game"):
+		get_tree().root.get_node("Game").travel_to(scene_path)
+	else:
+		get_tree().change_scene_to_file(scene_path)

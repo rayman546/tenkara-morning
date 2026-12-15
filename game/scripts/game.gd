@@ -128,6 +128,13 @@ func load_area(area_id: String) -> Dictionary:
 	return current_area_data
 
 
+## Scene path for an area id: the area's own scene when it exists, else Cedar Town.
+func scene_path_for_area(area_id: String) -> String:
+	if area_id != "" and ResourceLoader.exists("res://game/scenes/%s.tscn" % area_id):
+		return "res://game/scenes/%s.tscn" % area_id
+	return "res://game/scenes/town.tscn"
+
+
 func serialize_state() -> Dictionary:
 	var lo_dicts: Array = []
 	for lo in loadouts:
@@ -135,7 +142,7 @@ func serialize_state() -> Dictionary:
 	var clk_dict := {}
 	if get_tree().root.has_node("Clock"):
 		clk_dict = get_tree().root.get_node("Clock").to_dict()
-	return {
+	var state := {
 		"version": 1,
 		"money": money,
 		"owned_items": owned_items.duplicate(),
@@ -145,13 +152,24 @@ func serialize_state() -> Dictionary:
 		"populations": populations.duplicate(true),
 		"assists": assists.duplicate(true),
 		"clock": clk_dict,
+		"area_id": current_area_id if current_area_id != "" else "town",
 	}
+	if get_tree() != null and get_tree().current_scene != null and get_tree().current_scene.has_node("Angler"):
+		var p: Vector3 = get_tree().current_scene.get_node("Angler").global_position
+		state["angler_pos"] = [p.x, p.y, p.z]
+	return state
 
 
 func apply_state(d: Dictionary) -> void:
 	var m := d
 	if get_tree().root.has_node("Save"):
 		m = get_tree().root.get_node("Save").migrate(d)
+	var saved_area := str(m.get("area_id", ""))
+	if saved_area != "":
+		current_area_id = saved_area
+	if m.has("angler_pos") and typeof(m["angler_pos"]) == TYPE_ARRAY and (m["angler_pos"] as Array).size() == 3:
+		var ap: Array = m["angler_pos"]
+		pending_spawn = Vector3(float(ap[0]), float(ap[1]), float(ap[2]))
 	money = int(m.get("money", 0))
 	if m.has("owned_items"):
 		owned_items.clear()
