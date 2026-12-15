@@ -1,6 +1,6 @@
 # Tenkara Morning 3D Asset Spec: Fallen Mossy Cedar Log
 
-> **Handoff note for Claude Code:** Spec only (no code). Review against `~/Games/blender-assets/README.md` and `docs/PI-PROMPT-modeling.md`, then turn into a step-by-step brief for Qwen4.
+> **Handoff note for Claude Code:** Spec only (no code). Review against `~/Games/blender-assets/README.md` and `~/Games/blender-assets/docs/PI-PROMPT-modeling.md`, then turn into a step-by-step brief for Qwen4.
 
 ## 1. Summary, Identity and Workflow
 - **Asset name:** `fallen_log_mossy`

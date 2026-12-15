@@ -86,7 +86,7 @@ probe script must call `quit()` on every path or it hangs.
 | `tools/terrain-bake` / `tools/terrain-check <file.glb> <checks.json>` / `terrainlib.py` | Bake height grids; measure surface heights at named points, steepest steps along slope lines, `.kit.json` sockets; PASS/FAIL each, then `TERRAIN-CHECK {json}`. |
 | `tools/look_stats.py`, `tools/look_compare.py` | Frame metrics vs HD-2D references; labeled side-by-side sheets. Use these instead of writing PIL scripts, then READ the output. |
 | `tools/anim-chop`, `tools/comfy-repaint`, `tools/strip-batch` | Misc proven pixel utilities. `tools/GODOT-NOTES.md` = blendkit GLB import (forward -Z, up +Y, headless rules). |
-| blendkit `~/Games/blender-assets/blendkit/` | `bk-start`, `bk-run`, `bk-review`, `bk-status`, `bk-final`, `bk-tex` (list/synth/make/batch), `bk-index`, `bk-new`, `bk-pack`, `bk-snippet`, `bk-test`, `bk-viewport` (NEVER run for agents), plus `blendkit.py`, `scenekit.py`, `terrain.py`, `texgen.py`. Blender 5.3 headless; no rigging/animation. Read `~/Games/blender-assets/README.md` + `docs/PI-PROMPT-modeling.md` first. |
+| blendkit `~/Games/blender-assets/blendkit/` | `bk-start`, `bk-run`, `bk-review`, `bk-status`, `bk-final`, `bk-tex` (list/synth/make/batch), `bk-index`, `bk-new`, `bk-pack`, `bk-snippet`, `bk-test`, `bk-viewport` (NEVER run for agents), plus `blendkit.py`, `scenekit.py`, `terrain.py`, `texgen.py`. Blender 5.3 headless; no rigging/animation. Read `~/Games/blender-assets/README.md` + `~/Games/blender-assets/docs/PI-PROMPT-modeling.md` first. |
 | `~/imagegen/make_image.py` | ComfyUI image generation (stops the language model while it runs): batch requests; only when Topher or the plan says so. |
 
 ## Godot / project rules

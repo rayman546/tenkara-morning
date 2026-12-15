@@ -14,7 +14,7 @@ Then load it in the game from res://game/assets/models/<name>.glb and look at it
 dir in MODEL_INSTALL_EXTERNAL_ROOT). Checks: valid GLB 2.0, <= 24 MB, triangle budget per --kind (prop 60k, building
 60k, terrain 150k). A sibling <stem>.kit.json (or the glb name with a trailing _px/_draft removed + .kit.json) is copied
 beside it. Name = --name or the stem without a trailing _px. Writes <name>.source.json (origin path, sha256, tris,
---source text such as "SDXL + TRELLIS + pixelify": the licensing record, docs/art/pixel-pipeline-findings.md item 3).
+--source text such as "SDXL + TRELLIS + pixelify": the licensing record, docs/archive/art/pixel-pipeline-findings.md item 3).
 An existing different file needs --replace. Run `godot --headless --path . --import` afterwards.
 """
 import hashlib

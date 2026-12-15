@@ -1,6 +1,6 @@
 # Tenkara Morning 3D Asset Spec: Fern and Grass Clump (`fern_clump`)
 
-> **Handoff note for Claude Code:** Spec only (no code). Review against `~/Games/blender-assets/README.md` and `docs/PI-PROMPT-modeling.md`, then turn into a step-by-step brief for Qwen4.
+> **Handoff note for Claude Code:** Spec only (no code). Review against `~/Games/blender-assets/README.md` and `~/Games/blender-assets/docs/PI-PROMPT-modeling.md`, then turn into a step-by-step brief for Qwen4.
 
 ## 1. Summary, Identity and Workflow
 - **Summary:** A chunky, flat-shaded foreground foliage clump (`fern_clump`) combining 6 arching, stepped fern fronds and 8 taller grass blades rooted inside a low soil-and-moss mound. Built as a **FOREGROUND FILLER** placed in groups of 2–4 copies along the near stream bank and bottom frame corners (2–5 m from the camera, frequently softened by tilt-shift depth of field) to break up the hard frame edge and layer naturally in front of boulders.

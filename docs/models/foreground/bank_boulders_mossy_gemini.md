@@ -1,6 +1,6 @@
 # Tenkara Morning 3D Asset Spec: Mossy Riverbank Boulder Cluster (`bank_boulders_mossy`)
 
-> **Handoff note for Claude Code:** Spec only (no code). Review against `~/Games/blender-assets/README.md` and `docs/PI-PROMPT-modeling.md`, then turn into a step-by-step brief for Qwen4.
+> **Handoff note for Claude Code:** Spec only (no code). Review against `~/Games/blender-assets/README.md` and `~/Games/blender-assets/docs/PI-PROMPT-modeling.md`, then turn into a step-by-step brief for Qwen4.
 
 ## 1. Identity and Workflow
 - **Asset name:** `bank_boulders_mossy`
