@@ -49,6 +49,17 @@ func _area_species(areas: Array, want: String) -> Array[String]:
 			if sn != "" and not out.has(sn): out.append(sn)
 	return out
 
+## Short location names from the sheet's npc.hot_spots (text before ' (', lowercase).
+func _hot_spot_names(sheet: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for s in (sheet.get("npc", {}) as Dictionary).get("hot_spots", []):
+		var t := str(s)
+		var br := t.find(" (")
+		if br >= 0: t = t.substr(0, br)
+		t = t.strip_edges().to_lower()
+		if t != "" and not out.has(t): out.append(t)
+	return out
+
 ## Per-question must keywords derived from the live sheet (lowercase; [] when the
 ## sheet has nothing to anchor on, e.g. an empty hot_spots list).
 func _must_for(q: String, sheet: Dictionary) -> Array[String]:
@@ -74,13 +85,9 @@ func _must_for(q: String, sheet: Dictionary) -> Array[String]:
 			for raw in areas:
 				var tn := str((raw as Dictionary).get("trophy", {}).get("name", "")).to_lower()
 				if tn != "" and not out.has(tn): out.append(tn)
-		if low == "where's the hot water?":
-			for s in (sheet.get("npc", {}) as Dictionary).get("hot_spots", []):
-				var t := str(s)
-				var br := t.find(" (")
-				if br >= 0: t = t.substr(0, br)
-				t = t.strip_edges().to_lower()
-				if t != "" and not out.has(t): out.append(t)
+		if low == "where's the hot water?" or low == "where do the big fish hold?":
+			for s in _hot_spot_names(sheet):
+				if not out.has(s): out.append(s)
 		return out
 	if low == "what lives in mirror pond?":
 		return _area_species(areas, "mirror pond")
