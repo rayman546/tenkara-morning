@@ -26,6 +26,7 @@ var line_out_max: float = 0.0
 var max_tension: float = 0.0
 var max_line_out: float = 4.5
 var rod_angle: float = 0.0
+var fish_velocity: float = 0.0
 
 var _run_min_s: float = 1.5
 var _run_max_s: float = 4.0
@@ -39,6 +40,11 @@ var _over_tier_2_mul: float = 2.60
 var _fast_water_mul: float = 1.35
 var _opp_drain_mul: float = 1.35
 var _center_drain_mul: float = 0.35
+var _opposite_speed_mul: float = 0.35
+var _center_speed_mul: float = 0.85
+var _same_dir_speed_mul: float = 1.30
+var _surge_speed_mul: float = 1.5
+var _velocity_tau_s: float = 0.25
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -65,6 +71,11 @@ func start(p_fish_id: String, p_fish_tier: int, p_gear_max_tier: int, p_tuning: 
 	max_line_out = float(p_tuning.get("fight_line_out_limit_m", 4.5))
 	_opp_drain_mul = float(p_tuning.get("fight_opposite_drain_mul", 1.35))
 	_center_drain_mul = float(p_tuning.get("fight_center_drain_mul", 0.35))
+	_opposite_speed_mul = float(p_tuning.get("fight_opposite_speed_mul", 0.35))
+	_center_speed_mul = float(p_tuning.get("fight_center_speed_mul", 0.85))
+	_same_dir_speed_mul = float(p_tuning.get("fight_same_dir_speed_mul", 1.30))
+	_surge_speed_mul = float(p_tuning.get("fight_surge_speed_mul", 1.5))
+	_velocity_tau_s = float(p_tuning.get("fight_velocity_tau_s", 0.25))
 
 	tension = 0.25
 	stamina = 1.0
@@ -77,6 +88,7 @@ func start(p_fish_id: String, p_fish_tier: int, p_gear_max_tier: int, p_tuning: 
 	line_out_max = 0.0
 	max_tension = 0.0
 	rod_angle = 0.0
+	fish_velocity = 0.0
 	run_dir = 1 if _rng.randf() >= 0.5 else -1
 	run_timer = _rng.randf_range(_run_min_s, _run_max_s)
 	is_surging = false
@@ -112,23 +124,31 @@ func step(dt: float, rod_input: float) -> bool:
 	var target_load := base_load * tier_mul * water_mul * surge_mul
 	tension = lerpf(tension, target_load, minf(1.0, dt * 8.0))
 
-	var fish_spd := _base_speed * (0.85 + 0.20 * float(fish_tier)) * (1.35 if is_surging else 1.0)
+	var nominal_speed := _base_speed * (0.85 + 0.20 * float(fish_tier)) * (_surge_speed_mul if is_surging else 1.0)
+	var speed_factor := _center_speed_mul
+	if opposition > 0.0:
+		speed_factor = lerpf(_center_speed_mul, _opposite_speed_mul, clampf(opposition, 0.0, 1.0))
+	elif opposition < 0.0:
+		speed_factor = lerpf(_center_speed_mul, _same_dir_speed_mul, clampf(-opposition, 0.0, 1.0))
+	var target_vel := float(run_dir) * nominal_speed * speed_factor
+	fish_velocity = lerpf(fish_velocity, target_vel, 1.0 - exp(-dt / maxf(0.01, _velocity_tau_s)))
+
 	if opposition > 0.25:
 		var drain_scale := 0.4 if is_surging else 1.0
 		stamina = maxf(0.0, stamina - (dt / target_duration) * _opp_drain_mul * clampf(opposition, 0.25, 1.0) * drain_scale)
 		run_timer -= dt * 1.8
-		fish_x += float(run_dir) * fish_spd * 0.45 * dt
+		fish_x += fish_velocity * dt
 		line_out = maxf(0.0, line_out - 0.6 * dt)
-	elif absf(rod_angle) <= 0.25:
+	elif absf(rod_angle) <= 0.25 and opposition <= 0.25:
 		stamina = maxf(0.0, stamina - (dt / target_duration) * _center_drain_mul)
 		run_timer -= dt
-		fish_x += float(run_dir) * fish_spd * 0.85 * dt
+		fish_x += fish_velocity * dt
 		if is_surging:
 			line_out += 0.35 * dt
 	else:
 		run_timer -= dt * 0.7
-		fish_x += float(run_dir) * fish_spd * 1.45 * dt
-		line_out += fish_spd * 1.25 * dt
+		fish_x += fish_velocity * dt
+		line_out += absf(fish_velocity) * dt
 
 	if fish_x >= max_lateral_x:
 		fish_x = max_lateral_x
@@ -162,3 +182,8 @@ func step(dt: float, rod_input: float) -> bool:
 	if stamina <= 0.0:
 		outcome = "landed"
 	return started_surge
+
+
+func get_fish_pull() -> float:
+	var nominal := _base_speed * (0.85 + 0.20 * float(fish_tier))
+	return clampf(fish_velocity / maxf(0.05, nominal), -1.0, 1.0)
