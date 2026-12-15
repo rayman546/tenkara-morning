@@ -156,9 +156,11 @@ func step(dt: float, rod_input: float) -> bool:
 	if fish_x >= max_lateral_x:
 		fish_x = max_lateral_x
 		run_dir = -1
+		run_timer = _rng.randf_range(_run_min_s, _run_max_s)
 	elif fish_x <= min_lateral_x:
 		fish_x = min_lateral_x
 		run_dir = 1
+		run_timer = _rng.randf_range(_run_min_s, _run_max_s)
 	elif run_timer <= 0.0:
 		run_dir = -run_dir
 		run_timer = _rng.randf_range(_run_min_s, _run_max_s)
@@ -185,11 +187,15 @@ func step(dt: float, rod_input: float) -> bool:
 	return started_surge
 
 
-# Set the fight lateral bounds (metres relative to the hook point). The fight
-# guarantees at least +/-0.2 m of travel either way so bounds never collapse.
+# Set the fight lateral bounds (metres relative to the hook point). A side may
+# be as tight as 0 (clamped lo <= 0 <= hi); the range only expands when both
+# sides collapse to zero, so the fish can never freeze in place.
 func set_lateral_bounds(lo: float, hi: float) -> void:
-	min_lateral_x = minf(lo, -0.2)
-	max_lateral_x = maxf(hi, 0.2)
+	min_lateral_x = minf(lo, 0.0)
+	max_lateral_x = maxf(hi, 0.0)
+	if min_lateral_x == 0.0 and max_lateral_x == 0.0:
+		min_lateral_x = -0.2
+		max_lateral_x = 0.2
 
 
 func get_fish_pull() -> float:

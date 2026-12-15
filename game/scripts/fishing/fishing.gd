@@ -880,30 +880,37 @@ func is_fish_surging() -> bool:
 
 
 # Scan left/right from the hook point along world x for the real water extent
-# (0.1 m steps, up to 6.0 m), keeping a 0.25 m safety margin inside the last
-# confirmed wet point, intersected with the fight's default lateral limit. A
-# side with no dry point within 6.0 m is open water and keeps the default;
-# a side with no valid wet extent at all falls back symmetrically. Returns
-# Vector2(lo, hi).
+# (0.1 m steps, up to default_extent capped at 3.6 m). Each side is computed
+# independently: open water keeps that side at the full extent, a water edge
+# keeps a 0.25 m safety margin inside the last wet point (never below 0.2 m
+# when at least 0.2 m is wet), and a side with no wet point at all collapses
+# to 0 instead of dragging the other side back to the default. Returns
+# Vector2(lo, hi) intersected with +/-default_extent.
 func _water_lateral_bounds(origin: Vector3, default_extent: float) -> Vector2:
-	var step := 0.1
-	var pos_hi := default_extent
-	var neg_lo := -default_extent
-	var d := step
-	while d <= 6.0:
-		if not is_in_water(Vector3(float(origin.x) + d, origin.y, float(origin.z))):
-			pos_hi = d - step - 0.25
+	var max_extent: float = minf(default_extent, 3.6)
+	var right := _water_side_extent(origin, 1, max_extent)
+	var left := _water_side_extent(origin, -1, max_extent)
+	return Vector2(-minf(left, default_extent), minf(right, default_extent))
+
+
+# Wet lateral reach from the hook point in one direction (dir -1 or +1).
+func _water_side_extent(origin: Vector3, dir: int, max_extent: float) -> float:
+	var last := 0.0
+	var edge_found := false
+	var d := 0.1
+	while d <= max_extent:
+		if not is_in_water(Vector3(float(origin.x) + float(dir) * d, origin.y, float(origin.z))):
+			edge_found = true
 			break
-		d += step
-	d = step
-	while d <= 6.0:
-		if not is_in_water(Vector3(float(origin.x) - d, origin.y, float(origin.z))):
-			neg_lo = -(d - step - 0.25)
-			break
-		d += step
-	if pos_hi < 0.0 or neg_lo > 0.0:
-		return Vector2(-default_extent, default_extent)
-	return Vector2(maxf(-default_extent, neg_lo), minf(default_extent, pos_hi))
+		last = d
+		d += 0.1
+	if not edge_found:
+		return max_extent
+	var bound := last if last < 0.2 else maxf(0.2, last - 0.25)
+	bound = minf(bound, last)
+	while bound > 0.0 and not is_in_water(Vector3(float(origin.x) + float(dir) * bound, origin.y, float(origin.z))):
+		bound = maxf(0.0, bound - 0.05)
+	return bound
 
 
 func get_fish_world_pos() -> Vector3:
