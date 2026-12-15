@@ -16,6 +16,12 @@ var facing: Vector2 = Vector2(0.0, 1.0)
 var radius: float = 0.4
 var colliders: Array = []
 var geo: AreaGeo = null
+## Current camera yaw in radians (set by AreaBase); input and sprite facing are relative to it.
+var camera_yaw_rad: float = 0.0
+## Held-key latch: the camera yaw captured when a direction key was first pressed, so a key held
+## across a camera zone threshold keeps walking in the originally intended direction.
+var _move_latch_active: bool = false
+var _move_latch_yaw_rad: float = 0.0
 
 var _wade_ripples: Node3D = null
 var _wade_ripple_mat: ShaderMaterial = null
@@ -267,6 +273,18 @@ func setup_character(char_name: String = "angler") -> void:
 			_vest.offset = _body.offset
 
 
+## Screen-space raw input -> world-space direction, latched to the camera yaw at the moment the
+## key was pressed (held continuously through a zone transition without a mid-step U-turn).
+func resolve_move_dir(raw_input: Vector2, current_yaw_rad: float) -> Vector2:
+	if raw_input.length_squared() < 0.0001:
+		_move_latch_active = false
+		return Vector2.ZERO
+	if not _move_latch_active:
+		_move_latch_active = true
+		_move_latch_yaw_rad = current_yaw_rad
+	return CameraZones.screen_input_to_world(raw_input.normalized(), _move_latch_yaw_rad)
+
+
 func play(anim: String) -> void:
 	var mapped: String = ANIM_ALIAS.get(anim, anim)
 	if mapped != current_anim:
@@ -280,11 +298,22 @@ func set_facing(dir: Vector2) -> void:
 		return
 	facing = dir.normalized()
 	if _body != null:
-		_body.set_facing(facing)
+		_body.set_facing(CameraZones.world_to_screen(facing, camera_yaw_rad))
 	if _hat != null:
 		_hat.flip_h = _body.flip_h if _body != null else false
 	if _vest != null:
 		_vest.flip_h = _body.flip_h if _body != null else false
+
+
+## Re-apply the screen-space sprite facing for the current camera yaw (AreaBase calls this when
+## the camera yaw updates so a stationary angler turns to the right view).
+func refresh_facing_for_camera() -> void:
+	if _body != null and facing.length_squared() >= 0.0001:
+		_body.set_facing(CameraZones.world_to_screen(facing, camera_yaw_rad))
+		if _hat != null:
+			_hat.flip_h = _body.flip_h
+		if _vest != null:
+			_vest.flip_h = _body.flip_h
 
 
 func hand_position() -> Vector3:
@@ -296,6 +325,7 @@ func hand_position() -> Vector3:
 func _physics_process(delta: float) -> void:
 	var ix := Input.get_axis("move_left", "move_right")
 	var iz := Input.get_axis("move_up", "move_down")
+	var world_dir := resolve_move_dir(Vector2(ix, iz), camera_yaw_rad)
 	if absf(ix) > 0.01 or absf(iz) > 0.01:
 		is_moving = true
 		var sprint_pressed := Input.is_action_pressed("sprint")
@@ -308,16 +338,11 @@ func _physics_process(delta: float) -> void:
 		var spd := effective_move_speed(is_sprinting, fishing_state)
 		if get_tree() != null and get_tree().root.has_node("Modifiers"):
 			spd = get_tree().root.get_node("Modifiers").get_stat("move_speed", spd)
-		var dir_x := ix
-		var dir_z := iz
-		var inv_len := 1.0 / sqrt(dir_x * dir_x + dir_z * dir_z)
-		dir_x *= inv_len
-		dir_z *= inv_len
-		position = walk_step(position, Vector2(dir_x, dir_z), spd, delta, geo, bounds, wade_bounds)
+		position = walk_step(position, world_dir, spd, delta, geo, bounds, wade_bounds)
 		if not colliders.is_empty():
 			position = resolve_collisions(position, radius, colliders)
 		_update_wading()
-		set_facing(Vector2(dir_x, dir_z))
+		set_facing(world_dir)
 		if is_wading:
 			play("wade")
 		elif is_sprinting:
@@ -327,5 +352,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		is_moving = false
 		is_sprinting = false
+		if absf(ix) <= 0.01 and absf(iz) <= 0.01:
+			_move_latch_active = false
 		_update_wading()
 		play("idle")
