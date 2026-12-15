@@ -56,9 +56,18 @@ func _pond_area() -> Dictionary:
 	for f in dir.get_files():
 		if not f.ends_with(".json"):
 			continue
-		var area := DataLoader.load_area(f.get_basename())
-		if str(area.get("water_shape", "")) == "pond":
-			return area
+		# Only area records count: sidecars (e.g. *_height.json, tenkara-heightmap-1)
+		# are valid JSON but not areas, so parse without area-key validation.
+		var parsed = DataLoader.load_json("res://data/areas".path_join(f))
+		if typeof(parsed) != TYPE_DICTIONARY:
+			continue
+		var candidate := parsed as Dictionary
+		if candidate.has("format"):
+			continue
+		if not (candidate.has("id") and candidate.has("spawn") and candidate.has("bounds") and candidate.has("lanes")):
+			continue
+		if str(candidate.get("water_shape", "")) == "pond":
+			return candidate
 	return {}
 
 
