@@ -1,0 +1,23 @@
+{
+ "id": "angler-v2-manifest-tests-fix",
+ "title": "Fix-up: Failing test: angler v2 manifest, frames, palette, hand_r and CharacterSprite wiring",
+ "size": "S",
+ "worker": "tomato",
+ "owns": [
+  "tests/test_angler_v2.gd"
+ ],
+ "context": [
+  "game/scripts/character_sprite.gd",
+  "tests/test_area_town.gd",
+  "data/characters/angler.json",
+  "MASTER.md"
+ ],
+ "brief": "Fix ONLY `tests/test_angler_v2.gd` (you own that file). The current assets in game/assets/characters/angler are still the old 64px build, so the test is EXPECTED to stay red until the separate build job runs; do not edit game assets, tools, or ask for them via NEEDS. Two bugs in the test itself:\n\n1. `Image.to_rgba32()` does not exist in Godot 4.7.2. Replace every use with real pixel reading that works headless in 4.7.2: e.g. `img.convert(Image.FORMAT_RGBA8)` then `var data: PackedByteArray = img.get_data()` and index bytes as `data[(y * w + x) * 4 + c]` (or `img.get_pixel(x, y)` if simpler; keep it fast enough for 250 frames within the 30 s test timeout \u2014 raw `get_data()` byte loops are safest). Keep all existing assertions and thresholds.\n2. The upper-45% centering band is wrong: placement (tools/anim-chop and tools/char_build/build.py) centres the top 45% of the FRAME'S OWN opaque bbox, not cell rows 0..56. In the frame geometry test, compute the frame's opaque bbox rows `y0..y1`; take `y_end = y0 + max(1, int((y1 - y0 + 1) * 0.45))`; collect opaque x positions in rows `y0..y_end-1`; assert that band's centre x is within 64 +/- 4 px. Do NOT change other checks.\n\nAfter editing, run `TEST_ONLY=test_angler_v2.gd godot --headless --path . -s tests/run_tests.gd` and confirm it fails only on asset assertions (cell/manifest mismatches) with NO SCRIPT ERROR. Do not fix the assets.",
+ "checks": [
+  "test -f tests/test_angler_v2.gd && ! grep -q 'to_rgba32' tests/test_angler_v2.gd && out=$(TEST_ONLY=test_angler_v2.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_angler_v2.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "expect_red": true
+}

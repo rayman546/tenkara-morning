@@ -1,0 +1,14 @@
+{
+  "id": "char-build-tests",
+  "title": "Failing test: generic tools/char-build chop, normalize, palette, manifest pipeline",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [],
+  "expect_red": true,
+  "owns": ["tests/test_char_build.py"],
+  "context": ["tools/anim-chop", "tools/sheet-chop", "MASTER.md"],
+  "brief": "Write the failing Python test suite first in `tests/test_char_build.py` (stdlib `unittest`; run the CLI via subprocess `python3 tools/char-build ...` with cwd = repo root; build toy fixtures in tempfile dirs with PIL; never touch repo assets; do NOT edit tools or game code). It must fail now and pass once `tools/char-build` is implemented.\n\nContract to test:\n- CLI: `tools/char-build {chop|normalize|palette|manifest|all} <config.json> [--chop]`. Unknown command or missing config exits nonzero.\n- Toy config JSON: name, src (dir of raw frames, or frames live next to config when src omitted), out (temp output dir), cell [32,32], anchor [16,31], ppu 32, views [\"front\",\"side\"], anims (idle 2 frames fps 4 loop true, walk 2 frames fps 8 loop true), target_height_px 20, palette_colors 8, palette_out (temp .gpl), hand_r (temp JSON with [anim][view] lists of 2 [x,y] pairs), strips list for chop: [{\"file\": tmp_sheet, \"anim\": \"cast\", \"view\": \"front\", \"first\": 0, \"frames\": 2, \"pixel_width\": 1}].\n- Fixture frames: RGBA PNGs with hard alpha, flat colors, bottom opaque row 30, off-centre (x around 6), different heights per sheet (e.g. 8, 9, 12 px) so each sheet needs its own scale to reach 20 px.\n- `chop`: synthetic flat #FF00FF sheet with 2 blocky figures; creates `<anim>_<view>_<first+i>.png` on the cell, 32x32, hard alpha, bottom row 30, no magenta.\n- `normalize`: all frames 32x32; per anim/view sheet max bbox height 20 (+/-1); bottom row == 30; upper-45% bbox center x within 16 +/- 2; frames within one sheet keep their relative heights (same scale factor).\n- `palette`: palette_out written and lists <= 8 RGB colors; after running, every frame still 32x32 hard alpha and its opaque RGB colors are a subset of the .gpl colors (total union <= 8).\n- `manifest`: out/manifest.json has name/cell/anchor/ppu/views/anims equal to config, `hand_r` deep-equals the input JSON, and `hand_r_note` is present; deleting one required frame makes `manifest` exit nonzero.\n- `all --chop` on a clean fixture with strips reproduces all source frames from the strip, then normalized+palette frames and manifest. `all` without --chop uses existing source frames and does not run chop.\n\nCheck command: `test -f tests/test_char_build.py && python3 -m unittest discover -s tests -p 'test_char_build*.py' -q`. Run it; confirm it fails now.",
+  "checks": ["test -f tests/test_char_build.py && python3 -m unittest discover -s tests -p 'test_char_build*.py' -q"],
+  "review": true,
+  "max_attempts": 3
+}

@@ -1,0 +1,30 @@
+{
+  "id": "review-frames",
+  "title": "Angler v2 review scene + gshot scenario with procedural rod in hand; open and describe all frames",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": ["build-angler-v2"],
+  "owns": [
+    "game/scripts/angler_v2_review.gd",
+    "game/scenes/angler_v2_review.tscn",
+    "tests/scenarios/angler_v2_review.json",
+    "docs/art/look-notes/angler-v2.md"
+  ],
+  "context": [
+    "game/scripts/character_sprite.gd",
+    "game/scripts/angler_preview.gd",
+    "game/scenes/angler_preview.tscn",
+    "tests/scenarios/angler_preview.json",
+    "game/scripts/area_base.gd",
+    "docs/art/look-notes/town-t5-occlusion.md"
+  ],
+  "brief": "Create a look-dev review stage for the new angler v2 sprites and capture gshot frames with the game's rod in his hand so Topher can judge the fight 'boxing guard' and the mirrored walk_front34 frames 4-5.\n\n1) `game/scenes/angler_v2_review.tscn` (root Node3D named `AnglerV2Review`, script `res://game/scripts/angler_v2_review.gd`): a small lit HD-2D diorama (copy the style of `angler_preview.gd`: sky/environment, sun, shadow-casting ground/stream, camera with DOF, character prominently framed — angler at least ~55% of frame height, centered). Spawn one `CharacterSprite`, `setup(\"angler\")` at origin. Draw a tapered bamboo rod ribbon mesh from `angler.hand_position()` every frame (base at hand, ~1.3 m long, angled up/forward so it is fully visible; yellow-brown, unshaded-ish like AreaBase's ribbon). Do NOT modify CharacterSprite, angler.gd or AreaBase.\n2) Script API for gshot evals: root scene has `func stage(anim: String, view_name: String, frame: int) -> bool` that deterministically shows an exact anim/view/frame (e.g. disable body processing, `set_facing` to the matching screen direction or set view/flip_h directly, set frame_index, call `_apply()`; map front/front34/side/back34/back to facing vectors, plus optional mirrored flag or view name suffix `_mirror`/facing right for side/front34); and `func verdict() -> Dictionary` returning {\"review_ready\": true, \"frames\": <shots taken>, \"rod_attached\": <rod base within 0.02 m of hand_position>}. Keep the rod mesh updated every frame even when the sprite anim is paused.\n3) `tests/scenarios/angler_v2_review.json` (scene res://game/scenes/angler_v2_review.tscn) with eval steps staging and shots named: `angler_v2_01_idle_front34`, `02_idle_side`, `03_walk_front34_f4_mirrored` (facing right = mirrored, frame 4), `04_walk_front34_f5_mirrored` (frame 5), `05_walk_side`, `06_run_side`, `07_wade_side`, `08_cast_side_f0`, `09_cast_side_f4`, `10_cast_side_f8`, `11_hookset_side_f1`, `12_fight_front34_f0`, `13_fight_front34_f2`, `14_fight_side_f2`, `15_net_side_f2`, `16_idle_back`, `17_cast_front_f4`. Each shot after a short wait; end with eval of verdict().\n4) Run `GSHOT_FAST=1 tools/crew-check gshot tests/scenarios/angler_v2_review.json --fast --expect review_ready:true --expect rod_attached:true --expect frames:17`. Open EVERY produced frame in shots/ (you have vision) and confirm what you see; if the hand/rod socket is visibly off in any pose, say exactly which frame/pose in the look note (do not edit assets).\n5) Write `docs/art/look-notes/angler-v2.md`: what was built (pipeline, palette 40, normalized 112 px, manifest 128/ppu64/hand_r), one line per frame saying what you SEE (rod grip position, silhouette/feet, mirrored walk_front34 frames 4-5, fight guard), plus any rough edges. No invented claims.",
+  "checks": [
+    "exists:tests/scenarios/angler_v2_review.json",
+    "exists:game/scenes/angler_v2_review.tscn",
+    "GSHOT_FAST=1 tools/crew-check gshot tests/scenarios/angler_v2_review.json --fast --expect review_ready:true --expect rod_attached:true --expect frames:17"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

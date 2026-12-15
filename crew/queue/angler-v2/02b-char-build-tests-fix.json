@@ -1,0 +1,23 @@
+{
+ "id": "char-build-tests-fix",
+ "title": "Fix-up: Failing test: generic tools/char-build chop, normalize, palette, manifest pipeline",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "tests/test_char_build.py"
+ ],
+ "context": [
+  "tools/anim-chop",
+  "tools/sheet-chop",
+  "MASTER.md"
+ ],
+ "brief": "This is a FAILING-TEST job: the test suite is SUPPOSED to stay red until the separate implementation job adds `tools/char-build`. Do NOT create tools/char-build and do NOT ask for it via NEEDS; only fix 5 bugs in `tests/test_char_build.py` (you own only that file). After editing, run `python3 -m unittest discover -s tests -p 'test_char_build*.py' -q` and confirm tests still fail only with `can't open file .../tools/char-build` (no syntax/import errors).\n\nFixes:\n1. `test_normalize_frames_next_to_config_when_src_omitted`: it saves frames to `src2` but omits `src` (frames next to config = self.tmp). Save the fixture frames into `self.tmp` instead of `src2` (remove src2), call make_config(src=None), run normalize, check output frame exists in out (32x32).\n2. `test_normalize_geometry` and the chop/all tests: upper-45% placement means the top 45% of the FRAME'S OWN opaque bbox (as in tools/anim-chop), not rows 0..14 of the cell. In test_normalize_geometry compute rows `range(bb[1], bb[1] + max(1, int(bb[5] * 0.45)))` for the upper-centre-x check (still 16 +/- 2).\n3. `TestCharBuildChop.test_chop_cuts_cells_from_sheet`: chop crops each figure and re-centres it on anchor x=16, so output bytes are NOT the raw source cell. Replace the byte-equality and `getpixel((4,30))` checks with: 32x32, hard alpha, no magenta, bbox bottom row == 30, bbox width == 5, bbox height == source height (8 for frame 0, 10 for frame 1), opaque colour == (200,30,30), upper-45%-of-bbox centre x == 16 +/- 2.\n4. `TestCharBuildPalette`: .gpl files written by mkpalette.py are GIMP format `R G B\\tname` (three ints per line), NOT `#rrggbb`. Parse lines with regex `^\\s*(\\d+)\\s+(\\d+)\\s+(\\d+)` into RGB tuples; keep assertions: 1..8 colours, frames <=8 union colours and subset of the .gpl colours.\n5. `TestCharBuildManifest`: delete the frame from the OUTPUT dir (`self.out / 'walk_side_1.png'`) before re-running manifest, not the src copy. In `TestCharBuildAll.test_all_with_chop_reproduces_strips`, assert the chopped frame is written to `self.src / frame_name('cast','front',i)` and check geometry/colour like fix 3 (bbox width 5, heights 8 and 10, colour (200,30,30), bottom row 30, centred 16 +/- 2) instead of byte equality.",
+ "checks": [
+  "test -f tests/test_char_build.py && grep -q 'def test_' tests/test_char_build.py && ! (python3 -m unittest discover -s tests -p 'test_char_build*.py' -q >/dev/null 2>&1)"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/angler-v2/char-build-tests",
+ "expect_red": true
+}

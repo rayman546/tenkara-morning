@@ -1,0 +1,36 @@
+{
+  "id": "build-angler-v2",
+  "title": "Build angler v2 assets: config, hand_r, palette, normalized 250 frames + manifest into game/assets/characters/angler",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "angler-v2-manifest-tests",
+    "chop-missing-strips",
+    "char-build",
+    "angler-v2-manifest-tests-fix",
+    "char-build-fix"
+  ],
+  "owns": [
+    "art/characters/angler_v2/build.json",
+    "art/characters/angler_v2/hand_r.json",
+    "art/characters/angler_v2/palette.gpl",
+    "art/characters/angler_v2/README.md",
+    "game/assets/characters/angler/**"
+  ],
+  "context": [
+    "art/characters/angler_v2/",
+    "game/assets/characters/angler/manifest.json",
+    "tests/test_angler_v2.gd",
+    "tools/char-build",
+    "MASTER.md"
+  ],
+  "brief": "1) FIRST, before overwriting anything: read `game/assets/characters/angler/manifest.json` and write its `hand_r` object to `art/characters/angler_v2/hand_r.json` (exact same values: metres from the feet anchor in sprite space, x = screen right as drawn, y = up). These rig-derived sockets are the rod-hand source for all anims/views/frames.\n2) Create `art/characters/angler_v2/build.json` with: name \"angler\"; src \"art/characters/angler_v2\"; out \"game/assets/characters/angler\"; cell [128,128]; anchor [64,127]; ppu 64; views [\"front\",\"front34\",\"side\",\"back34\",\"back\"]; anims {idle:{frames:4,fps:4,loop:true}, walk:{6,8,true}, run:{6,12,true}, wade:{6,6,true}, cast:{12,10,false}, hookset:{4,12,false}, fight:{6,8,true}, net:{6,8,false}} (each with frames/fps/loop keys); target_height_px 112; palette_colors 40; palette_out \"art/characters/angler_v2/palette.gpl\"; hand_r \"art/characters/angler_v2/hand_r.json\".\n3) Run `tools/char-build all art/characters/angler_v2/build.json`. This normalizes every anim/view sheet (max height 112 px, feet bottom row 126, torso centred), builds the 40-colour palette from all frames (mkpalette, Oklab k-means), snaps every frame to it via Aseprite/sprite-kit, and writes manifest.json (cell 128, anchor [64,127], ppu 64, hand_r). Output replaces the old 64px angler frames in `game/assets/characters/angler/` \u2014 remove stale old frame PNGs/sheets/preview files so only the 250 new frames + manifest remain.\n4) Run `godot --headless --path . --import`, then `TEST_ONLY=test_angler_v2.gd godot --headless --path . -s tests/run_tests.gd` (must pass, 0 failed, no SCRIPT ERROR) and the full suite.\n5) Update `art/characters/angler_v2/README.md` to say the frames are now built into game/assets/characters/angler via tools/char-build + build.json (Aseprite palette snap), and note the pipeline is reusable for NPCs.\n\nDo not edit test files or game code. If normalization leaves odd heights or clipped frames, fix the config/tool invocation (do not hand-edit PNGs); report any NEEDS.",
+  "checks": [
+    "suite",
+    "test:tests/test_angler_v2.gd",
+    "exists:art/characters/angler_v2/palette.gpl",
+    "exists:art/characters/angler_v2/hand_r.json"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

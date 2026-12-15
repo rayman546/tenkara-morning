@@ -76,6 +76,7 @@ probe script must call `quit()` on every path or it hangs.
 | `tools/kokoro-say "text" --voice af_heart -o out.wav` | Local TTS (~0.6–1.3 s/sentence); venv `~/.local/share/hermes-tts/.venv`; `--list-voices`. |
 | `tools/gauntlet-npc.py` | NPC truth gauntlet (forbidden-claims scoring); `tests/npc/build_truth_suite.gd` builds the 48-case suite from live fact sheets; cases in `tests/npc/truth_suite.json`, `heldout.json`, `game_gauntlet.json`. |
 | `tools/sfx-synth.py` | Synthesizes placeholder SFX/ambience into `game/assets/audio/*.wav`; `Sfx` autoload plays them, muted in gshot (`GSHOT_SOUND=1` to hear). |
+| `tools/char-build <chop\|normalize\|palette\|manifest\|all> CONFIG [--chop]` | Generic painted-character build: config JSON (`art/characters/<name>/build.json`) → 128-cell frames + manifest into `game/assets/characters/<name>/`: chop magenta strips (`tools/sheet-chop`), normalize per anim/view sheet to `target_height_px` with feet on `anchor_y-1` and torso centred, build a 40-colour palette (`~/Projects/sprite-kit/mkpalette.py`) and snap via Aseprite/sprite-kit (`tools/char-snap.lua`), write manifest + `hand_r`. Cleans `out` first. Current user: angler v2 (`art/characters/angler_v2/`). Tests: `tests/test_char_build.py`, `tests/test_angler_v2.gd`. |
 | `tools/npc-sprite build\|list\|validate` | JSON spec `data/characters/<name>.json` → 64×64 5-view character sheets + manifest + preview GIFs in `game/assets/characters/<name>/` (CPU, 10–40 s; gate must print `success:true`). Use `CharacterSprite` in Godot. |
 | `tools/sheet-chop SHEET --names a,b,...` | AI pixel sheet (flat magenta) → clean sprites on fixed canvas; fish 160×80 facing left; uses `~/.local/share/pixelart-venv`; JPEG downloads bleed pink into outlines. |
 | `tools/sprite-check <png\|dir> [--ref ref.png]` | Sprite acceptance test (`data/sprite_standard.json`): cell multiples, palette cap, hard alpha, silhouette IoU vs Blender ref. |
@@ -100,9 +101,14 @@ probe script must call `quit()` on every path or it hangs.
   town or listed in `SHELVED`; retired `stream`/`hub` must not return.
 - **UI text:** player-facing prose never ships in "AI voice"; Topher writes/edits final text.
 
-## Characters (`tools/npc-sprite`)
+## Characters (`tools/npc-sprite` / `tools/char-build`)
 
-Every character (angler, NPCs) is a JSON spec in `data/characters/<name>.json`, built with
+**Angler v2 and future Nano Banana NPCs** use the generic painted-character pipeline: source frames
+in `art/characters/<src>/`, build config `build.json`, output `game/assets/characters/<name>/` via
+`tools/char-build all art/characters/<src>/build.json` (cell 128, ppu 64 for angler; hand_r JSON
+supplies rod sockets in metres from the feet anchor). Review stage `game/scenes/angler_v2_review.tscn`
++ `tests/scenarios/angler_v2_review.json`. The older 64px npc-sprite path still exists for the other
+NPCs: every such character is a JSON spec in `data/characters/<name>.json`, built with
 `tools/npc-sprite build data/characters/<name>.json` (CPU only ~10–40 s). `list` shows allowed
 hair/shirt/pants/boots/hats/colour keys/animations; `validate` explains mistakes. Output:
 `game/assets/characters/<name>/` (64×64 frames, 5 views: front, front34, side, back34, back; mirrored

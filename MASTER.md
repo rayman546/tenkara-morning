@@ -1,41 +1,51 @@
 # MASTER — Tenkara Morning state, queue, and history
 
 **The only "where are we" file. Edited ONLY by the orchestrator (never by crew agents).**
-Topher owns every decision. Last updated: **2026-12-14** (after m27 merge + doc consolidation).
+Topher owns every decision. Last updated: **2026-12-14** (after angler-v2 merge).
 
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
 ## Current state (2026-12-14)
 
-- **`main` = `9a6eb8c`, pushed to `origin/main`** (public repo `rayman546/tenkara-morning`). Working tree
-  clean; all m0–m27 worktrees merged; 15 previously-unpushed commits (m25/m26) are now pushed.
-- **Tests: 305 passed / 0 failed** (`godot --headless --path . -s tests/run_tests.gd`; run `--import`
+- **`main` = `e4f0f58`, pushed to `origin/main`** (public repo `rayman546/tenkara-morning`); docs/queue
+  commit on top. Working tree clean; all milestones merged.
+- **Tests: 310 passed / 0 failed** (`godot --headless --path . -s tests/run_tests.gd`; run `--import`
   first on a fresh checkout or new `class_name` scripts).
 - **Playable loop verified (automated):** title → Cedar Town → `stream2` (Old Ranger) → drift → catch →
   return → sell to Hana; and title → town → east exit → Circumference Pond → catch → sell. 2 seasons
   (spring/autumn), 12 species, 3 townspeople (Hana market, Dot tackle, Old Ranger), 6 lanes in
   Circumference Pond.
+- **angler-v2 merged:** Nano Banana angler (128×128, ppu 64, cell 2.0 m world) replaces the blocky
+  64×64 npc-sprite angler. 19 remaining magenta strips chopped (cast 12, hookset 4, net 5 views), 250
+  frames total across 8 anims × 5 views; normalized per sheet to 112 px content height (1.75 m),
+  feet row 126, torso centred; 40-colour per-character palette (mkpalette → Aseprite/sprite-kit snap);
+  `manifest.json` cell [128,128], anchor [64,127], ppu 64, full `hand_r` per anim/view/frame; wired
+  through `CharacterSprite` unchanged. Generic `tools/char-build` (chop/normalize/palette/manifest/all)
+  + `tools/char-snap.lua` + Python/GDScript tests are reusable for NPC Nano Banana builds.
+  Review frames: `~/Games/vibes/tenkara-reference/review/2026-12-14-angler-v2/` (17 frames + gifs).
+  Crew run 1h02: 6 merged jobs + 3 superseded fixups. Flagged rough edges: `hand_r` floats above the
+  drawn hand in cast_front f4, net_side f2 and slightly run_side f2 (small gaps in fight/cast side);
+  cast/hookset/net source sheets are noticeably darker than the rest.
 - **m27 merged:** camera zones (box → yaw_deg, blend_s, 0.25 m hysteresis), interior scene support
   (`room_scene`, `decks`, `max_step_m`, per-area `occlusion_screen_fraction`), cam-relative input with
   hold-latch, doors schema, `test_interior` fixture + tests + gshot scenario. Frame shots:
-  `~/Games/vibes/tenkara-reference/review/2026-12-14-m27-camera-zones/` (5 frames opened, all evals
-  true). Also fixed a m25 leftover: `DataLoader.ecology_id` no longer tries to load deleted
-  `stream.json` for bare ecology ids.
-- **Crew repo `~/Projects/crew`:** 5 pending config files committed (`66e5454`: swift vision unit,
-  deepseek-v4.1-flash-1214 reviewer, `NEEDS: none` filtered); 216/216 tests pass in package form.
-  Killed a stale `crew watch` that was replaying m1 notifications.
+  `~/Games/vibes/tenkara-reference/review/2026-12-14-m27-camera-zones/`.
+- **Crew repo `~/Projects/crew`:** 216/216 tests pass in package form; `crew watch` notifies desktop on
+  hand-off/run end.
 - **Human playtest status:** Topher has NOT played since R2.2 / m12. Fish fight feel is known-rough
   (see DESIGN.md fishing canon for his verbatim notes).
 - **Known gaps (real):** fishing R4–R8 not built; NPC fact sheets ~half "I don't know"; movement feel
-  unjudged; fish-animation install contract undecided (7/12 species animated in sprite-kit); rod/cast
-  animation placeholder; look placeholders (ground texture noise, faceless sprites, outer terrain
-  skirt → fog); m28 real player-house interior not wired yet.
+  unjudged; fish-animation install contract undecided (11/12 species animated in sprite-kit, 7 merged
+  to `out/`); NPC sprites still old 64px npc-sprite (faceless); angler v2 `hand_r` / tone rough edges
+  above; look placeholders (ground texture noise, outer terrain skirt → fog); m28 real player-house
+  interior not wired yet.
 
 ## Completed milestones (history — newest first)
 
 | Milestone | Date | Outcome |
 |---|---|---|
+| **angler-v2 sprites + char-build** | 2026-12-14 | `e4f0f58`; generic `tools/char-build` pipeline (chop/normalize/palette/manifest with Aseprite/sprite-kit), angler replaced with 250 normalized 128×128 `angler_v2` frames + 40-colour palette + manifest/hand_r, CharacterSprite wiring test, review scene + 17 gshot frames + look note. 310/0. |
 | **m27 camera zones & interiors** | 2026-12-14 | `9fcf4cb` + fix `4e42ea2`; box→yaw camera zones with 0.25 m hysteresis, interior decks/doors/occlusion, cam-relative movement latch, `test_interior` fixture, tests + gshot scenario. 305/0. |
 | **m26 Circumference Pond** | 2026-12-14 | `27d96d5`; installed pond terrain + camp chair, wired town east exit, shelved Mirror Pond, `target_spawn`, full-ring walk test, town trimmed to 884,639 prims. 295/0. |
 | **m25 retire + sprint + light** | 2026-12-14 | `e5990c2`; deleted retired `stream`+`hub`, moved Dot/Old Ranger/species, Shift sprint (1.8×), visibility ranges, blur smear fix, asset fixes. 291/0. |
@@ -79,37 +89,20 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 ## Planned queue (in order — Topher-approved order lives here, nowhere else)
 
 **Confirmed start (Topher 2026-12-14):**
-1. **Angler v2 sprite upgrade** *(Topher 2026-12-14: "I want to do that before we do the NPC talking
-   thing")*. Replace the blocky npc-sprite angler (64×64, ppu 32) with the Nano Banana `angler_v2` art
-   (128×128, 147 frames already chopped for idle/walk/run/wade/fight in `art/characters/angler_v2/` +
-   raw magenta strips for casta/castb/hookset/net in `art/outgoing/angler/`).
-   - **Execution: delegated to the crew by the orchestrator** *(Topher 2026-12-14: "I really want to
-     make sure Qwen4 is up to the task")* — write crew queue jobs for chop/normalize/manifest/wire;
-     orchestrator reviews output + guides the jobs; Topher judges the review frames before merge.
-   - **Palette (Topher 2026-12-14, final): use a per-character palette (~40 colours from
-     `~/Projects/sprite-kit/mkpalette.py`) for now** — the snap to the 68-colour master palette has
-     no skin tones and muddies/flickers. Building a master palette that works for everything
-     (characters included) is queued for later.
-   - **Cast shape: use what was already generated** (12-frame cast = casta 6 + castb 6, plus hookset,
-     net; refine later).
-   - **Order (Topher approved):** chop → normalize heights/feet → palette → manifest (cell 128, anchor
-     feet y=127, ppu 64, hand_r per anim/view/frame) → wire via `CharacterSprite` → gshot frames with
-     rod → Topher judges fight "boxing guard" + mirrored walk_front34 frames 4–5.
-   - **Build the pipeline generic: NPCs get the same Nano Banana -> Aseprite treatment later (Topher
-     2026-12-14)**, so the angler path is the reusable character build.
-2. **NPC fact sheets + dialogue fun** *(next — "that'll get me excited about working on the rest of the
+- ~~Angler v2 sprite upgrade~~ — **done 2026-12-14** (merged `e4f0f58`; see Current state / history).
+1. **NPC fact sheets + dialogue fun** *(next — "that'll get me excited about working on the rest of the
    game")*. Fill fact sheets from journal/trophy/species/shop/area data so NPCs stop saying "I don't
    know" for things the game knows; richer personas in `data/npc/`; rerun truth suite + gauntlet;
    verify live with Kokoro.
-3. **Fish-on-the-line feel rework** (directional rod-vs-fish bar + opposition really brakes the fish).
+2. **Fish-on-the-line feel rework** (directional rod-vs-fish bar + opposition really brakes the fish).
    Design pass with Topher **when we reach this slot** (deferred 2026-12-14) — his verbatim notes are
    in DESIGN.md.
-4. **m28 — wire the real player house interior** (shells/furniture/tiles/cards already delivered).
-5. **Hana's fish market interior + Hana in her building** *(Topher 2026-12-14)* — Claude room (enclosed
+3. **m28 — wire the real player house interior** (shells/furniture/tiles/cards already delivered).
+4. **Hana's fish market interior + Hana in her building** *(Topher 2026-12-14)* — Claude room (enclosed
    shop) + wire NPC/doors, following the house pipeline. More NPCs + shops interspersed after.
-6. **Circumference Pond smoothing + rim install** (asset delivered, 86/86) slots in as a quick install
+5. **Circumference Pond smoothing + rim install** (asset delivered, 86/86) slots in as a quick install
    whenever the queue has a gap.
-7. **Everything else — ORDER PENDING.** Candidate backlog below; Topher orders the rest with Claude's
+6. **Everything else — ORDER PENDING.** Candidate backlog below; Topher orders the rest with Claude's
    input before queueing anything.
 
 ### Candidate backlog (unordered — to be ordered)
@@ -180,6 +173,8 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 
 ## Open decisions (need Topher)
 
+- [ ] **Angler v2 rough edges:** fix or accept `hand_r` float in cast_front f4 / net_side f2 / run_side
+      f2 (minor gaps elsewhere), and the darker cast/hookset/net source sheets? (2026-12-14 review)
 - [ ] **Milestone ordering** for the candidate backlog above (do together; #1 NPC fact sheets is fixed).
 - [ ] **Fish fight mechanics design:** exact feel rules for directional bar + how much opposition slows
       the fish (Topher to describe; then spec + build).

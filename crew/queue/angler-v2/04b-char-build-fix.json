@@ -1,0 +1,30 @@
+{
+ "id": "char-build-fix",
+ "title": "Fix-up: char-build normalize must clear stale files in out dir (preview/, spec.json, orphan .png.import)",
+ "size": "L",
+ "worker": "tomato",
+ "owns": [
+  "tools/char-build",
+  "tools/char-snap.lua",
+  "tools/char_build/**"
+ ],
+ "context": [
+  "tests/test_char_build.py",
+  "tools/anim-chop",
+  "tools/sheet-chop",
+  "/home/tomato/Projects/sprite-kit/README.md",
+  "/home/tomato/Projects/sprite-kit/mkpalette.py",
+  "/home/tomato/Projects/sprite-kit/sprite.sh"
+ ],
+ "brief": "Update `tools/char_build/build.py` (own only tools/char-build, tools/char-snap.lua, tools/char_build/**; do not touch tests or game assets) so `normalize` (and therefore `all`) clears the configured `out` directory of ALL pre-existing files and subdirs before writing normalized frames. Right now stale files from previous builds survive: `preview/` dir, `spec.json`, old sheet PNGs, orphan `*.png.import` sidecars. Expected behaviour: before writing, if `out` exists, remove every entry inside it (files and directories \u2014 e.g. shutil.rmtree on subdirs, os.remove on files) except keep nothing; safety guard: refuse to clean if out resolves to repo root, a parent of cwd/src, or is empty/\".\" or \"/\"/\"~\". Then write the normalized frames as before. This is generic for future NPC builds (out is always a game/assets/characters/<name> directory).\nAlso keep existing behaviour and tests green (`python3 -m unittest discover -s tests -p 'test_char_build*.py' -q`).\nDo not use shell rm (crew guard blocks it); the deletion happens inside your Python code.\nCheck 1 runs a toy fixture with stale preview/x.png, spec.json, old.png.import, stale_sheet.png in the out dir and asserts after normalize only idle_front_0.png remains.",
+ "checks": [
+  "python3 - <<'PY'\nimport json, os, subprocess, tempfile\nfrom pathlib import Path\nfrom PIL import Image\nwith tempfile.TemporaryDirectory() as td:\n    t = Path(td); src = t / 'src'; src.mkdir(); out = t / 'out'; out.mkdir()\n    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))\n    for y in range(6, 15):\n        for x in range(4, 8):\n            img.putpixel((x, y), (200, 30, 30, 255))\n    img.save(src / 'idle_front_0.png')\n    (out / 'preview').mkdir(); (out / 'preview' / 'x.png').write_bytes(b'x')\n    (out / 'spec.json').write_text('{}'); (out / 'old.png.import').write_text('x'); (out / 'stale_sheet.png').write_text('x')\n    cfg = t / 'build.json'\n    json.dump({'name': 'toy', 'src': str(src), 'out': str(out), 'cell': [16, 16], 'anchor': [8, 15], 'ppu': 16,\n               'views': ['front'], 'anims': {'idle': {'frames': 1, 'fps': 4, 'loop': True}},\n               'target_height_px': 8, 'palette_colors': 8, 'palette_out': str(t / 'pal.gpl')}, open(cfg, 'w'))\n    r = subprocess.run(['python3', 'tools/char-build', 'normalize', str(cfg)], capture_output=True, text=True)\n    assert r.returncode == 0, r.stderr + r.stdout\n    names = sorted(p.name for p in out.rglob('*'))\n    print('OUT', names)\n    assert names == ['idle_front_0.png'], names\nprint('CLEAN_OK')\nPY",
+  "test -f tests/test_char_build.py && python3 -m unittest discover -s tests -p 'test_char_build*.py' -q"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "char-build-tests",
+  "char-build-tests-fix"
+ ]
+}

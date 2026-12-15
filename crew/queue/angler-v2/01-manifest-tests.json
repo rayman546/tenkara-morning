@@ -1,0 +1,23 @@
+{
+ "id": "angler-v2-manifest-tests",
+ "title": "Failing test: angler v2 manifest, frames, palette, hand_r and CharacterSprite wiring",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_angler_v2.gd"
+ ],
+ "context": [
+  "game/scripts/character_sprite.gd",
+  "tests/test_area_town.gd",
+  "data/characters/angler.json",
+  "MASTER.md"
+ ],
+ "brief": "Write the failing test first in `tests/test_angler_v2.gd` (extends RefCounted, `test_*` methods taking `t`, using `t.assert_true/assert_eq/assert_near` like `tests/test_area_town.gd`). Do NOT edit game code, assets or tools; this test must fail now and pass once the build job finishes.\n\nTest the final files in `res://game/assets/characters/angler/`:\n1. `manifest.json` exists and parses: name == \"angler\", cell == [128,128], anchor == [64,127], ppu == 64, views == [\"front\",\"front34\",\"side\",\"back34\",\"back\"]. `anims` exactly: idle (4 frames, fps 4, loop true), walk (6,8,true), run (6,12,true), wade (6,6,true), cast (12,10,false), hookset (4,12,false), fight (6,8,true), net (6,8,false).\n2. Every `<anim>_<view>_<i>.png` for all views/frames exists (250 files). Load each with Image.load_from_file: 128x128, alpha only 0 or 255, lowest opaque row == 126, top opaque row >= 1, upper-45% opaque bbox center x within 64 +/- 4 px, no magenta pixel (r>200 and g<60 and b>200).\n3. Per anim/view sheet, max opaque bbox height across its frames is 112 +/- 2 px.\n4. Union of opaque RGB colors across all 250 frames <= 40.\n5. `hand_r[anim][view]` has exactly `frames` entries; each entry is [x,y] with finite numbers, abs(x) <= 0.8 and 0.2 <= y <= 1.9.\n6. CharacterSprite wiring: instantiate, add to root, `setup(\"angler\")`; `pixel_size` ~= 1/64, `get_world_height_m()` ~= 2.0, `get_feet_world_y()` ~= 0.0. With `play(\"idle\")` and `set_facing(Vector2(-1,0))`: view \"side\", flip_h false. Disable process, set `frame_index = 1`, and check `hand_position()` equals `global_position + Vector3.RIGHT * h[0] + Vector3.UP * h[1]` for manifest `hand_r.idle.side[1]` (eps 0.005); flip the facing to Vector2(1,0), set the same view/frame and check x is negated (-h[0]). Remove/free nodes.\n\nRun `TEST_ONLY=test_angler_v2.gd godot --headless --path . -s tests/run_tests.gd` and confirm it fails now with no SCRIPT ERROR.",
+ "checks": [
+  "test -f tests/test_angler_v2.gd && grep -q 'func test_' tests/test_angler_v2.gd && out=$(TEST_ONLY=test_angler_v2.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_angler_v2.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

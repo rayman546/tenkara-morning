@@ -1,0 +1,29 @@
+{
+ "id": "char-build",
+ "title": "Implement generic tools/char-build pipeline (chop, normalize, palette, manifest) with Aseprite/sprite-kit",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [
+  "char-build-tests",
+  "char-build-tests-fix"
+ ],
+ "owns": [
+  "tools/char-build",
+  "tools/char-snap.lua",
+  "tools/char_build/**"
+ ],
+ "context": [
+  "tests/test_char_build.py",
+  "tools/anim-chop",
+  "tools/sheet-chop",
+  "/home/tomato/Projects/sprite-kit/README.md",
+  "/home/tomato/Projects/sprite-kit/mkpalette.py",
+  "/home/tomato/Projects/sprite-kit/sprite.sh"
+ ],
+ "brief": "Implement `tools/char-build` (executable Python 3; helper modules under `tools/char_build/` allowed; optional `tools/char-snap.lua`) so `tests/test_char_build.py` passes. Do NOT edit the test file, `tools/anim-chop`, game code, or anything outside owns. The pipeline must be generic (configured entirely by the config JSON; no angler-specific names or paths) so future NPCs use the same Nano Banana -> Aseprite path.\n\nRead `tests/test_char_build.py` first for the exact CLI/config/assertion contract. Key behaviour:\n- Subcommands `chop|normalize|palette|manifest|all <config.json> [--chop]`. Config keys: name, src (optional; default = config's dir), out, cell, anchor, ppu, views, anims, target_height_px, palette_colors, palette_out, hand_r (optional path), strips (optional).\n- `chop`: for each strip entry run `tools/sheet-chop <file> --names ... --out tmp --canvas trim --pixel-width <entry.pixel_width or 1>`, then place each frame on the cell: crop bbox, scale/pad into cell, bottom opaque row = anchor_y - 1, upper-45% bbox centre x = anchor_x where 'upper 45%' is the top 45% of the frame's own cropped opaque bbox (same placement rule as tools/anim-chop). Write `<src>/<anim>_<view>_<first+i>.png`.\n- `normalize`: read source frames `<src>/<anim>_<view>_<i>.png`; per anim/view sheet compute max opaque bbox height across frames, scale factor = target_height_px / max_h, resize all frames of that sheet by the SAME factor with nearest-neighbour (binary alpha: >=128 -> 255 else 0), then place on `cell` with bottom opaque row = anchor_y - 1 and upper-45% bbox centre x = anchor_x. Never modify src; clear stale PNGs/manifest in out first.\n- `palette`: generate `palette_out` with `python3 ~/Projects/sprite-kit/mkpalette.py <out> -k <palette_colors> -o <palette_out>`; then snap every PNG in out to that palette using Aseprite through sprite-kit: `SPRITE_PALETTE=<palette_out> ~/Projects/sprite-kit/sprite.sh run tools/char-snap.lua <out>` (the Lua script uses the sprite-kit global `S`, loads each PNG, snaps with `S.snap_images`/`S.use_palette`, preserves alpha 0/255 and writes the PNG back; pass paths via env vars if needed). Fail clearly if sprite-kit or aseprite is missing. Verify the union of opaque colors is <= palette_colors.\n- `manifest`: require every anim/view/frame file to exist with the right cell size, then write `<out>/manifest.json` with name, cell, anchor, ppu, views, mirror_side_for, anims, hand_r (deep copy of config hand_r file if present; otherwise omit) and hand_r_note: \"rod hand per [anim][view][frame] as [x, y] metres from the feet anchor in sprite space (x = screen right as drawn, y = up); negate x when the sprite is flipped\". Exit nonzero on any missing frame/invalid config.\n- `all`: run chop when --chop is passed, then normalize -> palette -> manifest. Print one concise summary line per stage/JSON result.\n\nRun `test -f tests/test_char_build.py && python3 -m unittest discover -s tests -p 'test_char_build*.py' -q` until green; confirm exit 0.",
+ "checks": [
+  "test -f tests/test_char_build.py && python3 -m unittest discover -s tests -p 'test_char_build*.py' -q"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

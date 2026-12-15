@@ -1,0 +1,24 @@
+{
+ "id": "chop-missing-strips",
+ "title": "Chop remaining angler v2 magenta strips (cast, hookset, net) into 128px cells",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "art/characters/angler_v2/**",
+  "art/incoming/**",
+  "art/review/**"
+ ],
+ "context": [
+  "tools/anim-chop",
+  "art/characters/angler_v2/README.md",
+  "art/outgoing/angler/"
+ ],
+ "brief": "Chop the remaining magenta strips in `art/outgoing/angler/` into 128x128 frames in `art/characters/angler_v2/` using the existing `tools/anim-chop` (do not hand-edit PNGs; do not modify tools).\n\nSheets to chop (19): `casta_{front,front34,side,back34,back}.png`, `castb_{front,front34,side,back34,back}.png`, `hookset_{front,front34,side,back34,back}.png`, `net_{front,front34,side,back34}.png`. (Do not touch existing idle/walk/run/wade/fight/net_back frames; net_back is already chopped.)\n\nRun: `tools/anim-chop art/outgoing/angler/casta_front.png ...` with all 19 files. It writes cast frames 0-11 (castb continues at 6), hookset 0-3, net 0-5, and review GIFs in art/review/; it copies source strips to art/incoming/strip_<anim>_<view>_v1.png.\n\nVerify with a command that fails on any problem: total 250 frames `<anim>_<view>_<i>.png` in `art/characters/angler_v2/` with exact counts idle 4*5, walk 6*5, run 6*5, wade 6*5, cast 12*5, hookset 4*5, fight 6*5, net 6*5; every frame 128x128 RGBA; alpha only 0 or 255; no magenta pixels; lowest opaque row == 126; none empty. Also confirm `art/review/angler_v2_cast_*.gif`, `angler_v2_hookset_*.gif`, `angler_v2_net_*.gif` exist for the new views. If a sheet chops with the wrong frame count, inspect the layout and say so in NEEDS rather than leaving bad frames.",
+ "checks": [
+  "python3 - <<'PY2'\nimport glob, os, sys\nfrom PIL import Image\nimport numpy as np\nd = 'art/characters/angler_v2'\nanims = {'idle':4,'walk':6,'run':6,'wade':6,'cast':12,'hookset':4,'fight':6,'net':6}\nviews = ['front','front34','side','back34','back']\nfiles = set(os.path.basename(p)[:-4] for p in glob.glob(d + '/*.png'))\nexp = set('%s_%s_%d' % (a, v, i) for a, n in anims.items() for v in views for i in range(n))\nmissing = exp - files\nextra = sorted(files - exp)\nfail = []\nif missing or extra:\n    fail.append('frame set mismatch missing=%d extra=%s' % (len(missing), extra[:5]))\nfor a, n in anims.items():\n    for v in views:\n        for i in range(n):\n            p = '%s/%s_%s_%d.png' % (d, a, v, i)\n            if not os.path.exists(p):\n                continue\n            im = Image.open(p).convert('RGBA')\n            ar = np.array(im)\n            al = ar[..., 3]\n            op = ar[al == 255][:, :3]\n            ys = np.nonzero((al > 0).any(1))[0]\n            if im.size != (128, 128): fail.append(p + ' size ' + str(im.size))\n            if not np.isin(al, [0, 255]).all(): fail.append(p + ' soft alpha')\n            if len(ys) == 0: fail.append(p + ' empty')\n            elif ys.max() != 126: fail.append(p + ' bottom ' + str(ys.max()))\n            if len(op) and ((op[:,0] > 200) & (op[:,1] < 60) & (op[:,2] > 200)).any(): fail.append(p + ' magenta')\nprint('frames', len(files), 'failures', len(fail))\nprint('\\n'.join(fail[:20]))\nsys.exit(1 if fail or missing or extra else 0)\nPY2",
+  "ls art/review/angler_v2_cast_front.gif art/review/angler_v2_hookset_front.gif art/review/angler_v2_net_front.gif art/review/angler_v2_net_side.gif >/dev/null"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
