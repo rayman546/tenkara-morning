@@ -79,18 +79,26 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 ## Planned queue (in order — Topher-approved order lives here, nowhere else)
 
 **Confirmed start (Topher 2026-12-14):**
-1. **NPC fact sheets + dialogue fun** *(next — "that'll get me excited about working on the rest of the
+1. **Angler v2 sprite upgrade** *(Topher 2026-12-14: "I want to do that before we do the NPC talking
+   thing")*. Replace the blocky npc-sprite angler (64×64, ppu 32) with the Nano Banana `angler_v2` art
+   (128×128, 147 frames already chopped for idle/walk/run/wade/fight in `art/characters/angler_v2/` +
+   raw magenta strips for casta/castb/hookset/net in `art/outgoing/angler/`). Needs: chop remaining
+   strips, normalize per-sheet height drift (105–127 px) + palette (character palette from mkpalette /
+   sprite-kit findings), write a manifest (cell 128, anchor, ppu 64, hand_r per anim/view/frame),
+   wire through `CharacterSprite`, verify with gshot + Topher's eye.
+2. **NPC fact sheets + dialogue fun** *(next — "that'll get me excited about working on the rest of the
    game")*. Fill fact sheets from journal/trophy/species/shop/area data so NPCs stop saying "I don't
    know" for things the game knows; richer personas in `data/npc/`; rerun truth suite + gauntlet;
-   verify live with Kokoro. `[scope to be fleshed out in the ordering session]`
-2. **Fish-on-the-line feel rework** (directional rod-vs-fish bar + opposition really brakes the fish;
-   design pass with Topher first — his verbatim notes are in DESIGN.md).
-3. **m28 — wire the real player house interior** (shells/furniture/tiles/cards already delivered).
-4. **One NPC in their building / shop** *(which NPC + which building: TBD — see open decisions)*, with
-   more NPCs + shops interspersed through the queue.
-5. **Circumference Pond smoothing + rim install** (asset delivered, 86/86) slots in as a quick install
+   verify live with Kokoro.
+3. **Fish-on-the-line feel rework** (directional rod-vs-fish bar + opposition really brakes the fish).
+   Design pass with Topher **when we reach this slot** (deferred 2026-12-14) — his verbatim notes are
+   in DESIGN.md.
+4. **m28 — wire the real player house interior** (shells/furniture/tiles/cards already delivered).
+5. **Hana's fish market interior + Hana in her building** *(Topher 2026-12-14)* — Claude room (enclosed
+   shop) + wire NPC/doors, following the house pipeline. More NPCs + shops interspersed after.
+6. **Circumference Pond smoothing + rim install** (asset delivered, 86/86) slots in as a quick install
    whenever the queue has a gap.
-6. **Everything else — ORDER PENDING.** Candidate backlog below; Topher orders the rest with Claude's
+7. **Everything else — ORDER PENDING.** Candidate backlog below; Topher orders the rest with Claude's
    input before queueing anything.
 
 ### Candidate backlog (unordered — to be ordered)
