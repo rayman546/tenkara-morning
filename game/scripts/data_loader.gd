@@ -36,10 +36,11 @@ static var _ecology_cache: Dictionary = {}
 static func ecology_id(area_id: String) -> String:
 	if _ecology_cache.has(area_id):
 		return str(_ecology_cache[area_id])
-	var area := load_area(area_id)
 	var result := area_id
-	if not area.is_empty():
-		result = str(area.get("ecology_id", area_id))
+	if FileAccess.file_exists("res://data/areas".path_join(area_id + ".json")):
+		var area := load_area(area_id)
+		if not area.is_empty():
+			result = str(area.get("ecology_id", area_id))
 	_ecology_cache[area_id] = result
 	return result
 
