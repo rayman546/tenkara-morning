@@ -66,6 +66,9 @@ var _colliders: Array = []
 var _talking_npc: CharacterSprite = null
 var _signposts: Array[Dictionary] = []
 var _lanes: Array = []
+## Doors into interiors: "doors" entries plus lots with a non-empty "interior"
+## block (E near a door travels into its interior scene).
+var _doors: Array[Dictionary] = []
 
 var _hud: CanvasLayer = null
 var _ask_panel: CanvasLayer = null
@@ -99,6 +102,11 @@ var _seams: Array[MeshInstance3D] = []
 var _camp_chair_pos: Vector3 = Vector3.ZERO
 var _idle_lane_id: String = ""
 var _camp_chair_placed: bool = false
+## Per-area occlusion bubble screen fraction (data "occlusion_screen_fraction");
+## <= 0 means "not set", and _wrap_occlusion_material falls back to the tuning key.
+var _occlusion_screen_fraction: float = -1.0
+## Per-area camera yaw zones (data "camera_zones" / "camera_default_yaw_deg").
+var _camera_zones: CameraZones = null
 
 
 func _enter_tree() -> void:
@@ -122,16 +130,27 @@ func _ready() -> void:
 	if data.is_empty():
 		push_error("AreaBase: failed to load area " + area_id)
 		return
-	_build_environment()
-	_build_terrain(data)
-	_build_pond_details(data)
-	_build_water_mist(data)
+	_occlusion_screen_fraction = float(data.get("occlusion_screen_fraction", -1.0))
+	var interior := _is_interior(data)
+	if interior:
+		# Interiors: own flat environment and room geometry — no terrain, pond,
+		# mist, seams, foreground or fishing visuals.
+		_look = SceneLook.new()
+		_build_interior_environment(data)
+		_build_interior_geometry(data)
+	else:
+		_build_environment()
+		_build_terrain(data)
+		_build_pond_details(data)
+		_build_water_mist(data)
 	_build_props(data)
 	_build_bridges(data)
 	_build_lots(data)
 	_build_lights(data)
 	_build_signposts(data)
-	_build_current_seams(data)
+	_build_doors(data)
+	if not interior:
+		_build_current_seams(data)
 	_build_camp_chair(data)
 	_build_colliders(data)
 	_spawn_angler(data)
@@ -140,8 +159,9 @@ func _ready() -> void:
 	if _angler != null:
 		_angler.colliders = _colliders
 	_build_camera(data)
-	_build_foreground(data)
-	_build_fishing_visuals()
+	if not interior:
+		_build_foreground(data)
+		_build_fishing_visuals()
 	_area_data_cache = data
 	_mount_hud(data)
 	_lanes = data.get("lanes", [])
@@ -172,6 +192,13 @@ func _process(delta: float) -> void:
 	if _angler == null or _camera == null:
 		return
 	_update_occlusion_uniform()
+	# Camera yaw zones: the yaw rotates the camera offset below and drives the
+	# angler's input/sprite facing (camera_yaw_rad) this frame.
+	var yaw_rad := 0.0
+	if _camera_zones != null:
+		yaw_rad = deg_to_rad(_camera_zones.update(_angler.global_position, delta))
+		_angler.camera_yaw_rad = yaw_rad
+		_angler.refresh_facing_for_camera()
 	_process_aim_and_cast(delta)
 	_mouse_prev_y = _mouse_screen_pos.y
 	var look_target: Vector3 = _angler.global_position + Vector3(0.0, _cam_look_y, 0.0)
@@ -190,6 +217,10 @@ func _process(delta: float) -> void:
 		var fish_p: Vector3 = f.get_fish_world_pos()
 		look_target = _angler.global_position.lerp(fish_p, 0.45) + Vector3(0.0, _cam_look_y * 0.7, 0.0)
 		desired_offset = _cam_offset + Vector3(0.0, 0.5, 1.2)
+	# Only the offset rotates with the camera yaw (distance, height and
+	# look_target stay as they are).
+	if yaw_rad != 0.0:
+		desired_offset = desired_offset.rotated(Vector3.UP, yaw_rad)
 	var target_pos: Vector3 = look_target - Vector3(0.0, _cam_look_y, 0.0) + desired_offset
 	# Camera floor is relative to the angler: the camera never sinks below
 	# angler y + 1.8 (was an absolute 1.8, wrong on raised ground).
@@ -229,7 +260,9 @@ func _process_aim_and_cast(delta: float) -> void:
 			var az := Input.get_axis("aim_up", "aim_down")
 			if absf(ax) > 0.01 or absf(az) > 0.01:
 				var spd := float(Game.tuning.get("aim_reticle_speed_mps", 4.2))
-				_aim_desired += Vector3(ax, 0.0, az) * spd * delta
+				# Screen-space keys (x right, y down) become world x/z for the camera yaw.
+				var aim_in := CameraZones.screen_input_to_world(Vector2(ax, az), _angler.camera_yaw_rad)
+				_aim_desired += Vector3(aim_in.x, 0.0, aim_in.y) * spd * delta
 			_aim_desired = f.preview_aim(_angler.global_position, _aim_desired)
 		if cast_just_pressed:
 			f.lock_aim(_angler.global_position, _aim_desired)
@@ -463,6 +496,10 @@ func _update_context_hint(_delta: float) -> void:
 		else:
 			_hud.call("set_context_hint", "E travel to %s" % str(sp.get("label", "area")))
 		return
+	var door := _nearest_door()
+	if not door.is_empty():
+		_hud.call("set_context_hint", "E %s %s" % ["enter", str(door.get("label", "the room"))])
+		return
 	var nid := _nearest_npc(2.5)
 	if nid != "":
 		var hint := "E talk"
@@ -538,6 +575,14 @@ func _unhandled_input(event: InputEvent) -> void:
 					Game.pending_spawn = _arr_vec3(sp["target_spawn"])
 				Game.travel_to(str(sp.get("target_scene", "res://game/scenes/town.tscn")))
 				get_viewport().set_input_as_handled()
+			return
+		var door := _nearest_door()
+		if not door.is_empty():
+			var ts: Variant = door.get("target_spawn", null)
+			if typeof(ts) == TYPE_ARRAY and (ts as Array).size() == 3:
+				Game.pending_spawn = _arr_vec3(ts as Array)
+			Game.travel_to(str(door.get("target_scene", "")))
+			get_viewport().set_input_as_handled()
 			return
 		var nid := _nearest_npc(2.8)
 		if nid != "":
@@ -812,6 +857,148 @@ func _build_signposts(data: Dictionary) -> void:
 		else:
 			entry.erase("target_spawn")
 		_signposts.append(entry)
+
+
+## True when the area data marks it "kind": "interior" (indoor rooms: no sky,
+## fog, weather or sun; own environment and geometry).
+func _is_interior(data: Dictionary) -> bool:
+	return str(data.get("kind", "")) == "interior"
+
+
+## Interior environment: a WorldEnvironment with a flat background colour and
+## ambient light only (data "bg_color", "ambient_color", "ambient_energy") —
+## no sky, fog, weather or sun (the room's own lights do the job).
+func _build_interior_environment(data: Dictionary) -> void:
+	# The interior environment lives in SceneLook (like the exterior one).
+	_look = SceneLook.new()
+	_look.build_interior_environment(self, data)
+	_env = _look.env
+	_sun = null
+
+
+## Interior geometry: an optional "room_scene" (.tscn or .glb) loaded as
+## 'RoomShell' and occlusion-wrapped, then box meshes for "floors"/"decks"
+## (plain material — the player walks on them, no occlusion bubble) and for
+## "walls"/"blocked_boxes" (occlusion-wrapped so they cut the bubble).
+func _build_interior_geometry(data: Dictionary) -> void:
+	var room := str(data.get("room_scene", ""))
+	if room != "":
+		var holder: Node3D = null
+		if room.ends_with(".tscn"):
+			var ps := load(room) as PackedScene
+			if ps != null:
+				holder = ps.instantiate() as Node3D
+		else:
+			var doc := GLTFDocument.new()
+			var state := GLTFState.new()
+			if doc.append_from_file(ProjectSettings.globalize_path(room), state) == OK:
+				holder = doc.generate_scene(state) as Node3D
+		if holder == null:
+			push_error("AreaBase: cannot load interior room scene " + room)
+		else:
+			holder.name = "RoomShell"
+			_apply_occlusion_to_subtree(holder)
+			add_child(holder)
+	for key: String in ["floors", "decks"]:
+		for raw in data.get(key, []):
+			if typeof(raw) != TYPE_DICTIONARY:
+				continue
+			var e := raw as Dictionary
+			_interior_box(
+				str(e.get("name", key.capitalize())),
+				_arr_vec3(e.get("pos", [0.0, 0.0, 0.0])),
+				_arr_vec3(e.get("size", [1.0, 0.1, 1.0])),
+				_mat(_arr_color(e.get("color", [0.45, 0.42, 0.38])), 0.9),
+				float(e.get("rot_y", 0.0))
+			)
+	for key: String in ["walls", "blocked_boxes"]:
+		for raw in data.get(key, []):
+			if typeof(raw) != TYPE_DICTIONARY:
+				continue
+			var e := raw as Dictionary
+			_interior_box(
+				str(e.get("name", key.capitalize())),
+				_arr_vec3(e.get("pos", [0.0, 1.0, 0.0])),
+				_arr_vec3(e.get("size", [1.0, 2.0, 0.2])),
+				_wrap_occlusion_material(_mat(_arr_color(e.get("color", [0.50, 0.46, 0.42])), 0.95)),
+				float(e.get("rot_y", 0.0))
+			)
+
+
+## One room box (rot_y degrees about Y) at pos with the given material.
+func _interior_box(node_name: String, pos: Vector3, size: Vector3, mat: Material, rot_y_deg: float = 0.0) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation_degrees.y = rot_y_deg
+	add_child(mi)
+
+
+## Doors into interiors: "doors" entries plus any lot with a non-empty
+## "interior" block (its door position is the lot's "door"). Each door entry is
+## normalized to {pos, target_scene, target_spawn (3-array or absent), label}.
+func _build_doors(data: Dictionary) -> void:
+	_doors.clear()
+	for raw in data.get("doors", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var d := raw as Dictionary
+		var scene_path := str(d.get("interior_scene", ""))
+		if scene_path == "":
+			continue
+		_doors.append(_door_entry(_arr_vec3(d.get("pos", [0.0, 0.0, 0.0])), scene_path,
+				d.get("interior_spawn", null), str(d.get("interior_label", "the room"))))
+	for raw in data.get("lots", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var lot := raw as Dictionary
+		var inter: Variant = lot.get("interior", null)
+		if typeof(inter) != TYPE_DICTIONARY or (inter as Dictionary).is_empty():
+			continue
+		if not lot.has("door"):
+			continue
+		var scene_path := str((inter as Dictionary).get("interior_scene", ""))
+		if scene_path == "":
+			continue
+		_doors.append(_door_entry(_arr_vec3(lot["door"]), scene_path,
+				(inter as Dictionary).get("interior_spawn", null),
+				str((inter as Dictionary).get("interior_label", "the room"))))
+
+
+## One normalized door entry; target_spawn is kept only as a 3-element array
+## (the same shape rule _build_signposts uses, so _unhandled_input can trust it).
+func _door_entry(pos: Vector3, scene_path: String, spawn: Variant, label: String) -> Dictionary:
+	var entry := {
+		"pos": pos,
+		"target_scene": scene_path,
+		"label": label,
+	}
+	if typeof(spawn) == TYPE_ARRAY and (spawn as Array).size() == 3:
+		entry["target_spawn"] = spawn as Array
+	return entry
+
+
+## The door within max_dist metres of the angler (empty dict when none).
+func _nearest_door(max_dist: float = 2.0) -> Dictionary:
+	if _angler == null:
+		return {}
+	var best: Dictionary = {}
+	var best_d := max_dist
+	for d in _doors:
+		var dist := _angler.global_position.distance_to(d["pos"] as Vector3)
+		if dist < best_d:
+			best_d = dist
+			best = d
+	return best
+
+
+## Every door in the area (headless checks read this).
+func get_doors() -> Array[Dictionary]:
+	return _doors
 
 
 func _build_pond_details(data: Dictionary) -> void:
@@ -1276,6 +1463,20 @@ func _build_colliders(data: Dictionary) -> void:
 	if data.has("camp_chair"):
 		var chp: Vector3 = _arr_vec3(data["camp_chair"])
 		_colliders.append({"type": "circle", "pos": Vector3(chp.x, 0.0, chp.z), "radius": 0.35})
+	# Interior walls and blocked volumes: box colliders (optional rot_y, degrees).
+	for key: String in ["walls", "blocked_boxes"]:
+		for raw in data.get(key, []):
+			if typeof(raw) != TYPE_DICTIONARY:
+				continue
+			var w := raw as Dictionary
+			var wp := _arr_vec3(w.get("pos", [0.0, 0.0, 0.0]))
+			var ws := _arr_vec3(w.get("size", [1.0, 1.0, 1.0]))
+			_colliders.append({
+				"type": "box",
+				"pos": Vector3(wp.x, 0.0, wp.z),
+				"size": Vector3(ws.x, 0.0, ws.z),
+				"rot_y": float(w.get("rot_y", 0.0)),
+			})
 
 
 func _spawn_npcs(data: Dictionary) -> void:
@@ -1656,7 +1857,14 @@ func _update_fishing_visuals(delta: float) -> void:
 		var horiz := Vector3(to_fly.x, 0.0, to_fly.z)
 		var fwd := horiz.normalized() if horiz.length() > 0.05 else Vector3(0.0, 0.0, -1.0)
 		var tension: float = clampf(f.get_tension() if st == "FIGHTING" else 0.12, 0.0, 1.2)
-		var side_vec := Vector3(f.get_rod_angle() * 0.85, 0.0, 0.0) if st == "FIGHTING" else Vector3.ZERO
+		# Side pressure runs along the camera's flattened right axis, so "steer
+		# right" matches the screen whatever the camera yaw.
+		var side_vec := Vector3.ZERO
+		if st == "FIGHTING":
+			var cam_right := _camera.global_transform.basis.x if _camera != null else Vector3.RIGHT
+			cam_right.y = 0.0
+			cam_right = cam_right.normalized() if cam_right.length_squared() > 0.0001 else Vector3.RIGHT
+			side_vec = cam_right * (f.get_rod_angle() * 0.85)
 
 		# Rod tip: stays inside viewport, bends toward the fly + side pressure.
 		# While DRIFTING the tip height follows rod_tip_height and drag_tension
@@ -1769,6 +1977,9 @@ func _update_drag_wake(f: Node, st: String) -> void:
 
 
 func apply_season_palette() -> void:
+	# Interiors keep their own fixed palette (no season bank/foliage retint).
+	if _is_interior(_area_data_cache):
+		return
 	if not get_tree().root.has_node("Clock"):
 		return
 	var clk := get_tree().root.get_node("Clock")
@@ -1977,9 +2188,11 @@ func _wrap_occlusion_material(orig: Material) -> ShaderMaterial:
 	if cull == BaseMaterial3D.CULL_DISABLED:
 		shader_path = "res://game/shaders/occlusion_cutout_double.gdshader"
 	sm.shader = load(shader_path) as Shader
-	# Bubble size is data (m17 bubble-size): read from Game.tuning at wrap time,
-	# never hard-coded literals.
-	var frac := float(Game.tuning.get("occlusion_screen_fraction", 0.40))
+	# Bubble size is data (m17 bubble-size): the area's own
+	# "occlusion_screen_fraction" wins when set, else the tuning key — never a
+	# hard-coded literal.
+	var frac := _occlusion_screen_fraction if _occlusion_screen_fraction > 0.0 \
+			else float(Game.tuning.get("occlusion_screen_fraction", 0.40))
 	var core := float(Game.tuning.get("occlusion_core_ratio", 0.60))
 	var depth_m := float(Game.tuning.get("occlusion_depth_margin_m", 0.35))
 	if orig is BaseMaterial3D:
@@ -2153,6 +2366,14 @@ func is_occlusion_active() -> bool:
 
 func get_occlusion_player_pos() -> Vector3:
 	return _occlusion_player_pos
+
+
+## The screen fraction this area's occlusion bubble uses: the area's own
+## "occlusion_screen_fraction" when set (> 0), else the tuning key.
+func get_occlusion_screen_fraction() -> float:
+	if _occlusion_screen_fraction > 0.0:
+		return _occlusion_screen_fraction
+	return float(Game.tuning.get("occlusion_screen_fraction", 0.40))
 
 
 ## Terrain-model areas (m8): load the baked glb at runtime exactly like
@@ -2449,10 +2670,12 @@ func _spawn_angler(data: Dictionary) -> void:
 	# the terrain snap below fixes y (pending_spawn y is only a fallback).
 	if Game.pending_spawn is Vector3:
 		_angler.position = Game.pending_spawn as Vector3
-	if _angler.geo.has_terrain():
-		var gy := _angler.geo.ground_y(_angler.position.x, _angler.position.z)
-		if not is_nan(gy):
-			_angler.position.y = gy
+	# Snap to the ground surface whenever there is one, even without a heightmap
+	# (ground_y returns the deck/bridge height there, 0.0 on flat ground), so deck
+	# spawns land at deck height.
+	var gy := _angler.geo.ground_y(_angler.position.x, _angler.position.z)
+	if is_finite(gy):
+		_angler.position.y = gy
 	Game.pending_spawn = null
 	_angler.bounds = data.get("bounds", {})
 	_angler.wade_bounds = data.get("wade_bounds", {})
@@ -2479,5 +2702,17 @@ func _build_camera(data: Dictionary) -> void:
 	_camera.fov = float(Game.tuning.get("cam_fov", 32.0))
 	_camera.attributes = _look.make_camera_attributes()
 	add_child(_camera)
-	_camera.global_position = _angler.global_position + _cam_offset
+	# Camera yaw zones: snap to the spawn, sync the angler, place the camera on
+	# the yaw-rotated offset (yaw 0 — areas without zones — is the old placement).
+	_camera_zones = CameraZones.from_area(data)
+	var yaw_deg := _camera_zones.snap_to_position(_angler.global_position)
+	var yaw_rad := deg_to_rad(yaw_deg)
+	_angler.camera_yaw_rad = yaw_rad
+	_angler.refresh_facing_for_camera()
+	_camera.global_position = _angler.global_position + _cam_offset.rotated(Vector3.UP, yaw_rad)
 	_camera.look_at(_angler.global_position + Vector3(0.0, _cam_look_y, 0.0))
+
+
+## Current camera yaw in degrees (0.0 with no zones; zones ease it per area data).
+func get_camera_yaw_deg() -> float:
+	return _camera_zones.current_yaw_deg if _camera_zones != null else 0.0
