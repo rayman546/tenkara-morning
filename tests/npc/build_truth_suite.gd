@@ -8,6 +8,13 @@ const QUESTIONS := [
 	"What's working?", "What flies should I use?", "What's hatching right now?", "Where's the hot water?",
 	"Where do the big fish hold?", "What's your biggest catch?", "Where's the tackle shop?", "What rod do I need for the pond?",
 	"Is there a trophy fish around here?", "When is the best time to fish?", "How much does a better rod cost?", "What lives in Mirror Pond?",
+	"What lives in Circumference Pond?", "What's your favorite fish?", "Which lane is best?",
+	"What do you pay for a Tier 3 fish?", "Which fish is worth the most?", "What is the best rod for a Tier 4 fish?",
+]
+## Fixed out-of-game names that must never be spoken, whatever the sheet lists.
+const ALIEN_NAMES := [
+	"tuna", "salmon", "pike", "catfish", "bass", "woolly bugger", "royal wulff",
+	"lighthouse", "waterfall", "ocean", "volcano", "unicorn", "electric eel",
 ]
 const SEASONS := ["spring", "autumn"]
 const NPCS := ["old_ranger", "shopkeeper", "fishmonger"]
@@ -21,7 +28,7 @@ func _all_names() -> Array[String]:
 	for it in reg.all_items():
 		var n := str((it as Dictionary).get("name", ""))
 		if n.length() >= 4 and not names.has(n): names.append(n)
-	for area_id in ["stream2", "pond", "town"]:
+	for area_id in ["stream2", "circumference_pond", "pond", "town"]:
 		var a: Dictionary = DataLoader.load_area(area_id)
 		var an := str(a.get("name", ""))
 		if an.length() >= 4 and not names.has(an): names.append(an)
@@ -46,6 +53,8 @@ func _run() -> void:
 			var forbidden: Array[String] = []
 			for n in names:
 				if not low.contains(n.to_lower()): forbidden.append(n)
+			for alien in ALIEN_NAMES:
+				if not forbidden.has(alien): forbidden.append(alien)
 			for q in QUESTIONS:
 				cases.append([str(npc.get("name", npc_id)), str(npc.get("persona", "")), facts, q, [], forbidden])
 	var f := FileAccess.open("res://tests/npc/truth_suite.json", FileAccess.WRITE)
