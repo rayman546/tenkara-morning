@@ -32,6 +32,16 @@ func _force_steady(f: FishingFight) -> void:
 	f.fish_x = 0.0
 	f.line_out = 0.0
 	f.outcome = ""
+	# fish_velocity is a new (not-yet-implemented) API: reset it via dynamic
+	# access so blocks never carry velocity over and it stays parse-safe.
+	if f.get("fish_velocity") != null:
+		f.set("fish_velocity", 0.0)
+	if f.get("line_out_max") != null:
+		f.set("line_out_max", 0.0)
+	if f.get("max_tension") != null:
+		f.set("max_tension", 0.0)
+	if f.get("over_tension_time") != null:
+		f.set("over_tension_time", 0.0)
 
 
 func _step_s(f: FishingFight, seconds: float, rod: float) -> void:
