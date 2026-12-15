@@ -78,12 +78,20 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 
 ## Planned queue (in order — Topher-approved order lives here, nowhere else)
 
-1. **NPC fact sheets + dialogue fun** *(Topher 2026-12-14: next — "that'll get me excited about working
-   on the rest of the game")*. Fill fact sheets from journal/trophy/species/shop/area data so NPCs stop
-   saying "I don't know" for things the game knows; richer personas in `data/npc/`; rerun truth suite +
-   gauntlet; verify live with Kokoro. `[scope to be fleshed out in the ordering session]`
-2. **Everything else — ORDER PENDING.** Candidate backlog below; Topher + Claude order it together before
-   queueing anything.
+**Confirmed start (Topher 2026-12-14):**
+1. **NPC fact sheets + dialogue fun** *(next — "that'll get me excited about working on the rest of the
+   game")*. Fill fact sheets from journal/trophy/species/shop/area data so NPCs stop saying "I don't
+   know" for things the game knows; richer personas in `data/npc/`; rerun truth suite + gauntlet;
+   verify live with Kokoro. `[scope to be fleshed out in the ordering session]`
+2. **Fish-on-the-line feel rework** (directional rod-vs-fish bar + opposition really brakes the fish;
+   design pass with Topher first — his verbatim notes are in DESIGN.md).
+3. **m28 — wire the real player house interior** (shells/furniture/tiles/cards already delivered).
+4. **One NPC in their building / shop** *(which NPC + which building: TBD — see open decisions)*, with
+   more NPCs + shops interspersed through the queue.
+5. **Circumference Pond smoothing + rim install** (asset delivered, 86/86) slots in as a quick install
+   whenever the queue has a gap.
+6. **Everything else — ORDER PENDING.** Candidate backlog below; Topher orders the rest with Claude's
+   input before queueing anything.
 
 ### Candidate backlog (unordered — to be ordered)
 
