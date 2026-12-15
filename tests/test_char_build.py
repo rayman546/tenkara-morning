@@ -6,6 +6,7 @@ Run: python3 -m unittest discover -s tests -p 'test_char_build*.py' -q   (cwd = 
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -90,6 +91,15 @@ def has_magenta(img):
 
 def opaque_rgb(img):
     return {p[:3] for p in img.getdata() if p[3] > 0}
+
+
+def upper_centre_x(img, bb):
+    """Centre x of the opaque pixels in the upper 45% of the frame's own bbox."""
+    rows = range(bb[1], bb[1] + max(1, int(bb[5] * 0.45)))
+    xs = [x for y in rows for x in range(img.width) if img.getpixel((x, y))[3] > 0]
+    if not xs:
+        raise AssertionError("no opaque pixels in upper 45% of bbox")
+    return (min(xs) + max(xs)) / 2.0
 
 
 class CharBuildCase(unittest.TestCase):
@@ -200,9 +210,17 @@ class TestCharBuildChop(CharBuildCase):
             self.assertEqual(img.size, (CELL, CELL))
             self.assertTrue(is_hard_alpha(img), "chop frame %s has soft alpha" % p.name)
             self.assertFalse(has_magenta(img), "chop frame %s still has magenta" % p.name)
-            self.assertEqual(img.getpixel((4, 30))[3], 255, "chop frame %s bottom row 30 not opaque" % p.name)
-            # the figures reproduce the source figures exactly (strip was built from them)
-            self.assertEqual(img.tobytes(), self.figures[frame_name("idle", "front", i)].tobytes())
+            # chop crops the figure and re-centres it on anchor x=16, so the bytes are NOT the raw cell
+            bb = bbox(img)
+            self.assertIsNotNone(bb, "chop frame %s empty" % p.name)
+            self.assertEqual(bb[3], 30, "chop frame %s bbox does not end on row 30" % p.name)
+            self.assertEqual(bb[4], 5, "chop frame %s bbox width != 5" % p.name)
+            self.assertEqual(bb[5], SHEET_HEIGHTS[("idle", "front")][i],
+                             "chop frame %s bbox height != source height" % p.name)
+            self.assertEqual(opaque_rgb(img), {(200, 30, 30)},
+                             "chop frame %s opaque colour != (200, 30, 30)" % p.name)
+            cx = upper_centre_x(img, bb)
+            self.assertLessEqual(abs(cx - 16), 2, "chop frame %s upper centre x %.1f" % (p.name, cx))
 
 
 class TestCharBuildNormalize(CharBuildCase):
@@ -227,11 +245,8 @@ class TestCharBuildNormalize(CharBuildCase):
                 # bottom row == 30
                 self.assertEqual(img.getpixel((bb[0], 30))[3], 255, "%s bottom row not opaque" % name)
                 self.assertEqual(bb[3], 30, "%s bbox does not end on row 30" % name)
-                # upper 45% (rows 0..14) bbox centre x within 16 +/- 2
-                ys = [y for y in range(0, int(0.45 * CELL)) if any(img.getpixel((x, y))[3] > 0 for x in range(CELL))]
-                self.assertTrue(ys, "%s no opaque pixels in upper 45%%" % name)
-                xs = [x for y in ys for x in range(CELL) if img.getpixel((x, y))[3] > 0]
-                cx = (min(xs) + max(xs)) / 2.0
+                # upper 45% of the frame's own opaque bbox centre x within 16 +/- 2
+                cx = upper_centre_x(img, bb)
                 self.assertLessEqual(abs(cx - 16), 2, "%s upper centre x %.1f" % (name, cx))
             # max bbox height 20 +/- 1 per sheet ...
             self.assertLessEqual(max(scaled), TARGET_H + 1)
@@ -243,15 +258,13 @@ class TestCharBuildNormalize(CharBuildCase):
                                      "%s_%s frame %d: got %d want ~%d" % (anim, view, i, scaled[i], expect))
 
     def test_normalize_frames_next_to_config_when_src_omitted(self):
-        src2 = self.tmp / "src2"
-        src2.mkdir()
         for name, fig in self.figures.items():
-            fig.save(src2 / name)
+            fig.save(self.tmp / name)
         self.make_config(src=None)
         r = self.run_cli("normalize", str(self.config_path))
         self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
-        p = self.find_frame(frame_name("idle", "front", 0), prefer=[self.out, self.tmp])
-        self.assertIsNotNone(p, "normalized frame missing\n%s" % r.stdout)
+        p = self.out / frame_name("idle", "front", 0)
+        self.assertTrue(p.exists(), "normalized frame missing from out\n%s" % r.stdout)
         img = Image.open(p).convert("RGBA")
         self.assertEqual(img.size, (CELL, CELL))
 
@@ -266,9 +279,9 @@ class TestCharBuildPalette(CharBuildCase):
         self.assertTrue(self.palette_out.exists(), "palette_out .gpl not written")
         gpl_colors = set()
         for line in self.palette_out.read_text().splitlines():
-            line = line.strip()
-            if line.startswith("#") and len(line) == 7:
-                gpl_colors.add(tuple(int(line[1 + 2 * k:3 + 2 * k], 16) for k in range(3)))
+            mm = re.match(r"^\s*(\d+)\s+(\d+)\s+(\d+)", line)
+            if mm:
+                gpl_colors.add((int(mm.group(1)), int(mm.group(2)), int(mm.group(3))))
         self.assertGreaterEqual(len(gpl_colors), 1)
         self.assertLessEqual(len(gpl_colors), 8, ".gpl lists more than 8 colours")
         union = set()
@@ -299,8 +312,8 @@ class TestCharBuildManifest(CharBuildCase):
             self.assertEqual(m[key], cfg[key])
         self.assertEqual(m["hand_r"], self.hand_r, "manifest hand_r != input JSON")
         self.assertIn("hand_r_note", m, "manifest missing hand_r_note")
-        # deleting one required frame must make manifest fail
-        victim = self.src / frame_name("walk", "side", 1)
+        # deleting one required frame from the OUTPUT dir must make manifest fail
+        victim = self.out / frame_name("walk", "side", 1)
         victim.unlink()
         r = self.run_cli("manifest", str(self.config_path))
         self.assertNotEqual(r.returncode, 0, "manifest accepted a missing frame")
@@ -313,11 +326,22 @@ class TestCharBuildAll(CharBuildCase):
         self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
         for i in range(2):
             name = frame_name("cast", "front", i)
-            p = self.find_frame(name)
-            self.assertIsNotNone(p, "all --chop did not produce %s\n%s" % (name, r.stdout))
+            p = self.src / name
+            self.assertTrue(p.exists(), "all --chop did not write %s to src\n%s" % (name, r.stdout))
             img = Image.open(p).convert("RGBA")
-            self.assertEqual(img.tobytes(), self.figures[frame_name("idle", "front", i)].tobytes(),
-                             "all --chop did not reproduce the strip figure %s" % name)
+            self.assertEqual(img.size, (CELL, CELL), "%s not 32x32" % name)
+            self.assertTrue(is_hard_alpha(img), "%s soft alpha" % name)
+            self.assertFalse(has_magenta(img), "%s still has magenta" % name)
+            bb = bbox(img)
+            self.assertIsNotNone(bb, "%s empty" % name)
+            self.assertEqual(bb[3], 30, "%s bbox does not end on row 30" % name)
+            self.assertEqual(bb[4], 5, "%s bbox width != 5" % name)
+            self.assertEqual(bb[5], SHEET_HEIGHTS[("idle", "front")][i],
+                             "%s bbox height != source height" % name)
+            self.assertEqual(opaque_rgb(img), {(200, 30, 30)},
+                             "%s opaque colour != (200, 30, 30)" % name)
+            cx = upper_centre_x(img, bb)
+            self.assertLessEqual(abs(cx - 16), 2, "%s upper centre x %.1f" % (name, cx))
         # normalized frames and manifest exist
         p = self.find_frame(frame_name("idle", "front", 0), prefer=[self.out, self.src])
         self.assertIsNotNone(p, "all --chop produced no normalized frames\n%s" % r.stdout)
