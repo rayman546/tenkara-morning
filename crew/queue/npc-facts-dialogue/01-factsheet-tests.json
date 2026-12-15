@@ -1,0 +1,27 @@
+{
+ "id": "factsheet-v2-tests",
+ "title": "Failing test: expanded NPC fact sheets (areas/species/lanes/trophies/hatches/shop/journal/personal facts)",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_npc_facts_v2.gd"
+ ],
+ "context": [
+  "game/scripts/npc/factsheet.gd",
+  "game/scripts/world/journal.gd",
+  "tests/test_fact_sheet_full.gd",
+  "tests/test_npc_systems.gd",
+  "data/npc/fishmonger.json",
+  "data/species.json",
+  "data/items.json",
+  "MASTER.md"
+ ],
+ "brief": "Write the failing test first in `tests/test_npc_facts_v2.gd` (extends RefCounted, `test_*` methods taking `t`, `_autoload(name)` helper like `tests/test_npc_systems.gd`). Do NOT edit game code/data/tools. It must fail now and pass after the implementation job. Reset/clear `Journal` and restore `Clock.season_id`/`hour` in each test that changes them.\n\nContract to test (read current `factsheet.gd` and `journal.gd` first):\n1. `FactSheet.build(npc_id, \"free\")` for old_ranger/shopkeeper/fishmonger returns `sheet[\"areas\"]`: an Array covering ids `stream2`, `circumference_pond`, `pond`. Find by `id`. Each entry has: `id`, `name` (display name from area data), `species` (Array of display names from the area's `species_caps` resolved through `species.json`), `lanes` (all lane display names from the area), `hot_lanes` (up to 3 lane names sorted by lane `quality` desc, stable tie order; stream2 must start `[\"Deep Pool\",\"Cliff Undercut\",\"Cliff Seam\"]`, circumference_pond must start with `\"Willow Deep\"`), `trophy` (Dictionary with `name`, `seasons` Array, `start_hour`, `end_hour`, `caught` bool; stream2 -> Old Cedar Char/autumn/5.0/8.0; circumference_pond & pond -> Golden Pond Koi, seasons includes spring and autumn, 5.0..20.0; empty/`{}`-safe if an area has no trophy). Facts joined contain every area name, every species name and every lane name in `areas`, plus the trophy names, seasons and start/end times (`5:00`, `8:00`, `20:00`). Support BOTH trophy data shapes: `season_id` string (stream2/pond) and `seasons` array (circumference_pond).\n2. `sheet[\"hatches\"]`: Array with every `data/hatches.json` entry resolved to display names: keys `area_id` (or area name), `season`, `insects` (Array of display names), `start_hour`, `end_hour`. Facts mention hatch windows for both spring and autumn on Cedar Brook (upper), Circumference Pond and Mirror Pond (insect display names + start/end times).\n3. Shop facts: shopkeeper sheet facts contain every priced (`price > 0`) rod/line/tippet/fly item name from `items.json` with its price, plus \"Rods on my shelves, weakest to strongest: ...\" in tier order (keep existing test expectations: Mirror Pond, 3.9m Keiryu Master Rod, 2X Heavy Tippet, 3.6m Carbon Tenkara, 3X Fluorocarbon Tippet, Old Cedar Char, Mirror Carp, Golden Pond Koi). fishmonger facts contain the tier base prices 10..320 and the most valuable fish fact naming `Golden Pond Koi` and `320`. Sheet also exposes `shop_items` (Array of {type,name,price,tier} for priced tackle items; empty for non-tackle), `tier_prices` (Array[int] for fish_market; empty otherwise).\n4. Journal: new methods on `Journal`: `total() -> int` (all recorded fish count across areas), `biggest_any() -> Dictionary` (largest length_cm fish anywhere, copy or {}), `latest() -> Dictionary` (most recently recorded fish anywhere, copy or {}). Record stream Yamame Trout 31.5 cm and pond Mirror Carp 45.0 cm; assert those methods; `clear()` resets all. Build shopkeeper (town) sheet: new keys `biggest_any` (45.0), `latest_catch` (Mirror Carp), `total_caught` (2); facts joined contain `45`/`Mirror Carp` and the total. Build old_ranger sheet: existing area `biggest` still returns 31.5 stream fish (existing behavior) and facts contain it. Record Old Cedar Char (species_id fish_char_trophy_t3) in stream: old_ranger areas' stream2 `trophy.caught` is true and facts say caught; after clear it is false. Clear Journal after.\n5. Richer NPC data: `FactSheet.load_npc(id)` (and raw `data/npc/<id>.json`) for each of fishmonger/old_ranger/shopkeeper has `greetings` Array >=2 non-empty short strings, `suggested_questions` Array exactly 4 distinct non-empty strings, `personal_facts` Array >=2 non-empty strings, `persona` non-empty >=80 chars. Sheet exposes `greetings`, `suggested_questions` equal to data, `personal_facts`, and every personal fact appears verbatim in `sheet[\"facts\"]`.\n6. No internal ids in new facts: none of the facts for any NPC may contain `fish_`, `rod_`, `tippet_`, `fly_`, `line_`, `insect_` or raw lane ids like `deep_pool`/`cliff_seam` (display names only).\n\nRun `TEST_ONLY=test_npc_facts_v2.gd godot --headless --path . -s tests/run_tests.gd`; confirm it fails now with FAIL lines and no SCRIPT ERROR.",
+ "checks": [
+  "test -f tests/test_npc_facts_v2.gd && grep -q 'func test_' tests/test_npc_facts_v2.gd && out=$(TEST_ONLY=test_npc_facts_v2.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_npc_facts_v2.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

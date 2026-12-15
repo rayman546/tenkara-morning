@@ -1,0 +1,28 @@
+{
+ "id": "factsheet-v2-tests-fix",
+ "title": "Fix-up: Failing test: expanded NPC fact sheets (areas/species/lanes/trophies/hatches/shop/journal/personal facts)",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "tests/test_npc_facts_v2.gd"
+ ],
+ "context": [
+  "game/scripts/npc/factsheet.gd",
+  "game/scripts/world/journal.gd",
+  "tests/test_fact_sheet_full.gd",
+  "tests/test_npc_systems.gd",
+  "data/npc/fishmonger.json",
+  "data/species.json",
+  "data/items.json",
+  "MASTER.md"
+ ],
+ "brief": "Fix ONLY `tests/test_npc_facts_v2.gd` (you own only that file; do not edit game code/data/tools; the test MUST stay red until the separate implementation job runs \u2014 do not ask for implementation via NEEDS). Apply all four reviewer points:\n1. `_hour_labels()` must format fractional hours honestly: emit `H:00` only when minutes == 0, otherwise `H:30` for .5 (e.g. 5.5 -> `5:30`, 14.5 -> `14:30`). Update helpers/expected hour strings so half-hour hatch times in data/hatches.json are required exactly, not silently rounded to :00.\n2. In `test_trophy_entries_support_both_data_shapes`, replace the tautological `st.get(\"caught\", null) is bool or st.has(\"caught\")` with `st.get(\"caught\", null) is bool` (and assert `caught` is false by default, true after journal record as applicable).\n3. Strengthen hatch fact assertions: for EACH of the three display areas (Cedar Brook (upper), Circumference Pond, Mirror Pond) and BOTH seasons (spring, autumn), find fact line(s) that contain together: the area display name, the season name, every insect display name for the matching data/hatches.json entry, and that window's exact start and end times formatted as above (`5:30`, `10:30`, etc.). Do not let a global `joined` substring or the other pond's name satisfy an area. Explicitly assert facts mention both Circumference Pond and Mirror Pond hatch windows (data/hatches.json `area_id: \"pond\"` applies to both pond display areas: Circumference Pond via circumference_pond.json and Mirror Pond via pond.json).\n4. Keep all existing assertions and keep the test failing now only on missing implementation (FAIL lines, no SCRIPT ERROR). Run `TEST_ONLY=test_npc_facts_v2.gd godot --headless --path . -s tests/run_tests.gd` to confirm red.",
+ "checks": [
+  "test -f tests/test_npc_facts_v2.gd && grep -q 'func test_' tests/test_npc_facts_v2.gd && out=$(TEST_ONLY=test_npc_facts_v2.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_npc_facts_v2.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/npc-facts-dialogue/factsheet-v2-tests",
+ "expect_red": true
+}

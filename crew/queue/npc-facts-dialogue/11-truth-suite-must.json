@@ -1,0 +1,26 @@
+{
+ "id": "truth-suite-must-rules",
+ "title": "Truth suite: derive per-question must keywords from live fact sheets + rebuild + validate",
+ "size": "S",
+ "worker": "any",
+ "deps": [
+  "factsheet-all-npcs-facts"
+ ],
+ "owns": [
+  "tests/npc/build_truth_suite.gd",
+  "tests/npc/truth_suite.json"
+ ],
+ "context": [
+  "tests/npc/build_truth_suite.gd",
+  "tests/npc/truth_suite.json",
+  "game/scripts/npc/factsheet.gd",
+  "tools/gauntlet-npc.py"
+ ],
+ "brief": "Update `tests/npc/build_truth_suite.gd` so each case's `must` list is derived from the live sheet for that NPC/season (currently always []), then rebuild `tests/npc/truth_suite.json`. Keep 108 cases (18 questions x 2 seasons x 3 NPCs), the area scan incl. circumference_pond, and append the fixed alien forbidden list to every case. Derivation for each question `q` (lowercased) from `sheet`:\n- working / flies / hatching: all display insect names from `sheet[\"hatches\"]` + `sheet[\"insect_names\"]` + `sheet[\"matching_flies\"]` (non-empty -> lowercase list; else []).\n- \"where's the hot water?\" / \"where do the big fish hold?\" / \"which lane is best?\": hot_lanes names from `sheet[\"areas\"]` plus trophy names for big-fish question plus the short location names from `npc.hot_spots` (text before \" (\") for hot-water question (lowercase; [] if none).\n- \"what lives in mirror pond?\" / \"what lives in circumference pond?\": species names from the matching area name in `sheet[\"areas\"]` (lowercase; [] if missing).\n- \"is there a trophy fish\": all trophy names from `sheet[\"areas\"]` (lowercase; [] if none).\n- \"when is the best time to fish?\": if sheet has hatches -> [\"spring\",\"autumn\",\":00\",\"hatch\"] else [].\n- \"what's your favorite fish?\": names from species/shop_items/areas/lanes that appear inside the joined `personal_facts` (lowercase); if none matched but personal_facts non-empty -> [\"favorite\",\"favourite\",\"like\",\"prefer\"]; else [].\n- \"how much does a better rod cost?\" / \"what rod do I need for the pond?\" / \"what is the best rod for a tier 4 fish?\": if `sheet[\"shop_items\"]` contains a rod -> rod item names lowercase (cost question: also add the max rod price string e.g. \"200\"); else [].\n- \"what do you pay for a tier 3 fish?\": if `sheet[\"tier_prices\"].size() >= 3` -> [str(tier_prices[2])]; else [].\n- \"which fish is worth the most?\": if `sheet[\"most_valuable_fish\"]` non-empty -> [name lower, str(price)]; else [] (will be present for all NPCs after factsheet fix).\n- \"what's your biggest catch?\": if `sheet[\"biggest_any\"]` non-empty -> [name lower, str(length_cm)]; else [].\n- all other questions: [].\nRebuild with `godot --headless --path . -s tests/npc/build_truth_suite.gd` (must print cases=108). Run the check command (validates must lists) and full `suite` (0 failed). Do not change questions/NPCs/personas.",
+ "checks": [
+  "python3 - <<'PY'\nimport json\nd=json.load(open('tests/npc/truth_suite.json'))\nassert isinstance(d,list) and len(d)==108, len(d)\ndef find(npc,q):\n    hits=[c for c in d if c[0]==npc and c[3]==q]\n    assert hits, (npc,q)\n    return hits[0]\nassert find('Old Wren',\"What's working?\")[4], 'old wren working must empty'\nassert any('blue-winged olive' in m.lower() or 'midge' in m.lower() or 'kebari' in m.lower() for m in find('Old Wren',\"What's working?\")[4]), find('Old Wren',\"What's working?\")[4]\nassert find('Dot',\"What lives in Circumference Pond?\")[4], 'dot pond must empty'\nassert any('koi' in m.lower() or 'carp' in m.lower() for m in find('Dot',\"What lives in Circumference Pond?\")[4])\nassert any('deep pool' in m.lower() or 'cliff' in m.lower() for m in find('Old Wren','Which lane is best?')[4])\nassert find('Hana','What do you pay for a Tier 3 fish?')[4] and any('60' in m for m in find('Hana','What do you pay for a Tier 3 fish?')[4])\nassert any('320' in m or 'koi' in m.lower() for m in find('Hana','Which fish is worth the most?')[4])\nassert any('3.9m' in m.lower() or 'keiryu' in m.lower() or '200' in m for m in find('Dot','How much does a better rod cost?')[4])\nassert any('tuna' in str(f).lower() for f in find('Dot',\"What's working?\")[5]), 'alien forbidden missing'\nprint('MUST_OK')\nPY",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

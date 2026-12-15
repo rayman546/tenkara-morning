@@ -1,0 +1,28 @@
+{
+ "id": "npc-persona-data",
+ "title": "Enrich data/npc personas: greetings, suggested chips, personal facts (prose reviewable)",
+ "size": "S",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "data/npc/fishmonger.json",
+  "data/npc/old_ranger.json",
+  "data/npc/shopkeeper.json"
+ ],
+ "context": [
+  "data/npc/old_ranger.json",
+  "data/npc/shopkeeper.json",
+  "data/npc/fishmonger.json",
+  "tests/test_npc_facts_v2.gd",
+  "tests/test_npc_dialogue_fun.gd",
+  "tests/test_old_ranger_town_dirs.gd",
+  "DESIGN.md"
+ ],
+ "brief": "Enrich the three `data/npc/*.json` files (only these files; keep valid JSON and every existing key: id/name/character_sprite/area_id/shop_role/voice/spawn/facing/hot_spots/shop_directions/quest_lines must stay, with the pinned wording intact: old_ranger shop_directions keeps Cedar Town + Hana and no Dot/Cedar Trading Post; old_ranger quest_lines.level2_gate keeps Dot's tackle shop in Cedar Town; shopkeeper keeps welcome/upgrade_hint; fishmonger keeps Fish Market/Cedar Town wording):\n1. `persona`: keep each NPC's in-character voice, enrich modestly to 1-2 plain sentences (>=80 chars), no factual claims that contradict game data.\n2. `greetings`: 2-3 short plain-spoken opening lines per NPC (<= ~18 words each, in character; e.g. Hana brisk market welcome, Dot cheerful shop, Wren folksy stream talk). No em dashes, no internal ids, no \"as an AI\".\n3. `suggested_questions`: exactly 4 distinct short question-chip strings per NPC matching things their fact sheet can answer. Use these sets (may polish wording, keep them questions): old_ranger: \"What's working?\", \"Where's the hot water?\", \"When is the best time to fish?\", \"Is there a trophy fish around here?\"; shopkeeper: \"What's working?\", \"How much does a better rod cost?\", \"What rod do I need for the pond?\", \"What's your biggest catch?\"; fishmonger: \"Where can I sell my fish?\", \"What do you pay for a Tier 3 fish?\", \"Which fish is worth the most?\", \"What's your biggest catch?\".\n4. `personal_facts`: >=2 short fun facts per NPC (preferences/personality are fine; any game names/numbers must be real and true to data, e.g. favourite fish/fly or a mild quirk like Wren disliking splashy casting). Plain prose, no internal ids. FactSheet appends these to facts so NPCs can answer fun questions truthfully.\nRun the check command; also `python3 -m json.tool` each file.",
+ "checks": [
+  "python3 - <<'PY'\nimport json, re\nbad = re.compile(r'fish_|rod_|tippet_|fly_|line_|insect_|deep_pool|cliff_seam')\nfor nid in ('old_ranger','shopkeeper','fishmonger'):\n    d=json.load(open(f'data/npc/{nid}.json'))\n    g=d.get('greetings'); sq=d.get('suggested_questions'); pf=d.get('personal_facts')\n    assert isinstance(d.get('persona'),str) and len(d['persona'])>=80, (nid,'persona')\n    assert isinstance(g,list) and len(g)>=2 and all(isinstance(s,str) and s.strip() and not bad.search(s) for s in g), (nid,'greetings')\n    assert isinstance(sq,list) and len(sq)==4 and len(set(sq))==4 and all(isinstance(s,str) and s.strip() and not bad.search(s) for s in sq), (nid,'suggested_questions')\n    assert isinstance(pf,list) and len(pf)>=2 and all(isinstance(s,str) and s.strip() and not bad.search(s) for s in pf), (nid,'personal_facts')\n    if nid=='old_ranger':\n        sd=d['shop_directions']; gate=d['quest_lines']['level2_gate']\n        assert 'Cedar Town' in sd and 'Hana' in sd and 'Dot' not in sd and 'Cedar Trading Post' not in sd\n        assert \"Dot's tackle shop\" in gate and 'Cedar Town' in gate\n    if nid=='fishmonger':\n        sd=d['shop_directions']; assert 'Fish Market' in sd or 'Cedar Town' in sd\n    if nid=='shopkeeper':\n        assert d.get('quest_lines',{}).get('upgrade_hint')\nprint('PERSONA_DATA_OK')\nPY",
+  "python3 -m json.tool data/npc/fishmonger.json >/dev/null && python3 -m json.tool data/npc/old_ranger.json >/dev/null && python3 -m json.tool data/npc/shopkeeper.json >/dev/null"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

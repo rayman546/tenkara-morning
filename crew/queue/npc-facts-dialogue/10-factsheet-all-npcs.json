@@ -1,0 +1,28 @@
+{
+ "id": "factsheet-all-npcs-facts",
+ "title": "FactSheet: give every NPC the fishing-area/hatch/trophy/species/most-valuable facts + per-water active hatches",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "tackle-area-facts-tests"
+ ],
+ "owns": [
+  "game/scripts/npc/factsheet.gd"
+ ],
+ "context": [
+  "tests/test_npc_facts_v2.gd",
+  "game/scripts/npc/factsheet.gd",
+  "game/scripts/npc/npc_client.gd",
+  "game/scripts/world/hatch.gd",
+  "game/scripts/registry.gd",
+  "tests/test_fact_sheet_full.gd",
+  "tests/test_b8_playable.gd"
+ ],
+ "brief": "Fix `game/scripts/npc/factsheet.gd` (own only this file) so `tests/test_npc_facts_v2.gd` (including the new `test_all_npcs_get_fishing_area_facts`) passes and existing tests stay green. Currently the entire per-area block (Fish in <area>, Casting lanes, Best lanes, Trophy fish, hatch windows, pond species) sits in the `else` branch of `if shop_role == \"tackle\"`, so Dot the shopkeeper gets none of it. Changes:\n1. Move all per-area facts (species/lanes/hot lanes/trophies/hatch windows/both ponds + existing cast lanes/pond species facts) OUT of the tackle-only else so ALL three NPCs include them. Keep existing pinned strings/wording tests depend on (stream lanes list, Old Cedar Char autumn 5:00\u20138:00, active per-hour string for own area, Mirror Pond species line, rods weakest-to-strongest first for Dot, shop prices, gear guide strings, fish market tier prices, etc.).\n2. Active hatches by water for everyone: for each fishing area in FISHING_AREAS compute Hatch.active(fa_id, season_id, hour) -> display names and matching fly names (Registry/Hatch.fly_matches) and append a fact like `In Cedar Brook (upper) right now: Blue-Winged Olive, Stream Midge hatching; matching flies: Sakasa Kebari, Futsuu Kebari, Blue-Winged Olive Dry.` (or `no active hatch` if none). For the NPC's own fishing area keep the existing `Active insects right now: ...` and `Best flies right now: ...` / `Active insects right now: none` facts so old tests pass; for town NPCs (area has no lanes) do NOT emit the lone `Active insects right now: none` (the per-water facts replace it). `sheet[\"insects\"]`, `insect_names`, `matching_flies` stay computed from `area_id` as before (old_ranger tests).\n3. Most valuable fish for ALL NPCs: compute from tuning `economy_tier_base_prices` + species across pond/stream caps (highest tier; Golden Pond Koi Tier 4, 320 coins). Append fact `The most valuable fish in the valley: Golden Pond Koi (Tier 4), base price 320 coins.` for every NPC (fishmonger keeps its existing wording if same test allows; ensure all three contain it). Add top-level sheet key `\"most_valuable_fish\"`: {\"name\": \"Golden Pond Koi\", \"tier\": 4, \"price\": 320} (empty {} if unavailable) for all NPCs. `tier_prices` stays fish_market-only; `shop_items` stays tackle-only per existing test.\n4. Keep no internal ids in facts; keep format_system_prompt unchanged. Run scoped check (must pass) and full `suite` (must pass 0 failed).",
+ "checks": [
+  "out=$(TEST_ONLY=test_npc_facts_v2.gd,test_npc_dialogue_fun.gd,test_fact_sheet_full.gd,test_npc_systems.gd,test_b5_1_fixes.gd,test_town_fish_market.gd,test_b8_playable.gd,test_old_ranger_town_dirs.gd,test_m25_retire_and_budget.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

@@ -207,8 +207,11 @@ Aiming never costs anything → lock aim → hold to false-cast 12↔2 → relea
   Personas live in `data/npc/<id>.json`; after changing personas rerun the gauntlet, scores must not drop.
 - **TTS:** Kokoro via `tools/kokoro-say`, per sentence, **off the main thread** (0.6–1.3 s/sentence
   would freeze the game synchronously). Subtitles letterboxed, never cover the water.
-- **NPC truth verification:** `tests/npc/build_truth_suite.gd` builds 48 cases (2 NPCs × 2 seasons ×
-  12 questions) from live fact sheets; any invented fly/place/fish fails.
+- **NPC truth verification:** `tests/npc/build_truth_suite.gd` builds 108 cases (3 NPCs × 2 seasons ×
+  18 questions) from live fact sheets with per-question derived `must` keywords plus an out-of-game alien
+  forbidden list; any invented fly/place/fish or "I don't know" for a known fact fails.
+  Dialogue review scenario: `tests/scenarios/npc_dialogue_review.json`; look note
+  `docs/art/look-notes/npc-dialogue-fun.md`.
 - **Idle fishing:** as in Core loop. Starting numbers tunable.
 
 ## Look & camera canon

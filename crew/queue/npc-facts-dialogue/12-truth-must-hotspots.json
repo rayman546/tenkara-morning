@@ -1,0 +1,22 @@
+{
+ "id": "truth-must-hotspot-locations",
+ "title": "Truth suite must: include hot-spots locations for 'where do the big fish hold?' + rebuild",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "tests/npc/build_truth_suite.gd",
+  "tests/npc/truth_suite.json"
+ ],
+ "context": [
+  "tests/npc/build_truth_suite.gd",
+  "tests/npc/truth_suite.json"
+ ],
+ "brief": "Small fix to `tests/npc/build_truth_suite.gd` then rebuild `tests/npc/truth_suite.json`: for the question 'Where do the big fish hold?' the derived `must` list currently includes only hot_lanes + trophy names, so a correct answer like 'Mirror Pond, the east exit for big carp and koi!' (grounded in the hot_spots fact) fails. Include the short location names from `npc.hot_spots` (the text before ' (', e.g. 'Cedar Brook', 'Mirror Pond') in that question's must list too (same helper used for 'Where's the hot water?'). Keep every other question's must logic and forbidden alien list unchanged. Rebuild with `godot --headless --path . -s tests/npc/build_truth_suite.gd` (cases=108); run the check command and full `suite` (0 failed).",
+ "checks": [
+  "python3 - <<'PY'\nimport json\nd=json.load(open('tests/npc/truth_suite.json'))\nassert len(d)==108\ndef find(npc,q):\n    h=[c for c in d if c[0]==npc and c[3]==q]; assert h,(npc,q); return h[0]\nfor npc in ('Old Wren','Dot','Hana'):\n    m=find(npc,'Where do the big fish hold?')[4]\n    assert m, (npc,'empty')\n    assert any(('deep pool' in x.lower() or 'cliff' in x.lower() or 'willow deep' in x.lower() or 'mirror pond' in x.lower() or 'cedar brook' in x.lower() or 'circumference' in x.lower() or 'koi' in x.lower() or 'char' in x.lower()) for x in m), (npc,m)\nprint('MUST2_OK')\nPY",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

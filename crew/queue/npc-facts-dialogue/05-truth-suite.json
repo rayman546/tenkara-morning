@@ -1,0 +1,28 @@
+{
+  "id": "truth-suite-rebuild",
+  "title": "Expand truth-suite questions/areas, add alien forbidden names, rebuild truth_suite.json",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "npc-persona-dialogue",
+    "npc-persona-dialogue-fix"
+  ],
+  "owns": [
+    "tests/npc/build_truth_suite.gd",
+    "tests/npc/truth_suite.json"
+  ],
+  "context": [
+    "tests/npc/build_truth_suite.gd",
+    "tests/npc/truth_suite.json",
+    "tests/test_town_fish_market.gd",
+    "tests/test_old_ranger_town_dirs.gd",
+    "tests/test_npc_facts_v2.gd"
+  ],
+  "brief": "Update `tests/npc/build_truth_suite.gd` and rebuild `tests/npc/truth_suite.json` (do not edit other tests/game code).\n1. In `_all_names()`, scan areas `[\"stream2\",\"circumference_pond\",\"pond\",\"town\"]` (add circumference_pond so its lanes/name are in the name universe).\n2. Add questions to `QUESTIONS`: \"What lives in Circumference Pond?\", \"What's your favorite fish?\", \"Which lane is best?\", \"What do you pay for a Tier 3 fish?\", \"Which fish is worth the most?\", \"What is the best rod for a Tier 4 fish?\". (22 questions x 2 seasons x 3 NPCs = 132 cases.)\n3. Every case's `forbidden` list must ALSO include a fixed out-of-game alien list so the suite stays strict now that sheets list almost every real game name: `[\"tuna\",\"salmon\",\"pike\",\"catfish\",\"bass\",\"woolly bugger\",\"royal wulff\",\"lighthouse\",\"waterfall\",\"ocean\",\"volcano\",\"unicorn\",\"electric eel\"]` (no substring collisions with real game names; do not include dragon/brown etc.).\n4. Rebuild: `godot --headless --path . -s tests/npc/build_truth_suite.gd` (writes tests/npc/truth_suite.json; must print TRUTH_SUITE cases=132). Validate JSON; then run full suite to confirm 0 failed including `test_town_fish_market.gd` (suite >= 72 entries still) and `test_old_ranger_town_dirs.gd` (Shop directions fact present in entries).",
+  "checks": [
+    "python3 - <<'PY'\nimport json, sys\np='tests/npc/truth_suite.json'\nd=json.load(open(p))\nassert isinstance(d,list) and len(d)>=108, ('cases', len(d))\nqs={c[3] for c in d if isinstance(c,list) and len(c)>3}\nfor q in ['What lives in Circumference Pond?','What\\'s your favorite fish?','Which lane is best?','What do you pay for a Tier 3 fish?','Which fish is worth the most?']:\n    assert q in qs, ('missing question', q)\nnames={c[0] for c in d if isinstance(c,list) and c}\nassert {'Old Wren','Dot','Hana'} <= names, names\nassert all(any('tuna' in str(f).lower() for f in c[5]) for c in d if len(c)>5), 'alien forbidden missing'\nprint('TRUTH_SUITE_OK', len(d), len(qs))\nPY",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

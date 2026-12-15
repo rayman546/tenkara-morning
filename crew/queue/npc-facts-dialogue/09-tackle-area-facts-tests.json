@@ -1,0 +1,22 @@
+{
+ "id": "tackle-area-facts-tests",
+ "title": "Failing test: all NPCs (incl. tackle shopkeeper) get area/hatch/trophy/species/most-valuable/active-by-water facts",
+ "size": "S",
+ "worker": "any",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_npc_facts_v2.gd"
+ ],
+ "context": [
+  "tests/test_npc_facts_v2.gd",
+  "game/scripts/npc/factsheet.gd",
+  "tests/test_npc_dialogue_fun.gd"
+ ],
+ "brief": "Add ONE new failing test `test_all_npcs_get_fishing_area_facts` to `tests/test_npc_facts_v2.gd` (own only that file; do not edit game code; it must fail now and pass after the fix job). Use Clock spring hour 6.5 (restore after). For EACH of the three NPCs (`old_ranger`, `shopkeeper`, `fishmonger`) call `FactSheet.build(id, \"free\")` and assert the joined facts:\n- contain fishing-area facts for all three waters: `Fish in Cedar Brook (upper)`, `Fish in Circumference Pond`, `Fish in Mirror Pond`, `Best lanes in Cedar Brook (upper)`, `Best lanes in Circumference Pond`, `Casting lanes in`, and `Trophy fish in Circumference Pond` with `Golden Pond Koi`;\n- contain hatch window facts for both seasons on all three display areas (`Cedar Brook (upper) spring hatch`, `Cedar Brook (upper) autumn hatch`, `Circumference Pond spring hatch`, `Mirror Pond autumn hatch`, with minutes formatted e.g. `5:30`/`10:30`);\n- contain a `most valuable fish` fact naming `Golden Pond Koi` and `320`, and `sheet[\"most_valuable_fish\"]` is a non-empty Dictionary with name `Golden Pond Koi` and price 320;\n- contain active-right-now facts for the two open fishing waters at spring 6.5: a fact for `Cedar Brook (upper)` containing `Blue-Winged Olive` and `Stream Midge` (and matching fly names, e.g. Sakasa Kebari/Blue-Winged Olive Dry), and a fact for `Circumference Pond` containing `Blue Damselfly` and `Pond Mayfly`; these must appear for shopkeeper and fishmonger too (who stand in town and have no water of their own). The old `Active insects right now: none` line should not be the only active fact for town NPCs.\n- keep existing assertions passing; facts still contain no internal ids (same regex set as other tests). Run `TEST_ONLY=test_npc_facts_v2.gd godot --headless --path . -s tests/run_tests.gd`; confirm FAIL and no SCRIPT ERROR.",
+ "checks": [
+  "test -f tests/test_npc_facts_v2.gd && out=$(TEST_ONLY=test_npc_facts_v2.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_npc_facts_v2.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

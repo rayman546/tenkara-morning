@@ -1,0 +1,31 @@
+{
+ "id": "npc-persona-dialogue-fix",
+ "title": "Fix-up: Richer NPC personas/data, AskPanel per-NPC chips + greeting, expanded offline replies",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "game/ui/ask_panel.gd",
+  "game/scripts/npc/npc_client.gd"
+ ],
+ "context": [
+  "tests/test_npc_dialogue_fun.gd",
+  "tests/test_npc_facts_v2.gd",
+  "tests/test_old_ranger_town_dirs.gd",
+  "tests/test_m25_retire_and_budget.gd",
+  "tests/test_b5_1_fixes.gd",
+  "game/ui/ask_panel.tscn",
+  "game/scripts/npc/factsheet.gd"
+ ],
+ "brief": "Fix the reviewer comments in your snapshot (own only `game/ui/ask_panel.gd` and `game/scripts/npc/npc_client.gd`; do not edit tests/data):\n1. Area species intent in `_offline_reply`: match `species` as well as `live`/`lives` (e.g. \"What species are in Circumference Pond?\" must name Circumference Pond's species from `sheet[\"areas\"]`, e.g. Golden Pond Koi/Mirror Carp). Detect the named area from the question (circumference / mirror pond / cedar brook / stream) or fall back to all areas.\n2. Handle favourite/personal questions BEFORE the generic rod/how much/cost routing: if the question asks favorite/favourite (and is NOT colour/color) return a personal fact from `personal_facts` (so Old Wren \"What's your favourite rod?\" returns a personal fact, while \"What's your favourite colour?\" still gets the don't-know reply).\n3. Only route to `_rod_reply`/tackle cost answers when the sheet actually has tackle `shop_items` (or the NPC's shop_role == \"tackle\"). For old_ranger/fishmonger, rod-cost questions must NOT say \"Come see the shelves\"; fall through to the in-character don't-know reply.\n4. In `ask_panel.gd open_for`: if the NPC has no greetings, reset ReplyLabel (and hide Subtitles) so switching NPCs never leaves a stale greeting on screen.\nRe-run the scoped check (must pass) and add quick manual probes if useful; keep data fields untouched.",
+ "checks": [
+  "out=$(TEST_ONLY=test_npc_dialogue_fun.gd,test_npc_facts_v2.gd,test_fact_sheet_full.gd,test_npc_systems.gd,test_b5_1_fixes.gd,test_old_ranger_town_dirs.gd,test_m25_retire_and_budget.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "factsheet-expansion",
+  "dialogue-fun-tests",
+  "npc-persona-data"
+ ],
+ "base_branch": "crew/npc-facts-dialogue/npc-persona-dialogue"
+}

@@ -1,0 +1,33 @@
+{
+ "id": "dialogue-review-frames",
+ "title": "Dialogue review gshot scenario (greetings, NPC chips, offline replies) + opened look note",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "npc-persona-dialogue",
+  "npc-persona-dialogue-fix"
+ ],
+ "owns": [
+  "tests/scenarios/npc_dialogue_review.json",
+  "docs/art/look-notes/npc-dialogue-fun.md"
+ ],
+ "context": [
+  "game/ui/ask_panel.tscn",
+  "tests/scenarios/b4_npc_ui.json",
+  "tests/scenarios/town_t4_fish_market.json",
+  "game/scripts/area_base.gd",
+  "data/npc/fishmonger.json",
+  "data/npc/shopkeeper.json",
+  "data/npc/old_ranger.json",
+  "docs/art/look-notes/town-t5-occlusion.md"
+ ],
+ "brief": "(Retry after fixes: FactSheet sidecar errors and the decimal sentence-split bug are fixed in the base branch.) Create/refresh `tests/scenarios/npc_dialogue_review.json` and capture review frames of the NPC dialogue UI; then open EVERY frame (you have vision) and write `docs/art/look-notes/npc-dialogue-fun.md`. Own only the scenario JSON and the look note; do NOT edit game code/data.\n1. Scenario as before: start `res://game/scenes/town.tscn`; eval `NpcClient.offline_mode = true`, `Clock.day = 1`, `Clock.season_id = \"spring\"`, `Clock.hour = 6.5`. Shots: `npc_dialogue_01_hana_greeting_chips` (`Game.open_ask_panel(\"fishmonger\")`, wait 0.4), `npc_dialogue_02_hana_reply` (`Game.ask_npc(\"fishmonger\", \"What do you pay for a Tier 3 fish?\")`, wait 0.4, eval last_reply), `npc_dialogue_03_dot_greeting_chips` (`open_ask_panel(\"shopkeeper\")`), `npc_dialogue_04_dot_reply` (`ask_npc(\"shopkeeper\", \"How much does a better rod cost?\")`, wait 0.4, eval last_reply \u2014 confirm the subtitle now shows the whole reply intact, not a `9m...` fragment), then step `{\"scene\":\"res://game/scenes/stream2.tscn\"}`, wait 0.6, re-set `NpcClient.offline_mode = true`, `Game.open_ask_panel(\"old_ranger\")`, shot `npc_dialogue_05_wren_greeting_chips`, `Game.ask_npc(\"old_ranger\", \"When is the best time to fish?\")`, wait 0.4, shot `npc_dialogue_06_wren_reply`, eval last_reply, end with `Game.state_summary()`.\n2. Run the check command (gshot + shot existence + no SCRIPT/GSHOT/DataLoader errors, no timeout). NOTE: Godot prints pre-existing renderer exit-leak `ERROR:` lines after exit on area_base scenes; ignore those (do not chase them).\n3. Open all 6 new frames and write `docs/art/look-notes/npc-dialogue-fun.md`. Be strictly accurate: one line per frame saying what you SEE (transcribe visible greeting/chip/subtitle/reply text; the subtitle bar should show complete sentences). Do NOT claim an object (angler/Dot/NPC) is visible unless you actually see it; if a character is blurred/occluded/unseen behind the panel, say exactly that observed fact. In rough edges describe observations only (e.g. 'the town view behind the Dot panel appears blurred/occluded and no angler or Dot is visible in frames 03-04'), never assert an untested cause like camera placement. Note any real UI issues you see (text clipping, overlap) without inventing fixes. No invented claims.",
+ "checks": [
+  "exists:tests/scenarios/npc_dialogue_review.json",
+  "exists:docs/art/look-notes/npc-dialogue-fun.md",
+  "out=$(GSHOT_FAST=1 tools/gshot tests/scenarios/npc_dialogue_review.json shots 2>&1); echo \"$out\" | grep -q 'SHOT .*npc_dialogue_01_hana_greeting_chips.png' && echo \"$out\" | grep -q 'SHOT .*npc_dialogue_06_wren_reply.png' && ! echo \"$out\" | grep -q 'SCRIPT ERROR' && ! echo \"$out\" | grep -q 'GSHOT ERROR' && ! echo \"$out\" | grep -q 'ERROR: DataLoader' && ! echo \"$out\" | grep -q 'TIMEOUT' && ! echo \"$out\" | grep -q '^WARN' && ls shots/npc_dialogue_02_hana_reply.png shots/npc_dialogue_03_dot_greeting_chips.png shots/npc_dialogue_04_dot_reply.png shots/npc_dialogue_05_wren_greeting_chips.png >/dev/null && echo GSHOT_REVIEW_PASS"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

@@ -1,0 +1,22 @@
+{
+ "id": "sentence-split-decimal-fix",
+ "title": "Fix NpcClient sentence split at decimal points (3.9m / 31.5 cm) + regression test",
+ "size": "S",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "game/scripts/npc/npc_client.gd",
+  "tests/test_npc_dialogue_fun.gd"
+ ],
+ "context": [
+  "game/scripts/npc/npc_client.gd",
+  "tests/test_npc_dialogue_fun.gd",
+  "game/ui/ask_panel.gd"
+ ],
+ "brief": "Bug: `NpcClient._split_sentences()` splits on every `.` / `!` / `?`, including decimal points and abbreviations, so a reply like `The 3.9m Keiryu Master Rod costs 200 coins.` emits `The 3.` and `9m Keiryu Master Rod costs 200 coins.` as separate TTS/subtitle sentences (seen in the review frame for Dot's rod answer). Fix:\n1. Add a test to `tests/test_npc_dialogue_fun.gd` (`test_sentence_split_keeps_decimals_intact`) that uses the REAL signal path: set `NpcClient.offline_mode = true`, connect to `NpcClient.sentence`, ask shopkeeper \"How much does a better rod cost?\", and assert the emitted sentences keep `3.9m Keiryu Master Rod` intact (no sentence starts with `9m` or contains a standalone `3.` fragment; joining sentences contains `3.9m Keiryu Master Rod costs 200 coins.`). Also record a Journal fish Yamame Trout 31.5 cm (stream), ask shopkeeper \"What's your biggest catch?\", assert the reply is not split inside `31.5` (a sentence contains `31.5` and no sentence is just `5 cm ...`). Clear Journal and restore offline_mode after. (You own the test file only to add this one test; keep existing tests intact.)\n2. Fix `_split_sentences()` in `game/scripts/npc/npc_client.gd`: only end a sentence at `.`/`!`/`?` when it is followed by end-of-string or whitespace/quote (so `3.9`, `31.5`, `2.5X` never split); preserve all characters, trim whitespace, and keep the existing fallback of returning the trimmed text when no terminator. Do not change reply content or sentence wording.\nRun `TEST_ONLY=test_npc_dialogue_fun.gd godot --headless --path . -s tests/run_tests.gd` and confirm 0 failed with no SCRIPT ERROR.",
+ "checks": [
+  "out=$(TEST_ONLY=test_npc_dialogue_fun.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

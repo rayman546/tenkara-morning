@@ -1,0 +1,33 @@
+{
+ "id": "factsheet-expansion",
+ "title": "Implement Journal summary helpers + data-driven NPC fact sheet expansion",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [
+  "factsheet-v2-tests",
+  "factsheet-v2-tests-fix"
+ ],
+ "owns": [
+  "game/scripts/world/journal.gd",
+  "game/scripts/npc/factsheet.gd"
+ ],
+ "context": [
+  "tests/test_npc_facts_v2.gd",
+  "tests/test_fact_sheet_full.gd",
+  "tests/test_b5_1_fixes.gd",
+  "tests/test_b8_playable.gd",
+  "game/scripts/world/hatch.gd",
+  "game/scripts/world/economy.gd",
+  "game/scripts/registry.gd",
+  "data/species.json",
+  "data/items.json",
+  "data/hatches.json",
+  "data/areas/circumference_pond.json"
+ ],
+ "brief": "Implement `tests/test_npc_facts_v2.gd` without editing tests/data. Read the test first and the existing fact-sheet tests so nothing regresses.\n1. `game/scripts/world/journal.gd`: add `total() -> int`, `biggest_any() -> Dictionary`, `latest() -> Dictionary` (all areas; return copies; latest = last recorded fish across areas \u2014 track a simple list/order, don't break `record/biggest/has_caught/species_record/clear`; clear resets the new state too).\n2. `game/scripts/npc/factsheet.gd` \u2014 expand `build()` from game data only (no hardcoded species/prices/lanes):\n   - Areas array (`sheet[\"areas\"]`) for ids `stream2`, `circumference_pond`, `pond`, order stream2, circumference_pond, pond: display `name` from area data; `species` names from `species_caps` resolved via species.json; `lanes` all lane display names; `hot_lanes` up to 3 lanes sorted by `quality` descending, stable tie order (Python-style stable sort; GDScript sort_custom is not stable \u2014 tie-break with original index); `trophy` = {name, seasons (array; handle both `season_id` string and `seasons` array in area JSON), start_hour, end_hour, caught (Journal.has_caught(species_id))} or {} when absent. Use `DataLoader.load_area` (remember pond.json/stream2.json; circumference_pond has `seasons`).\n   - `sheet[\"hatches\"]`: every entry in data/hatches.json resolved to display names: keys area_id (raw ecology id is fine here or add area name), season, insects (display names via Hatch.insect_name), start_hour, end_hour.\n   - Facts text (human-readable, NO internal ids \u2014 see `_has_internal_id` in tests/test_b5_1_fixes.gd): keep every existing fact/wording that existing tests require (stream lanes list, trophy Old Cedar Char autumn 5:00\u20138:00, active hatch hours per hour like `6:00`, Mirror Pond species, hot_spots, shop_directions, area biggest, shop prices, rods weakest-to-strongest first tier-ordered fact, fish-market tier base prices, gear guide strings containing 3.6m Carbon Tenkara/3X Fluorocarbon Tippet/Old Cedar Char/Mirror Carp and Best Mirror Pond setup 3.9m Keiryu Master Rod/2X Heavy Tippet/Golden Pond Koi). Add new facts: for each area in `areas`: fish list with Tier/min\u2013max cm/seasons/active hours/preferred flies; `Best lanes in <area>: ...`; trophy fact with seasons/start\u2013end/caught status (both season shapes); hatch windows for each season in data with insect display names + exact start\u2013end formatted with minutes when fractional (5.5 -> 5:30, 10.5 -> 10:30, 14.0 -> 14:00); emit a fact naming the area display name, season, insect display names and window times for BOTH Mirror Pond and Circumference Pond (data/hatches.json area_id pond applies to both), and for Cedar Brook (upper) (area_id stream); all casting lanes list for each area (stream2 all lanes required). For tackle: Lines/Tippets/Flies lists from items.json with prices/strength tiers/match insects; keep prices correct; `shop_items` = [{type,name,price,tier}] priced tackle items. For fish_market: existing tier price fact + most valuable fish fact (highest-tier species across pond/stream caps using tuning `economy_tier_base_prices`, naming Golden Pond Koi and 320) + `tier_prices`. Journal facts: existing area biggest + all-time biggest (`biggest_any`), latest (`latest_catch`), `total_caught`, and trophy caught status; sheet keys `biggest_any`, `latest_catch`, `total_caught`. Personal/meta: expose `greetings`, `suggested_questions`, `personal_facts` from the NPC JSON and append every personal fact into `facts`.\n   - Keep `format_system_prompt` wording EXACTLY unchanged (tests check it). Keep `load_npc` returning the full NPC dict (it already does).\n3. Run the scoped check and fix until green; do not touch other files.",
+ "checks": [
+  "out=$(TEST_ONLY=test_npc_facts_v2.gd,test_fact_sheet_full.gd,test_npc_systems.gd,test_b5_1_fixes.gd,test_town_fish_market.gd,test_b8_playable.gd,test_old_ranger_town_dirs.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

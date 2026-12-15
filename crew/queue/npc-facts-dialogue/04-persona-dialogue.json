@@ -1,0 +1,30 @@
+{
+ "id": "npc-persona-dialogue",
+ "title": "Richer NPC personas/data, AskPanel per-NPC chips + greeting, expanded offline replies",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "factsheet-expansion",
+  "dialogue-fun-tests",
+  "npc-persona-data"
+ ],
+ "owns": [
+  "game/ui/ask_panel.gd",
+  "game/scripts/npc/npc_client.gd"
+ ],
+ "context": [
+  "tests/test_npc_dialogue_fun.gd",
+  "tests/test_npc_facts_v2.gd",
+  "tests/test_old_ranger_town_dirs.gd",
+  "tests/test_m25_retire_and_budget.gd",
+  "tests/test_b5_1_fixes.gd",
+  "game/ui/ask_panel.tscn",
+  "game/scripts/npc/factsheet.gd"
+ ],
+ "brief": "Implement `tests/test_npc_dialogue_fun.gd` without editing tests; keep all existing NPC data keys/wording that tests pin (ids, names, voices, spawn/facing, hot_spots, shop_directions, quest_lines incl. old_ranger level2_gate / Dot welcome/upgrade_hint; old_ranger shop_directions must keep Cedar Town + Hana, no Dot; Hana's shop_directions keeps Cedar Town Fish Market).\n1. The enriched `data/npc/*.json` fields (greetings, suggested_questions, personal_facts, richer persona) are ALREADY in the base branch from the `npc-persona-data` job \u2014 read them; do NOT edit data/npc files.\n2. `game/ui/ask_panel.gd`: in `open_for(npc_id)`, after loading npc, fill Chip1..Chip4 texts from `suggested_questions` when present (leave existing text fallback otherwise); show a greeting in ReplyLabel (pick deterministically from `greetings`, e.g. by Clock.day, and show it in Subtitles too; if tts_enabled call TtsClient.say_async with `_npc_voice`). Keep current shop button/npc name/voice/close behavior.\n3. `game/scripts/npc/npc_client.gd` `_offline_reply`: keep injection/empty/queue/unknown behavior, keep existing working-flies/hot-spots/biggest/shop intents, and add data-driven offline answers using the new FactSheet keys (`areas`, `hatches`, `biggest_any`, `latest_catch`, `total_caught`, `shop_items`, `tier_prices`, `personal_facts`, `greetings`): favorite/personal question -> a personal fact; trophy -> area trophy name/seasons/hours; best time -> season hatch windows with times; where/best lane -> existing hot_spots plus best lane by quality (old_ranger must mention Deep Pool or Cliff Seam); species/lives in Circumference Pond -> area species names; rod/cost/better rod -> rod name+price from shop_items (best rod 3.9m Keiryu Master Rod, 200; pond rod -> Keiryu Master + Golden Pond Koi); fish market sell/worth/tier -> shop_directions / most valuable fish Golden Pond Koi 320 / tier price 60 for Tier 3 from tier_prices; biggest catch -> area biggest or biggest_any (31.5 Yamame for shopkeeper/hana when recorded). Never leak internal ids. Keep replies short (1\u20132 sentences).\n4. Run the scoped check until green.",
+ "checks": [
+  "out=$(TEST_ONLY=test_npc_dialogue_fun.gd,test_npc_facts_v2.gd,test_fact_sheet_full.gd,test_npc_systems.gd,test_b5_1_fixes.gd,test_old_ranger_town_dirs.gd,test_m25_retire_and_budget.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

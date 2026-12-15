@@ -1,0 +1,23 @@
+{
+ "id": "factsheet-pond-area-fix",
+ "title": "Fix FactSheet._pond_area skipping non-area JSON sidecars (footprint height files)",
+ "size": "S",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "game/scripts/npc/factsheet.gd"
+ ],
+ "context": [
+  "game/scripts/npc/factsheet.gd",
+  "data/areas/circumference_pond_height.json",
+  "data/areas/pond.json",
+  "tests/test_npc_facts_v2.gd"
+ ],
+ "brief": "`FactSheet._pond_area()` in `game/scripts/npc/factsheet.gd` iterates every `data/areas/*.json` and calls `DataLoader.load_area(f.get_basename())`, which validates required area keys. Sidecar files like `data/areas/circumference_pond_height.json` (format `tenkara-heightmap-1`) are not area records, so every build/NPC dialog logs 5 `ERROR: DataLoader: missing key ...` lines. Fix `_pond_area()` to skip non-area JSON files WITHOUT logging errors: e.g. skip filenames ending `_height.json`, or parse with `DataLoader.load_json` (valid JSON, no key validation) and only treat dictionaries that look like an area (has `id`/`spawn`/`bounds`/`lanes`, no `format` field) and `water_shape == \"pond\"`. Keep returning the Mirror Pond area dict as before (tests rely on the Mirror Pond species fact). Do not change any other behavior or facts.\nVerify: `TEST_ONLY=test_npc_facts_v2.gd godot --headless --path . -s tests/run_tests.gd` passes; then run `GSHOT_FAST=1 tools/gshot tests/scenarios/b4_npc_ui.json shots/check_factsheet` and confirm it prints SHOT lines with no `ERROR:` or `SCRIPT ERROR` lines in output.",
+ "checks": [
+  "out=$(TEST_ONLY=test_npc_facts_v2.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "out=$(GSHOT_FAST=1 tools/gshot tests/scenarios/b4_npc_ui.json shots/check_factsheet 2>&1); echo \"$out\" | grep -q 'SHOT' && ! echo \"$out\" | grep -q 'SCRIPT ERROR' && ! echo \"$out\" | grep -q 'ERROR:'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
