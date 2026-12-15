@@ -890,6 +890,12 @@ func get_rod_angle() -> float:
 	return fight.rod_angle
 
 
+func get_fish_pull() -> float:
+	if state != "FIGHTING":
+		return 0.0
+	return fight.get_fish_pull()
+
+
 func get_line_out_ratio() -> float:
 	return clampf(fight.line_out / maxf(0.1, fight.max_line_out), 0.0, 1.0)
 
