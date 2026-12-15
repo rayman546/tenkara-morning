@@ -85,7 +85,9 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
    raw magenta strips for casta/castb/hookset/net in `art/outgoing/angler/`). Needs: chop remaining
    strips, normalize per-sheet height drift (105–127 px) + palette (character palette from mkpalette /
    sprite-kit findings), write a manifest (cell 128, anchor, ppu 64, hand_r per anim/view/frame),
-   wire through `CharacterSprite`, verify with gshot + Topher's eye.
+   wire through `CharacterSprite`, verify with gshot + Topher's eye. **Build the pipeline generic: NPCs
+   get the same Nano Banana -> Aseprite treatment later (Topher 2026-12-14)**, so the angler path is the
+   reusable character build (strips -> chop -> palette -> .aseprite tags -> frames + manifest + hand_r).
 2. **NPC fact sheets + dialogue fun** *(next — "that'll get me excited about working on the rest of the
    game")*. Fill fact sheets from journal/trophy/species/shop/area data so NPCs stop saying "I don't
    know" for things the game knows; richer personas in `data/npc/`; rerun truth suite + gauntlet;
