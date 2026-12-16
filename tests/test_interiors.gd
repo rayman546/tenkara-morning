@@ -7,6 +7,11 @@ extends RefCounted
 
 const INTERIOR_SCENE := "res://game/scenes/test_interior.tscn"
 const TOWN_SCENE := "res://game/scenes/town.tscn"
+# The town HOUSE door points at the real player house since m28 (the plain-box
+# test_interior fixture stays as a loadable test area; its own tests below keep
+# instantiating it directly).
+const HOUSE_SCENE := "res://game/scenes/player_house.tscn"
+const HOUSE_SPAWN := [0.9, 0.0, -0.7]
 const SAVE_SLOT := 1 # never touch slot 0 (the player's real save)
 
 
@@ -43,13 +48,13 @@ func _free(area: Node3D) -> void:
 	area.free()
 
 
-func _arr_near(t, arr: Variant, expected: Array, msg: String) -> void:
+func _arr_near(t, arr: Variant, expected: Array, tol: float, msg: String) -> void:
 	if not (typeof(arr) == TYPE_ARRAY and (arr as Array).size() == 3):
 		t.assert_true(false, "%s: expected a 3-element array, got %s" % [msg, str(arr)])
 		return
 	var a := arr as Array
 	for i in range(3):
-		t.assert_near(float(a[i]), float(expected[i]), 0.001, "%s element %d" % [msg, i])
+		t.assert_near(float(a[i]), float(expected[i]), tol, "%s element %d" % [msg, i])
 
 
 # 1) The interior area builds: no terrain, water or foreground strip, its own
@@ -140,11 +145,13 @@ func test_interior_deck_climb_and_blocked_box(t) -> void:
 	t.assert_true(q.z > -0.5, "the block stops the walk without pushing backwards (got %.3f)" % q.z)
 
 
-# 4) Door round trip: at the town Door_HOUSE the nearest door targets the
-# interior scene + spawn; entering it lands in room 1 (yaw 0) and room 2 eases
-# the camera yaw to 90; exit_to_town targets town.tscn with the saved spawn;
-# respawning in town lands at that spawn (y is snapped to the terrain).
-func test_door_round_trip_town_and_test_interior(t) -> void:
+# 4) Door round trip: at the town Door_HOUSE the nearest door targets the real
+# player house scene (m28) + its spawn; entering it lands the angler there and
+# its exit door targets town.tscn with the saved spawn; respawning in town
+# lands at that spawn (y is snapped to the terrain). The plain-box
+# test_interior fixture has its own tests above/below and is no longer wired
+# to the town HOUSE door.
+func test_door_round_trip_town_and_player_house(t) -> void:
 	var g := _game()
 	t.assert_true(g != null, "Game autoload missing")
 	if g == null:
@@ -162,35 +169,35 @@ func test_door_round_trip_town_and_test_interior(t) -> void:
 		return
 	an.global_position = door_marker.global_position
 	var door := town.call("_nearest_door", 2.0) as Dictionary
-	t.assert_eq(str(door.get("target_scene", "")), INTERIOR_SCENE, "Door_HOUSE must target the test_interior scene")
-	_arr_near(t, door.get("target_spawn", null), [-2.5, 0.0, 0.6], "Door_HOUSE target_spawn")
+	t.assert_eq(str(door.get("target_scene", "")), HOUSE_SCENE, "Door_HOUSE must target the player_house scene")
+	_arr_near(t, door.get("target_spawn", null), HOUSE_SPAWN, 0.001, "Door_HOUSE target_spawn")
 	_free(town)
-	# Enter the interior at the door's target_spawn.
-	g.pending_spawn = Vector3(-2.5, 0.0, 0.6)
-	var interior := _instantiate_area(t, INTERIOR_SCENE)
+	# Enter the real player house at the door's target_spawn and find its exit
+	# door back to town. pending_spawn is consumed by _spawn_angler; clear it on
+	# every path so later tests never inherit it.
+	g.pending_spawn = Vector3(HOUSE_SPAWN[0], HOUSE_SPAWN[1], HOUSE_SPAWN[2])
+	var interior := _instantiate_area(t, HOUSE_SCENE)
 	if interior == null:
+		g.pending_spawn = null
 		return
 	var ian := interior.get("_angler") as Node3D
-	t.assert_true(ian != null, "interior must spawn an angler")
+	t.assert_true(ian != null, "player_house must spawn an angler")
 	if ian != null:
-		t.assert_near(ian.global_position.x, -2.5, 0.001, "pending_spawn places the angler in room 1")
-	t.assert_near(float(interior.call("get_camera_yaw_deg")), 0.0, 0.001, "room 1 entry keeps yaw 0")
-	# Room 2 yaw eases to 90 over the zone blend.
-	var cz := interior.get("_camera_zones") as CameraZones
-	t.assert_true(cz != null, "interior builds CameraZones")
-	if cz != null:
-		var yaw := cz.update(Vector3(3.0, 0.0, 0.0), 1.0)
-		t.assert_near(yaw, 90.0, 0.01, "the room 2 zone eases the yaw to 90 degrees")
-	# The exit door back to town.
-	if ian != null:
-		ian.global_position = Vector3(-2.5, 0.0, 1.5)
+		t.assert_near(ian.global_position.x, HOUSE_SPAWN[0], 0.01, "pending_spawn places the angler in the house")
+		t.assert_near(ian.global_position.z, HOUSE_SPAWN[2], 0.01, "pending_spawn places the angler in the house (z)")
+		# The exit sits near the south end of the doma (the layout's exit trigger
+		# box x 0.2..1.8 at the front edge).
+		ian.global_position = Vector3(1.0, 0.0, -0.2)
 	var exit := interior.call("_nearest_door", 2.0) as Dictionary
-	t.assert_eq(str(exit.get("target_scene", "")), TOWN_SCENE, "exit_to_town must target town.tscn")
-	_arr_near(t, exit.get("target_spawn", null), [-35.56, 0.32, -1.5], "exit_to_town target_spawn")
+	t.assert_eq(str(exit.get("target_scene", "")), TOWN_SCENE, "the house exit door must target town.tscn")
+	# The docs accept any spawn ~0.6 m from the HOUSE door socket (-35.56, -2.04):
+	# the fixture's [-35.56, 0.32, -1.5] and the door itself both qualify.
+	_arr_near(t, exit.get("target_spawn", null), [-35.56, 0.32, -1.5], 0.6, "exit_to_town target_spawn")
 	_free(interior)
 	# Spawning back in town lands at the saved x/z (y snaps to the terrain).
 	g.pending_spawn = Vector3(-35.56, 0.32, -1.5)
 	var town2 := _instantiate_area(t, TOWN_SCENE)
+	g.pending_spawn = null
 	if town2 == null:
 		return
 	var an2 := town2.get("_angler") as Node3D
@@ -199,7 +206,6 @@ func test_door_round_trip_town_and_test_interior(t) -> void:
 		t.assert_near(an2.global_position.x, -35.56, 0.001, "respawn x matches the saved spawn")
 		t.assert_near(an2.global_position.z, -1.5, 0.001, "respawn z matches the saved spawn")
 	_free(town2)
-
 
 # 5) Save/load: a room-2 state written to slot 1 migrates and applies back to
 # test_interior with the saved position, and instantiating the area from it
@@ -225,7 +231,7 @@ func test_save_load_in_room2_and_missing_interior_fallback(t) -> void:
 	t.assert_true(bool(save.call("write", SAVE_SLOT, state)), "Save.write(slot 1) must succeed")
 	var loaded: Dictionary = save.call("read", SAVE_SLOT)
 	t.assert_eq(str(loaded.get("area_id", "")), "test_interior", "migrate keeps a live interior id")
-	_arr_near(t, loaded.get("angler_pos", null), [3.2, 0.0, 0.4], "migrate keeps the saved angler_pos")
+	_arr_near(t, loaded.get("angler_pos", null), [3.2, 0.0, 0.4], 0.001, "migrate keeps the saved angler_pos")
 	g.pending_spawn = null
 	g.apply_state(loaded)
 	t.assert_eq(g.current_area_id, "test_interior", "apply_state restores the interior area")

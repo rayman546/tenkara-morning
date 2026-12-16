@@ -6,7 +6,9 @@ extends RefCounted
 # actually exists — no signpost may point at the retired "stream" or "hub".
 
 # Areas that are knowingly not wired into the town signpost graph yet.
-const SHELVED: Array[String] = ["pond", "test_interior"]
+# player_house is reached through the town HOUSE door (like test_interior),
+# not through a signpost.
+const SHELVED: Array[String] = ["pond", "test_interior", "player_house"]
 
 const AREAS_DIR := "res://data/areas"
 const START := "town"
