@@ -1,5 +1,15 @@
 {
-	"_comment": "Living-world day/night look: hour-keyed keyframes blended by Clock.hour on top of the season palette (SceneLook). sun/ambient colors are TINTS multiplied into the season (or area-override) base colors; energies are multipliers on the look.json / area-override sun_energy and ambient_energy. Daylight (5.5-12) keeps multipliers at 1.0 so the base look.json energies stand there; night is darker and cooler, dawn/dusk warm golden by colour.",
+	"_comment": "Living-world day/night look: hour-keyed keyframes blended by Clock.hour on top of the season palette (SceneLook). sun/ambient colors are TINTS multiplied into the season (or area-override) base colors; energies are multipliers on the look.json / area-override sun_energy and ambient_energy. Daylight (5.5-12) keeps multipliers at 1.0 so the base look.json energies stand there; night is darker and cooler, dawn/dusk warm golden by colour. sun_path: hour-keyed sun direction [elevation, azimuth] (compass deg clockwise from north); 'anchor' = the area's own sun_rotation_deg (elevation -x, azimuth 180-y), 'anchor_mirror' = same elevation, azimuth 360-az. Interpolated linearly, azimuth wraps the short way (docs/design/2026-12-16-sun-path.md).",
+	"sun_path": {
+		"2.0": [35, 180],
+		"5.0": [10, 90],
+		"8.0": "anchor",
+		"12.0": [55, 180],
+		"16.0": "anchor_mirror",
+		"19.0": [10, 270],
+		"20.5": [10, 270],
+		"20.75": [15, 110]
+	},
 	"keyframes": {
 		"0": {
 			"sun": {"color": [0.55, 0.62, 0.88], "energy": 0.05},
