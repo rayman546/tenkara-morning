@@ -1,0 +1,34 @@
+{
+ "id": "j1-layout-impl-fix",
+ "title": "Fix-up: SwimIcon keeps one footprint for swim and still fish",
+ "size": "S",
+ "worker": "tomato",
+ "owns": [
+  "game/ui/swim_icon.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/fishing_hud.tscn",
+  "game/ui/notebook_panel.gd",
+  "game/ui/notebook_panel.tscn",
+  "tests/test_art1_fish.gd"
+ ],
+ "context": [
+  "game/ui/swim_icon.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/notebook_panel.gd",
+  "tests/test_fish_swim_anim.gd",
+  "tests/run_tests.gd",
+  "tests/test_fish_swim_layout.gd",
+  "tests/test_art1_fish.gd"
+ ],
+ "brief": "Continue j1-layout-impl from its snapshot. NEEDS granted for ONE narrow change in tests/test_art1_fish.gd::test_catch_panel_shows_2x_nearest_fish_sprite: the CatchPanel fish footprint expectation becomes (352,208) (176x104 footprint at 2x, the same for swim and still fish). KEEP its other assertions: the still is still drawn at 2x (a 320x160 drawn rect / 2x scale) with NEAREST filtering, centered in the footprint; add that centered/2x check if the test only checked the box. Then make tests/test_fish_swim_layout.gd, tests/test_fish_swim_anim.gd and the full suite pass.\nOriginal brief:\nMake tests/test_fish_swim_layout.gd pass, then the full suite (incl. tests/test_fish_swim_anim.gd). In SwimIcon: always reserve the swim frame footprint (176x104 x the still art scale); stills draw centered at their normal art scale inside it, NEAREST filtering. Adjust the catch panel / notebook only if they size icons themselves. No other behaviour changes; do not touch area_base.gd, data/tuning.json, pause_menu.*.",
+ "checks": [
+  "test:test_fish_swim_layout.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "j1-layout-tests-fix"
+ ],
+ "base_branch": "crew/j1-swim-install/j1-layout-impl"
+}

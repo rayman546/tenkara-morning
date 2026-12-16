@@ -21,7 +21,7 @@
  "review": true,
  "max_attempts": 3,
  "deps": [
-  "j1-layout-impl"
+  "j1-layout-impl-fix"
  ],
  "vision": true,
  "base_branch": "crew/j1-swim-install/j1-frames"
