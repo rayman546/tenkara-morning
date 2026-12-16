@@ -116,6 +116,24 @@ func _trophy_entry(area_id: String, area_data: Dictionary, names: Dictionary, jr
 	}
 
 
+# The species that live in an area (DESIGN "The locals tell the truth"):
+# the keys of its species_stock plus its trophy species when that species is
+# listed in species_caps (trophies stay out of species_stock). Never mixes in
+# another water's species.
+func _area_species_ids(area_data: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var stock: Dictionary = area_data.get("species_stock", {})
+	for key in stock.keys():
+		var sid := str(key)
+		if sid != "" and not out.has(sid):
+			out.append(sid)
+	var caps: Dictionary = area_data.get("species_caps", {})
+	var trophy_id := str((area_data.get("trophy", {}) as Dictionary).get("species_id", ""))
+	if trophy_id != "" and caps.has(trophy_id) and not out.has(trophy_id):
+		out.append(trophy_id)
+	return out
+
+
 func _hot_lane_names(area_data: Dictionary) -> Array[String]:
 	var lanes: Array = area_data.get("lanes", [])
 	var idxs: Array[int] = []
@@ -143,8 +161,7 @@ func _build_area_entries(names: Dictionary, jrnl: Node) -> Array:
 		if area_data.is_empty():
 			continue
 		var species: Array[String] = []
-		var caps: Dictionary = area_data.get("species_caps", {})
-		for species_key in caps.keys():
+		for species_key in _area_species_ids(area_data):
 			var nm := str(names.get(str(species_key), ""))
 			if nm != "":
 				species.append(nm)
@@ -197,12 +214,17 @@ func _priced_tackle(reg: Node) -> Array:
 func _most_valuable_fish(names: Dictionary, species_map: Dictionary, tier_prices: Array) -> Dictionary:
 	var best_id := ""
 	var best_tier := 0
+	var best_trophy := false
 	for area_id in FISHING_AREAS:
-		var caps: Dictionary = DataLoader.load_area(area_id).get("species_caps", {})
-		for species_key in caps.keys():
+		for species_key in _area_species_ids(DataLoader.load_area(area_id)):
 			var sp: Dictionary = species_map.get(str(species_key), {})
-			if int(sp.get("tier", 0)) > best_tier:
-				best_tier = int(sp.get("tier", 0))
+			var tier := int(sp.get("tier", 0))
+			var is_trophy := bool(sp.get("trophy", false))
+			# Highest tier wins; ties prefer the trophy species (the prize fish
+			# of the valley), so the roster expansion keeps one stable answer.
+			if tier > best_tier or (tier == best_tier and is_trophy and not best_trophy):
+				best_tier = tier
+				best_trophy = is_trophy
 				best_id = str(species_key)
 	if best_id == "" or best_tier < 1 or tier_prices.is_empty():
 		return {}
@@ -354,8 +376,7 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 			continue
 		var fishing_area_name := str(fishing_area.get("name", area_id))
 		var species_strs: Array[String] = []
-		var caps: Dictionary = fishing_area.get("species_caps", {})
-		for species_key in caps.keys():
+		for species_key in _area_species_ids(fishing_area):
 			var sp: Dictionary = species_map.get(str(species_key), {})
 			if sp.is_empty():
 				continue
@@ -466,8 +487,7 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 	var pond_area := _pond_area()
 	if not pond_area.is_empty():
 		var pond_names: Array[String] = []
-		var pond_caps: Dictionary = pond_area.get("species_caps", {})
-		for species_key in pond_caps.keys():
+		for species_key in _area_species_ids(pond_area):
 			var pond_species_name := _species_name_by_id(str(species_key))
 			if pond_species_name != "":
 				pond_names.append(pond_species_name)
