@@ -1,12 +1,12 @@
 # MASTER — Tenkara Morning state, queue, and history
 
 **The only "where are we" file. Edited ONLY by the orchestrator (never by crew agents).**
-Topher owns every decision. Last updated: **2026-12-16 ~03:15** (overnight: lw-core-fix, fish-roster-32, living-world-economy merged, 405/0; J1 + npc-dedupe on integration awaiting Topher).
+Topher owns every decision. Last updated: **2026-12-16 evening** (J1, npc-dedupe, pond-shiner-33, trophy-price merged; 436/0; fish-mouse-steer A/B in Topher's hands on `play/fish-mouse-steer`).
 
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
-## Current state (2026-12-15)
+## Current state (2026-12-16)
 
 - **2026-12-15 research ingest + design brainstorm (docs only, nothing built):** 12 Gemini dossiers
   (Drive "Game Dev") digested into `research/` (README index; raw copies outside the repo in
@@ -27,8 +27,12 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
     from now on; **music is happening**; audio licensing rule (no shipped AI audio).
   - Rejected from research: LFM3 switch, research lighting preset (already solved), per-fish
     hook-shyness / per-pool pressure (stock covers it). Kokoro stays.
-- **`main` = latest pushed commit** (code main = `345738d` living-world-economy merge, **405/0** verified
-  on main 2026-12-16). Working tree clean.
+- **`main` = latest pushed commit** (code main = `61df8b4` trophy-price merge, **436/0** verified on main
+  2026-12-16 evening). Working tree clean.
+- **2026-12-16 Topher decisions (evening):** J1 + npc-dedupe merged ("default"); market close stays
+  **7 PM**; Gemini `pond_shiner` sheet becomes **species 33 Pond Shiner**; **trophy fish sell one tier up**;
+  Gemini swim batch 2 (16 fish) prompt wanted (`docs/art/prompts/2026-12-16-gemini-swim-batch-2.md`);
+  gear workshop later; Claude may use the GPU for the live NPC suite.
 - **`living-world-core` MERGED 2026-12-16 (`b77a326`, Topher played it: "felt fine", said continue)** from
   `crew/living-world-core/integration` @ `f1c77a9`. **Two known bugs merged as-is (Topher's call), FIXED by `lw-core-fix` `cffe340` 2026-12-16:** (1) 2 AM auto-sleep double-advances the day (midnight already
   rolled it; `Clock.apply_sleep` rolls again; `test_living_world_clock.gd:226` enshrines it); (2)
@@ -91,11 +95,14 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
   source) gates `Game.travel_to`, which autosaves before every in-play scene change. Tests
   `tests/test_save_slot.gd` (5). Crew 7 min, 2 merged + 1 superseded (reviewer fixup to the test's
   static/instance dispatch). Not yet live-played by Topher (title Continue + travel autosave).
-- **`fish-mouse-steer` built but NOT merged (parked 2026-12-15):** `crew/fish-mouse-steer/integration`
+- **`fish-mouse-steer` built but NOT merged (parked 2026-12-15; 2026-12-16 Topher is playing it):** play
+  copy = branch `play/fish-mouse-steer` in worktree `~/Games/vibes/tm-crew/_steer-play` (the A/B merged
+  onto main @ pond-shiner-33-before, 429/0, clean merge). Topher reports mode + sensitivity + stuck-capture,
+  then "continue" → merge the integration branch onto main. Original: `crew/fish-mouse-steer/integration`
   @ `98de641` (local branch only, cut before `c5b8ed7`): relative captured mouse steering (default) +
   screen-absolute mode, plus pause-menu `MouseSteerToggle` checkbox (352/0 on the branch). Topher will
   live-test the A/B and say "continue" before it merges; do not queue over its files until then.
-- **Tests: 351 passed / 0 failed on main** (`godot --headless --path . -s tests/run_tests.gd`; run
+- **Tests: 436 passed / 0 failed on main** (`godot --headless --path . -s tests/run_tests.gd`; run
   `--import` first on a fresh checkout or new `class_name` scripts).
 - **Order approved (Topher 2026-12-15)** — in "Planned queue" below; includes audit finds: night has no
   time-of-day look (living-world needs it), ~60 TRELLIS props uninstalled, 7/12 animated fish unused
@@ -175,6 +182,11 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 
 | Milestone | Date | Outcome |
 |---|---|---|
+| **trophy-price** | 2026-12-16 | `61df8b4`; trophy species sell one tier up (`Economy.tier_price` static + `base_price(species_id)`; koi 320, Old Cedar Char 140; unknown species fall back to the fish's own tier — orchestrator patch); FactSheet most-valuable price uses the same rule; Hana states "Trophy fish (...) sell one tier up." New `tests/test_trophy_price.gd`. 436/0. Crew 8m, 0 fixups. Found by the live truth rerun (fact said 320, market paid 140). |
+| **pond-shiner-33** | 2026-12-16 | `729d2f8`; `fish_shiner_t1` Pond Shiner (tier 1, 8–20 cm, pond stock 0.50, dusk riser) per `docs/design/2026-12-16-pond-shiner-33.md`; still = Gemini frame 0 centred on 160×80, swim strip via MAP.json (17 swim species). New `tests/test_fish_shiner_33.gd`. 431/0. Crew 13m, 1 fixup (granted swim count 16→17). |
+| **npc-dedupe** | 2026-12-16 | `7483c41`; NPC line shown once (panel while open, subtitle after close). `tests/test_npc_dedupe.gd`. Frames `review/2026-12-16-npc-dedupe/`. |
+| **j1-swim-install** | 2026-12-16 | `21ba80d`; swim strips 176×104 + json, `tools/swim-pack`, `Game.get_species_swim`, `SwimIcon` on catch card + notebook (stills padded to the frame geometry: Containers reset node scale — orchestrator fix). 16 species animated. Frames `review/2026-12-16-j1-swim/`. 423/0 with dedupe. |
+| **npc truth rerun** | 2026-12-16 | `3c029a1`; live Raon on 32-species sheets: heldout 10/10, game 7/8, truth 103/108 → generator fixes (roster fish in the name universe; alien words inside real names no longer forbidden; town fly questions accept matching flies). Real misses: hot water ×3, Hana listed pond insects as pond fish. |
 | **living-world-economy** | 2026-12-16 | `345738d`; `market_hours` {open 6, close 19} in `data/npc/fishmonger.json` (close = orchestrator default 7 PM, still Topher's call), `Economy.is_market_open/format_12h`, fish-market counter refuses sales when shut ("The market is closed. Hana opens at 6 AM.", Sell All disabled; Dot unaffected), Hana's fact sheet states her hours, `Idle.start` default keep, CatchPanel "Sells for N coins."; keybot sleeps through the real bed path when the market is shut. Frames `review/2026-12-16-living-world-economy/` (3, opened: clean). 405/0. Crew 34m, 1 fixup (old market test sold at 5 AM start — granted NEEDS to set 10 AM). |
 | **fish-roster-32** | 2026-12-16 | `d723155`; 32 species in `data/species.json` (20 new: data + bite blocks + preferred flies per `docs/design/2026-12-15-fish-roster-32.md`; names corrected Oikawa=Pale Chub, Tamoroko=Gudgeon, Aburahaya=Fat Minnow); stream2 `species_stock` 16, pond 14 (species_caps untouched, legacy); FactSheet species-per-water = species_stock + trophy (fixes sakuramasu unknown to NPCs; most-valuable tie → trophy, still koi). New `tests/test_fish_roster_32.gd`. 396/0. Crew 34m, 2 fixups (test state hygiene; old stock-size test extended by granted NEEDS). **Live Raon truth suite NOT rerun** (fact sheets now longer: 16–17 species per water) — rerun on a day session. |
 | **lw-core-fix** | 2026-12-16 | `cffe340`; `Clock.apply_sleep` rolls the day only for a pre-midnight bed (2 AM auto-sleep no longer skips a day); `Ecology.from_dict` overlays saved stock on starting stock (species missing from a save keep their start). New `tests/test_lw_core_fix.gd`. 388/0. Crew 4m. Merged overnight under Topher's 2026-12-16 "keep working" mandate. |
@@ -389,30 +401,15 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
       art → Hana market → NPC polish → pond rim → angler tone → prop dressing → rest).
 - [ ] **Gear stat list** (2026-12-15): which stats rods/line/tippet/fly/bait move, rod-type tradeoffs,
       carry limits — design workshop.
-- [ ] **J1 swim install (2026-12-16 overnight, on `crew/j1-swim-install/integration` @ `06a8aef`, NOT merged, 419/0):**
-      contract = `game/assets/fish/swim/<id>_swim.png` horizontal strip of 176×104 frames + `<id>_swim.json`
-      {frame_w, frame_h, frames, fps, source}; `tools/swim-pack` builds 16 strips (11 Gemini 6×4 sheets from
-      `art/incoming/swim_gemini_2026-12-16/` via `MAP.json` + 5 sprite-kit strips); `Game.get_species_swim(id)`;
-      `SwimIcon` (catch card + notebook; shop stays static) reserves one footprint for swim and still fish (still
-      padded to the frame geometry). Frames `review/2026-12-16-j1-swim/` + `docs/art/look-notes/j1-swim.md`.
-      Topher: look at frames / play a catch, then OK merge. Gemini wins over sprite-kit for crucian/minnow;
-      pond_shiner unused; 16/32 species animated (15 new species + amago lack sheets).
-- [ ] **npc-dedupe (2026-12-16 overnight, on `crew/npc-dedupe/integration`, NOT merged):** an NPC line shows
-      once — in the AskPanel ReplyLabel while the panel is open, in the letterbox subtitle only after it is
-      closed (`ask_panel.gd` `_speak`); new `tests/test_npc_dedupe.gd`. Frames `review/2026-12-16-npc-dedupe/`
-      (opened: works; frame 03 heavy DOF blur + no NPC visible while talking = known town-dialogue camera
-      rough edge). Topher: OK the rule, then merge.
-- [ ] **Overnight 2026-12-16 morning asks:** rerun the live Raon truth suite + gauntlet (fact sheets now list
-      16–17 species per water + Hana's hours; needs the GPU, not run overnight); decide pond_shiner (no species);
-      15 new species + amago lack swim sheets; Dot hot-water fix still open; fish-loss trials / fight cues
-      blocked on the fish-mouse-steer A/B (they touch `area_base.gd` + `data/tuning.json`).
-- [ ] **Market close time:** 6 PM or 7 PM (tune in playtest). Built 2026-12-16 with **7 PM** default as data (`data/npc/fishmonger.json` `market_hours.close`); new games start at 5 AM, so the counter is shut for the first game hour.
+- [ ] **Overnight leftovers:** Dot/Wren "hot water" miss (3 truth cases) still open; fish-loss trials / fight
+      cues blocked on the fish-mouse-steer A/B (they touch `area_base.gd` + `data/tuning.json`).
+- [x] **Market close time:** Topher 2026-12-16: keep **7 PM**. Built 2026-12-16 with **7 PM** default as data (`data/npc/fishmonger.json` `market_hours.close`); new games start at 5 AM, so the counter is shut for the first game hour.
 - [x] **Bite tables content:** Claude drafted per-species season (early/mid/late) × time-of-day ×
       weather weights + starting stock in `docs/design/2026-12-15-fish-roster-32.md`; Topher
       2026-12-15: "go with whatever you draft for now". 32-species roster (12 + 20 new, 5 oddballs)
       approved 2026-12-15; 20 new species await Topher's pixel sprites before the roster data job.
 - [ ] **Trophy fish rule set** (koi, Old Cedar Char): own rules instead of stock — design pass.
-- [ ] **J1 fish-animation install contract:** how the game loads swim/hooked sheets + JSON (Topher).
+- [x] **J1 fish-animation install contract:** built + merged 2026-12-16 (see history `j1-swim-install`); hooked sheets still open.
 - [ ] **900k town target vs 1,000,000 hard cap:** current town worst view 884,639 prims — keep 900k
       target as guide or hard gate? (DESIGN currently says target < 900k, hard 1M.)
 - [ ] **Pond gate hardness / v1 finish line:** koi trophy stays autoplay finish line until base systems
