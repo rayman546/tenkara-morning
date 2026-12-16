@@ -85,3 +85,64 @@ Job: `fight-review-frames`. Scenario `tests/scenarios/fish_feel_review.json`, st
   disappears exactly when easing matters most.
 - Shot 05 sits at tension 0.93, one sustained frame from a surge snap — the review scene is at
   the edge of the fail envelope by design, not a bug.
+
+---
+
+# Refresh (job `fish-fix-review-frames`) — Line Out bar + "center" surge banner
+
+Scenario re-timed (shots 01–03 compressed to 0.25/0.45/0.60 s after the strike so the same-direction
+hold of 0.90 s fits before the natural tier-2 surge at ~1.6 s): 01@0.25, 02@0.45, 03@0.60, 04@1.50
+(after a 0.90 s same-direction hold), 05@1.95 (mid-surge), 06@~2.35 (opposing rod for ~0.85 s after
+the hold released — deliberately <0.4 s after 05 because the over-tension snap lands ~2.5 s; at the
+first attempt 06@2.75 caught only the "broke on a surge!" notice panel, no FightPanel). Added evals
+`Fishing.get_line_out_ratio()` after 01/02/03/04/06. Check: `GSHOT_FIX_REVIEW_PASS`.
+
+## Line Out numbers (verbatim)
+- 01/02/03: `get_line_out_ratio()=0.0` (centred/opposing; opposing decays it at 0.6 m/s from 0).
+- 04: ratio **0.286** after 0.90 s same-direction hold (limit 4.5 m ⇒ ~1.3 m out; no line_out).
+- 05: ratio still mid-fill (opposing during surge decays it slowly); 06: ratio **0.177** — visibly
+  lower than 04. Final `Game.state_summary()`: `fishing_state="FIGHTING"`, `tension=1.02`, frame 213.
+- Surge window checks: `is_fish_surging()=false` at 04, `true` at 05 and 06 (surge runs 1.6→~2.7 s).
+
+## Per frame (what I SEE, all 6 opened from the passing run)
+- **01** — I SEE the FightPanel with the struggle track (blue fish marker left of centre, yellow rod
+  knob centred over the tick), "Line Tension" olive fill ~15%, "Fish Stamina" red full, and the NEW
+  "Line Out" row present but EMPTY (dark bamboo bed, no bright fill — ratio 0.0); hint bar
+  "Pull opposite with Left/Right Arrows (ease on surge)".
+- **02** — I SEE rod knob hard right, blue marker left of the visible white centre tick, tension fill
+  grown to ~45%, Line Out still empty.
+- **03** — I SEE rod right, marker a step closer to the tick (pull −0.45 → −0.40), tension ~50%,
+  Line Out still empty (opposing keeps reeling).
+- **04** — I SEE rod knob at the far left with the blue fish marker clamped at the far left (pull
+  −1.0), tension low ~10%, and the **Line Out bar visibly filling: bright olive fill ~28% of the
+  bed from the left** (ratio 0.286). No surge banner — clean pre-surge frame; hint bar back.
+- **05** — I SEE BOTH surge banners reading **"SURGE! Ease rod to center!"** (top banner over the
+  panel and the bottom hint bar), the fish marker now **RED** left of the centre tick, rod knob hard
+  right, tension RED ~90%, and the Line Out fill shorter than in 04 (opposing reeling during surge).
+- **06** — I SEE the fight still live (no notice panel this time): both "SURGE! Ease rod to center!"
+  banners still up (the shot lands ~0.15–0.35 s before the surge ends), red marker left of the tick,
+  rod hard right, tension RED ~90%, and the **Line Out fill clearly LOWER than 04 (~18% vs ~28%)**
+  — opposing reeling the line back in.
+
+## Verdicts
+- Line Out bar: WORKS as a feedback loop — empty when centred/opposing (01–03), fills to ~28% on a
+  0.9 s same-direction run (04), drops back to ~18% under opposing (06); colour stays in the green
+  band (ratio ≤ 0.5) in every frame, so the amber/red threshold colours were not exercised.
+- Surge banner now says "center" in both places; red fish marker confirmed (05, 06).
+- Direction claim re-verified: pull −0.56 (01) → −0.45 → −0.40 (opposing) → −1.0 (same-direction) →
+  −0.64 (surge, opposing); the marker walks toward the tick under opposing and is thrown to the far
+  left edge when the rod follows the fish.
+
+## Rough edges (still open, not blockers)
+- The Line Out fill renders OLIVE/dark-yellow (green modulate over the bamboo fill texture) against
+  an already-green bamboo bed — at 0–5% the bar is easy to mistake for "full"; an empty Line Out bar
+  reads almost like a filled one until the fill passes ~25%. A distinct fill tint or an empty-bed
+  colour would help.
+- 06 lands inside the surge window (banners still up) because the snap ends the fight ~2.5 s; showing
+  "opposed after the surge" would need either a shorter surge or a scenario change outside this job.
+- Existing typo in the escape message (seen on the failed first 06 attempt): "broke on a **Tippet**!"
+  — in `game/scripts/fishing/fishing.gd`, not touched here.
+- The panel grew a row: FightPanel now reaches higher over the angler; the struggle-track markers are
+  unchanged (still tiny, ~6–10 px) — the earlier rough edges above still stand.
+- Frame 06 sits at tension 1.02 with the snap ~0.2 s behind it — the review scene is again at the
+  edge of the fail envelope by design.
