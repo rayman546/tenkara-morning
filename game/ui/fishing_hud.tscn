@@ -147,9 +147,9 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -160.0
-offset_top = -270.0
+offset_top = -336.0
 offset_right = 160.0
-offset_bottom = -222.0
+offset_bottom = -288.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_type_variation = &"LabelPanel"
@@ -169,7 +169,7 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -180.0
-offset_top = -216.0
+offset_top = -282.0
 offset_right = 180.0
 offset_bottom = -60.0
 grow_horizontal = 2
@@ -238,6 +238,16 @@ text = "Fish Stamina"
 custom_minimum_size = Vector2(300, 25)
 layout_mode = 2
 value = 100.0
+show_percentage = false
+
+[node name="LineLabel" type="Label" parent="FightPanel/VBox"]
+layout_mode = 2
+text = "Line Out"
+
+[node name="LineBar" type="ProgressBar" parent="FightPanel/VBox"]
+custom_minimum_size = Vector2(300, 25)
+layout_mode = 2
+max_value = 100.0
 show_percentage = false
 
 [node name="CatchPanel" type="PanelContainer" parent="."]
