@@ -341,6 +341,15 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 		for i in tier_prices.size():
 			tp_strs.append("Tier %d: %d coins" % [i + 1, int(tier_prices[i])])
 		facts.append("Cedar Town Fish Market base prices by size tier: " + "; ".join(tp_strs) + ", scaled by fish size.")
+	# Market hours (DESIGN "Market hours"): the fishmonger states her own
+	# hours, read from the NPC data and rendered on the 12-hour clock.
+	if shop_role == "fish_market" and get_tree() != null and get_tree().root.has_node("Economy"):
+		var econ := get_tree().root.get_node("Economy")
+		var mh: Dictionary = econ.market_hours()
+		facts.append("The market counter opens at %s and closes at %s; the shut counter waits for morning." % [
+			str(econ.format_12h(float(mh["open"]))),
+			str(econ.format_12h(float(mh["close"]))),
+		])
 	# Most valuable fish for EVERY NPC: highest species tier across the
 	# fishing areas, priced at the top of the tuning ladder.
 	var best_fish := _most_valuable_fish(names, species_map, tuning_prices)

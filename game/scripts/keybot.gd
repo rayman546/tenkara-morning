@@ -396,7 +396,50 @@ func _open_shop() -> Node:
 	return _scene().get_node_or_null("ShopPanel")
 
 
+## Hana's counter has hours (data in data/npc/fishmonger.json). When a run
+## reaches the market while it is shut, take the real bed path — the same
+## Clock.apply_sleep the 2 AM auto-sleep calls — instead of waiting out the
+## night on the wall clock: an overnight wait would cross the 2 AM band and
+## trip the auto-sleep, which teleports the angler to player_house (no way
+## back to the town shop) mid-wait. Sleeping covers the night; a short
+## real-clock wait (bounded by the data: at most the stretch from the wake
+## hour to the opening hour) covers whatever is left before opening.
+func _wait_market_open() -> void:
+	var r := get_tree().root
+	if r == null or not r.has_node("Economy") or not r.has_node("Clock"):
+		return
+	var econ := r.get_node("Economy")
+	var clk := r.get_node("Clock")
+	var mh: Dictionary = econ.market_hours()
+	var open_hour := float(mh["open"])
+	var hour := float(clk.hour)
+	if bool(econ.is_market_open(hour)):
+		return
+	_log("market shut at hour %.1f" % hour)
+	# Evening closure, or the pre-dawn hours inside the [sleep, wake) band:
+	# sleep through the real bed path first so the auto-sleep can never fire
+	# mid-wait and move the angler home.
+	var tune: Dictionary = _game().get("tuning") if _game() != null else {}
+	var wake_hour := float(tune.get("wake_hour", 5.0))
+	if hour >= float(mh["close"]) or hour < wake_hour:
+		clk.call("apply_sleep", hour)
+		hour = float(clk.hour)
+		if bool(econ.is_market_open(hour)):
+			return
+	# Woke before the opening hour: wait the real clock the short stretch
+	# left (bounded, and never crossing the sleep band any more).
+	var day_len := float(tune.get("day_length_seconds", 1008.0))
+	var wait_s: float = maxf(2.0, (open_hour - hour) * day_len / 24.0 + 2.0)
+	var t0: float = Time.get_ticks_msec() / 1000.0
+	while _running and not bool(econ.is_market_open(float(clk.hour))):
+		if Time.get_ticks_msec() / 1000.0 - t0 > wait_s:
+			_log("market still shut at hour %.1f after sleeping in" % float(clk.hour))
+			return
+		await get_tree().process_frame
+
+
 func _sell_at_town() -> void:
+	await _wait_market_open()
 	await _open_shop()
 	await _shot("08_shop_open")
 	await _key("Enter", 0.06) # selection 0 = Sell All
