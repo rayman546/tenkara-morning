@@ -541,7 +541,7 @@ func test_player_house_camera_and_doors(t) -> void:
 		g.pending_spawn = null
 		_restore_area_state(g, snap)
 		return
-	var an := area.get_node_or_null("_angler") as Node3D
+	var an := area.get("_angler") as Node3D
 	t.assert_true(an != null, "player_house must spawn an angler")
 	if an != null:
 		t.assert_near(an.global_position.x, 0.9, 0.01, "pending_spawn lands x 0.9")
