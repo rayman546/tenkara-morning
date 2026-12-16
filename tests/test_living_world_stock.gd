@@ -43,6 +43,7 @@ const POND_STOCK := {
 	"fish_grass_carp_t4": 0.10,
 	"fish_snakehead_t4": 0.10,
 	"fish_sea_bass_t4": 0.10,
+	"fish_shiner_t1": 0.5,
 }
 const TUNE_KEYS := {
 	"ecology_release_k": 0.08,
