@@ -542,6 +542,942 @@
 				"nymph"
 			],
 			"sprite": "res://game/assets/fish/fish_koi_trophy_t4.png"
+		},
+		{
+			"id": "fish_oikawa_t1",
+			"name": "Oikawa (Pale Chub)",
+			"tier": 1,
+			"min_cm": 8.0,
+			"max_cm": 16.0,
+			"trophy": false,
+			"area_id": "stream",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"kebari",
+				"dry"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.6,
+						0.8,
+						0.9
+					],
+					"autumn": [
+						0.9,
+						0.9,
+						0.8
+					]
+				},
+				"time": {
+					"dawn": 0.9,
+					"morning": 0.5,
+					"midday": 0.4,
+					"evening": 1.0,
+					"night": 0.9
+				},
+				"weather": {
+					"overcast": 1.1,
+					"rain": 1.2
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_oikawa_t1.png"
+		},
+		{
+			"id": "fish_tamoroko_t1",
+			"name": "Tamoroko (Gudgeon)",
+			"tier": 1,
+			"min_cm": 8.0,
+			"max_cm": 16.0,
+			"trophy": false,
+			"area_id": "stream",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"kebari",
+				"nymph"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.5,
+						0.8,
+						1.0
+					],
+					"autumn": [
+						1.0,
+						0.8,
+						0.5
+					]
+				},
+				"time": {
+					"dawn": 0.6,
+					"morning": 0.9,
+					"midday": 1.0,
+					"evening": 0.9,
+					"night": 0.2
+				},
+				"weather": {
+					"clear": 1.1
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_tamoroko_t1.png"
+		},
+		{
+			"id": "fish_aburahaya_t1",
+			"name": "Aburahaya (Fat Minnow)",
+			"tier": 1,
+			"min_cm": 5.0,
+			"max_cm": 11.0,
+			"trophy": false,
+			"area_id": "stream",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"kebari",
+				"dry"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.6,
+						0.8,
+						1.0
+					],
+					"autumn": [
+						1.0,
+						0.8,
+						0.6
+					]
+				},
+				"time": {
+					"dawn": 0.8,
+					"morning": 1.0,
+					"midday": 0.9,
+					"evening": 0.9,
+					"night": 0.3
+				},
+				"weather": {
+					"clear": 1.1,
+					"rain": 0.9
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_aburahaya_t1.png"
+		},
+		{
+			"id": "fish_yoshinobori_t1",
+			"name": "Yoshinobori (Freshwater Goby)",
+			"tier": 1,
+			"min_cm": 5.0,
+			"max_cm": 10.0,
+			"trophy": false,
+			"area_id": "stream",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"nymph",
+				"subsurface"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.5,
+						0.8,
+						1.0
+					],
+					"autumn": [
+						1.0,
+						0.8,
+						0.6
+					]
+				},
+				"time": {
+					"dawn": 0.7,
+					"morning": 0.6,
+					"midday": 0.7,
+					"evening": 0.9,
+					"night": 0.9
+				},
+				"weather": {
+					"overcast": 1.1
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_yoshinobori_t1.png"
+		},
+		{
+			"id": "fish_dojo_t1",
+			"name": "Dojo (Weather Loach)",
+			"tier": 1,
+			"min_cm": 10.0,
+			"max_cm": 20.0,
+			"trophy": false,
+			"area_id": "stream",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"nymph",
+				"subsurface"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.6,
+						0.8,
+						0.9
+					],
+					"autumn": [
+						0.9,
+						0.9,
+						0.7
+					]
+				},
+				"time": {
+					"dawn": 0.8,
+					"morning": 0.7,
+					"midday": 0.8,
+					"evening": 1.0,
+					"night": 0.8
+				},
+				"weather": {
+					"overcast": 1.2,
+					"rain": 1.5
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_dojo_t1.png"
+		},
+		{
+			"id": "fish_ugui_t2",
+			"name": "Ugui (Japanese Dace)",
+			"tier": 2,
+			"min_cm": 15.0,
+			"max_cm": 32.0,
+			"trophy": false,
+			"area_id": "stream",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"kebari",
+				"dry",
+				"nymph"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.6,
+						0.8,
+						0.9
+					],
+					"autumn": [
+						1.0,
+						0.9,
+						0.7
+					]
+				},
+				"time": {
+					"dawn": 0.8,
+					"morning": 0.9,
+					"midday": 0.6,
+					"evening": 1.0,
+					"night": 0.3
+				},
+				"weather": {
+					"overcast": 1.1,
+					"rain": 1.2
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_ugui_t2.png"
+		},
+		{
+			"id": "fish_rainbow_trout_t3",
+			"name": "Rainbow Trout",
+			"tier": 3,
+			"min_cm": 22.0,
+			"max_cm": 45.0,
+			"trophy": false,
+			"area_id": "stream",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"kebari",
+				"dry",
+				"nymph"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.8,
+						0.9,
+						0.9
+					],
+					"autumn": [
+						0.9,
+						0.9,
+						0.8
+					]
+				},
+				"time": {
+					"dawn": 0.9,
+					"morning": 0.8,
+					"midday": 0.5,
+					"evening": 1.0,
+					"night": 0.5
+				},
+				"weather": {
+					"overcast": 1.1,
+					"rain": 1.1
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_rainbow_trout_t3.png"
+		},
+		{
+			"id": "fish_brown_trout_t3",
+			"name": "Brown Trout",
+			"tier": 3,
+			"min_cm": 22.0,
+			"max_cm": 48.0,
+			"trophy": false,
+			"area_id": "stream",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"kebari",
+				"caddis",
+				"nymph"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.7,
+						0.8,
+						0.8
+					],
+					"autumn": [
+						1.0,
+						1.0,
+						0.9
+					]
+				},
+				"time": {
+					"dawn": 0.8,
+					"morning": 0.6,
+					"midday": 0.4,
+					"evening": 1.0,
+					"night": 0.8
+				},
+				"weather": {
+					"overcast": 1.2,
+					"rain": 1.2
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_brown_trout_t3.png"
+		},
+		{
+			"id": "fish_namazu_t3",
+			"name": "Namazu (Japanese Catfish)",
+			"tier": 3,
+			"min_cm": 30.0,
+			"max_cm": 60.0,
+			"trophy": false,
+			"area_id": "stream",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"nymph",
+				"subsurface"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.2,
+						0.3,
+						0.4
+					],
+					"autumn": [
+						0.5,
+						0.7,
+						0.9
+					]
+				},
+				"time": {
+					"dawn": 0.3,
+					"morning": 0.2,
+					"midday": 0.2,
+					"evening": 0.8,
+					"night": 1.0
+				},
+				"weather": {
+					"overcast": 1.2,
+					"rain": 1.6
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_namazu_t3.png"
+		},
+		{
+			"id": "fish_ito_t4",
+			"name": "Ito (Japanese Huchen)",
+			"tier": 4,
+			"min_cm": 45.0,
+			"max_cm": 85.0,
+			"trophy": false,
+			"area_id": "stream",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"kebari",
+				"subsurface"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.3,
+						0.2,
+						0.1
+					],
+					"autumn": [
+						0.6,
+						0.9,
+						1.0
+					]
+				},
+				"time": {
+					"dawn": 0.9,
+					"morning": 0.7,
+					"midday": 0.4,
+					"evening": 1.0,
+					"night": 0.7
+				},
+				"weather": {
+					"overcast": 1.1,
+					"rain": 1.0
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_ito_t4.png"
+		},
+		{
+			"id": "fish_wakasagi_t1",
+			"name": "Wakasagi (Japanese Smelt)",
+			"tier": 1,
+			"min_cm": 8.0,
+			"max_cm": 14.0,
+			"trophy": false,
+			"area_id": "pond",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"kebari",
+				"subsurface"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.8,
+						0.8,
+						0.6
+					],
+					"autumn": [
+						0.9,
+						0.9,
+						0.7
+					]
+				},
+				"time": {
+					"dawn": 0.9,
+					"morning": 0.9,
+					"midday": 0.6,
+					"evening": 1.0,
+					"night": 0.4
+				},
+				"weather": {
+					"overcast": 1.1
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_wakasagi_t1.png"
+		},
+		{
+			"id": "fish_medaka_t1",
+			"name": "Medaka (Japanese Rice Fish)",
+			"tier": 1,
+			"min_cm": 3.0,
+			"max_cm": 5.0,
+			"trophy": false,
+			"area_id": "pond",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"dry",
+				"kebari"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.6,
+						0.8,
+						1.0
+					],
+					"autumn": [
+						0.9,
+						0.8,
+						0.5
+					]
+				},
+				"time": {
+					"dawn": 0.8,
+					"morning": 1.0,
+					"midday": 1.0,
+					"evening": 0.8,
+					"night": 0.2
+				},
+				"weather": {
+					"clear": 1.2
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_medaka_t1.png"
+		},
+		{
+			"id": "fish_bitterling_t1",
+			"name": "Bitterling (Tanago)",
+			"tier": 1,
+			"min_cm": 4.0,
+			"max_cm": 8.0,
+			"trophy": false,
+			"area_id": "pond",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"kebari",
+				"nymph"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.5,
+						0.7,
+						0.8
+					],
+					"autumn": [
+						0.8,
+						0.8,
+						0.6
+					]
+				},
+				"time": {
+					"dawn": 0.7,
+					"morning": 0.9,
+					"midday": 0.8,
+					"evening": 0.8,
+					"night": 0.2
+				},
+				"weather": {
+					"clear": 1.1
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_bitterling_t1.png"
+		},
+		{
+			"id": "fish_pumpkinseed_t2",
+			"name": "Pumpkinseed",
+			"tier": 2,
+			"min_cm": 10.0,
+			"max_cm": 18.0,
+			"trophy": false,
+			"area_id": "pond",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"dry",
+				"nymph",
+				"kebari"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.5,
+						0.8,
+						0.9
+					],
+					"autumn": [
+						0.9,
+						0.8,
+						0.6
+					]
+				},
+				"time": {
+					"dawn": 0.6,
+					"morning": 0.8,
+					"midday": 1.0,
+					"evening": 1.0,
+					"night": 0.2
+				},
+				"weather": {
+					"clear": 1.2
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_pumpkinseed_t2.png"
+		},
+		{
+			"id": "fish_tench_t3",
+			"name": "Tench",
+			"tier": 3,
+			"min_cm": 30.0,
+			"max_cm": 55.0,
+			"trophy": false,
+			"area_id": "pond",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"nymph",
+				"subsurface"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.6,
+						0.8,
+						0.9
+					],
+					"autumn": [
+						0.9,
+						0.9,
+						0.7
+					]
+				},
+				"time": {
+					"dawn": 1.0,
+					"morning": 0.7,
+					"midday": 0.5,
+					"evening": 1.0,
+					"night": 0.6
+				},
+				"weather": {
+					"overcast": 1.2,
+					"rain": 1.2
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_tench_t3.png"
+		},
+		{
+			"id": "fish_largemouth_bass_t3",
+			"name": "Largemouth Bass",
+			"tier": 3,
+			"min_cm": 25.0,
+			"max_cm": 55.0,
+			"trophy": false,
+			"area_id": "pond",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"kebari",
+				"subsurface"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.6,
+						0.8,
+						0.9
+					],
+					"autumn": [
+						0.9,
+						0.9,
+						0.8
+					]
+				},
+				"time": {
+					"dawn": 1.0,
+					"morning": 0.8,
+					"midday": 0.5,
+					"evening": 1.0,
+					"night": 0.4
+				},
+				"weather": {
+					"overcast": 1.2
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_largemouth_bass_t3.png"
+		},
+		{
+			"id": "fish_unagi_t3",
+			"name": "Japanese Eel (Unagi)",
+			"tier": 3,
+			"min_cm": 40.0,
+			"max_cm": 80.0,
+			"trophy": false,
+			"area_id": "pond",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"nymph",
+				"subsurface"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.2,
+						0.2,
+						0.3
+					],
+					"autumn": [
+						0.5,
+						0.8,
+						1.0
+					]
+				},
+				"time": {
+					"dawn": 0.3,
+					"morning": 0.2,
+					"midday": 0.2,
+					"evening": 0.8,
+					"night": 1.0
+				},
+				"weather": {
+					"overcast": 1.2,
+					"rain": 1.5
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_unagi_t3.png"
+		},
+		{
+			"id": "fish_grass_carp_t4",
+			"name": "Grass Carp",
+			"tier": 4,
+			"min_cm": 50.0,
+			"max_cm": 95.0,
+			"trophy": false,
+			"area_id": "pond",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"nymph",
+				"dry"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.4,
+						0.5,
+						0.6
+					],
+					"autumn": [
+						0.6,
+						0.7,
+						0.6
+					]
+				},
+				"time": {
+					"dawn": 0.6,
+					"morning": 0.8,
+					"midday": 0.8,
+					"evening": 1.0,
+					"night": 0.4
+				},
+				"weather": {
+					"clear": 1.1
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_grass_carp_t4.png"
+		},
+		{
+			"id": "fish_snakehead_t4",
+			"name": "Snakehead (Raigyo)",
+			"tier": 4,
+			"min_cm": 40.0,
+			"max_cm": 75.0,
+			"trophy": false,
+			"area_id": "pond",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"kebari",
+				"subsurface"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.3,
+						0.5,
+						0.7
+					],
+					"autumn": [
+						0.7,
+						0.8,
+						0.7
+					]
+				},
+				"time": {
+					"dawn": 0.6,
+					"morning": 0.7,
+					"midday": 0.9,
+					"evening": 1.0,
+					"night": 0.6
+				},
+				"weather": {
+					"overcast": 1.2,
+					"rain": 1.1
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_snakehead_t4.png"
+		},
+		{
+			"id": "fish_sea_bass_t4",
+			"name": "Suzuki (Japanese Sea Bass)",
+			"tier": 4,
+			"min_cm": 40.0,
+			"max_cm": 80.0,
+			"trophy": false,
+			"area_id": "pond",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"kebari",
+				"subsurface"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.3,
+						0.3,
+						0.2
+					],
+					"autumn": [
+						0.5,
+						0.7,
+						0.9
+					]
+				},
+				"time": {
+					"dawn": 0.7,
+					"morning": 0.6,
+					"midday": 0.4,
+					"evening": 1.0,
+					"night": 0.8
+				},
+				"weather": {
+					"overcast": 1.1,
+					"rain": 1.0
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_sea_bass_t4.png"
 		}
 	]
 }
