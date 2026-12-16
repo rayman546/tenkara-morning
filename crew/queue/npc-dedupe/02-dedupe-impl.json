@@ -1,0 +1,29 @@
+{
+ "id": "dedupe-impl",
+ "title": "AskPanel: one place per line",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [
+  "dedupe-tests"
+ ],
+ "owns": [
+  "game/ui/ask_panel.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "MASTER.md",
+  "game/ui/ask_panel.gd",
+  "game/scripts/npc/subtitles.gd",
+  "tests/test_npc_systems.gd",
+  "tests/test_npc_dialogue_fun.gd",
+  "tests/run_tests.gd",
+  "tests/test_npc_dedupe.gd"
+ ],
+ "brief": "Make tests/test_npc_dedupe.gd pass, then the full suite. In ask_panel.gd: greeting and model sentences write ReplyLabel while the AskBox is visible and do NOT call show_subtitle; when the AskBox is hidden, sentences go to show_subtitle (TTS unchanged in both cases); opening the panel hides any lingering subtitle. One small helper, no other behaviour changes. Do not touch area_base.gd, data/tuning.json, pause_menu.*.",
+ "checks": [
+  "test:test_npc_dedupe.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

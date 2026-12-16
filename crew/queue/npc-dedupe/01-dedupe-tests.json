@@ -1,0 +1,26 @@
+{
+ "id": "dedupe-tests",
+ "title": "Failing test: an NPC line shows once (panel while talking, subtitle only when the panel is closed)",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_npc_dedupe.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "MASTER.md",
+  "game/ui/ask_panel.gd",
+  "game/scripts/npc/subtitles.gd",
+  "tests/test_npc_systems.gd",
+  "tests/test_npc_dialogue_fun.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Rough edge (MASTER, npc-facts-dialogue): every NPC line appears twice, in the AskPanel ReplyLabel AND the letterbox subtitle (ask_panel.gd `_show_greeting` and `_on_npc_sentence` both write the label and call show_subtitle). Rule to test: while the talk panel (AskBox) is visible, the line goes to ReplyLabel only and the subtitle stays hidden; a sentence that arrives after the panel was closed (TTS/model still talking) goes to the subtitle. Write failing `tests/test_npc_dedupe.gd` (NO `await`; dynamic calls; FAIL not SCRIPT ERROR) instantiating the AskPanel scene the way tests/test_npc_systems.gd does: (1) open_for(\"fishmonger\") -> ReplyLabel text = a greeting from data/npc/fishmonger.json, Subtitles node not visible (or no line shown); (2) `_on_npc_sentence(\"The olives are up.\", 0)` with the panel open -> appended to ReplyLabel, subtitle hidden; (3) close(), then `_on_npc_sentence(\"Try the riffle.\", 1)` -> subtitle visible with that text. Keep show_subtitle itself working (test_npc_systems uses it directly). Name tests test_dedupe_*. Confirm red.",
+ "checks": [
+  "out=$(TEST_ONLY=test_npc_dedupe.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_npc_dedupe.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
