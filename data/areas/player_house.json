@@ -1,0 +1,73 @@
+{
+	"id": "player_house",
+	"kind": "interior",
+	"name": "Player House",
+	"spawn": [0.9, 0.0, -0.7],
+	"bounds": {"min_x": 0, "max_x": 6, "min_z": -10.55, "max_z": 0},
+	"max_step_m": 0.20,
+	"occlusion_screen_fraction": 0.22,
+	"camera": {"offset_y": 4.2, "offset_z": 6.2, "look_y": 0.85},
+	"bg_color": [0.09, 0.08, 0.07],
+	"ambient_color": [0.85, 0.78, 0.68],
+	"ambient_energy": 0.55,
+	"pixel_textures": true,
+	"room_scene": "res://game/assets/models/player_house_interior.glb",
+	"water": {},
+	"decks": [
+		{"id": "doma", "min_x": 0.0, "max_x": 2.0, "min_z": -1.6, "max_z": 0.0, "top_y": 0.0, "walk_only": true, "color": [0.45, 0.44, 0.42]},
+		{"id": "step_x", "min_x": 2.0, "max_x": 2.5, "min_z": -1.6, "max_z": 0.0, "top_y": 0.18, "walk_only": true, "color": [0.54, 0.42, 0.27]},
+		{"id": "step_y", "min_x": 0.0, "max_x": 2.5, "min_z": -2.1, "max_z": -1.6, "top_y": 0.18, "walk_only": true, "color": [0.54, 0.42, 0.27]},
+		{"id": "deck_a", "min_x": 2.5, "max_x": 6.0, "min_z": -2.3, "max_z": 0.0, "top_y": 0.36, "walk_only": true, "color": [0.48, 0.36, 0.23]},
+		{"id": "deck_b", "min_x": 2.5, "max_x": 6.0, "min_z": -5.0, "max_z": -3.5, "top_y": 0.36, "walk_only": true, "color": [0.48, 0.36, 0.23]},
+		{"id": "deck_c", "min_x": 2.5, "max_x": 3.3, "min_z": -3.5, "max_z": -2.3, "top_y": 0.36, "walk_only": true, "color": [0.48, 0.36, 0.23]},
+		{"id": "deck_d", "min_x": 4.5, "max_x": 6.0, "min_z": -3.5, "max_z": -2.3, "top_y": 0.36, "walk_only": true, "color": [0.48, 0.36, 0.23]},
+		{"id": "deck_e", "min_x": 0.0, "max_x": 2.5, "min_z": -5.0, "max_z": -2.1, "top_y": 0.36, "walk_only": true, "color": [0.48, 0.36, 0.23]},
+		{"id": "irori_pit_floor", "min_x": 3.3, "max_x": 4.5, "min_z": -3.5, "max_z": -2.3, "top_y": -0.14, "walk_only": true, "color": [0.26, 0.25, 0.23]},
+		{"id": "threshold", "min_x": 1.8, "max_x": 3.0, "min_z": -5.35, "max_z": -4.7, "top_y": 0.46, "walk_only": true, "color": [0.35, 0.25, 0.19]},
+		{"id": "tatami", "min_x": 0.5, "max_x": 4.3, "min_z": -10.65, "max_z": -5.15, "top_y": 0.54, "walk_only": true, "color": [0.72, 0.70, 0.47]}
+	],
+	"walls": [
+		{"id": "irori_pit", "pos": [3.9, 0.5, -2.9], "size": [1.7, 1.0, 1.7], "collider_only": true, "color": [0.46, 0.45, 0.42]},
+		{"id": "tatami_void_west", "pos": [0.3, 0.5, -7.85], "size": [0.6, 1.0, 5.4], "collider_only": true, "color": [0.50, 0.46, 0.42]},
+		{"id": "tatami_void_east", "pos": [5.1, 0.5, -7.85], "size": [1.8, 1.0, 5.4], "collider_only": true, "color": [0.50, 0.46, 0.42]},
+		{"id": "shared_wall_west", "pos": [0.9, 0.5, -5.15], "size": [1.8, 1.0, 0.3], "collider_only": true, "color": [0.50, 0.46, 0.42]},
+		{"id": "shared_wall_east", "pos": [4.5, 0.5, -5.15], "size": [3.0, 1.0, 0.3], "collider_only": true, "color": [0.50, 0.46, 0.42]}
+	],
+	"camera_zones": [
+		{"id": "room2", "min": [0.5, -10.55], "max": [4.3, -5.3], "yaw_deg": 90.0, "blend_s": 0.45}
+	],
+	"lights": [
+		{"id": "irori_fire", "pos": [3.9, 0.4, -2.9], "color": [1.0, 0.54, 0.23], "energy": 2.2, "range": 4.0},
+		{"id": "window_e", "pos": [5.7, 1.7, -3.0], "color": [1.0, 0.945, 0.784], "energy": 1.4, "range": 5.0},
+		{"id": "desk_lamp", "pos": [5.5, 1.35, -3.3], "color": [1.0, 0.851, 0.541], "energy": 1.0, "range": 3.5},
+		{"id": "window_r2", "pos": [0.9, 1.9, -7.8], "color": [1.0, 0.945, 0.784], "energy": 1.4, "range": 5.0},
+		{"id": "table_lantern", "pos": [3.7, 0.9, -9.6], "color": [1.0, 0.851, 0.541], "energy": 1.2, "range": 4.5}
+	],
+	"doors": [
+		{"id": "exit_to_town", "label": "Cedar Town", "verb": "exit to", "pos": [1.0, 0.0, -0.2], "target_area": "town", "target_scene": "res://game/scenes/town.tscn", "target_spawn": [-35.56, 0.32, -1.5]}
+	],
+	"lanes": [],
+	"npcs": [],
+	"signposts": [],
+	"props": [
+		{"model": "res://game/assets/models/ph_kettle_tripod.glb", "pos": [3.9, -0.14, -2.9], "rot_y": 0, "target_height_m": 0.62, "snap_ground": false, "solid": true, "size": [0.6, 0.6, 0.6]},
+		{"model": "res://game/assets/models/ph_kamado_stove.glb", "pos": [5.3, 0.36, -4.5], "rot_y": 0, "target_height_m": 0.6, "snap_ground": false, "solid": true, "size": [0.7, 0.7, 0.6]},
+		{"model": "res://game/assets/models/ph_water_bucket.glb", "pos": [5.7, 0.36, -3.8], "rot_y": 0, "target_height_m": 0.36, "snap_ground": false, "solid": true, "size": [0.4, 0.4, 0.4]},
+		{"model": "res://game/assets/models/ph_fly_tying_desk.glb", "pos": [5.45, 0.36, -2.9], "rot_y": 0, "target_height_m": 0.95, "snap_ground": false, "solid": true, "size": [1.2, 0.9, 0.6]},
+		{"model": "res://game/assets/models/ph_fern_pots.glb", "pos": [0.7, 0.36, -2.7], "rot_y": 0, "target_height_m": 0.62, "snap_ground": false},
+		{"model": "res://game/assets/models/ph_sandals.glb", "pos": [1.0, 0.0, -0.9], "rot_y": 0, "target_height_m": 0.09, "snap_ground": false},
+		{"model": "res://game/assets/models/ph_wall_unit.glb", "pos": [3.85, 0.36, -4.66], "rot_y": 90, "target_height_m": 1.5, "snap_ground": false, "solid": true, "size": [0.6, 1.5, 1.0]},
+		{"model": "res://game/assets/models/ph_tansu.glb", "pos": [2.0, 0.54, -10.25], "rot_y": 0, "target_height_m": 0.8, "snap_ground": false, "solid": true, "size": [0.9, 0.8, 0.5]},
+		{"model": "res://game/assets/models/ph_futon.glb", "pos": [3.3, 0.54, -8.9], "rot_y": 0, "target_height_m": 0.3, "snap_ground": false, "solid": true, "size": [0.95, 0.3, 1.9]},
+		{"model": "res://game/assets/models/ph_chabudai.glb", "pos": [1.5, 0.54, -7.9], "rot_y": 0, "target_height_m": 0.48, "snap_ground": false, "solid": true, "size": [0.9, 0.5, 0.9]},
+		{"model": "res://game/assets/models/ph_creel.glb", "pos": [1.0, 0.54, -6.4], "rot_y": 0, "target_height_m": 0.34, "snap_ground": false},
+		{"model": "res://game/assets/models/ph_red_box_shelf.glb", "pos": [0.85, 0.54, -9.4], "rot_y": 0, "target_height_m": 0.95, "snap_ground": false, "solid": true, "size": [1.0, 0.95, 0.45]},
+		{"model": "res://game/assets/models/ph_card_mino_rack.glb", "pos": [0.045, 1.55, -3.7], "rot_y": 90, "snap_ground": false, "alpha_scissor": 0.5},
+		{"model": "res://game/assets/models/ph_card_herb_rail.glb", "pos": [0.95, 1.7, -4.955], "rot_y": 0, "snap_ground": false, "alpha_scissor": 0.5},
+		{"model": "res://game/assets/models/ph_card_cutting_board_rail.glb", "pos": [5.3, 1.5, -4.955], "rot_y": 0, "snap_ground": false, "alpha_scissor": 0.5},
+		{"model": "res://game/assets/models/ph_card_fish_print.glb", "pos": [5.955, 1.5, -4.4], "rot_y": -90, "snap_ground": false, "alpha_scissor": 0.5},
+		{"model": "res://game/assets/models/ph_card_rod_rack.glb", "pos": [2.0, 1.75, -10.505], "rot_y": 0, "snap_ground": false, "alpha_scissor": 0.5},
+		{"model": "res://game/assets/models/ph_card_hanging_scroll.glb", "pos": [3.4, 1.5, -10.505], "rot_y": 0, "snap_ground": false, "alpha_scissor": 0.5},
+		{"model": "res://game/assets/models/ph_card_landing_net.glb", "pos": [0.645, 1.5, -6.5], "rot_y": 90, "snap_ground": false, "alpha_scissor": 0.5}
+	]
+}

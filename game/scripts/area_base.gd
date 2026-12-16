@@ -897,6 +897,10 @@ func _build_interior_geometry(data: Dictionary) -> void:
 			push_error("AreaBase: cannot load interior room scene " + room)
 		else:
 			holder.name = "RoomShell"
+			# Pixel-art interiors: NEAREST filtering on the shell's GLB materials
+			# before the occlusion wrapper copies them into its shader twin.
+			if bool(data.get("pixel_textures", false)):
+				_tune_model_materials(holder, 0.0, true)
 			_apply_occlusion_to_subtree(holder)
 			add_child(holder)
 	for key: String in ["floors", "decks"]:
@@ -904,6 +908,10 @@ func _build_interior_geometry(data: Dictionary) -> void:
 			if typeof(raw) != TYPE_DICTIONARY:
 				continue
 			var e := raw as Dictionary
+			# "walk_only": the entry only gives AreaGeo a height (the room_scene
+			# GLB already renders the visible floor) — build no box mesh.
+			if bool(e.get("walk_only", false)):
+				continue
 			_interior_box(
 				str(e.get("name", key.capitalize())),
 				_arr_vec3(e.get("pos", [0.0, 0.0, 0.0])),
@@ -916,6 +924,10 @@ func _build_interior_geometry(data: Dictionary) -> void:
 			if typeof(raw) != TYPE_DICTIONARY:
 				continue
 			var e := raw as Dictionary
+			# "collider_only": _build_colliders still boxes it; the room_scene
+			# GLB renders the visible walls, so build no box mesh.
+			if bool(e.get("collider_only", false)):
+				continue
 			_interior_box(
 				str(e.get("name", key.capitalize())),
 				_arr_vec3(e.get("pos", [0.0, 1.0, 0.0])),
@@ -923,6 +935,39 @@ func _build_interior_geometry(data: Dictionary) -> void:
 				_wrap_occlusion_material(_mat(_arr_color(e.get("color", [0.50, 0.46, 0.42])), 0.95)),
 				float(e.get("rot_y", 0.0))
 			)
+
+
+## Per-material tweaks on a duplicated GLB applied BEFORE occlusion wrapping
+## (the wrapper copies alpha scissor and filtering into its shader twin):
+## "alpha_scissor" > 0 turns materials into hard cutouts at that threshold;
+## an area's "pixel_textures": true pins NEAREST filtering so the pixel-art
+## textures stay crisp.
+func _tune_model_materials(root: Node, alpha_scissor: float, pixel_tex: bool) -> void:
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		if mi.material_override is BaseMaterial3D:
+			_tune_material(mi.material_override as BaseMaterial3D, alpha_scissor, pixel_tex)
+			continue
+		for si in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(si)
+			if m is BaseMaterial3D:
+				_tune_material(m as BaseMaterial3D, alpha_scissor, pixel_tex)
+
+
+## One BaseMaterial3D: alpha-scissor cutout (when alpha_scissor > 0) and/or
+## NEAREST filtering (when pixel_tex).
+func _tune_material(m: BaseMaterial3D, alpha_scissor: float, pixel_tex: bool) -> void:
+	if alpha_scissor > 0.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = alpha_scissor
+	if pixel_tex:
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 
 
 ## One room box (rot_y degrees about Y) at pos with the given material.
@@ -1095,6 +1140,7 @@ func _build_props(data: Dictionary) -> void:
 	# the terrain like the model trees in _build_terrain.
 	var geo := AreaGeo.for_area(data)
 	var model_cache: Dictionary = {}
+	var pixel_tex := bool(data.get("pixel_textures", false))
 	var i := 0
 	for raw in data.get("props", []):
 		if typeof(raw) != TYPE_DICTIONARY:
@@ -1134,20 +1180,28 @@ func _build_props(data: Dictionary) -> void:
 				model.scale = Vector3.ONE * s
 				model.position.y = -aabb.position.y * s + float(p.get("y_offset", 0.0))
 				holder.scale = Vector3.ONE
-				if geo.has_terrain():
+				# "snap_ground": false keeps the data pos[1] exactly (interior
+				# props placed on their own floor levels / in the irori pit).
+				if bool(p.get("snap_ground", true)) and geo.has_terrain():
 					var gy := geo.ground_y(holder.position.x, holder.position.z)
 					if not is_nan(gy):
 						holder.position.y = gy
 			else:
 				# Existing behavior, untouched: scale on the holder, y_offset
 				# folded into the holder's snapped height.
-				if geo.has_terrain():
+				if bool(p.get("snap_ground", true)) and geo.has_terrain():
 					var gy := geo.ground_y(holder.position.x, holder.position.z)
 					if not is_nan(gy):
 						holder.position.y = gy + float(p.get("y_offset", 0.0))
 				holder.scale = Vector3.ONE * float(p.get("scale", 1.0))
 			holder.rotation_degrees.y = float(p.get("rot_y", 0.0))
 			holder.add_child(model)
+			# Interior pixel props (before the occlusion wrapper copies the
+			# values): "alpha_scissor" cutout (wall cards) and the area's
+			# "pixel_textures" NEAREST filtering.
+			var alpha_sc := float(p.get("alpha_scissor", 0.0))
+			if alpha_sc > 0.0 or pixel_tex:
+				_tune_model_materials(model, alpha_sc, pixel_tex)
 			if not bool(p.get("cast_shadow", true)):
 				_set_subtree_cast_shadow(model, false)
 			_apply_occlusion_to_subtree(holder)
