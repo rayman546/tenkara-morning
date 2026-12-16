@@ -253,6 +253,9 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
    south → west and a moon takes over at night, so shadows move through the day. Spec
    `docs/design/2026-12-16-sun-path.md` (keyframed `sun_path` in `data/daylight.json`, 8 AM = today's tuned
    angle, colour/energy untouched). Look change: stays on integration until Topher sees the frames.
+   **Built 2026-12-16 on `crew/sun-path/integration` @ `7b0dbb6` (452/0), NOT merged:** frames
+   `review/2026-12-16-sun-path/` + `docs/art/look-notes/sun-path.md` (works; dawn/dusk character shadow thins
+   to a sliver near due east/west; shimmer unchecked). Topher: play it, then OK merge.
 3. **Fish-loss trials + in-world fight cues + rod/line upgrade** (one milestone; absorbs only the
    trivial `fish-hud-polish` fixes — escape-message wording "broke on a Tippet!", empty Line Out bed;
    no marker/knob cosmetics, the debug bars are heading for replacement by in-world cues).
