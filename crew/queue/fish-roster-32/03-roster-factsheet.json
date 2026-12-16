@@ -1,0 +1,37 @@
+{
+ "id": "roster-factsheet",
+ "title": "FactSheet lists species from species_stock (+ trophies) so NPCs know every catchable fish",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "roster-data"
+ ],
+ "owns": [
+  "game/scripts/npc/factsheet.gd",
+  "tests/test_npc_facts_v2.gd",
+  "tests/test_fact_sheet_full.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-15-fish-roster-32.md",
+  "data/species.json",
+  "data/areas/stream2.json",
+  "data/areas/circumference_pond.json",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/world/ecology.gd",
+  "game/scripts/npc/factsheet.gd",
+  "tests/test_art1_fish.gd",
+  "tests/test_living_world_stock.gd",
+  "tests/test_fact_sheet_full.gd",
+  "tests/run_tests.gd",
+  "tests/test_fish_roster_32.gd",
+  "tests/test_npc_facts_v2.gd"
+ ],
+ "brief": "FactSheet (game/scripts/npc/factsheet.gd ~146, 201, 357, 469) builds each water's species list from `species_caps`, so sakuramasu and the 20 new species are catchable but unknown to NPCs. Make 'species in a water' = keys of the area's `species_stock` plus trophy species in `species_caps` (one small helper used by all four places). Truth rules (DESIGN 'The locals tell the truth'): never list a fish from another water. Make all of tests/test_fish_roster_32.gd pass and the full suite. If an existing NPC test asserted the OLD truth (exact species counts/lists per water, 'most valuable' now changed by new tier-4 fish), update that assertion to the new true value in tests/test_npc_facts_v2.gd or tests/test_fact_sheet_full.gd and explain each change in your summary; never delete a truth check.",
+ "checks": [
+  "test:test_fish_roster_32.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

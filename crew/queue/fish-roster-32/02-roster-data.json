@@ -1,0 +1,36 @@
+{
+ "id": "roster-data",
+ "title": "Add the 20 new species to species.json + area species_stock",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "roster-tests"
+ ],
+ "owns": [
+  "data/species.json",
+  "data/areas/stream2.json",
+  "data/areas/circumference_pond.json"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-15-fish-roster-32.md",
+  "data/species.json",
+  "data/areas/stream2.json",
+  "data/areas/circumference_pond.json",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/world/ecology.gd",
+  "game/scripts/npc/factsheet.gd",
+  "tests/test_art1_fish.gd",
+  "tests/test_living_world_stock.gd",
+  "tests/test_fact_sheet_full.gd",
+  "tests/run_tests.gd",
+  "tests/test_fish_roster_32.gd"
+ ],
+ "brief": "Add the 20 new species from `docs/design/2026-12-15-fish-roster-32.md` to data/species.json (same shape as existing entries; corrected names; preferred_flies + legacy fields from the 'Preferred flies + legacy fields' section; summer/winter season arrays may be omitted like existing entries) and their starting stock to `species_stock` in data/areas/stream2.json (10 stream) and circumference_pond.json (10 pond). Do NOT touch species_caps or any existing species. Sprites already exist in game/assets/fish/. Make the DATA and PLAY parts of tests/test_fish_roster_32.gd pass (the NPC part belongs to the next job) and keep every other test green. Values must come from the doc, never from reading the test's expectations backwards when they disagree: if the test and doc disagree, say so with a NEEDS line.",
+ "checks": [
+  "out=$(TEST_ONLY=test_fish_roster_32.gd godot --headless --path . -s tests/run_tests.gd 2>&1); ! echo \"$out\" | grep -q 'SCRIPT ERROR' && ! echo \"$out\" | grep -q 'FAIL test_fish_roster_32.gd::test_\\(data\\|play\\)_' && echo \"$out\" | grep -q 'test_fish_roster_32.gd'",
+  "out=$(TEST_SKIP=test_fish_roster_32.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

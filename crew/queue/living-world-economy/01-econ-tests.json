@@ -1,0 +1,32 @@
+{
+ "id": "econ-tests",
+ "title": "Failing test: Hana market hours, idle default keep, catch panel shows sell price",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_living_world_economy.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "MASTER.md",
+  "data/npc/fishmonger.json",
+  "game/scripts/world/economy.gd",
+  "game/ui/shop_panel.gd",
+  "game/ui/fishing_hud.gd",
+  "game/scripts/world/idle.gd",
+  "game/scripts/npc/factsheet.gd",
+  "game/scripts/game.gd",
+  "game/scripts/keybot.gd",
+  "game/scripts/clock.gd",
+  "tests/test_living_world_stock.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Write failing `tests/test_living_world_economy.gd` (NO `await`; dynamic calls so missing things FAIL, never SCRIPT ERROR; save/restore Clock, Game.money, Creel, and user://save_0.json if touched). DESIGN 'Living world' + MASTER: Hana's fish market keeps hours ~6 AM to 7 PM (close hour is an open tuning decision, so it is DATA), idle default policy keep, keep/release prompt shows the sell price.\n1. HOURS DATA: data/npc/fishmonger.json has `market_hours` = {\"open\": 6.0, \"close\": 19.0}. `Economy.is_market_open(hour)` reads it: true at 6.0, 12.0, 18.99; false at 5.99, 19.0, 23.0, 2.0.\n2. CLOSED COUNTER (real path: ShopPanel.open_mode(\"fish_market\") then its sell handler `_on_sell_pressed`, as the town calls it): instantiate the shop panel scene the town uses, Clock.hour = 21.0, creel holds one fish: after open_mode + _on_sell_pressed money and creel are unchanged and the panel's message label text contains \"closed\" (case-insensitive) and the opening hour \"6\". At Clock.hour 10.0 the same sale works (money up by Economy.sell_price, creel empty). Dot's tackle shop (open_mode(\"full\")) is NOT affected by Hana's hours.\n3. NPC TRUTH: the fishmonger's FactSheet text (same entry point as tests/test_fact_sheet_full.gd) states her hours, containing \"6 AM\" and \"7 PM\"; derived from market_hours (set close 18.0 in a copy of the data or via a documented override and see \"6 PM\" if the FactSheet API allows it; otherwise skip that sub-case).\n4. IDLE: Idle.start(area, lane) with no policy argument uses \"keep\"; Idle keep still multiplies the stock effect by tuning `ecology_idle_stock_mul` (0.25).\n5. CATCH PANEL PRICE (real path: Fishing.resolve flow fills the HUD CatchPanel; see fishing_hud.gd ~316): instantiate the fishing HUD scene, show a caught fish dict the way the game does, and the CatchPanel contains a label whose text includes the integer `Economy.sell_price(fish)` and the word \"coins\"; the release button text or a label also shows the release choice (keep wording neutral; no shame for releasing).\nName tests `test_hours_*`, `test_counter_*`, `test_npc_*`, `test_idle_*`, `test_panel_*`. Confirm red: FAIL lines, no SCRIPT ERROR.",
+ "checks": [
+  "out=$(TEST_ONLY=test_living_world_economy.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_living_world_economy.gd::test_hours_' && echo \"$out\" | grep -q 'FAIL test_living_world_economy.gd::test_panel_' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

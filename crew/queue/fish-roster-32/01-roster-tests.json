@@ -1,0 +1,31 @@
+{
+ "id": "roster-tests",
+ "title": "Failing test: 20 new species live in data, stock, picks and NPC fact sheets",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_fish_roster_32.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-15-fish-roster-32.md",
+  "data/species.json",
+  "data/areas/stream2.json",
+  "data/areas/circumference_pond.json",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/world/ecology.gd",
+  "game/scripts/npc/factsheet.gd",
+  "tests/test_art1_fish.gd",
+  "tests/test_living_world_stock.gd",
+  "tests/test_fact_sheet_full.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Write failing `tests/test_fish_roster_32.gd` (NO `await`; reach things dynamically so missing data is a FAIL line, never SCRIPT ERROR; restore Clock/Game/Ecology state as tests/test_living_world_stock.gd does). Source of truth: `docs/design/2026-12-15-fish-roster-32.md` (Stream (10) + Pond (10) tables and the 'Preferred flies + legacy fields' section; use the CORRECTED names Oikawa (Pale Chub), Tamoroko (Gudgeon), Aburahaya (Fat Minnow)). Transcribe the expected values for all 20 into the test as constants.\n\nDATA: data/species.json has 32 species; each of the 20 new ids has exact `name`, `tier`, `min_cm`/`max_cm` (from the cm column), `area_id` (stream/pond), `trophy` false, `preferred_flies` (exact list), `seasons` (seasons with any bite value > 0), `active_hours` [0,24], `sprite` = res://game/assets/fish/<id>.png that loads as a 160x80 texture, and a `bite` block whose spring/autumn arrays, five time keys and weather multipliers match the table (tol 0.001). stream2.json `species_stock` gains the 10 stream ids and circumference_pond.json the 10 pond ids at the table's stock (tol 0.001); the 6+4 existing stock values are unchanged; trophies still absent from species_stock; `species_caps` untouched (still 6 stream / 5 pond: existing tests count them).\n\nPLAY: for every new species, `Fishing.bite_weight` (real API, see test_living_world_stock.gd) is > 0 for at least one (season, day 1..14, hour) combination in its own area and 0 in the other area. Over a sweep (both seasons, days 3/8/12, hours 5/8/12/18/22, ~200 `_pick_natural_species` calls each on a seeded Fishing in stream2 / circumference_pond as existing tests do) every new species of that area is picked at least once and no species from the other water is ever picked.\n\nNPC TRUTH (real caller: FactSheet, see game/scripts/npc/factsheet.gd lines ~146, 201, 357, 469 which read `species_caps` today): for stream2 and the pond, the fact sheet built for that water lists EVERY species in that area's `species_stock` (all 20 new names + sakuramasu, which is catchable but missing today) plus its trophy; it never lists a species from the other water. Use the same FactSheet entry points test_fact_sheet_full.gd uses.\n\nNAMING (later checks depend on it): every test function is named `test_data_*` (DATA), `test_play_*` (PLAY) or `test_npc_*` (NPC TRUTH).\n\nConfirm red: FAIL lines, no SCRIPT ERROR.",
+ "checks": [
+  "out=$(TEST_ONLY=test_fish_roster_32.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fish_roster_32.gd::test_data_' && echo \"$out\" | grep -q 'FAIL test_fish_roster_32.gd::test_npc_' && grep -q 'func test_play_' tests/test_fish_roster_32.gd && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
