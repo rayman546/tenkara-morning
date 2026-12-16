@@ -5,7 +5,7 @@
  "worker": "tomato",
  "vision": true,
  "deps": [
-  "sun-impl"
+  "sun-impl-fix"
  ],
  "owns": [
   "tests/scenarios/sun_path.json",

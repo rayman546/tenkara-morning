@@ -1,0 +1,30 @@
+{
+ "id": "sun-impl-fix",
+ "title": "Fix-up: Sun path: keyframed sun direction by game hour (data/daylight.json sun_path)",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "game/scripts/world/scene_look.gd",
+  "data/daylight.json",
+  "tests/test_scene_look.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-sun-path.md",
+  "game/scripts/world/scene_look.gd",
+  "data/daylight.json",
+  "data/look.json",
+  "data/areas/town.json",
+  "tests/run_tests.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\nagent asked for changes outside its files\nThe agent asked for:\n- tests/test_scene_look.gd: `test_stream_scene_uses_look_json` asserts Sun.rotation_degrees == look.json `sun_rotation_deg` on a live area with Clock.hour 6.5, which the sun-path spec re-aims to ~(-12, 61); update it to compare against `SceneLook.sun_rotation_at(Clock.hour, look.json sun_rotation_deg)` (or set Clock.hour to 8.0 before instantiating).\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nImplement `docs/design/2026-12-16-sun-path.md`: add the `sun_path` keyframes to data/daylight.json exactly as the doc's table (strings \"anchor\"/\"anchor_mirror\" for 8.0/16.0; keep `_comment` accurate; colour/energy keyframes byte-for-byte unchanged), parse them once next to the colour keyframes, add static `sun_angles_at` / `sun_rotation_at` (API pinned by tests/test_sun_path.gd), and make `apply_daylight(hour)` also set the Sun's rotation_degrees from the area's anchor (the rotation build_environment used: look.json or area override). build_environment with hour < 0 keeps today's fixed rotation. Do NOT edit area_base.gd (apply_daylight is already called every frame). Interpolate linearly in elevation/azimuth (azimuth wraps through 360 the short way). Full suite green; never edit tests: if a test disagrees with the doc, NEEDS line.\n\nGRANTED (orchestrator): you now own tests/test_scene_look.gd for ONE change only: in test_stream_scene_uses_look_json compare the Sun's rotation_degrees against `SceneLook.sun_rotation_at(<the Clock.hour the test runs at>, <look.json sun_rotation_deg as Vector3>)` instead of the raw look.json value (tol as today). Do not set the hour to 8.0 and do not change anything else in that file.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "sun-tests"
+ ],
+ "base_branch": "crew/sun-path/sun-impl"
+}
