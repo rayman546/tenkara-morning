@@ -19,6 +19,9 @@ func _ready() -> void:
 			if get_tree().root.has_node("Game"):
 				get_tree().root.get_node("Game").assists["relaxed_cast"] = on
 		)
+	var steer_btn := get_node_or_null("PauseBox/VBox/MouseSteerToggle") as CheckButton
+	if steer_btn != null:
+		steer_btn.toggled.connect(_on_mouse_steer_toggled)
 	var title_btn := get_node_or_null("PauseBox/VBox/TitleButton") as Button
 	if title_btn != null:
 		title_btn.pressed.connect(func() -> void:
@@ -46,6 +49,10 @@ func open() -> void:
 	var relax_btn := get_node_or_null("PauseBox/VBox/RelaxedCastToggle") as CheckButton
 	if relax_btn != null and get_tree() != null and get_tree().root.has_node("Game"):
 		relax_btn.button_pressed = bool(get_tree().root.get_node("Game").assists.get("relaxed_cast", false))
+	var steer_btn := get_node_or_null("PauseBox/VBox/MouseSteerToggle") as CheckButton
+	if steer_btn != null and get_tree() != null and get_tree().root.has_node("Game"):
+		var mode: String = str(get_tree().root.get_node("Game").tuning.get("fight_mouse_steer_mode", "relative"))
+		steer_btn.set_pressed_no_signal(mode == "screen")
 	if get_tree() != null and get_tree().root.has_node("Clock"):
 		get_tree().root.get_node("Clock").paused = true
 
@@ -56,6 +63,11 @@ func close() -> void:
 		_box.visible = false
 	if get_tree() != null and get_tree().root.has_node("Clock"):
 		get_tree().root.get_node("Clock").paused = false
+
+
+func _on_mouse_steer_toggled(on: bool) -> void:
+	if get_tree() != null and get_tree().root.has_node("Game"):
+		get_tree().root.get_node("Game").tuning["fight_mouse_steer_mode"] = "screen" if on else "relative"
 
 
 func _on_save() -> void:
