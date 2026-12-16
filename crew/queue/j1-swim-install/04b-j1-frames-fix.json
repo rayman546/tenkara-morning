@@ -23,6 +23,5 @@
  "deps": [
   "j1-layout-impl-fix"
  ],
- "vision": true,
- "base_branch": "crew/j1-swim-install/j1-frames"
+ "vision": true
 }
