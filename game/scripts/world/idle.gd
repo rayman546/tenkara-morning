@@ -82,16 +82,19 @@ func tick(dt: float) -> Array[Dictionary]:
 			"lane_id": lane_id,
 		}
 		produced.append(fish)
+		var eco_mul := 0.25
+		if get_tree() != null and get_tree().root.has_node("Game"):
+			eco_mul = float(get_tree().root.get_node("Game").tuning.get("ecology_idle_stock_mul", 0.25))
 		if policy == "keep" and get_tree() != null and get_tree().root.has_node("Creel"):
 			var cr := get_tree().root.get_node("Creel")
 			if not cr.add(fish):
 				stop()
 				break
 			if get_tree().root.has_node("Ecology"):
-				get_tree().root.get_node("Ecology").keep(area_id, str(fish["species_id"]))
+				get_tree().root.get_node("Ecology").keep(area_id, str(fish["species_id"]), eco_mul)
 			if cr.is_full():
 				stop()
 				break
 		elif get_tree() != null and get_tree().root.has_node("Ecology"):
-			get_tree().root.get_node("Ecology").release(area_id, str(fish["species_id"]))
+			get_tree().root.get_node("Ecology").release(area_id, str(fish["species_id"]), eco_mul)
 	return produced

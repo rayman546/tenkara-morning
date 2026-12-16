@@ -152,6 +152,12 @@ func load_area(area_id: String) -> Dictionary:
 	current_area_id = area_id
 	current_area_data = DataLoader.load_area(area_id)
 	SceneLook.set_area_look(current_area_data.get("look", {}))
+	# Living world: entering an area anchors the ecology drift (frozen while
+	# present; away days apply on the next entry).
+	if get_tree() != null and get_tree().root.has_node("Ecology"):
+		var eco := get_tree().root.get_node("Ecology")
+		if eco.has_method("set_present_area"):
+			eco.set_present_area(area_id)
 	return current_area_data
 
 
@@ -170,7 +176,7 @@ func serialize_state() -> Dictionary:
 	if get_tree().root.has_node("Clock"):
 		clk_dict = get_tree().root.get_node("Clock").to_dict()
 	var state := {
-		"version": 1,
+		"version": 2,
 		"money": money,
 		"owned_items": owned_items.duplicate(),
 		"loadouts": lo_dicts,
@@ -181,6 +187,8 @@ func serialize_state() -> Dictionary:
 		"clock": clk_dict,
 		"area_id": current_area_id if current_area_id != "" else "town",
 	}
+	if get_tree() != null and get_tree().root.has_node("Ecology"):
+		state["ecology"] = get_tree().root.get_node("Ecology").to_dict()
 	if get_tree() != null and get_tree().current_scene != null and get_tree().current_scene.has_node("Angler"):
 		var p: Vector3 = get_tree().current_scene.get_node("Angler").global_position
 		state["angler_pos"] = [p.x, p.y, p.z]
@@ -211,6 +219,13 @@ func apply_state(d: Dictionary) -> void:
 	active_loadout_index = clampi(int(m.get("active_loadout_index", 0)), 0, loadouts.size() - 1)
 	journal = (m.get("journal", {}) as Dictionary).duplicate(true)
 	populations = (m.get("populations", {}) as Dictionary).duplicate(true)
+	if get_tree().root.has_node("Ecology"):
+		var eco := get_tree().root.get_node("Ecology")
+		if m.has("ecology") and typeof(m["ecology"]) == TYPE_DICTIONARY and not (m["ecology"] as Dictionary).is_empty():
+			eco.from_dict(m["ecology"] as Dictionary)
+		else:
+			# v1 saves carry no ecology blob: stocks fall back to the starting defaults.
+			eco.reset()
 	assists = {"relaxed_cast": false, "show_tension_meter": true}
 	if m.has("assists") and typeof(m["assists"]) == TYPE_DICTIONARY:
 		for k in (m["assists"] as Dictionary).keys():

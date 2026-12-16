@@ -1,6 +1,6 @@
 extends Node
 
-const CURRENT_VERSION := 1
+const CURRENT_VERSION := 2
 ## The single save slot the game uses: pause Save writes it, title Continue reads it.
 const DEFAULT_SLOT := 0
 
@@ -53,6 +53,12 @@ func migrate(d: Dictionary) -> Dictionary:
 		if not out.has("clock"):
 			out["clock"] = {"hour": 6.5, "day": 1, "season_index": 0, "season_id": "spring"}
 		out["version"] = 1
+	if v < 2:
+		# v2: Living-world ecology blob. Old saves keep the retired "populations"
+		# counts (harmless); a missing "ecology" restores starting stocks on load.
+		if not out.has("populations"):
+			out["populations"] = {}
+		out["version"] = 2
 	if not out.has("assists") or typeof(out["assists"]) != TYPE_DICTIONARY:
 		out["assists"] = {"relaxed_cast": false, "show_tension_meter": true}
 	else:
