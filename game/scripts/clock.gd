@@ -10,16 +10,26 @@ var season_index: int = 0
 var season_id: String = "spring"
 var paused: bool = false
 
-var _day_length_seconds: float = 720.0
-var _days_per_season: int = 6
+var _day_length_seconds: float = 1008.0
+var _days_per_season: int = 14
 var _seasons: Array = []
+## Living-world sleep schedule (data/tuning.json): wake 5, drowsy from 1, the
+## 2 AM auto-sleep sends the player home, latest wake 7.
+var _wake_hour: float = 5.0
+var _drowsy_hour: float = 1.0
+var _sleep_hour: float = 2.0
+var _latest_wake_hour: float = 7.0
 
 
 func _ready() -> void:
 	var tuning := DataLoader.load_tuning()
-	_day_length_seconds = float(tuning.get("day_length_seconds", 720.0))
-	_days_per_season = int(tuning.get("days_per_season", 6))
-	hour = float(tuning.get("start_hour", 6.5))
+	_day_length_seconds = float(tuning.get("day_length_seconds", 1008.0))
+	_days_per_season = int(tuning.get("days_per_season", 14))
+	_wake_hour = float(tuning.get("wake_hour", 5.0))
+	_drowsy_hour = float(tuning.get("drowsy_hour", 1.0))
+	_sleep_hour = float(tuning.get("sleep_hour", 2.0))
+	_latest_wake_hour = float(tuning.get("latest_wake_hour", 7.0))
+	hour = float(tuning.get("start_hour", 5.0))
 	load_seasons()
 
 
@@ -46,12 +56,43 @@ func advance(dt: float) -> void:
 	hour += hours_delta
 	while hour >= 24.0:
 		hour -= 24.0
-		day += 1
-		day_changed.emit(day)
-		if _seasons.size() > 0 and ((day - 1) % _days_per_season) == 0:
-			season_index = (season_index + 1) % _seasons.size()
-			season_id = str(_seasons[season_index].get("id", "spring"))
-			season_changed.emit(season_id)
+		_roll_day()
+	hour_changed.emit(hour)
+
+
+## One day forward: day + 1, then the season rolls once every
+## _days_per_season days complete (day 14, 28, ...).
+func _roll_day() -> void:
+	day += 1
+	day_changed.emit(day)
+	if _seasons.size() > 0 and ((day - 1) % _days_per_season) == 0:
+		season_index = (season_index + 1) % _seasons.size()
+		season_id = str(_seasons[season_index].get("id", "spring"))
+		season_changed.emit(season_id)
+
+
+## The wake hour for a bed hour: a bed before midnight (or after the latest
+## wake band) wakes at the plain wake hour; a bed from midnight up to the
+## latest wake hour wakes at wake_hour + hours past midnight, clamped at
+## latest_wake_hour (bed 0.25 -> 5.25, bed 2.0 -> 7.0, bed 3.0 -> 7.0).
+func wake_hour_for(bed_hour: float) -> float:
+	var wake := _wake_hour
+	if bed_hour >= 0.0 and bed_hour <= _latest_wake_hour:
+		wake += bed_hour
+	return minf(wake, _latest_wake_hour)
+
+
+## True inside the drowsy band [drowsy_hour, sleep_hour): old enough to be
+## heading to bed, not yet asleep.
+func is_drowsy() -> bool:
+	return hour >= _drowsy_hour and hour < _sleep_hour
+
+
+## Sleeping in: jump to the wake hour for `bed_hour`, advance the day (and
+## the season when the day count completes it) and emit the change signals.
+func apply_sleep(bed_hour: float) -> void:
+	hour = wake_hour_for(bed_hour)
+	_roll_day()
 	hour_changed.emit(hour)
 
 
