@@ -27,7 +27,7 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
     from now on; **music is happening**; audio licensing rule (no shipped AI audio).
   - Rejected from research: LFM3 switch, research lighting preset (already solved), per-fish
     hook-shyness / per-pool pressure (stock covers it). Kokoro stays.
-- **`main` = latest pushed commit** (code main = `61df8b4` trophy-price merge, **436/0** verified on main
+- **`main` = latest pushed commit** (code main = `7e5f777` sun-path merge, **453/0** verified on main
   2026-12-16 evening). Working tree clean.
 - **2026-12-16 Topher decisions (evening):** J1 + npc-dedupe merged ("default"); market close stays
   **7 PM**; Gemini `pond_shiner` sheet becomes **species 33 Pond Shiner**; **trophy fish sell one tier up**;
@@ -98,7 +98,7 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 - **`fish-mouse-steer` MERGED 2026-12-16 (`7d79a98`)**: Topher played the A/B and chose **relative**
   (captured mouse swing) as the default; screen-absolute stays as a pause-menu toggle, label now names the
   mode in use. Fish-loss trials / fight cues are unblocked.
-- **Tests: 442 passed / 0 failed on main** (`godot --headless --path . -s tests/run_tests.gd`; run
+- **Tests: 453 passed / 0 failed on main** (`godot --headless --path . -s tests/run_tests.gd`; run
   `--import` first on a fresh checkout or new `class_name` scripts).
 - **Order approved (Topher 2026-12-15)** — in "Planned queue" below; includes audit finds: night has no
   time-of-day look (living-world needs it), ~60 TRELLIS props uninstalled, 7/12 animated fish unused
@@ -253,9 +253,9 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
    south → west and a moon takes over at night, so shadows move through the day. Spec
    `docs/design/2026-12-16-sun-path.md` (keyframed `sun_path` in `data/daylight.json`, 8 AM = today's tuned
    angle, colour/energy untouched). Look change: stays on integration until Topher sees the frames.
-   **Built 2026-12-16 on `crew/sun-path/integration` @ `7b0dbb6` (452/0), NOT merged:** frames
-   `review/2026-12-16-sun-path/` + `docs/art/look-notes/sun-path.md` (works; dawn/dusk character shadow thins
-   to a sliver near due east/west; shimmer unchecked). Topher: play it, then OK merge.
+   **MERGED 2026-12-16 `7e5f777` (453/0, Topher: "call this part done").** Topher played it: no shimmer; the
+   ~6 s shadow tick was `area_base._refresh_daylight`'s 0.15 h throttle — now re-aimed every frame (live
+   check: steady 0.13°/0.5 s). Later: dawn/dusk billboard sliver (narrow the azimuth swing first, data only).
 3. **Fish-loss trials + in-world fight cues + rod/line upgrade** (one milestone; absorbs only the
    trivial `fish-hud-polish` fixes — escape-message wording "broke on a Tippet!", empty Line Out bed;
    no marker/knob cosmetics, the debug bars are heading for replacement by in-world cues).
