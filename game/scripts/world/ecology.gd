@@ -1,12 +1,28 @@
 extends Node
+# Living-world stock ecology (DESIGN.md "Living world" [Topher 2026-12-15]).
+#
+# Per area/species stock s in (0,1] scales that species' SHARE of bites in
+# that water (never the overall bite frequency). Data lives in the area json
+# "species_stock"; trophies stay out and keep their trophy-window rule.
+#   release: s += k_rel * mul * (1-s)^2   (k_rel  = ecology_release_k)
+#   keep:    s -= k_keep * mul * s        (k_keep = ecology_keep_k), floored > 0
+# Away from a water the stock drifts back toward its starting level with a
+# half-life in game days (ecology_drift_half_life_days); frozen while the
+# player is present (set_present_area). The old count/logistic-regrowth model
+# (species_caps + new_season regrowth) is retired; new_season stays as a hook.
 
 const AREAS_DIR := "res://data/areas"
-const DEFAULT_CAPS := {"fish_iwana_t1": 30.0, "fish_yamame_t2": 20.0}
+const STOCK_FLOOR := 0.0005
 
-var _pops: Dictionary = {}
-var _caps: Dictionary = {}
+# ecology id -> {species: starting stock}
+var _start_stock: Dictionary = {}
+# ecology id -> {species: current stock}
+var _stock: Dictionary = {}
+# ecology id -> float Clock.day anchored at the last departure/entry
+var _last_day: Dictionary = {}
 # area_id -> ecology id, filled in by _ensure_area()/_eco_of().
 var _eco_map: Dictionary = {}
+var _present_area: String = ""
 
 
 # Reads one area json by file name without ever push_error-ing on a missing file.
@@ -20,7 +36,8 @@ func _read_area_file(file_name: String) -> Dictionary:
 
 # Scans the area jsons for the area that DECLARES eco_id (e.g. stream2.json
 # carries "ecology_id": "stream"); returns {} when none does. Used when an
-# ecology id has no area file of its own (the old stream.json is deleted).
+# ecology id has no area file of its own (the old stream.json is deleted) or
+# when its file carries no species_stock (pond.json vs circumference_pond).
 func _find_area_by_ecology(eco_id: String) -> Dictionary:
 	var dir := DirAccess.open(AREAS_DIR)
 	if dir == null:
@@ -55,7 +72,7 @@ func _eco_of(area_id: String) -> String:
 
 func _ensure_area(area_id: String) -> void:
 	var eco_id := _eco_of(area_id)
-	if _caps.has(eco_id):
+	if _stock.has(eco_id):
 		return
 	var area := {}
 	if FileAccess.file_exists(AREAS_DIR.path_join(area_id + ".json")):
@@ -64,89 +81,152 @@ func _ensure_area(area_id: String) -> void:
 		# An ecology id with no area file of its own (like "stream"): load the
 		# area that declares it (stream2.json), never a missing stream.json.
 		area = _find_area_by_ecology(eco_id)
-	var caps: Dictionary = area.get("species_caps", DEFAULT_CAPS)
-	_caps[eco_id] = caps.duplicate(true)
-	_pops[eco_id] = caps.duplicate(true)
+	var stock_src: Dictionary = area.get("species_stock", {})
+	if stock_src.is_empty():
+		# The file exists but carries no species_stock (e.g. the alias file
+		# pond.json): fall back to the area that DECLARES this ecology id
+		# (circumference_pond.json declares "pond").
+		var alt := _find_area_by_ecology(eco_id)
+		if not alt.is_empty():
+			stock_src = alt.get("species_stock", {})
+	var start := {}
+	for k in stock_src.keys():
+		start[str(k)] = clampf(float(stock_src[k]), 0.0, 1.0)
+	_start_stock[eco_id] = start
+	_stock[eco_id] = start.duplicate(true)
+
+
+func _tuning() -> Dictionary:
+	if get_tree() != null and get_tree().root.has_node("Game"):
+		return get_tree().root.get_node("Game").tuning
+	return DataLoader.load_tuning()
+
+
+func _clock_day() -> float:
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		return float(get_tree().root.get_node("Clock").day)
+	return 0.0
 
 
 func reset() -> void:
-	_pops.clear()
-	_caps.clear()
+	_start_stock.clear()
+	_stock.clear()
+	_last_day.clear()
 	_eco_map.clear()
+	_present_area = ""
 
 
-func capacity(area_id: String, species_id: String) -> float:
+## Current stock s in [0,1] for a species in an area (alias-resolved through
+## the ecology id). Species not in the area's species_stock read as 0 (absent).
+func stock(area_id: String, species_id: String) -> float:
 	_ensure_area(area_id)
 	area_id = _eco_of(area_id)
-	return float((_caps[area_id] as Dictionary).get(species_id, 20.0))
+	return float((_stock[area_id] as Dictionary).get(species_id, 0.0))
 
 
-func floor_value(area_id: String, species_id: String) -> float:
+## Catch-and-release: s += k_rel * mul * (1-s)^2 (diminishing, never past 1).
+func release(area_id: String, species_id: String, mul: float = 1.0) -> void:
 	_ensure_area(area_id)
-	area_id = _eco_of(area_id)
-	var cap := capacity(area_id, species_id)
-	var ratio := 0.05
-	var min_fl := 2.0
-	if get_tree() != null and get_tree().root.has_node("Game"):
-		var t: Dictionary = get_tree().root.get_node("Game").tuning
-		ratio = float(t.get("ecology_floor_ratio", 0.05))
-		min_fl = float(t.get("ecology_floor_min", 2.0))
-	return maxf(min_fl, ratio * cap)
+	var eco_id := _eco_of(area_id)
+	var t := _tuning()
+	var k_rel := float(t.get("ecology_release_k", 0.08))
+	var area_stock := _stock[eco_id] as Dictionary
+	var s := float(area_stock.get(species_id, 0.0))
+	area_stock[species_id] = clampf(s + k_rel * mul * (1.0 - s) * (1.0 - s), 0.0, 1.0)
 
 
-func population(area_id: String, species_id: String) -> float:
+## Catch-and-keep: s -= k_keep * mul * s, floored at a tiny positive value.
+func keep(area_id: String, species_id: String, mul: float = 1.0) -> void:
 	_ensure_area(area_id)
-	area_id = _eco_of(area_id)
-	return float((_pops[area_id] as Dictionary).get(species_id, capacity(area_id, species_id)))
+	var eco_id := _eco_of(area_id)
+	var t := _tuning()
+	var k_keep := float(t.get("ecology_keep_k", 0.055))
+	var area_stock := _stock[eco_id] as Dictionary
+	var s := float(area_stock.get(species_id, STOCK_FLOOR))
+	area_stock[species_id] = maxf(STOCK_FLOOR, clampf(s, 0.0, 1.0) - k_keep * mul * clampf(s, 0.0, 1.0))
 
 
-func bite_multiplier(area_id: String, species_id: String) -> float:
+# Applies `days` game days of drift for one ecology: half-life toward the
+# starting stock in BOTH directions.
+func _apply_drift_days(eco_id: String, days: float) -> void:
+	if days <= 0.0:
+		return
+	_ensure_area(eco_id)
+	var t := _tuning()
+	var half_life := float(t.get("ecology_drift_half_life_days", 2.0))
+	if half_life <= 0.0:
+		return
+	var remain := pow(0.5, days / half_life)
+	var start := _start_stock[eco_id] as Dictionary
+	var area_stock := _stock[eco_id] as Dictionary
+	for sp_id in area_stock.keys():
+		var s := float(area_stock[sp_id])
+		var s0 := float(start.get(sp_id, s))
+		area_stock[sp_id] = clampf(s0 + (s - s0) * remain, 0.0, 1.0)
+
+
+## Explicit drift for `days` game days in an area; frozen while the player is
+## present there (only keep/release move stock in-area).
+func apply_drift(area_id: String, days: float) -> void:
 	_ensure_area(area_id)
-	area_id = _eco_of(area_id)
-	var cap := maxf(1.0, capacity(area_id, species_id))
-	var pop := population(area_id, species_id)
-	var min_mul := 0.15
-	if get_tree() != null and get_tree().root.has_node("Game"):
-		min_mul = float(get_tree().root.get_node("Game").tuning.get("ecology_bite_mul_min", 0.15))
-	return clampf(pop / cap, min_mul, 1.0)
+	var eco_id := _eco_of(area_id)
+	if _present_area != "" and _eco_of(_present_area) == eco_id:
+		return
+	_apply_drift_days(eco_id, days)
 
 
-func area_bite_multiplier(area_id: String) -> float:
-	_ensure_area(area_id)
-	area_id = _eco_of(area_id)
-	var caps: Dictionary = _caps[area_id]
-	if caps.is_empty():
-		return 1.0
-	var total := 0.0
-	for sp_id in caps.keys():
-		total += bite_multiplier(area_id, str(sp_id))
-	return total / float(caps.size())
+## The player is now in `area_id`: leaving records the departure day (days
+## spent present never drift), entering applies the drift for the game days
+## spent away.
+func set_present_area(area_id: String) -> void:
+	var cur_day := _clock_day()
+	var old := _present_area
+	_present_area = area_id
+	if old != "" and old != area_id:
+		_ensure_area(old)
+		_last_day[_eco_of(old)] = cur_day
+	if area_id != "":
+		_ensure_area(area_id)
+		var eco_id := _eco_of(area_id)
+		if old == area_id:
+			# Same water again (e.g. save/load re-entering the saved area):
+			# still present, so frozen — just refresh the anchor, no drift.
+			_last_day[eco_id] = cur_day
+			return
+		var last := float(_last_day.get(eco_id, cur_day))
+		_last_day[eco_id] = cur_day
+		var elapsed := maxf(0.0, cur_day - last)
+		if elapsed > 0.0:
+			_apply_drift_days(eco_id, elapsed)
 
 
-func release(area_id: String, species_id: String) -> void:
-	_ensure_area(area_id)
-	area_id = _eco_of(area_id)
-	var cap := capacity(area_id, species_id)
-	var pop := population(area_id, species_id)
-	(_pops[area_id] as Dictionary)[species_id] = minf(cap, pop + 1.0)
+## Save blob: stocks + drift anchor day per ecology (and the present area).
+func to_dict() -> Dictionary:
+	return {
+		"stocks": _stock.duplicate(true),
+		"last_day": _last_day.duplicate(true),
+		"present_area": _present_area,
+	}
 
 
-func keep(area_id: String, species_id: String) -> void:
-	_ensure_area(area_id)
-	area_id = _eco_of(area_id)
-	var fl := floor_value(area_id, species_id)
-	var pop := population(area_id, species_id)
-	(_pops[area_id] as Dictionary)[species_id] = maxf(fl, pop - 1.0)
+func from_dict(d: Dictionary) -> void:
+	_start_stock.clear()
+	_stock.clear()
+	_last_day.clear()
+	_eco_map.clear()
+	for eco_raw in (d.get("stocks", {}) as Dictionary).keys():
+		var eco_id := str(eco_raw)
+		_ensure_area(eco_id)
+		var restored := {}
+		for sp_raw in (d["stocks"] as Dictionary)[eco_raw]:
+			restored[str(sp_raw)] = clampf(float((d["stocks"] as Dictionary)[eco_raw][sp_raw]), 0.0, 1.0)
+		_stock[eco_id] = restored
+	for eco_raw in (d.get("last_day", {}) as Dictionary).keys():
+		_last_day[str(eco_raw)] = float((d["last_day"] as Dictionary)[eco_raw])
+	_present_area = str(d.get("present_area", ""))
 
 
-func new_season(area_id: String) -> void:
-	_ensure_area(area_id)
-	area_id = _eco_of(area_id)
-	var r := 0.35
-	if get_tree() != null and get_tree().root.has_node("Game"):
-		r = float(get_tree().root.get_node("Game").tuning.get("ecology_spawn_rate", 0.35))
-	var area_pops: Dictionary = _pops[area_id]
-	for sp_id in area_pops.keys():
-		var cap := maxf(1.0, capacity(area_id, str(sp_id)))
-		var pop := float(area_pops[sp_id])
-		area_pops[sp_id] = minf(cap, pop + r * pop * (1.0 - pop / cap))
+## Season-start hook kept for other season-change work: the old logistic
+## regrowth is retired (stock only moves via keep/release/drift now).
+func new_season(_area_id: String) -> void:
+	pass

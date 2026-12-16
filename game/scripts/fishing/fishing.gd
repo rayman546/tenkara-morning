@@ -599,11 +599,77 @@ func _schedule_natural_bite() -> void:
 	var base_wait: float = (60.0 / rate) * 0.12 # ~4.8 s base wait in live play
 	var spook_mul: float = cast_tracker.spook_multiplier(active_lane_id, _clock_s)
 	var match_mul: float = 0.7 if _is_active_fly_matched(area_id) else 1.0
-	var eco_mul := 1.0
+	# Living world: the overall bite wait is INDEPENDENT of stock — stock only
+	# scales a species' share of bites (bite_weight), never the frequency.
+	_drift_bite_timer = (base_wait * match_mul / maxf(0.15, spook_mul)) * _rng.randf_range(0.65, 1.35)
+
+
+## Living-world bite share for one species: stock x season weight x
+## time-of-day weight x weather weight (weather only when tuning
+## weather_enabled; otherwise 1.0). Trophies carry no bite block -> 0.
+func bite_weight(area_id: String, species_id: String, season_id: String, day_in_season: float, hour: float, weather_id: String = "") -> float:
+	var sp: Dictionary = _species_by_id.get(species_id, {})
+	var bite: Dictionary = sp.get("bite", {})
+	if bite.is_empty():
+		return 0.0
+	var s := 0.0
 	if get_tree() != null and get_tree().root.has_node("Ecology"):
-		var eco := get_tree().root.get_node("Ecology")
-		eco_mul = eco.area_bite_multiplier(area_id)
-	_drift_bite_timer = (base_wait * match_mul / maxf(0.15, spook_mul * eco_mul)) * _rng.randf_range(0.65, 1.35)
+		s = get_tree().root.get_node("Ecology").stock(area_id, species_id)
+	var w := s * _season_weight(bite.get("season", {}), season_id, day_in_season) * _time_weight(bite.get("time", {}), hour)
+	if w > 0.0 and not weather_id.is_empty() and bool(_tuning().get("weather_enabled", false)):
+		w *= float((bite.get("weather", {}) as Dictionary).get(weather_id, 1.0))
+	return w
+
+
+# Season weight from [early, mid, late] keyed at the band centres (day 3,
+# 7.5, 12 of a 14-day season), smoothly interpolated (smoothstep) between
+# them and clamped outside; 0 when the season has no table (absent).
+func _season_weight(season: Variant, season_id: String, day_in_season: float) -> float:
+	if not (season is Dictionary):
+		return 0.0
+	var arr: Variant = (season as Dictionary).get(season_id, null)
+	if not (arr is Array) or (arr as Array).size() != 3:
+		return 0.0
+	var vals := arr as Array
+	var d := clampf(day_in_season, 1.0, 14.0)
+	if d <= 3.0:
+		return float(vals[0])
+	if d >= 12.0:
+		return float(vals[2])
+	if d <= 7.5:
+		return lerpf(float(vals[0]), float(vals[1]), _smoothstep((d - 3.0) / 4.5))
+	return lerpf(float(vals[1]), float(vals[2]), _smoothstep((d - 7.5) / 4.5))
+
+
+func _smoothstep(f: float) -> float:
+	var x := clampf(f, 0.0, 1.0)
+	return x * x * (3.0 - 2.0 * x)
+
+
+# Time-of-day weight: linear interpolation around the 24 h clock between the
+# keyed points dawn 5 / morning 8 / midday 12 / evening 18 / night 22; night
+# -> dawn crosses midnight.
+func _time_weight(time: Variant, hour: float) -> float:
+	if not (time is Dictionary):
+		return 0.0
+	var keys := ["dawn", "morning", "midday", "evening", "night"]
+	var key_hours := [5.0, 8.0, 12.0, 18.0, 22.0]
+	var vals: Array[float] = []
+	for k in keys:
+		vals.append(float((time as Dictionary).get(k, 0.0)))
+	var h := fmod(hour, 24.0)
+	if h < 0.0:
+		h += 24.0
+	var hh := h if h >= 5.0 else h + 24.0
+	for i in range(vals.size()):
+		var h0 := float(key_hours[i])
+		var next_i := (i + 1) % vals.size()
+		var h1 := float(key_hours[next_i])
+		if h1 <= h0:
+			h1 += 24.0
+		if hh >= h0 and hh < h1:
+			return lerpf(vals[i], vals[next_i], (hh - h0) / (h1 - h0))
+	return vals[0]
 
 
 func _pick_natural_species(area_id: String) -> String:
@@ -612,43 +678,52 @@ func _pick_natural_species(area_id: String) -> String:
 		area = get_tree().root.get_node("Game").current_area_data
 	if area.is_empty():
 		area = DataLoader.load_area(area_id)
+	var stock_dict: Dictionary = area.get("species_stock", {})
 	var caps: Dictionary = area.get("species_caps", {})
-	if caps.is_empty():
+	if stock_dict.is_empty():
+		# Legacy areas without species_stock: non-trophy candidates come from
+		# caps (minus trophies); stock itself still reads species_stock only.
+		stock_dict = caps
+	if stock_dict.is_empty() and caps.is_empty():
 		return "fish_iwana_t1"
+	var season_id := "spring"
+	var day_in_season := 1.0
+	var hour := 8.0
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		var clk := get_tree().root.get_node("Clock")
+		season_id = str(clk.season_id)
+		var days_per_season := maxi(1, int(_tuning().get("days_per_season", 14)))
+		day_in_season = float(((int(clk.day) - 1) % days_per_season) + 1)
+		hour = float(clk.hour)
 	var candidates: Array[String] = []
 	var weights: Array[float] = []
 	var total_w := 0.0
-	for k in caps.keys():
+	for k in stock_dict.keys():
 		var sp_id := str(k)
 		var sp: Dictionary = _species_by_id.get(sp_id, {})
 		if bool(sp.get("trophy", false)):
-			var trophy_ok := false
-			if get_tree() != null and get_tree().root.has_node("Game") and get_tree().root.has_node("Clock"):
-				var clk := get_tree().root.get_node("Clock")
-				trophy_ok = get_tree().root.get_node("Game").is_trophy_active(area_id, clk.season_id, clk.hour)
-			if not trophy_ok:
-				continue
-		elif get_tree() != null and get_tree().root.has_node("Clock"):
-			var clk := get_tree().root.get_node("Clock")
-			var sp_seasons: Array = sp.get("seasons", [])
-			if not sp_seasons.is_empty() and not (clk.season_id in sp_seasons):
-				continue
-			var sp_hours: Array = sp.get("active_hours", [])
-			if sp_hours.size() >= 2:
-				var h_start: float = float(sp_hours[0])
-				var h_end: float = float(sp_hours[1])
-				if clk.hour < h_start or clk.hour > h_end:
-					continue
-		var w := 1.0
-		if get_tree() != null and get_tree().root.has_node("Ecology"):
-			w = maxf(0.5, get_tree().root.get_node("Ecology").population(area_id, sp_id))
+			continue
+		var w := bite_weight(area_id, sp_id, season_id, day_in_season, hour)
+		if w <= 0.0:
+			continue
 		var pref_lanes: Array = sp.get("preferred_lanes", [])
 		if not pref_lanes.is_empty() and active_lane_id in pref_lanes:
 			w *= 1.35
 		candidates.append(sp_id)
 		weights.append(w)
 		total_w += w
-	if candidates.is_empty():
+	# Trophies stay out of species_stock and join as candidates only inside
+	# their trophy window (their own rule set until the trophy design pass).
+	for k in caps.keys():
+		var tr_id := str(k)
+		if not bool(_species_by_id.get(tr_id, {}).get("trophy", false)):
+			continue
+		if get_tree() != null and get_tree().root.has_node("Game"):
+			if get_tree().root.get_node("Game").is_trophy_active(area_id, season_id, hour):
+				candidates.append(tr_id)
+				weights.append(1.0)
+				total_w += 1.0
+	if candidates.is_empty() or total_w <= 0.0:
 		return "fish_iwana_t1"
 	var roll := _rng.randf_range(0.0, total_w)
 	var acc := 0.0
