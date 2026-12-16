@@ -1,0 +1,9 @@
+{
+ "name": "ph_tansu",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/furniture/tansu.glb",
+ "sha256": "0d2420e01fd065baa13bf060755f151d49509cc4bad05330482184fbbf3d0456",
+ "tris": 3000,
+ "kind": "prop",
+ "source": "Claude TRELLIS + pixelify furniture 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}

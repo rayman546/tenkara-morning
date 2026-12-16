@@ -1,0 +1,9 @@
+{
+ "name": "ph_wall_unit",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/furniture/wall_unit.glb",
+ "sha256": "027bff7fca0f480a12395b502315af9e7fddfd02ae7209835676be1acd4de6e4",
+ "tris": 3000,
+ "kind": "prop",
+ "source": "Claude TRELLIS + pixelify furniture 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}

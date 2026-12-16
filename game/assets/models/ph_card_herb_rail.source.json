@@ -1,0 +1,9 @@
+{
+ "name": "ph_card_herb_rail",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/cards_glb/herb_rail.glb",
+ "sha256": "403e17a74ee7566aabce7f7cd1ab9817def0a8d06c6f88d017147dd4e7dad070",
+ "tris": 2,
+ "kind": "prop",
+ "source": "Claude Nano Banana wall card 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}

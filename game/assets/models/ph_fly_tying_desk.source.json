@@ -1,0 +1,9 @@
+{
+ "name": "ph_fly_tying_desk",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/furniture/fly_tying_desk.glb",
+ "sha256": "1bb564027835a2618184139997d6d31334a40e1942999ba68b6f420700c1abb6",
+ "tris": 3000,
+ "kind": "prop",
+ "source": "Claude TRELLIS + pixelify furniture 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}

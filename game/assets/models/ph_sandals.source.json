@@ -1,0 +1,9 @@
+{
+ "name": "ph_sandals",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/furniture/sandals.glb",
+ "sha256": "6aa7ed68672315215099d683557aaf3a9f8ad86fb20c00b968df9ca9bf3d7740",
+ "tris": 3000,
+ "kind": "prop",
+ "source": "Claude TRELLIS + pixelify furniture 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}

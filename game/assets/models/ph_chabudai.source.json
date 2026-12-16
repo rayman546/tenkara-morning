@@ -1,0 +1,9 @@
+{
+ "name": "ph_chabudai",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/furniture/chabudai.glb",
+ "sha256": "27a50194e0068f2af5ab94858116674fddaeee637fa9840d0105a057a4da7338",
+ "tris": 3000,
+ "kind": "prop",
+ "source": "Claude TRELLIS + pixelify furniture 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}

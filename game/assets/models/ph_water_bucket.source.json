@@ -1,0 +1,9 @@
+{
+ "name": "ph_water_bucket",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/furniture/water_bucket.glb",
+ "sha256": "17cbf8d7a69f4c1e5c386eb7fe9c6ceba9d758433fc2e997f8c920f81f7d0ecd",
+ "tris": 3000,
+ "kind": "prop",
+ "source": "Claude TRELLIS + pixelify furniture 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}
