@@ -1,0 +1,26 @@
+{
+ "id": "fight-visible-bounds-sync",
+ "title": "Constrain fight lateral bounds to real water at strike so fish shadow and gauge never disagree",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "fish-fix-tests"
+ ],
+ "owns": [
+  "game/scripts/fishing/fight.gd",
+  "game/scripts/fishing/fishing.gd"
+ ],
+ "context": [
+  "tests/test_fight_visual_sync.gd",
+  "game/scripts/fishing/fight.gd",
+  "game/scripts/fishing/fishing.gd",
+  "tests/test_fight_feel.gd",
+  "DESIGN.md"
+ ],
+ "brief": "Implement water-aware fight lateral bounds so the visible fish shadow and the gauge fish marker share one motion. Do not edit tests/HUD.\n1. `FishingFight` (`fight.gd`): add `var min_lateral_x: float = -3.6` (keep `max_lateral_x: float = 3.6`); reset both to defaults in `start()` unless caller sets after; boundary checks use `fish_x >= max_lateral_x` and `fish_x <= min_lateral_x` (flip run_dir there, exactly as before). Add a helper e.g. `func set_lateral_bounds(lo: float, hi: float)` clamping lo <= -0.2 and hi >= 0.2.\n2. `Fishing` (`fishing.gd`): in `strike()` after `fight.start(...)` compute the water's lateral extent at the hook point: scan left/right from `_hook_origin` along world x at z=`_hook_origin.z` in 0.1 m steps using `is_in_water(Vector3(_hook_origin.x + dx, _hook_origin.y, _hook_origin.z))` up to 6.0 m, keeping a 0.25 m safety margin inside the last in-water point; intersect with \u00b1fight.max_lateral_x default 3.6. If either side has no water/valid extent, fall back to -3.6/+3.6 (or keep symmetric default). Set `fight.min_lateral_x`/`max_lateral_x` before returning true. This prevents `get_fish_world_pos()` from clamping the shadow separately while `fish_x` keeps travelling/flipping (esp. Circumference Pond) and makes the fish turn at the visible bank.\n3. `get_fish_world_pos()`: keep as is (or remove redundant clamp only if tests confirm shadow == hook_origin + fish_x and in-water); the bounds must guarantee the point stays in water so the equality 0.05 m holds in all areas including near-bank casts.\nRun the scoped check; test_fight_visual_sync + all existing fight tests must pass 0 failed, no SCRIPT ERROR. Existing fight durations/ratios/outcomes must stay unchanged on open water (bounds at normal cast points are >= old 3.6 or equal).",
+ "checks": [
+  "out=$(TEST_ONLY=test_fight_visual_sync.gd,test_fight_feel.gd,test_r2_rhythm_cast.gd,test_fishing_loop.gd,test_fight_log.gd,test_stream2_fishing.gd,test_hub_and_pond.gd,test_r3_visuals.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

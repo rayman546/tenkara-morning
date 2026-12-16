@@ -1,21 +1,32 @@
 # MASTER — Tenkara Morning state, queue, and history
 
 **The only "where are we" file. Edited ONLY by the orchestrator (never by crew agents).**
-Topher owns every decision. Last updated: **2026-12-15** (after fish-feel merge).
+Topher owns every decision. Last updated: **2026-12-15** (after fish-feel-fix merge).
 
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
 ## Current state (2026-12-15)
 
-- **`main` = `c32451f`, pushed to `origin/main`** (public repo `rayman546/tenkara-morning`); docs/queue
+- **`main` = `20eb40e`, pushed to `origin/main`** (public repo `rayman546/tenkara-morning`); docs/queue
   commit on top. Working tree clean; all milestones merged.
-- **Tests: 340 passed / 0 failed** (`godot --headless --path . -s tests/run_tests.gd`; run `--import`
+- **Tests: 346 passed / 0 failed** (`godot --headless --path . -s tests/run_tests.gd`; run `--import`
   first on a fresh checkout or new `class_name` scripts).
 - **Playable loop verified (automated):** title → Cedar Town → `stream2` (Old Ranger) → drift → catch →
   return → sell to Hana; and title → town → east exit → Circumference Pond → catch → sell. 2 seasons
   (spring/autumn), 12 species, 3 townspeople (Hana market, Dot tackle, Old Ranger), 6 lanes in
   Circumference Pond.
+- **fish-feel-fix merged (after Topher's first live playtest 2026-12-15):** water-aware fight lateral
+  bounds at strike (per-side scan of `is_in_water` with 0.25 m bank margin; fish turns at the visible
+  bank; shadow x == hook_origin.x + fish_x and gauge sign == visual dx every frame across flips, incl.
+  near-bank Circumference Pond); HUD `Line Out` meter (line_out/limit, green<=0.5/amber<=0.8/red>0.8,
+  drains when opposing); upper SURGE banner now "SURGE! Ease rod to center!" matching bottom hint.
+  Tests `tests/test_fight_visual_sync.gd` + `tests/test_fight_hud_feedback.gd`; refreshed 6 frames
+  (`~/Games/vibes/tenkara-reference/review/2026-12-15-fish-feel/`, values 0 -> 0.286 same-dir -> 0.177
+  reeling; look note updated). Rough edges: empty Line Out bed looks green/full at a glance (fill
+  subtle until ~25%), markers still small, centered knob hides center tick; escape-message wording
+  oddity "broke on a Tippet!" observed. Crew 54 min; bounds fix snapshot accepted after unit tests
+  verified.
 - **fish-feel merged:** directional fight bar + real fish braking (design approved by Topher 2026-12-15,
   spec in DESIGN.md "Fight"): `FightPanel/VBox/StruggleTrack` with gold rod knob following `rod_angle`
   1:1 and teal fish marker = normalized signed `fish_velocity` (red on surge), above existing tension/
@@ -62,8 +73,10 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 - **Crew repo `~/Projects/crew`:** 216/216 tests pass in package form; `crew watch` notifies desktop on
   hand-off/run end. **Solo crew jobs go to Tomato** (msi is slow; use msi only for real parallel fill,
   Topher 2026-12-15; saved in memory).
-- **Human playtest status:** Topher has NOT played since R2.2 / m12. The `fish-feel` rework is merged
-  and awaiting his live playtest (feedback checklist delivered 2026-12-15).
+- **Human playtest status:** Topher played the `fish-feel` rework live on 2026-12-15: 1:1 rod knob,
+  opposing brake and surge red started right; flagged fish shadow/gauge direction disconnect, hidden
+  line-out loss, and missing "center" in the upper surge banner. `fish-feel-fix` addresses those
+  (merged `20eb40e`); second live test pending.
 - **Known gaps (real):** fishing R4–R8 not built (R5 2D fish position/cover/footwork/camera still planned); fish-feel live feel unjudged; movement feel unjudged; fish-animation install
   contract undecided (11/12 species animated in sprite-kit, 7 merged to `out/`); NPC sprites still old
   64px npc-sprite (faceless); NPC dialogue rough edges above; angler v2 `hand_r` / tone rough edges
@@ -74,6 +87,7 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 
 | Milestone | Date | Outcome |
 |---|---|---|
+| **fish-feel-fix** | 2026-12-15 | `20eb40e`; water-mask fight lateral bounds (shadow/gauge sign sync incl. pond near-bank), HUD Line Out meter, surge-to-center banner, 2 new test files, refreshed review frames/look note. 346/0. |
 | **fish-feel** | 2026-12-15 | `c32451f`; directional fight bar (1:1 gold rod knob, teal/red fish velocity marker) + braking physics (0.35/0.85/1.30x, surge 1.5x, tau 0.25s), 3 new tuning keys, review frames/look note. 340/0. |
 | **npc-facts-dialogue** | 2026-12-15 | `21a6cd1`; data-driven FactSheet for all NPCs (species/lanes/trophies/hatches/active-by-water/shop/journal/most-valuable), Journal total/biggest_any/latest, richer personas + greetings + 4 NPC chips + personal facts, AskPanel greeting/chips, expanded offline replies, decimal sentence-split fix, pond sidecar fix, 108-case truth suite with must rules + alien forbidden, review scenario/look note. Live: heldout 10/10, game 7/8, truth 106/108. 328/0. |
 | **angler-v2 sprites + char-build** | 2026-12-14 | `e4f0f58`; generic `tools/char-build` pipeline (chop/normalize/palette/manifest with Aseprite/sprite-kit), angler replaced with 250 normalized 128×128 `angler_v2` frames + 40-colour palette + manifest/hand_r, CharacterSprite wiring test, review scene + 17 gshot frames + look note. 310/0. |
@@ -199,8 +213,10 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 
 ## Open decisions (need Topher)
 
-- [ ] **Fish-feel live test (2026-12-15):** Topher to play a live run and judge bar readability (small/dark
-      track, hidden center tick, edge crowding, surge hint replacement) and braking feel numbers.
+- [ ] **Fish-feel second live test (2026-12-15):** verify shadow/gauge sync in Circumference Pond and
+      near-bank casts, Line Out bar obviousness (empty bed currently green/subtle), surge-to-center
+      text; still open: track readability (small/dark markers, hidden center tick, edge crowding),
+      mouse vs drag-control A/B, pacing once full fish roster exists, any bugs Topher reports.
 - [ ] **NPC dialogue rough edges (2026-12-15):** Topher edit pass on player-facing prose (greetings,
       chips, personal facts, offline replies), Dot hot-water I-don't-know (2/108), greeting shown twice
       (panel+subtitle), Mirror Pond vs Circumference Pond naming. Fixups optional.

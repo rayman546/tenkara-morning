@@ -1,0 +1,22 @@
+{
+ "id": "fight-sync-test-resilience",
+ "title": "Fix-up test: pond bounds test must survive original boundary RNG (no +1-tier snap at 128 steps)",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": false,
+ "owns": [
+  "tests/test_fight_visual_sync.gd"
+ ],
+ "context": [
+  "tests/test_fight_visual_sync.gd",
+  "tests/test_fight_hud_feedback.gd",
+  "game/scripts/fishing/fight.gd"
+ ],
+ "brief": "Fix ONLY `tests/test_fight_visual_sync.gd` (own only this file; do NOT edit game code; the test must stay red now because bounds fields aren't in the base branch \u2014 FAIL assertions, no SCRIPT ERROR). The physics fix job restored the original `run_timer` RNG reset at lateral bounds, which changed the seed-5 fight timeline: `test_pond_fight_clamped_lateral_stays_in_water` uses tier-3 `fish_carp_t3` with starter/gear tier 2 (+1 tier) and under `_drive_fight` it now snaps at 128 steps, failing `_report_common`'s `steps >= 150`. Make the test robust without weakening assertions: use a tier-1 pond fish (e.g. `fish_crucian_t1` or `fish_minnow_t1`) in the clamped-lateral test so there is no +1-tier snap pressure while still hitting the lateral bound and exercising shadow/gauge sync/in-water every step; or otherwise tune the drive/seed so the fight genuinely runs >=150 steps on main's RNG. Keep all assertions (bounds wet, shadow equality, sign sync, flips>=1, steps>=150, hit_bound true). Run `TEST_ONLY=test_fight_visual_sync.gd godot --headless --path . -s tests/run_tests.gd`; confirm it fails now only due missing bounds API (red) with no SCRIPT ERROR.",
+ "checks": [
+  "test -f tests/test_fight_visual_sync.gd && out=$(TEST_ONLY=test_fight_visual_sync.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fight_visual_sync.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

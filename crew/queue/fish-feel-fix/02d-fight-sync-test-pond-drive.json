@@ -1,0 +1,21 @@
+{
+ "id": "fight-sync-test-pond-drive",
+ "title": "Fix-up test: pond clamped-lateral driver must reach the bound on tier-1 fish (no line-out/snap exit)",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "tests/test_fight_visual_sync.gd"
+ ],
+ "context": [
+  "tests/test_fight_visual_sync.gd",
+  "game/scripts/fishing/fight.gd",
+  "game/scripts/fishing/fishing.gd"
+ ],
+ "brief": "Fix ONLY `tests/test_fight_visual_sync.gd` so all 3 tests pass with the current bounds implementation (currently `test_pond_fight_clamped_lateral_stays_in_water` fails: `pond fight must reach max/min_lateral_x at least once`). Do NOT edit game code. Cause: after switching to a tier-1 pond fish to avoid the +1-tier snap, the normal 0.8 s center/opposite/same cycle nets almost zero drift and never reaches the water bound within the fight before line-out. Fix the test driver, keeping every assertion:\n1. In `_drive_fight(f, lof, hif, same_only := false)` add an optional `same_only` mode: when true, every step uses `rod = float(f.fight.run_dir)` (same direction as the fish \u2014 tier-1 fish cannot snap on same-direction low tension), still tracking flips/bounds/shadow equality/in-water/sign sync/hit_bound and breaking on state leaving FIGHTING/outcome. (Keep the existing varied cycle for the stream2 test.)\n2. In `test_pond_fight_clamped_lateral_stays_in_water`: use a tier-1 pond fish (fish_crucian_t1 or fish_minnow_t1) and after hook set `f.fight.max_line_out = 999.0` (so line-out cannot end the fight before the bound is visited); call `_drive_fight(f, lof, hif, true)`. This should drive fish_x to a lateral bound quickly, flip run_dir, accumulate flips>=1, hit_bound true, steps>=150 (max_steps 1200) with zero bounds/sync/water/mismatch/bound_wet errors. Keep all assertions and cleanup.\nRun `TEST_ONLY=test_fight_visual_sync.gd godot --headless --path . -s tests/run_tests.gd`; all 3 tests must pass with 0 failed and no SCRIPT ERROR.",
+ "checks": [
+  "out=$(TEST_ONLY=test_fight_visual_sync.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

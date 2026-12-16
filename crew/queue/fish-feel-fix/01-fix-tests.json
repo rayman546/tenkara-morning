@@ -1,0 +1,28 @@
+{
+ "id": "fish-fix-tests",
+ "title": "Failing test: fight water-bounds sync (shadow/gauge sign match) + Line Out bar + surge-to-center banner",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_fight_visual_sync.gd",
+  "tests/test_fight_hud_feedback.gd"
+ ],
+ "context": [
+  "game/scripts/fishing/fight.gd",
+  "game/scripts/fishing/fishing.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/fishing_hud.tscn",
+  "game/scripts/area_base.gd",
+  "tests/test_fight_feel.gd",
+  "tests/test_fight_hud_bar.gd",
+  "DESIGN.md"
+ ],
+ "brief": "Write failing tests for the playtest feedback fixes (use dynamic access/get_node_or_null for missing APIs/nodes; NO `await` \u2014 run_tests is synchronous). Do not edit game code.\n1. `tests/test_fight_visual_sync.gd`:\n- Real Fishing path in stream2 and circumference_pond (set game loadout default bamboo/4x like other tests, load_area, set_seed, reset, cast_to a valid water point; check tests/test_fight_hud_bar.gd / test_stream2_fishing for working points; for circumference_pond pick a point near the bank/edge where lateral +3.6 would leave water, e.g. probe a valid point from its waters with x around 6.0, z around -2.0, or use cast_to + advance_time until DRIFTING then confirm `is_in_water(get_fish_world_pos())`). trigger_rise(\"fish_yamame_t2\", true) / \"fish_carp_t3\", strike.\n- Fight for up to 60 s engine steps (dt 0.05) cycling rod input phases: centered 0, opposite -run_dir, same +run_dir, with surges allowed. Each step assert:\n  * `get_fish_world_pos().x` matches `_hook_origin.x + fight.fish_x` within 0.05 m (shadow must NOT be clamped separately from fight x) and the world pos is in water near the original point.\n  * fight has `min_lateral_x`/`max_lateral_x` floats (default -3.6/3.6 for a standalone `FishingFight.start(...)`), and `fight.fish_x` stays within [min_lateral_x-0.001, max_lateral_x+0.001] every step.\n  * gauge/visual sign sync: when |visual dx| > 0.002 and |get_fish_pull()| > 0.01, signf(dx) == signf(pull) (visual fish motion and gauge fish marker must never point opposite ways). Skip zero-velocity/at-bound frames only when |dx|<=0.002.\n  * at least one run_dir flip occurs during the fight (or drive run_timer to flip) and after the flip the visual fish reverses in the same direction as get_fish_pull \u2014 no frame where dx and pull disagree.\n  * circumference_pond run must visit its clamped-lateral case: check no shadow clamp happened (equality assertion above) and fish_x bounds are stricter than the raw \u00b13.6 if water edge is closer.\n- Also standalone fight defaults: `FishingFight.new().start(...)` then `min_lateral_x == -3.6`, `max_lateral_x == 3.6`; stepping centered keeps fish_x in range.\n2. `tests/test_fight_hud_feedback.gd`:\n- Instantiate `res://game/ui/fishing_hud.tscn`, add root, set deterministic sizes like test_fight_hud_bar (no await): require `FightPanel/VBox/LineLabel` Label and `FightPanel/VBox/LineBar` ProgressBar (alongside TensionBar/StaminaBar). Drive real Fishing into FIGHTING (stream2 cast/rise/strike as in test_fight_hud_bar), call `hud.refresh()` with `fight.line_out` set to 0, 0.5*max_line_out, 0.9*max_line_out: LineBar value maps linearly 0/50/90 (+/-2), LineBar visible, effective modulate/colour green-ish at 0, warning (amber/red) at 0.9 (e.g. at 0.9 red-dominant or r>=0.8 & g<=0.7; define check: at 0.9 not green-dominant and at 0 green-dominant). Also LineLabel text contains \"Line\".\n- Surge hint: set `Fishing.fight.is_surging = true`, `surge_timer = 5.0`, call `hud.refresh()`; assert `RiseBanner/Label` text contains \"SURGE\" and \"center\" (both banner and bottom hint must tell the player to ease rod to center; bottom context hint text also contains \"center\" via `area_base` static check or load stream2 scene and call `_update_context_hint(0.016)` while surging). With surge false, banner text is not the surge text.\n- Keep no overlap constraints implicitly covered by existing test_art1_fish; clean up nodes/f.reset().\nRun full TEST_ONLY command; confirm FAIL lines in both files and no SCRIPT ERROR.",
+ "checks": [
+  "test -f tests/test_fight_visual_sync.gd && test -f tests/test_fight_hud_feedback.gd && out=$(TEST_ONLY=test_fight_visual_sync.gd,test_fight_hud_feedback.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fight_visual_sync.gd::' && echo \"$out\" | grep -q 'FAIL test_fight_hud_feedback.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

@@ -1,0 +1,28 @@
+{
+ "id": "fish-fix-review-frames",
+ "title": "Refresh fish-feel review frames with Line Out bar + center surge hint; update opened look note",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "fight-hud-lineout-surge-hint"
+ ],
+ "owns": [
+  "tests/scenarios/fish_feel_review.json",
+  "docs/art/look-notes/fish-feel.md"
+ ],
+ "context": [
+  "tests/scenarios/fish_feel_review.json",
+  "docs/art/look-notes/fish-feel.md",
+  "game/ui/fishing_hud.tscn",
+  "game/scripts/fishing/fishing.gd"
+ ],
+ "brief": "Update the existing fish-feel review scenario and look note for the fixes: add line-out + surge feedback and verify frames.\n1. `tests/scenarios/fish_feel_review.json`: keep the existing 5 shots/evals (seeded tier-2 yamame, KeyBot steering) and adjust waits if needed so `fish_feel_04_same_direction_running` shows Line Out bar visibly filling (hold same direction ~0.9-1.2 s before shot, ensuring fish does not end line_out; line_out limit 4.5 m). Add shot `fish_feel_06_opposed_line_reeled` after opposing rod for ~0.8 s showing the Line Out bar lower / tension change if useful, or ensure 01/02/03 show the Line Bar; final eval `Game.state_summary()`. Ensure 05 surge shows the top banner reading \"SURGE! Ease rod to center!\" and red fish marker.\n2. Run check (gshot + 5/6 shot existence + no SCRIPT/GSHOT/DataLoader/TIMEOUT; ignore renderer leaked-at-exit lines). Verify evals: line_out value changes same-direction vs opposing; aura. \n3. Re-open ALL frames (you have vision) and update `docs/art/look-notes/fish-feel.md` append/refresh: describe new Line Out bar (colour/value per frame), top surge banner now says \"center\", and verify opposing still pulls fish marker toward center. One line per frame saying what you SEE; be honest about rough edges (e.g. panel height/readability). No invented claims.",
+ "checks": [
+  "exists:tests/scenarios/fish_feel_review.json",
+  "exists:docs/art/look-notes/fish-feel.md",
+  "out=$(GSHOT_FAST=1 tools/gshot tests/scenarios/fish_feel_review.json shots 2>&1); for n in 01_centered_fish_left 02_opposing_rod_right_fish_left 03_opposed_fish_slowed 04_same_direction_running 05_surge_red_marker; do echo \"$out\" | grep -q \"SHOT .*fish_feel_$n.png\" || exit 1; done; ! echo \"$out\" | grep -q 'SCRIPT ERROR' && ! echo \"$out\" | grep -q 'GSHOT ERROR' && ! echo \"$out\" | grep -q 'ERROR: DataLoader' && ! echo \"$out\" | grep -q 'TIMEOUT' && echo GSHOT_FIX_REVIEW_PASS"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

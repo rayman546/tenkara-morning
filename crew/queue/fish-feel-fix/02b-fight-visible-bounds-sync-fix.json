@@ -1,0 +1,27 @@
+{
+ "id": "fight-visible-bounds-sync-fix",
+ "title": "Fix-up: Constrain fight lateral bounds to real water at strike so fish shadow and gauge never disagree",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "game/scripts/fishing/fight.gd",
+  "game/scripts/fishing/fishing.gd"
+ ],
+ "context": [
+  "tests/test_fight_visual_sync.gd",
+  "game/scripts/fishing/fight.gd",
+  "game/scripts/fishing/fishing.gd",
+  "tests/test_fight_feel.gd",
+  "DESIGN.md"
+ ],
+ "brief": "Apply the two reviewer fixes to your snapshot (own `game/scripts/fishing/fight.gd` + `game/scripts/fishing/fishing.gd`; do not edit tests/HUD):\n1. In `FishingFight.step()`, RESTORE `run_timer = _rng.randf_range(_run_min_s, _run_max_s)` inside BOTH boundary branches (`if fish_x >= max_lateral_x` and `elif fish_x <= min_lateral_x`) exactly as the original code had. Do not change RNG consumption or open-water behavior (+/-3.6) relative to main.\n2. Fix `_water_lateral_bounds()` in `fishing.gd` to compute each side independently and NEVER trigger a global fallback just because one side is narrow. For each side direction dir (-1 left, +1 right): scan d=0.1..max_extent (default_extent, capped 3.6) while `is_in_water(Vector3(origin.x + dir*d, origin.y, origin.z))`. If no edge is found (all wet to max_extent), return max_extent for that side. If an edge is found at last wet offset `last` (could be 0 if immediate): compute margin inside: if last >= 0.2 -> bound = maxf(0.2, last - 0.25) (so narrow-but-wet >=0.2 keeps the 0.2 minimum); else bound = last (floor to wet value, e.g. 0.1); clamp bound <= last; verify final point is wet (`is_in_water(origin.x + dir*bound, ...)`) and if not shrink by 0.05 until wet or 0. Only if the probe cannot establish any wet point on a side (origin/water weird) use bound 0.0 for that side (do not fall back the opposite side to 3.6; only fall back to \u00b1default_extent when a side genuinely has open water to max_extent). Return Vector2(-left_bound, right_bound) intersected with \u00b1default_extent. Keep `set_lateral_bounds` allowing bounds down to 0 on a side (clamp lo <= 0 <= hi; expand only if both zero). Ensure final bounds are in water.\nRun the scoped check (test_fight_visual_sync + existing fight tests) and confirm 0 failed, no SCRIPT ERROR.",
+ "checks": [
+  "out=$(TEST_ONLY=test_fight_visual_sync.gd,test_fight_feel.gd,test_r2_rhythm_cast.gd,test_fishing_loop.gd,test_fight_log.gd,test_stream2_fishing.gd,test_hub_and_pond.gd,test_r3_visuals.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "fish-fix-tests"
+ ],
+ "base_branch": "crew/fish-feel-fix/fight-visible-bounds-sync"
+}
