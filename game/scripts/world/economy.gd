@@ -39,8 +39,9 @@ func base_price(species_id: String) -> int:
 
 func sell_price(fish: Dictionary) -> int:
 	var sp_id := str(fish.get("species_id", ""))
-	var bp := base_price(sp_id)
 	var sp: Dictionary = _species_by_id.get(sp_id, {})
+	# Unknown species (old saves, fixtures): fall back to the fish's own tier.
+	var bp := base_price(sp_id) if not sp.is_empty() else tier_price(int(fish.get("tier", 1)), false, _tier_prices())
 	var max_cm := maxf(1.0, float(sp.get("max_cm", 30.0)))
 	var len_cm := float(fish.get("length_cm", max_cm * 0.5))
 	var size_factor := clampf(len_cm / max_cm, 0.2, 1.5)
