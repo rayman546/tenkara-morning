@@ -1,0 +1,28 @@
+{
+ "id": "trophy-tests",
+ "title": "Failing test: trophy fish sell one tier up, NPC facts agree with the market",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_trophy_price.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-trophy-price.md",
+  "game/scripts/world/economy.gd",
+  "game/scripts/npc/factsheet.gd",
+  "data/species.json",
+  "data/tuning.json",
+  "tests/test_living_world_economy.gd",
+  "tests/test_npc_facts_v2.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Write failing `tests/test_trophy_price.gd` from `docs/design/2026-12-16-trophy-price.md` (NO `await`; call things dynamically so a missing method is a FAIL line, never SCRIPT ERROR; use the real Economy autoload as tests/test_living_world_economy.gd does; restore any state you change).\n- `Economy.base_price(\"fish_koi_trophy_t4\") == 320`, Old Cedar Char trophy id (look it up in data/species.json: trophy true, tier 3) == 140, `fish_ito_t4` == 140, `fish_minnow_t1` == 10.\n- `sell_price` for a Golden Pond Koi at exactly max_cm == 320 and at half max_cm == 160; an Ito at max_cm == 140 (no Modifiers active: check or reset them like existing economy tests).\n- `release_bounty` for the koi at max_cm == round(320 * 0.35).\n- FactSheet (fishmonger, the entry point test_npc_facts_v2.gd uses): the most-valuable-fish line's price equals `Economy.base_price` of that fish; one fact contains 'sell one tier up' and names every trophy species.\nConfirm red: FAIL lines, no SCRIPT ERROR.",
+ "checks": [
+  "out=$(TEST_ONLY=test_trophy_price.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_trophy_price.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

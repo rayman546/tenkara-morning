@@ -1,0 +1,30 @@
+{
+ "id": "trophy-impl",
+ "title": "Trophy fish sell one tier up (Economy.base_price, FactSheet agrees)",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [
+  "trophy-tests"
+ ],
+ "owns": [
+  "game/scripts/world/economy.gd",
+  "game/scripts/npc/factsheet.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-trophy-price.md",
+  "game/scripts/world/economy.gd",
+  "game/scripts/npc/factsheet.gd",
+  "data/species.json",
+  "data/tuning.json",
+  "tests/test_living_world_economy.gd",
+  "tests/test_npc_facts_v2.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Implement `docs/design/2026-12-16-trophy-price.md`: add `Economy.base_price(species_id)` (tier+1 for trophy species, clamped to the ladder; same tuning source as today), make `sell_price` use it, make the FactSheet most-valuable-fish price use the same rule (FactSheet may not be able to reach the Economy node in every caller: put the rule in one static helper both can call, or read species/tuning the same way, but there must be one formula), and add the fishmonger fact line naming every trophy species. Keep every existing test green WITHOUT editing tests (test_npc_facts_v2 still expects 320 for the koi, which is now true). If an existing test disagrees with the doc, NEEDS line.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
