@@ -108,8 +108,21 @@ func test_catch_panel_shows_2x_nearest_fish_sprite(t) -> void:
 	t.assert_true(sprite_node != null, "CatchPanel/VBox/FishSprite TextureRect missing")
 	if sprite_node != null:
 		t.assert_true(sprite_node.texture != null, "CatchPanel FishSprite texture is null")
-		t.assert_eq(sprite_node.custom_minimum_size, Vector2(320, 160), "CatchPanel FishSprite should be 2x (320x160)")
+		# SwimIcon reserves the swim frame footprint for every fish, swim and still
+		# alike: the 160x80 still box scaled by 176/160 x 104/80 at the 2x catch
+		# panel art scale (352x208).
+		t.assert_eq(sprite_node.custom_minimum_size, Vector2(352, 208), "CatchPanel FishSprite should reserve the 2x swim footprint (352x208)")
 		t.assert_eq(sprite_node.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST, "CatchPanel FishSprite must use TEXTURE_FILTER_NEAREST")
+		# The still draws centered inside the footprint at 2x (a 320x160 drawn
+		# rect): node scale 2x over an engine-centered KEEP_CENTERED texture, with
+		# the pivot at the rect center so scaling keeps it centered.
+		t.assert_eq(sprite_node.texture.get_size() * sprite_node.scale, Vector2(320, 160), "the still must draw at 2x (a 320x160 rect) inside the reserved footprint")
+		t.assert_eq(sprite_node.stretch_mode, TextureRect.STRETCH_KEEP_CENTERED, "the still must draw at its 2x art scale, not scaled up by the rect")
+		# Force the laid-out footprint so the centering assertion is meaningful
+		# (headless runs get no viewport sort pass); the resized pivot must be
+		# the rect center.
+		sprite_node.size = sprite_node.get_combined_minimum_size()
+		t.assert_eq(sprite_node.pivot_offset, sprite_node.size * 0.5, "the 2x still must stay centered in the reserved footprint")
 
 	f.state = prev_state
 	f.current_catch = prev_catch
