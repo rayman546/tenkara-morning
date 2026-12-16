@@ -1,0 +1,27 @@
+{
+ "id": "j1-layout-tests-fix",
+ "title": "Fix-up: Failing test: swim and still fish take the same space (catch panel + notebook)",
+ "size": "S",
+ "worker": "tomato",
+ "owns": [
+  "tests/test_fish_swim_layout.gd"
+ ],
+ "context": [
+  "game/ui/swim_icon.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/notebook_panel.gd",
+  "tests/test_fish_swim_anim.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Tighten tests/test_fish_swim_layout.gd per review (keep the rest and test_layout_* names):\n1. `native_centered`: accept TextureRect.STRETCH_KEEP_CENTERED unconditionally, but STRETCH_SCALE only when the still rect's size == the still texture's size (160x80), so a still stretched to 176x104 FAILS.\n2. `sized_to_still` branch: also verify the still is centered in the reserved footprint (after forcing layout, child rect center == footprint center within 1 px), so a top-left aligned 160x80 child FAILS.\nConfirm still red (the impl job comes next), no SCRIPT ERROR.",
+ "checks": [
+  "out=$(TEST_ONLY=test_fish_swim_layout.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fish_swim_layout.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "j1-impl"
+ ],
+ "base_branch": "crew/j1-swim-install/j1-layout-tests",
+ "expect_red": true
+}

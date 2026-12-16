@@ -4,7 +4,7 @@
  "size": "S",
  "worker": "tomato",
  "deps": [
-  "j1-layout-tests"
+  "j1-layout-tests-fix"
  ],
  "owns": [
   "game/ui/swim_icon.gd",
