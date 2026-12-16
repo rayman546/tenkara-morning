@@ -28,6 +28,13 @@ func _all_names() -> Array[String]:
 	for it in reg.all_items():
 		var n := str((it as Dictionary).get("name", ""))
 		if n.length() >= 4 and not names.has(n): names.append(n)
+	# Every species in the roster: a fish named in the wrong water must fail too.
+	var sp_txt := FileAccess.get_file_as_string("res://data/species.json")
+	var sp_data: Variant = JSON.parse_string(sp_txt)
+	var sp_list: Array = sp_data if sp_data is Array else (sp_data as Dictionary).get("species", []) if sp_data is Dictionary else []
+	for sp in sp_list:
+		var sn := str((sp as Dictionary).get("name", ""))
+		if sn.length() >= 4 and not names.has(sn): names.append(sn)
 	for area_id in ["stream2", "circumference_pond", "pond", "town"]:
 		var a: Dictionary = DataLoader.load_area(area_id)
 		var an := str(a.get("name", ""))
@@ -74,6 +81,15 @@ func _must_for(q: String, sheet: Dictionary) -> Array[String]:
 		for src_key in ["insect_names", "matching_flies"]:
 			for s in sheet.get(src_key, []):
 				var v := str(s).to_lower()
+				if v != "" and not out.has(v): out.append(v)
+		# Town ("free") sheets carry the per-water fly picks only inside the
+		# "In <water> right now: ...; matching flies: A, B." fact lines.
+		for fact in sheet.get("facts", []):
+			var ft := str(fact)
+			var at := ft.find("; matching flies: ")
+			if at < 0: continue
+			for fl in ft.substr(at + 18).trim_suffix(".").split(","):
+				var v := fl.strip_edges().to_lower()
 				if v != "" and not out.has(v): out.append(v)
 		return out
 	if low == "where's the hot water?" or low == "where do the big fish hold?" or low == "which lane is best?":
@@ -167,7 +183,12 @@ func _run() -> void:
 			for n in names:
 				if not low.contains(n.to_lower()): forbidden.append(n)
 			for alien in ALIEN_NAMES:
-				if not forbidden.has(alien): forbidden.append(alien)
+				# An alien word inside a real game name (bass in Largemouth Bass,
+				# catfish in Namazu (Japanese Catfish)) is not alien any more.
+				var in_game := false
+				for n in names:
+					if n.to_lower().contains(alien): in_game = true
+				if not in_game and not forbidden.has(alien): forbidden.append(alien)
 			for q in QUESTIONS:
 				cases.append([str(npc.get("name", npc_id)), str(npc.get("persona", "")), facts, q, _must_for(q, sheet), forbidden])
 	var f := FileAccess.open("res://tests/npc/truth_suite.json", FileAccess.WRITE)
