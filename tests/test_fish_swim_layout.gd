@@ -139,10 +139,27 @@ func test_layout_icon_same_footprint_swim_vs_still(t) -> void:
 	var still_rect := _find_still_rect(icon_still, still)
 	t.assert_true(still_rect != null, "still-fallback icon must draw its 160x80 still somewhere in its subtree")
 	if still_rect != null:
-		var native_centered: bool = still_rect.stretch_mode == TextureRect.STRETCH_KEEP_CENTERED \
-				or still_rect.stretch_mode == TextureRect.STRETCH_SCALE
-		var sized_to_still: bool = still_rect.size == still.get_size() \
-				or still_rect.get_combined_minimum_size() == still.get_size()
+		# native_centered: the engine centers the texture itself. KEEP_CENTERED always
+		# draws at native size; SCALE only counts when the rect is exactly the still's
+		# size (a SCALE rect stretched to 176x104 is the old scaled-up behavior).
+		var native_centered: bool = false
+		if still_rect.stretch_mode == TextureRect.STRETCH_KEEP_CENTERED:
+			native_centered = true
+		elif still_rect.stretch_mode == TextureRect.STRETCH_SCALE and still_rect.size == still.get_size():
+			native_centered = true
+		# sized_to_still: a descendant sized exactly to the still, centered in the
+		# reserved footprint by its layout. Force the layout chain and check the
+		# child's center matches the icon's center within 1 px.
+		var n: Node = still_rect.get_parent()
+		while n != null:
+			if n is Container:
+				n.call("layout_children")
+			n = n.get_parent()
+		var footprint_center: Vector2 = icon_still.get_global_rect().get_center()
+		var still_center: Vector2 = still_rect.get_global_rect().get_center()
+		var sized_to_still: bool = (still_rect.size == still.get_size()
+				or still_rect.get_combined_minimum_size() == still.get_size()) \
+				and footprint_center.distance_to(still_center) <= 1.0
 		t.assert_true(native_centered or sized_to_still,
 				"still must draw at 1:1 art scale, centered in the box (KEEP_ASPECT_CENTERED scaling it up is wrong)")
 
