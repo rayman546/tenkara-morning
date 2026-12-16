@@ -258,3 +258,38 @@ func test_10_interior_has_no_directional_light(t) -> void:
 			"the interior environment must not build a sun (sun var %s, DirectionalLight3D children %d)" % [str(sl.sun), suns])
 	SceneLook.set_area_look({})
 	parent.free()
+
+# Topher 2026-12-16: the sun "ticks" every few seconds. The live area must
+# re-aim the Sun on every clock step, however small (a 0.002 h step is ~0.08 real
+# seconds at 42 s per game hour), so shadows glide instead of jumping.
+func test_live_sun_moves_on_every_small_clock_step(t) -> void:
+	var scene := load("res://game/scenes/stream2.tscn") as PackedScene
+	if scene == null:
+		t.assert_true(false, "stream2.tscn must load")
+		return
+	var clk := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Clock")
+	if clk == null:
+		t.assert_true(false, "Clock autoload must exist")
+		return
+	var prev_hour := float(clk.get("hour"))
+	var prev_paused: bool = bool(clk.get("paused"))
+	clk.set("paused", true)
+	clk.set("hour", 10.0)
+	var area := scene.instantiate() as Node3D
+	(Engine.get_main_loop() as SceneTree).root.add_child(area)
+	var sun := area.get_node_or_null("Sun") as DirectionalLight3D
+	if sun == null or not area.has_method("_refresh_daylight"):
+		t.assert_true(false, "stream2 must have a Sun and area._refresh_daylight")
+	else:
+		area.call("_refresh_daylight", true)
+		var before := sun.rotation_degrees
+		for i in 5:
+			clk.set("hour", 10.0 + 0.002 * float(i + 1))
+			area.call("_refresh_daylight")
+			t.assert_true(not sun.rotation_degrees.is_equal_approx(before),
+					"Sun must move on a %.3f h clock step (step %d), not wait for a big jump" % [0.002, i + 1])
+			before = sun.rotation_degrees
+	(Engine.get_main_loop() as SceneTree).root.remove_child(area)
+	area.free()
+	clk.set("hour", prev_hour)
+	clk.set("paused", prev_paused)
