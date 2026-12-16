@@ -54,6 +54,11 @@ var _lock_wait_release: bool = false
 var _cast_was_pressed: bool = false
 var _last_device: String = "keyboard"
 var _mouse_screen_pos: Vector2 = Vector2(640.0, 360.0)
+## Mouse fight steering (A/B): the relative-mode swing accumulator and whether
+## the mouse is currently captured for a fight (see data/tuning.json
+## "fight_mouse_steer_mode": "relative" | "screen").
+var _fight_mouse_rod: float = 0.0
+var _fight_mouse_captured: bool = false
 var _aim_desired: Vector3 = Vector3(0.0, -0.04, -2.5)
 var _area_data_cache: Dictionary = {}
 var _tip_hint_zone: String = "good"
@@ -131,6 +136,7 @@ func _enter_tree() -> void:
 func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set("occlusion_active", 0.0)
 	_occlusion_active = false
+	_release_fight_mouse_capture()
 
 
 func _ready() -> void:
@@ -182,6 +188,7 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	var prev_device := _last_device
 	if event is InputEventMouseMotion or event is InputEventMouseButton:
 		_last_device = "mouse"
 		if event is InputEventMouse:
@@ -194,6 +201,15 @@ func _input(event: InputEvent) -> void:
 			_last_device = "gamepad"
 	elif event is InputEventKey and (event as InputEventKey).pressed:
 		_last_device = "keyboard"
+	# Relative-mode fight steering: on the first motion after another device
+	# steered the rod, seed the accumulator from the current rod angle (no jump);
+	# every motion then integrates its pixel delta into it.
+	if event is InputEventMouseMotion and _fight_mouse_mode() == "relative":
+		var fm_f: Node = get_tree().root.get_node_or_null("Fishing") if get_tree().root != null else null
+		if fm_f != null and str(fm_f.get_state()) == "FIGHTING":
+			if prev_device != "mouse" and fm_f.has_method("get_rod_angle"):
+				_fight_mouse_rod = float(fm_f.get_rod_angle())
+			_fight_mouse_rod = fight_mouse_relative_step(_fight_mouse_rod, (event as InputEventMouseMotion).relative.x, _fight_mouse_sens())
 
 
 func _process(delta: float) -> void:
@@ -214,6 +230,16 @@ func _process(delta: float) -> void:
 	var desired_offset: Vector3 = _cam_offset
 	var f := get_tree().root.get_node("Fishing") if get_tree().root.has_node("Fishing") else null
 	var f_state: String = str(f.get_state()) if f != null else ""
+	# Fight mouse capture must not outlive the fight's mouse-only context: an
+	# open modal releases it regardless of device/mode, and keyboard/gamepad
+	# input switching away from the mouse releases it too (the mouse-motion
+	# path re-syncs the accumulator and _process re-captures on the next
+	# mouse event once mouse control resumes).
+	if f_state == "FIGHTING":
+		if _any_modal_open() or _last_device != "mouse":
+			_release_fight_mouse_capture()
+		elif _fight_mouse_mode() == "relative" and not _fight_mouse_captured:
+			_capture_fight_mouse()
 	if _talking_npc != null:
 		look_target = (_angler.global_position + _talking_npc.global_position) * 0.5 + Vector3(0.0, _cam_look_y, 0.0)
 		desired_offset = _cam_offset + Vector3(0.0, 0.4, 2.4)
@@ -368,11 +394,57 @@ func _process_aim_and_cast(delta: float) -> void:
 		var ax := Input.get_axis("aim_left", "aim_right")
 		if absf(ax) > 0.05:
 			f.rod_angle_input = clampf(ax, -1.0, 1.0)
-		elif _last_device == "mouse" and _camera != null:
-			var ang_screen := _camera.unproject_position(_angler.global_position)
-			f.rod_angle_input = clampf((_mouse_screen_pos.x - ang_screen.x) / 220.0, -1.0, 1.0)
+		elif _last_device == "mouse":
+			if _fight_mouse_mode() == "relative":
+				f.rod_angle_input = _fight_mouse_rod
+			else:
+				var vp_w: float = get_viewport().get_visible_rect().size.x if get_viewport() != null else 1280.0
+				if vp_w <= 0.0:
+					vp_w = 1280.0
+				f.rod_angle_input = fight_mouse_screen_angle(_mouse_screen_pos.x, vp_w)
 		else:
 			f.rod_angle_input = 0.0
+
+
+## Fight mouse steering mode: "relative" (captured swing) or "screen"
+## (absolute mouse position); defaults to "relative".
+func _fight_mouse_mode() -> String:
+	return str(Game.tuning.get("fight_mouse_steer_mode", "relative"))
+
+
+## Pixels of mouse travel that sweep the relative-mode rod from edge to edge.
+func _fight_mouse_sens() -> float:
+	return float(Game.tuning.get("fight_mouse_sensitivity_px_per_full", 220.0))
+
+
+## Screen-absolute steering: map the mouse x across the viewport onto [-1, 1]
+## (centre -> 0, edges -> ±1, outside clamps).
+static func fight_mouse_screen_angle(mouse_x: float, viewport_width: float) -> float:
+	return clampf((mouse_x - viewport_width * 0.5) / maxf(1.0, viewport_width * 0.5), -1.0, 1.0)
+
+
+## Relative (captured) steering: integrate one mouse delta into [-1, 1].
+## Clamping at the edge discards the excess => a reverse responds at once.
+static func fight_mouse_relative_step(current: float, delta_x: float, sensitivity_px: float) -> float:
+	return clampf(current + delta_x / maxf(1.0, sensitivity_px), -1.0, 1.0)
+
+
+## Capture the mouse for a relative-mode fight. No-op in headless runs (the
+## editor/CI has no cursor to capture) so mouse_mode stays VISIBLE.
+func _capture_fight_mouse() -> void:
+	if _fight_mouse_captured:
+		return
+	if DisplayServer.get_name() == "headless":
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_fight_mouse_captured = true
+
+
+func _release_fight_mouse_capture() -> void:
+	if not _fight_mouse_captured:
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_fight_mouse_captured = false
 
 
 func _any_modal_open() -> bool:
@@ -821,6 +893,15 @@ func _face_toward_fly() -> void:
 
 
 func _on_fishing_state_changed(st: String) -> void:
+	if st == "FIGHTING":
+		# Fresh fight: reset the relative accumulator and capture the mouse for
+		# relative-mode steering (only when the mouse is the active device, so
+		# stick/keyboard players are never hijacked).
+		_fight_mouse_rod = 0.0
+		if _fight_mouse_mode() == "relative" and _last_device == "mouse" and not _any_modal_open():
+			_capture_fight_mouse()
+	else:
+		_release_fight_mouse_capture()
 	if _angler == null:
 		return
 	if st == "AIMING":
