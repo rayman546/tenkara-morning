@@ -194,9 +194,15 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
    Topher live-playing before living-world starts.
 2. **Living-world build** — stock/drift/bite share, clock 42 s/game hour + 14-day seasons, sleep/wake,
    market hours, idle keep at ¼ stock, retire `new_season()` regrowth. **Includes day/night look**
-   (seasons.json/SceneLook currently key off season only; night would look like noon). Bite-table
-   content (open decision) drafted by Claude + edited by Topher before the data job. Then per-species
-   bite tables for the 12 species.
+   (seasons.json/SceneLook currently key off season only; night would look like noon). Split into:
+   `living-world-core` (clock/sleep/day-night look + stock/drift/bite-share + save v2, bite tables
+   working default = `docs/design/2026-12-15-fish-roster-32.md`, 12 existing species) → roster
+   data job (20 new species once Topher's sprites exist) → `living-world-economy` (Hana hours, idle
+   keep + ¼, price on keep/release prompt).
+   **Fish roster 32 (Topher 2026-12-15):** 12 existing + 20 new drafted in
+   `docs/design/2026-12-15-fish-roster-32.md` (10 stream + 10 pond incl. 5 oddballs: Namazu,
+   Largemouth Bass, Unagi, Snakehead, Suzuki); bite tables approved as drafted ("go with whatever
+   you draft for now"). Topher generates the 20 static 160×80 sprites in parallel; animation later.
 3. **Fish-loss trials + in-world fight cues + rod/line upgrade** (one milestone; absorbs only the
    trivial `fish-hud-polish` fixes — escape-message wording "broke on a Tippet!", empty Line Out bed;
    no marker/knob cosmetics, the debug bars are heading for replacement by in-world cues).
@@ -343,8 +349,10 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
 - [ ] **Gear stat list** (2026-12-15): which stats rods/line/tippet/fly/bait move, rod-type tradeoffs,
       carry limits — design workshop.
 - [ ] **Market close time:** 6 PM or 7 PM (tune in playtest).
-- [ ] **Bite tables content:** season (early/mid/late) × time-of-day × weather weights and starting
-      stock for each of the 12 species (Claude drafts, Topher edits).
+- [x] **Bite tables content:** Claude drafted per-species season (early/mid/late) × time-of-day ×
+      weather weights + starting stock in `docs/design/2026-12-15-fish-roster-32.md`; Topher
+      2026-12-15: "go with whatever you draft for now". 32-species roster (12 + 20 new, 5 oddballs)
+      approved 2026-12-15; 20 new species await Topher's pixel sprites before the roster data job.
 - [ ] **Trophy fish rule set** (koi, Old Cedar Char): own rules instead of stock — design pass.
 - [ ] **J1 fish-animation install contract:** how the game loads swim/hooked sheets + JSON (Topher).
 - [ ] **900k town target vs 1,000,000 hard cap:** current town worst view 884,639 prims — keep 900k
