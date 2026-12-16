@@ -1,0 +1,38 @@
+{
+ "id": "j1-impl",
+ "title": "Game.get_species_swim + SwimIcon on the catch card and notebook",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [
+  "j1-tests"
+ ],
+ "owns": [
+  "game/scripts/game.gd",
+  "game/ui/swim_icon.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/fishing_hud.tscn",
+  "game/ui/notebook_panel.gd",
+  "game/ui/notebook_panel.tscn"
+ ],
+ "context": [
+  "DESIGN.md",
+  "MASTER.md",
+  "art/incoming/swim_gemini_2026-12-16/MAP.json",
+  "art/PROVENANCE.md",
+  "game/scripts/game.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/notebook_panel.gd",
+  "data/sprite_standard.json",
+  "tools/sheet-chop",
+  "tests/test_art1_fish.gd",
+  "tests/run_tests.gd",
+  "tests/test_fish_swim_anim.gd"
+ ],
+ "brief": "Make tests/test_fish_swim_anim.gd pass, then the full suite. `Game.get_species_swim(id)` loads `res://game/assets/fish/swim/<id>_swim.json` + strip, slices it into AtlasTexture frames, caches per id; {} when absent. New `game/ui/swim_icon.gd` (class_name SwimIcon, TextureRect): `set_species(id)`, frame timer in `_process`, NEAREST filtering (pixel art), still fallback; keep the fish at the still's art scale (rect grows by 176/160 x 104/80 for swim species). Swap the catch-panel fish image and the notebook species icons to SwimIcon without changing the panels' layout otherwise. Shop list stays static. Pause: icons may keep swimming in menus (they are UI). No changes to area_base.gd, data/tuning.json or pause_menu.* (parked branch).",
+ "checks": [
+  "test:test_fish_swim_anim.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

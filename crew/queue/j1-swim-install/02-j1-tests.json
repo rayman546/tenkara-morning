@@ -1,0 +1,33 @@
+{
+ "id": "j1-tests",
+ "title": "Failing test: swim loops on the catch card and in the notebook, stills as fallback",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "j1-pack"
+ ],
+ "expect_red": true,
+ "owns": [
+  "tests/test_fish_swim_anim.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "MASTER.md",
+  "art/incoming/swim_gemini_2026-12-16/MAP.json",
+  "art/PROVENANCE.md",
+  "game/scripts/game.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/notebook_panel.gd",
+  "data/sprite_standard.json",
+  "tools/sheet-chop",
+  "tests/test_art1_fish.gd",
+  "tests/run_tests.gd",
+  "game/assets/fish/swim/fish_minnow_t1_swim.json"
+ ],
+ "brief": "Write failing `tests/test_fish_swim_anim.gd` (NO `await`; dynamic calls; FAIL not SCRIPT ERROR). Contract: see game/assets/fish/swim/*_swim.json (176x104 frames, horizontal strip).\n1. `Game.get_species_swim(species_id)` returns {\"frames\": Array of Texture2D (each 176x104), \"fps\": float} for every species that has `game/assets/fish/swim/<id>_swim.json` (16 today: assert count by scanning the folder, and spot-check fish_minnow_t1 24 frames @20, fish_iwana_t1 matches its json), and {} for a species without one (e.g. fish_ito_t4). Results are cached (same Array instance on a second call).\n2. A reusable `SwimIcon` (class_name, Control/TextureRect subclass in game/ui/swim_icon.gd): `set_species(id)` shows the swim loop when one exists, otherwise the still from `Game.get_species_texture`; calling `_process(1.0 / fps)` advances to the next frame and wraps at the end; the fish is drawn at the SAME art scale as the 160x80 still (its minimum/custom size for a swim species = still size x 176/160 x 104/80, so the margins do not shrink the fish).\n3. Real callers: the HUD catch panel (fishing_hud.gd ~316, where the catch texture is set today) and the notebook species entries (notebook_panel.gd ~183/217) use SwimIcon: instantiate each scene the way tests/test_art1_fish.gd or existing HUD/notebook tests do, show a minnow catch / open the notebook with a minnow journal entry, find the SwimIcon in the tree and assert it animates; with fish_ito_t4 it shows the still.\nName tests test_api_*, test_icon_*, test_hud_*, test_notebook_*. Confirm red: FAIL lines, no SCRIPT ERROR.",
+ "checks": [
+  "out=$(TEST_ONLY=test_fish_swim_anim.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fish_swim_anim.gd::test_api_' && echo \"$out\" | grep -q 'FAIL test_fish_swim_anim.gd::test_hud_' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

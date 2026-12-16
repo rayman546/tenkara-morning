@@ -1,0 +1,31 @@
+{
+ "id": "j1-pack",
+ "title": "tools/swim-pack: repack Gemini 6x4 grids + sprite-kit strips into game swim strips",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "tools/swim-pack",
+  "game/assets/fish/swim/**"
+ ],
+ "context": [
+  "DESIGN.md",
+  "MASTER.md",
+  "art/incoming/swim_gemini_2026-12-16/MAP.json",
+  "art/PROVENANCE.md",
+  "game/scripts/game.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/notebook_panel.gd",
+  "data/sprite_standard.json",
+  "tools/sheet-chop",
+  "tests/test_art1_fish.gd",
+  "tests/run_tests.gd",
+  "art/incoming/swim_spritekit_2026-12-16/iwana_t1_swim.json"
+ ],
+ "brief": "J1 install contract (orchestrator 2026-12-16): every animated fish ships as `game/assets/fish/swim/<species_id>_swim.png` = ONE horizontal strip of frames 176x104 px (the 160x80 art standard plus 8 px left/right and 12 px top/bottom margin, sprite-kit's existing convention) and `<species_id>_swim.json` = {\"frame_w\":176,\"frame_h\":104,\"frames\":N,\"fps\":F,\"source\":\"gemini\"|\"sprite_kit\"}. Write `tools/swim-pack` (python3, executable, PIL; no network) driven by `art/incoming/swim_gemini_2026-12-16/MAP.json`:\n- gemini entries: the sheet is a 6x4 grid of 24 frames, cell = width/6 x height/4 (varies per file). Compute the UNION alpha bbox over all 24 frames, crop every frame to that union (so the fish never jitters), and paste it centered into a 176x104 transparent frame. Never rescale unless the union exceeds 172x100 (then downscale with NEAREST to fit and print a warning). fps = gemini_fps (20). Frame order row-major.\n- sprite_kit entries: `<dir>/<key>_swim_sheet.png` + `<key>_swim.json` are already 176x104 strips: copy them, rewrite the json in the contract format (keep frames/fps).\n- Skip entries in `skip`. Print one line per species (frames, fps, union bbox) and fail (exit 1) if any input is missing.\nRun it so 16 strips + 16 jsons exist in game/assets/fish/swim/ (11 gemini + 5 sprite_kit). Then run `godot --headless --path . --import` so .import sidecars exist.",
+ "checks": [
+  "tools/swim-pack && test $(ls game/assets/fish/swim/*_swim.png | wc -l) = 16 && test $(ls game/assets/fish/swim/*_swim.json | wc -l) = 16 && python3 -c \"import json,glob\nfrom PIL import Image\nfor j in glob.glob('game/assets/fish/swim/*_swim.json'):\n d=json.load(open(j)); im=Image.open(j[:-5]+'.png'); assert d['frame_w']==176 and d['frame_h']==104, j; assert im.size==(176*d['frames'],104), j; assert im.mode=='RGBA', j\nprint('ok')\""
+ ],
+ "review": true,
+ "max_attempts": 3
+}
