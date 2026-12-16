@@ -44,9 +44,36 @@ func _ready() -> void:
 	add_child(_fade_layer)
 
 
+## Writes the current state to save slot 0. Pure side effect on disk: does not
+## move the player, change scenes or reset anything.
+func autosave() -> bool:
+	if get_tree() != null and get_tree().root.has_node("Save"):
+		var save_node := get_tree().root.get_node("Save")
+		return bool(save_node.call("write", save_node.DEFAULT_SLOT))
+	return false
+
+
+## Whether a scene change from -> to should autosave: not on empty source and
+## never when leaving/entering the title scene (New Game/Continue/Quit must not
+## overwrite the save).
+static func should_autosave_travel(from_scene_path: String, to_scene_path: String) -> bool:
+	if from_scene_path == "":
+		return false
+	if from_scene_path.ends_with("title.tscn"):
+		return false
+	if to_scene_path.ends_with("title.tscn"):
+		return false
+	return true
+
+
 func travel_to(scene_path: String) -> void:
 	if is_traveling:
 		return
+	var prev_path := ""
+	if get_tree() != null and get_tree().current_scene != null:
+		prev_path = get_tree().current_scene.scene_file_path
+	if should_autosave_travel(prev_path, scene_path):
+		autosave()
 	is_traveling = true
 	if _fade_rect != null and get_tree() != null:
 		var tw_out := get_tree().create_tween()
