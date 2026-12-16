@@ -1,0 +1,26 @@
+{
+ "id": "sun-tests",
+ "title": "Failing test: sun follows the clock east to west, 8 AM = today's angle, moon at night",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_sun_path.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-sun-path.md",
+  "game/scripts/world/scene_look.gd",
+  "data/daylight.json",
+  "data/look.json",
+  "data/areas/town.json",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Write failing `tests/test_sun_path.gd` from `docs/design/2026-12-16-sun-path.md` (NO `await`; call things dynamically so a missing method is a FAIL line, never SCRIPT ERROR; find how existing daylight tests reach SceneLook/apply_daylight with `grep -rl daylight tests/` and copy that pattern).\nPin the API: static `SceneLook.sun_angles_at(hour: float, anchor_rot_deg: Vector3) -> Vector2` (x = elevation, y = azimuth, degrees) and static `SceneLook.sun_rotation_at(hour: float, anchor_rot_deg: Vector3) -> Vector3` (rotation_degrees for the light), both reading the `sun_path` keyframes of data/daylight.json.\nAssert (tol 0.01 deg unless stated):\n- conversion: rotation = (-elevation, 180 - azimuth, 0); anchor [-48,32,0] <-> elevation 48 azimuth 148.\n- `sun_rotation_at(8.0, a)` == a exactly for a = [-48,32,0] and [-22,32,0] (today's looks).\n- 16:00 = anchor mirror: same elevation, azimuth 360 - 148 = 212.\n- table points: 5.0 -> (10, 90); 12.0 -> (55, 180); 19.0 -> (10, 270); 20.75 -> (15, 110); 2.0 -> (35, 180).\n- linear between keyframes: 10.0 is the midpoint of 8.0 and 12.0 for the [-48,32,0] anchor.\n- elevation >= 10 at every sampled hour (0..24 step 0.25).\n- azimuth strictly increases from 5.0 to 19.0 (east -> south -> west) for both anchors.\n- discontinuity rule: for every consecutive 0.05 h step over 24 h, if the direction changes by more than 5 deg, the daylight sun-energy multiplier at that hour (SceneLook.daylight_blend(hour) sun energy) is <= 0.1.\n- live wiring: build a SceneLook environment the way existing tests do, call apply_daylight(12.0) then read the Sun light's rotation_degrees == sun_rotation_at(12.0, that area's anchor) (tol 0.01), and apply_daylight(8.0) gives back the anchor.\n- interior environment (build_interior_environment) creates no directional light (unchanged behaviour).\nConfirm red: FAIL lines, no SCRIPT ERROR.",
+ "checks": [
+  "out=$(TEST_ONLY=test_sun_path.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_sun_path.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

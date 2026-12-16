@@ -95,14 +95,10 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
   source) gates `Game.travel_to`, which autosaves before every in-play scene change. Tests
   `tests/test_save_slot.gd` (5). Crew 7 min, 2 merged + 1 superseded (reviewer fixup to the test's
   static/instance dispatch). Not yet live-played by Topher (title Continue + travel autosave).
-- **`fish-mouse-steer` built but NOT merged (parked 2026-12-15; 2026-12-16 Topher is playing it):** play
-  copy = branch `play/fish-mouse-steer` in worktree `~/Games/vibes/tm-crew/_steer-play` (the A/B merged
-  onto main @ pond-shiner-33-before, 429/0, clean merge). Topher reports mode + sensitivity + stuck-capture,
-  then "continue" → merge the integration branch onto main. Original: `crew/fish-mouse-steer/integration`
-  @ `98de641` (local branch only, cut before `c5b8ed7`): relative captured mouse steering (default) +
-  screen-absolute mode, plus pause-menu `MouseSteerToggle` checkbox (352/0 on the branch). Topher will
-  live-test the A/B and say "continue" before it merges; do not queue over its files until then.
-- **Tests: 436 passed / 0 failed on main** (`godot --headless --path . -s tests/run_tests.gd`; run
+- **`fish-mouse-steer` MERGED 2026-12-16 (`7d79a98`)**: Topher played the A/B and chose **relative**
+  (captured mouse swing) as the default; screen-absolute stays as a pause-menu toggle, label now names the
+  mode in use. Fish-loss trials / fight cues are unblocked.
+- **Tests: 442 passed / 0 failed on main** (`godot --headless --path . -s tests/run_tests.gd`; run
   `--import` first on a fresh checkout or new `class_name` scripts).
 - **Order approved (Topher 2026-12-15)** — in "Planned queue" below; includes audit finds: night has no
   time-of-day look (living-world needs it), ~60 TRELLIS props uninstalled, 7/12 animated fish unused
@@ -253,6 +249,10 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
    `docs/design/2026-12-15-fish-roster-32.md` (10 stream + 10 pond incl. 5 oddballs: Namazu,
    Largemouth Bass, Unagi, Snakehead, Suzuki); bite tables approved as drafted ("go with whatever
    you draft for now"). Topher generates the 20 static 160×80 sprites in parallel; animation later.
+2b. **sun-path** (Topher 2026-12-16, queued after fish-mouse-steer): the sun follows the game clock east →
+   south → west and a moon takes over at night, so shadows move through the day. Spec
+   `docs/design/2026-12-16-sun-path.md` (keyframed `sun_path` in `data/daylight.json`, 8 AM = today's tuned
+   angle, colour/energy untouched). Look change: stays on integration until Topher sees the frames.
 3. **Fish-loss trials + in-world fight cues + rod/line upgrade** (one milestone; absorbs only the
    trivial `fish-hud-polish` fixes — escape-message wording "broke on a Tippet!", empty Line Out bed;
    no marker/knob cosmetics, the debug bars are heading for replacement by in-world cues).
@@ -402,7 +402,7 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
 - [ ] **Gear stat list** (2026-12-15): which stats rods/line/tippet/fly/bait move, rod-type tradeoffs,
       carry limits — design workshop.
 - [ ] **Overnight leftovers:** Dot "hot water" miss (2 truth cases) still open; "What lives in Circumference Pond?" is the new weak question (15-fish list; Nano drifts to insects / runs long); fish-loss trials / fight
-      cues blocked on the fish-mouse-steer A/B (they touch `area_base.gd` + `data/tuning.json`).
+      cues now unblocked (fish-mouse-steer merged).
 - [x] **Market close time:** Topher 2026-12-16: keep **7 PM**. Built 2026-12-16 with **7 PM** default as data (`data/npc/fishmonger.json` `market_hours.close`); new games start at 5 AM, so the counter is shut for the first game hour.
 - [x] **Bite tables content:** Claude drafted per-species season (early/mid/late) × time-of-day ×
       weather weights + starting stock in `docs/design/2026-12-15-fish-roster-32.md`; Topher

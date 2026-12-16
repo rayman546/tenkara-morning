@@ -1,0 +1,28 @@
+{
+ "id": "sun-impl",
+ "title": "Sun path: keyframed sun direction by game hour (data/daylight.json sun_path)",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "sun-tests"
+ ],
+ "owns": [
+  "game/scripts/world/scene_look.gd",
+  "data/daylight.json"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-sun-path.md",
+  "game/scripts/world/scene_look.gd",
+  "data/daylight.json",
+  "data/look.json",
+  "data/areas/town.json",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Implement `docs/design/2026-12-16-sun-path.md`: add the `sun_path` keyframes to data/daylight.json exactly as the doc's table (strings \"anchor\"/\"anchor_mirror\" for 8.0/16.0; keep `_comment` accurate; colour/energy keyframes byte-for-byte unchanged), parse them once next to the colour keyframes, add static `sun_angles_at` / `sun_rotation_at` (API pinned by tests/test_sun_path.gd), and make `apply_daylight(hour)` also set the Sun's rotation_degrees from the area's anchor (the rotation build_environment used: look.json or area override). build_environment with hour < 0 keeps today's fixed rotation. Do NOT edit area_base.gd (apply_daylight is already called every frame). Interpolate linearly in elevation/azimuth (azimuth wraps through 360 the short way). Full suite green; never edit tests: if a test disagrees with the doc, NEEDS line.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
