@@ -73,7 +73,7 @@ func test_pause_save_writes_slot0_title_reads_slot0(t) -> void:
 	t.assert_true(not save_node.call("has_save", 1), "pause Save must not only write slot 1 (title can never see it)")
 	var loaded: Dictionary = save_node.call("read", 0)
 	t.assert_eq(int(loaded.get("money", -1)), 321, "slot 0 save carries Game.money")
-	t.assert_eq(int(loaded.get("version", -1)), 1, "slot 0 save version")
+	t.assert_eq(int(loaded.get("version", -1)), int(save_node.CURRENT_VERSION), "slot 0 save version")
 	var label := menu.get_node_or_null("PauseBox/VBox/StatusLabel") as Label
 	t.assert_true(label != null and str(label.text).to_lower().contains("saved"),
 			"StatusLabel should show a saved message, got: %s" % (label.text if label != null else "<no label>"))
