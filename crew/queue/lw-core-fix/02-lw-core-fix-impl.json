@@ -1,0 +1,33 @@
+{
+ "id": "lw-core-fix-impl",
+ "title": "Fix: 2 AM sleep keeps the calendar day; Ecology.from_dict overlays saved stock on starting stock",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [
+  "lw-core-fix-tests"
+ ],
+ "owns": [
+  "game/scripts/clock.gd",
+  "game/scripts/world/ecology.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "MASTER.md",
+  "game/scripts/clock.gd",
+  "game/scripts/world/ecology.gd",
+  "game/scripts/area_base.gd",
+  "game/scripts/game.gd",
+  "data/tuning.json",
+  "tests/test_living_world_clock.gd",
+  "tests/test_living_world_stock.gd",
+  "tests/run_tests.gd",
+  "tests/test_lw_core_fix.gd"
+ ],
+ "brief": "Make tests/test_living_world_clock.gd and tests/test_lw_core_fix.gd pass, then the full suite.\n1. `Clock.apply_sleep(bed_hour)`: set hour = wake_hour_for(bed_hour); call `_roll_day()` ONLY when the bed hour is before midnight, i.e. NOT in [0, latest_wake_hour]; after-midnight beds already had their day rolled by `advance`. Emit hour_changed as now. Update the doc comments. Do not change wake_hour_for, tuning keys or area_base.gd (area_base.gd/data/tuning.json are held by a parked branch: do not touch them).\n2. `Ecology.from_dict`: for each saved ecology id, start from `_ensure_area` starting stock (duplicate) and overlay the saved species values (clamped 0..1), so species absent from the save keep their starting stock; saved species not in the start set may stay. Keep last_day/present_area restore as is.\nNo hard-coded test answers. Real callers: AreaBase._check_auto_sleep -> Clock.apply_sleep; Game.apply_state -> Ecology.from_dict.",
+ "checks": [
+  "test:test_living_world_clock.gd,test_lw_core_fix.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

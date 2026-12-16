@@ -1,0 +1,30 @@
+{
+ "id": "lw-core-fix-tests",
+ "title": "Failing test: 2 AM sleep must not skip a day; loading a save keeps starting stock for species missing from it",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_living_world_clock.gd",
+  "tests/test_lw_core_fix.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "MASTER.md",
+  "game/scripts/clock.gd",
+  "game/scripts/world/ecology.gd",
+  "game/scripts/area_base.gd",
+  "game/scripts/game.gd",
+  "data/tuning.json",
+  "tests/test_living_world_clock.gd",
+  "tests/test_living_world_stock.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Two bugs merged with living-world-core (MASTER Current state). NO `await`; reach APIs dynamically so missing behaviour is a FAIL line, never SCRIPT ERROR; save/restore Clock, Game and Ecology state as the existing living-world tests do.\n\nBUG 1 (day skip): the calendar day already rolls at midnight inside `Clock.advance`, and `Clock.apply_sleep(bed_hour)` rolls it AGAIN, so a 2 AM auto-sleep on day 2 wakes on day 3. Correct rule: a bed hour after midnight and up to `latest_wake_hour` (0 <= bed <= 7) wakes on the SAME calendar day (no `_roll_day`); a bed hour before midnight (e.g. 23.0) wakes the next day (day + 1, season roll at 14 as today). `wake_hour_for` is correct and stays as is. Update `tests/test_living_world_clock.gd` (its current expectations enshrine the bug):\n- test_04: apply_sleep(23.0) from day 13 -> day 14, hour 5.0, spring (unchanged). Then from day 14 apply_sleep(0.25) -> day STAYS 14, hour 5.25, season still spring. Add: from day 14 hour 23.0, apply_sleep(23.0) -> day 15, hour 5.0, season autumn (the roll when day 14 completes).\n- test_05 (auto-sleep through the real AreaBase._process path): hour 1.98, day 2 -> after crossing 2.0: day STAYS 2, hour ~7.0, autosave carries day 2 / hour ~7. Fix the assertion messages too.\nKeep every other assertion in that file.\n\nBUG 2 (save drops species): `Ecology.from_dict` replaces the whole stock dict, so a species in the area's `species_stock` but missing from the saved blob reads stock 0 forever (the 20-species roster job will hit this on every post-merge save). Write `tests/test_lw_core_fix.gd`: reset Ecology; build a blob from `to_dict()` for stream2 after one keep on fish_iwana_t1; DELETE fish_ayu_t1 from that blob's stream stocks; `from_dict(blob)` -> `stock(\"stream2\",\"fish_iwana_t1\")` equals the kept value (tol 1e-4) AND `stock(\"stream2\",\"fish_ayu_t1\")` equals ayu's starting stock from data/areas/stream2.json `species_stock` (read it from the file, ~0.55). Also through the real save path: Game.serialize_state(), drop ayu from state.ecology, Game.apply_state(state) -> ayu at starting stock. Back up/restore user://save_0.json if you write saves.\n\nConfirm red now: FAIL lines in both files, no SCRIPT ERROR.",
+ "checks": [
+  "out=$(TEST_ONLY=test_living_world_clock.gd,test_lw_core_fix.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_living_world_clock.gd::' && echo \"$out\" | grep -q 'FAIL test_lw_core_fix.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
