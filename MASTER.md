@@ -1,7 +1,7 @@
 # MASTER — Tenkara Morning state, queue, and history
 
 **The only "where are we" file. Edited ONLY by the orchestrator (never by crew agents).**
-Topher owns every decision. Last updated: **2026-12-15** (research ingest + living-world decisions).
+Topher owns every decision. Last updated: **2026-12-15** (m28 player house merged; Topher live playtest).
 
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
@@ -27,8 +27,28 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
     from now on; **music is happening**; audio licensing rule (no shipped AI audio).
   - Rejected from research: LFM3 switch, research lighting preset (already solved), per-fish
     hook-shyness / per-pool pressure (stock covers it). Kokoro stays.
-- **`main` = `158770d`, pushed to `origin/main`** (public repo `rayman546/tenkara-morning`). Working tree
-  clean; all merged milestones on main.
+- **`main` = `3f125ee`, pushed to `origin/main`** (public repo `rayman546/tenkara-morning`); queue/report
+  + MASTER commit on top. Working tree clean; merged milestones on main.
+- **m28 player house interior merged (2026-12-15):** real Cedar Town player house wired. Shell
+  `player_house_interior.glb` (embedded 64 px tiles; nearest filter) + 12 `ph_*` TRELLIS furniture GLBs
+  + 7 `ph_card_*` wall cards installed via `model-install --external` (all with `.source.json`).
+  `area_base.gd` new interior data flags (default off): `walk_only` floors/decks, `collider_only`
+  walls/blocked boxes, props `snap_ground: false`, props `alpha_scissor`, area `pixel_textures`.
+  `data/areas/player_house.json` (decks 0.0/0.18/0.36/0.46/0.54, irori pit blocked at -0.14 with kettle at
+  -0.14, bounds, 90° room-2 camera zone at x 0.5..4.3 / z -10.55..-5.3, 5 warm OmniLights, 12 furniture + 7
+  cards, exit door → town HOUSE door), `game/scenes/player_house.tscn`, town `HOUSE` lot now opens
+  "Player House" (no more `test_interior`/Test House). Tests `tests/test_player_house.gd` (590 lines) +
+  updated `test_interiors.gd`/`test_area_reachability.gd`. Review frames
+  `~/Games/vibes/tenkara-reference/review/2026-12-15-m28-player-house/` (6 opened by orchestrator; yaws
+  0 → 47.5 mid-blend → 90 → 0), look note `docs/art/look-notes/m28-player-house.md`, scenario
+  `tests/scenarios/m28_player_house_walk.json`. Crew 1h03 (5 jobs, 4 merged + 1 superseded test fixup;
+  impl accepted by orchestrator after author fixed all 3 review points in snapshot: removed test shim,
+  added irori pit height, clamped wall colliders). Rough edges: dark DOF blobs from near-camera beams /
+  cut-away east wall in every frame (room-2 camera sits outside east wall, left third dark smear); frame
+  05 futon blocks angler legs + scroll edge-on; fish-print card reads as floating tilted oval at 90°;
+  interior context hint says "B shop" in the player house (generic no-lanes hint; shop opens anywhere);
+  frame 01/06 left ~40% near-black; plaster crackle slightly dirty-white. Topher will live-play before
+  living-world starts.
 - **`save-fix` merged (2026-12-15, first audit fix):** `Save.DEFAULT_SLOT := 0`; pause-menu Save now
   writes slot 0 (the slot title Continue checks/reads — previously wrote 1, so Continue never appeared);
   `Game.autosave()` writes slot 0; `Game.should_autosave_travel(from, to)` (false from/to title, empty
@@ -119,6 +139,7 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 
 | Milestone | Date | Outcome |
 |---|---|---|
+| **m28 player house interior** | 2026-12-15 | `3f125ee`; shell + 12 furniture + 7 cards installed; interior flags walk_only/collider_only/snap_ground/alpha_scissor/pixel_textures; `player_house` area/scene, town HOUSE door wired; 6 review frames + look note; `tests/test_player_house.gd`. 358/0. Crew 1h03. |
 | **save-fix** | 2026-12-15 | `158770d`; `Save.DEFAULT_SLOT=0`; pause Save slot 0 (was 1 while title Continue reads 0); `Game.autosave()` + `should_autosave_travel` gating `travel_to` (no autosave from/to title); `tests/test_save_slot.gd` (5 tests). 351/0. |
 | **fish-feel-fix** | 2026-12-15 | `20eb40e`; water-mask fight lateral bounds (shadow/gauge sign sync incl. pond near-bank), HUD Line Out meter, surge-to-center banner, 2 new test files, refreshed review frames/look note. 346/0. |
 | **fish-feel** | 2026-12-15 | `c32451f`; directional fight bar (1:1 gold rod knob, teal/red fish velocity marker) + braking physics (0.35/0.85/1.30x, surge 1.5x, tau 0.25s), 3 new tuning keys, review frames/look note. 340/0. |
@@ -169,9 +190,8 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 **Approved order (Topher 2026-12-15 — after research ingest and the "what did we forget" audit):**
 0. ~~`save-fix`: pause-menu Save slot == title Continue slot + autosave on area travel~~
    — **done 2026-12-15** (merged `158770d`, 351/0).
-1. **m28 — wire the real player house interior** (shells/furniture/tiles/cards already delivered; the
-   town HOUSE door currently opens `test_interior` labelled "Test House"). Lands before living-world so
-   "sleep at 2 AM, wake at home" has a real home.
+1. ~~**m28 — wire the real player house interior**~~ — **done 2026-12-15** (merged `3f125ee`, 358/0);
+   Topher live-playing before living-world starts.
 2. **Living-world build** — stock/drift/bite share, clock 42 s/game hour + 14-day seasons, sleep/wake,
    market hours, idle keep at ¼ stock, retire `new_season()` regrowth. **Includes day/night look**
    (seasons.json/SceneLook currently key off season only; night would look like noon). Bite-table
@@ -304,6 +324,10 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
 
 ## Open decisions (need Topher)
 
+- [ ] **m28 player house playtest (2026-12-15, Topher playing now):** walk town HOUSE door in/out,
+      front room ↔ tatami room 90° camera, irori/cards/furniture placement, save+Continue (save-fix) and
+      travel autosave; rough edges logged: dark DOF blobs near camera / room-2 eye outside east wall,
+      futon blocking angler in room 2, fish-print card floating oval, "B shop" hint inside the house.
 - [ ] **Fish-feel second live test (2026-12-15):** verify shadow/gauge sync in Circumference Pond and
       near-bank casts, Line Out bar obviousness (empty bed currently green/subtle), surge-to-center
       text; still open: track readability (small/dark markers, hidden center tick, edge crowding),

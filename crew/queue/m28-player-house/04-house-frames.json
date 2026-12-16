@@ -1,0 +1,27 @@
+{
+ "id": "house-frames",
+ "title": "m28 review frames: walk the player house (yaw 0 -> 90), read every frame, write look note",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "house-impl"
+ ],
+ "owns": [
+  "tests/scenarios/m28_player_house_walk.json",
+  "docs/art/look-notes/m28-player-house.md"
+ ],
+ "context": [
+  "tests/scenarios/m27_interior_camera_walk.json",
+  "game/scenes/player_house.tscn",
+  "data/areas/player_house.json",
+  "docs/art/look-notes/m27-camera-zones-interiors.md",
+  "docs/art/look-notes/fish-feel.md"
+ ],
+ "brief": "Visual check of the real player house interior. Write `tests/scenarios/m28_player_house_walk.json` (style of `tests/scenarios/m27_interior_camera_walk.json`; scene `res://game/scenes/player_house.tscn`) capturing at least 6 frames: 01_room1_front (spawn doma, front room yaw 0), 02_front_room_deck (angler on the raised deck near the irori / fly-tying desk), 03_threshold_mid_blend (mid camera-yaw ease crossing the opening north; eval yaw), 04_tatami_room_yaw90 (after blend settles; eval yaw), 05_tatami_north (tansu / futon / scroll / rod rack), 06_doma_exit_door (back at the south doma exit). Read `data/areas/player_house.json` and `furniture_layout.json` to pick walking paths that clear the furniture colliders; use `wait`/`action`/`eval`/`shot` steps like the m27 scenario. Run `GSHOT_FAST=1 tools/gshot tests/scenarios/m28_player_house_walk.json /home/tomato/Games/vibes/tenkara-reference/review/2026-12-15-m28-player-house/` (mkdir -p; one gshot at a time; if gshot prints WARN or TIMEOUT, stop and report).\n\nREAD EVERY saved frame with the image tool and write `docs/art/look-notes/m28-player-house.md`: one line per frame describing what you SEE (walls/posts/beam shell, textured floors/walls not flat grey, furniture placements and facing, wall cards visible and not opaque rectangles, warm light pools, the angler visible through the occlusion bubble, room-2 90-degree camera). Record eval yaw values. Flag rough edges honestly for Topher and me: furniture height/yaw wrongness, kettle/irori pit placement, roof shingles or cutaway hollowness, card thin tips, plaster tone, occlusion bubble size (area sets 0.22), blurry vs nearest textures, any missing/black/magenta surfaces.\n\nChecks: scenario exists with >=6 shots; look note exists with each frame name and non-empty text; frames directory holds the PNGs.",
+ "checks": [
+  "test -f tests/scenarios/m28_player_house_walk.json && grep -q '01_room1_front' tests/scenarios/m28_player_house_walk.json && test -f docs/art/look-notes/m28-player-house.md && grep -q '01_room1_front' docs/art/look-notes/m28-player-house.md && test -f /home/tomato/Games/vibes/tenkara-reference/review/2026-12-15-m28-player-house/01_room1_front.png && test -f /home/tomato/Games/vibes/tenkara-reference/review/2026-12-15-m28-player-house/04_tatami_room_yaw90.png"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

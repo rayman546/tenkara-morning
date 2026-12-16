@@ -1,0 +1,20 @@
+{
+ "id": "house-assets",
+ "title": "Install player-house shell, 12 furniture and 7 wall-card GLBs into game/assets/models",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "game/assets/models/player_house_interior*",
+  "game/assets/models/ph_*"
+ ],
+ "context": [
+  "docs/art/look-notes/m27-camera-zones-interiors.md"
+ ],
+ "brief": "Install the delivered player-house assets from `~/Games/vibes/tenkara-reference/trellis-test/out/player_house/` with the repo tool (do NOT edit tools/).\n1. Shell: `tools/model-install --external /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/player_house_interior.glb --name player_house_interior --kind prop --source \"Claude Blender player house shell 2026-12-14\"`.\n2. 12 furniture GLBs from `.../player_house/furniture/<file>.glb`, each `--name ph_<file> --kind prop --source \"Claude TRELLIS + pixelify furniture 2026-12-14\"`: chabudai, creel, fern_pots, fly_tying_desk, futon, kamado_stove, kettle_tripod, red_box_shelf, sandals, tansu, wall_unit, water_bucket.\n3. 7 wall-card GLBs from `.../player_house/cards_glb/<name>.glb`, each `--name ph_card_<name> --kind prop --source \"Claude Nano Banana wall card 2026-12-14\"`: cutting_board_rail, fish_print, hanging_scroll, herb_rail, landing_net, mino_rack, rod_rack.\n4. Run `godot --headless --path . --import` and make sure it exits without errors.\nIf any glb fails a model-install check (format/size/tris), stop and write a NEEDS line with the exact failure; do not hand-copy around the tool.",
+ "checks": [
+  "for f in player_house_interior ph_chabudai ph_creel ph_fern_pots ph_fly_tying_desk ph_futon ph_kamado_stove ph_kettle_tripod ph_red_box_shelf ph_sandals ph_tansu ph_wall_unit ph_water_bucket ph_card_cutting_board_rail ph_card_fish_print ph_card_hanging_scroll ph_card_herb_rail ph_card_landing_net ph_card_mino_rack ph_card_rod_rack; do test -f game/assets/models/$f.glb && test -f game/assets/models/$f.glb.import && test -f game/assets/models/$f.source.json || { echo missing $f; exit 1; }; done"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

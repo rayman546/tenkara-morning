@@ -1,0 +1,30 @@
+{
+ "id": "house-tests-fix",
+ "title": "Fix-up: Failing test: player_house interior \u2014 walkable decks, camera zones, doors, furniture/cards/lights",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "tests/test_player_house.gd",
+  "tests/test_interiors.gd",
+  "tests/test_area_reachability.gd"
+ ],
+ "context": [
+  "data/areas/test_interior.json",
+  "data/areas/town.json",
+  "game/scripts/area_base.gd",
+  "game/scripts/world/area_geo.gd",
+  "game/scripts/world/camera_zones.gd",
+  "tests/test_interiors.gd",
+  "tests/test_area_reachability.gd",
+  "tests/scenarios/m27_interior_camera_walk.json",
+  "docs/art/look-notes/m27-camera-zones-interiors.md",
+  "DESIGN.md"
+ ],
+ "brief": "One-line test fix in tests/test_player_house.gd. At line 544 (inside test_player_house_camera_and_doors) the test does `var an := area.get_node_or_null(\"_angler\") as Node3D`, but `_angler` is a script member, not a child node name (the node is named \"Angler\"). Change it to `var an := area.get(\"_angler\") as Node3D` (matching line 581 `town.get(\"_angler\")` and the rest of the suite). Do not change anything else. Do not add production shims.\n\nChecks: the test file still fails red until house-impl merges (player_house data not present on integration), but must fail with FAIL lines and NO SCRIPT ERROR, and the camera/doors test must not error on a null lookups.",
+ "checks": [
+  "test -f tests/test_player_house.gd && grep -q 'func test_' tests/test_player_house.gd && out=$(TEST_ONLY=test_player_house.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_player_house.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": []
+}

@@ -1,0 +1,35 @@
+{
+  "id": "house-impl",
+  "title": "Wire player_house area: data, scene, town HOUSE door, interior render flags (walk_only/collider_only/snap_ground/alpha_scissor/pixel_textures)",
+  "size": "L",
+  "worker": "tomato",
+  "deps": [
+    "house-tests",
+    "house-assets",
+    "house-tests-fix"
+  ],
+  "owns": [
+    "data/areas/player_house.json",
+    "data/areas/town.json",
+    "game/scenes/player_house.tscn",
+    "game/scripts/area_base.gd"
+  ],
+  "context": [
+    "tests/test_player_house.gd",
+    "data/areas/test_interior.json",
+    "data/areas/town.json",
+    "game/scenes/test_interior.tscn",
+    "game/scripts/area_base.gd",
+    "game/scripts/world/area_geo.gd",
+    "tests/test_interiors.gd",
+    "docs/art/look-notes/m27-camera-zones-interiors.md",
+    "DESIGN.md"
+  ],
+  "brief": "Make `tests/test_player_house.gd` pass (and the updated `tests/test_interiors.gd` / `tests/test_area_reachability.gd`) without editing tests. Do NOT edit tests, tools, or other areas.\n\nSources (read them): `docs/art/look-notes/m27-camera-zones-interiors.md`, `~/Games/vibes/tenkara-reference/ASSET-REQUESTS/20261214-player-house-interior.md`, and `~/Games/vibes/tenkara-reference/trellis-test/out/player_house/{player_house_layout.json,checks.json,furniture_layout.json,wall_cards_layout.json,build_house.py}`. Blender (x east, y north, z up) -> Godot (x, z, -y); Blender yaw degrees maps to the same `rot_y` in Godot.\n\nA. `game/scripts/area_base.gd` \u2014 small data-driven flags, default off so existing areas/tests are unchanged:\n1. Interior floors/decks: entry `\"walk_only\": true` -> do NOT build the visible box mesh in `_build_interior_geometry` (AreaGeo still reads decks for heights).\n2. Interior walls/blocked_boxes: entry `\"collider_only\": true` -> do NOT build the visible box mesh (colliders in `_build_colliders` still built, keep them).\n3. Props: entry `\"snap_ground\": false` -> in `_build_props` skip the `geo.has_terrain()` ground snap for model props (keep holder.position.y exactly from `pos`; both the target_height_m>0 and else branches).\n4. Props: entry `\"alpha_scissor\": 0.5` -> on the duplicated model's mesh materials (BaseMaterial3D) set transparency = ALPHA_SCISSOR, alpha_scissor_threshold = value, texture_filter = NEAREST before `_apply_occlusion_to_subtree` wraps them (so the occlusion wrapper sees scissor > 0 and enables its alpha scissor).\n5. Area data `\"pixel_textures\": true` -> for the RoomShell GLB materials and model props in this area set `BaseMaterial3D.texture_filter = NEAREST` before occlusion wrapping (keep default off elsewhere).\n\nB. `game/scenes/player_house.tscn`: Node3D named PlayerHouse, script res://game/scripts/area_base.gd, `area_id = \"player_house\"` (mirror test_interior.tscn).\n\nC. `data/areas/player_house.json` (kind interior): `id` player_house, `name` Player House, `spawn` [0.9, 0.0, -0.7], `bounds` min_x 0, max_x 6, min_z -10.55, max_z 0, `max_step_m` 0.20, `occlusion_screen_fraction` 0.22, `camera` offset_y 4.2 / offset_z 6.2 / look_y 0.85, interior `bg_color`/`ambient_color`/`ambient_energy` (like test_interior, tune later from frames), `pixel_textures: true`, `room_scene` \"res://game/assets/models/player_house_interior.glb\". `floors`/`decks`: derive walkable rectangles for every floor level (doma stone 0.0, step bands 0.18, deck 0.36, threshold sill 0.46, tatami 0.54) from build_house.py/layout so checks.json heights pass exactly and the route spawn -> tatami room has steps <= 0.18 m; mark them `walk_only: true` (no visible boxes). `walls`/`blocked_boxes` with `collider_only: true`: irori pit (Godot x 3.05..4.75, z -3.75..-2.05), the two void regions beside the tatami room (x 0..0.6 and x 4.2..6.0 for z -10.55..-5.15), and the shared front/tatami wall segments outside the 1.2 m opening (opening x 1.8..3.0 at z ~ -5.0..-5.15). `camera_zones`: room 2 zone x 0.5..4.3, z -10.55..-5.3, yaw_deg 90, blend_s 0.45 (room 1 stays default yaw 0). `lights`: map the 5 layout lights to Godot coords (irori_fire warm orange at (3.9,0.4,-2.9); window_e (5.7,1.7,-3.0); desk_lamp (5.5,1.35,-3.3); window_r2 (0.9,1.9,-7.8); table_lantern (3.7,0.9,-9.6)) with energy/range tuned for a cozy interior; OmniLight3D schema like test_interior. `props`: all 12 furniture (`ph_*` models, Godot pos = (x, floor_z, -y) from furniture_layout.json, `rot_y` = yaw, `snap_ground: false`, `solid: true` + a small `size` box for each except sandals, fern_pots and creel which get no collider) and all 7 wall cards (`ph_card_*` models at wall_cards_layout.json Godot pos/rot_y, `snap_ground: false`, `alpha_scissor: 0.5`, not solid). `doors`: one exit door at the doma south end (Godot pos [1.0, 0.0, -0.2], label \"Cedar Town\", verb \"exit to\", target_area \"town\", target_scene \"res://game/scenes/town.tscn\", target_spawn [-35.56, 0.32, -1.5]). `lanes`/`npcs`/`signposts`/`water` empty as in test_interior.\n\nD. `data/areas/town.json` HOUSE lot: point it at the real house \u2014 `\"interior\": \"player_house\"` (or equivalent flat keys), `interior_scene` \"res://game/scenes/player_house.tscn\", `interior_spawn` [0.9, 0.0, -0.7], `interior_label` \"Player House\". Do not move the lot or its door.\n\nRun the scoped tests green (test_player_house, test_interiors, test_area_reachability, test_area_town, test_save_slot) then full `suite` 0 failed with no SCRIPT ERROR. Keep test_interior fixture itself working.",
+  "checks": [
+    "out=$(TEST_ONLY=test_player_house.gd,test_interiors.gd,test_area_reachability.gd,test_area_town.gd,test_save_slot.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

@@ -1,0 +1,31 @@
+{
+ "id": "house-tests",
+ "title": "Failing test: player_house interior \u2014 walkable decks, camera zones, doors, furniture/cards/lights",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_player_house.gd",
+  "tests/test_interiors.gd",
+  "tests/test_area_reachability.gd"
+ ],
+ "context": [
+  "data/areas/test_interior.json",
+  "data/areas/town.json",
+  "game/scripts/area_base.gd",
+  "game/scripts/world/area_geo.gd",
+  "game/scripts/world/camera_zones.gd",
+  "tests/test_interiors.gd",
+  "tests/test_area_reachability.gd",
+  "tests/scenarios/m27_interior_camera_walk.json",
+  "docs/art/look-notes/m27-camera-zones-interiors.md",
+  "DESIGN.md"
+ ],
+ "brief": "Write failing tests in `tests/test_player_house.gd` for the new area `player_house` (`data/areas/player_house.json` + `game/scenes/player_house.tscn`) and update the two existing tests that assume the town HOUSE door opens `test_interior`.  Synchronous runner: NO `await`. Access missing files/methods dynamically so they fail as FAIL lines, never SCRIPT ERROR.\n\nRead `docs/art/look-notes/m27-camera-zones-interiors.md` and the handoff `~/Games/vibes/tenkara-reference/ASSET-REQUESTS/20261214-player-house-interior.md` + JSONs in `~/Games/vibes/tenkara-reference/trellis-test/out/player_house/` (player_house_layout, checks, furniture_layout, wall_cards_layout). Blender (x,y,z) -> Godot (x, z, -y).\n\nTest list (put the main assertions in tests/test_player_house.gd):\n1. Files exist: `data/areas/player_house.json` and `game/scenes/player_house.tscn`.\n2. Data: `Game.load_area(\"player_house\")` yields `kind` == \"interior\", `occlusion_screen_fraction` ~ 0.22, spawn x ~ 0.9 / z ~ -0.7, bounds covering front room x 0..6 z -5.0..0 and tatami room x 0.6..4.2 z -10.55..-5.15; camera_zones include a room-2 zone (x 0.5..4.3, z -10.55..-5.3, yaw_deg 90).\n3. Walk heights via `AreaGeo.for_area(data).ground_y(x, z)` at the Godot-mapped `checks.json` points: doma (0.9,-0.7)=0.0; step_x (2.25,-0.8)=0.18; step_y (1.0,-1.85)=0.18; deck front (4.0,-1.0)=0.36; deck west (1.0,-3.5)=0.36; deck by desk (5.5,-2.9)=0.36; threshold (2.4,-5.0)=0.46; tatami near (2.4,-5.9)=0.54; tatami far (3.5,-10.2)=0.54. Plus a walk route: from spawn (0.9,-0.7) to (3.5,-10.2) using `AreaGeo.move(pos, step)` in steps <= 0.2 m along a clear path (doma -> step bands -> deck -> opening x 1.8..3.0 -> threshold -> tatami) that reaches the target (tolerance 0.05 each axis) without returning unchanged for a whole step.\n4. Blockers: `_build_colliders(data)` has a box covering the irori pit centre (3.9,-2.9), and boxes preventing walking off the tatami room sides into the void (x < 0.6 or x > 4.2 at z ~ -7) \u2014 verify by driving `AreaGeo.move`/angler or by checking a collider box covers the region; `Game.load_area(\"player_house\")` + scene walk check: from (0.5,-7.0) stepping -x stays x >= 0.55; from (4.3,-7.0) stepping +x stays x <= 4.25. Also bounds clamp: angler cannot leave the interior.\n5. Scene (real path): after `Game.load_area(\"player_house\")`, instantiate `res://game/scenes/player_house.tscn`, add to root like `tests/test_interiors.gd` does. Assert: `RoomShell` exists with MeshInstance3D descendants named `floor_all`, `wall_shell`, `occ_frame`; shell materials are `ShaderMaterial` (occlusion-wrapped). Assert no visible interior-box meshes: direct MeshInstance3D children of the area not under RoomShell/Prop_* must be zero (walk-only decks / collider-only walls must not render).\n6. Props/pieces: data `props` has 12 furniture entries with model paths containing each of `ph_chabudai, ph_creel, ph_fern_pots, ph_fly_tying_desk, ph_futon, ph_kamado_stove, ph_kettle_tripod, ph_red_box_shelf, ph_sandals, ph_tansu, ph_wall_unit, ph_water_bucket` and 7 card entries `ph_card_cutting_board_rail, ph_card_fish_print, ph_card_hanging_scroll, ph_card_herb_rail, ph_card_landing_net, ph_card_mino_rack, ph_card_rod_rack`. After instantiate, spot-check placed Prop_* node world positions (x/z tol 0.05): kettle_tripod ~ (3.9, -2.9) with y ~ -0.14 (it sits in the irori pit \u2014 snap_ground must be off), chabudai ~ (1.5, -7.9) y ~ 0.54, futon ~ (3.3, -8.9) y ~ 0.54. Card meshes' final materials signal alpha scissor (occlusion ShaderMaterial with `use_alpha_scissor` true, or BaseMaterial3D scissor > 0). Lights: at least 5 OmniLight3D children, incl. warm ones near Godot (3.9,-2.9), (5.7,-3.0), (5.5,-3.3), (0.9,-7.8), (3.7,-9.6) (tol 0.5).\n7. Camera + doors: spawn with `pending_spawn = Vector3(0.9, 0.0, -0.7)` lands angler at x 0.9 z -0.7, `get_camera_yaw_deg()` ~ 0; `CameraZones.update(Vector3(2.4, 0.54, -7.0), 1.0)` eases yaw to ~90. Town `HOUSE` lot in data/areas/town.json has `interior_scene` == \"res://game/scenes/player_house.tscn\", `interior_spawn` x ~ 0.9 z ~ -0.7, `interior_label` not \"Test House\"; town `Door_HOUSE` nearest door targets player_house scene; interior `_nearest_door(2.0)` at Godot (1.0, 0.0, -0.2) targets `res://game/scenes/town.tscn` with `target_spawn` ~ [-35.56, 0.32, -1.5] (x/z tol 0.6 of the HOUSE door).\n8. Update `tests/test_interiors.gd`: the Door_HOUSE round-trip must now expect `res://game/scenes/player_house.tscn` + its interior_spawn; keep all `test_interior` fixture tests (that fixture still loads, climbs its deck, blocks its box, yaw 90 zone) working by instantiating test_interior directly where needed.\n9. Update `tests/test_area_reachability.gd`: add \"player_house\" to `SHELVED` (reached through the town HOUSE door, same as test_interior); leave the rest intact.\n\nConfirm red now: FAIL lines, no SCRIPT ERROR.",
+ "checks": [
+  "test -f tests/test_player_house.gd && grep -q 'func test_' tests/test_player_house.gd && out=$(TEST_ONLY=test_player_house.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_player_house.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
