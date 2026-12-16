@@ -1,0 +1,9 @@
+{
+ "name": "ph_kamado_stove",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/furniture/kamado_stove.glb",
+ "sha256": "d1a8d97a16dbbae1ae8194ef86e169ed0a5916f46fabc51e3c31775b57484c84",
+ "tris": 3000,
+ "kind": "prop",
+ "source": "Claude TRELLIS + pixelify furniture 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}

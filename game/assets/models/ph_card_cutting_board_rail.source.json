@@ -1,0 +1,9 @@
+{
+ "name": "ph_card_cutting_board_rail",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/cards_glb/cutting_board_rail.glb",
+ "sha256": "375110b25d85678946b24680e2cb4ef90679ee88a039fdcbedd2666cdee4ff54",
+ "tris": 2,
+ "kind": "prop",
+ "source": "Claude Nano Banana wall card 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}

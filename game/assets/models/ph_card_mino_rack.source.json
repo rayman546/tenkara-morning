@@ -1,0 +1,9 @@
+{
+ "name": "ph_card_mino_rack",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/cards_glb/mino_rack.glb",
+ "sha256": "1f069bc1dcdb092d7eb01e911a5ac18620c5cc2a0039b43f0a2a3554af4276e8",
+ "tris": 2,
+ "kind": "prop",
+ "source": "Claude Nano Banana wall card 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}

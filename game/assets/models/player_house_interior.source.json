@@ -1,0 +1,9 @@
+{
+ "name": "player_house_interior",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/player_house_interior.glb",
+ "sha256": "c9408759b381cc4aa556a49e90dc233e33af8cfd413ede7891b1a3703eaa1c2e",
+ "tris": 3708,
+ "kind": "prop",
+ "source": "Claude Blender player house shell 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}

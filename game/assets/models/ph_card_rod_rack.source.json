@@ -1,0 +1,9 @@
+{
+ "name": "ph_card_rod_rack",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/cards_glb/rod_rack.glb",
+ "sha256": "0ab432b825048c05555d7585663a03241f830876a55bf87ff5b339bb3859dd61",
+ "tris": 2,
+ "kind": "prop",
+ "source": "Claude Nano Banana wall card 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}

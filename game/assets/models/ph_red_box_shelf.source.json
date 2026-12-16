@@ -1,0 +1,9 @@
+{
+ "name": "ph_red_box_shelf",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/furniture/red_box_shelf.glb",
+ "sha256": "f2ac0dd086a0b75d134ec9639ba54d709eac4f01bf44079b0a05c2a4ce7589de",
+ "tris": 3000,
+ "kind": "prop",
+ "source": "Claude TRELLIS + pixelify furniture 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}
