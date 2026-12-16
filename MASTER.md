@@ -1,7 +1,7 @@
 # MASTER — Tenkara Morning state, queue, and history
 
 **The only "where are we" file. Edited ONLY by the orchestrator (never by crew agents).**
-Topher owns every decision. Last updated: **2026-12-16** (living-world-core MERGED `b77a326`, 386/0; 20 fish sprites chopped; Drive swim-sprite batch under review).
+Topher owns every decision. Last updated: **2026-12-16 ~03:15** (overnight: lw-core-fix, fish-roster-32, living-world-economy merged, 405/0; J1 + npc-dedupe on integration awaiting Topher).
 
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
@@ -397,6 +397,15 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
       padded to the frame geometry). Frames `review/2026-12-16-j1-swim/` + `docs/art/look-notes/j1-swim.md`.
       Topher: look at frames / play a catch, then OK merge. Gemini wins over sprite-kit for crucian/minnow;
       pond_shiner unused; 16/32 species animated (15 new species + amago lack sheets).
+- [ ] **npc-dedupe (2026-12-16 overnight, on `crew/npc-dedupe/integration`, NOT merged):** an NPC line shows
+      once — in the AskPanel ReplyLabel while the panel is open, in the letterbox subtitle only after it is
+      closed (`ask_panel.gd` `_speak`); new `tests/test_npc_dedupe.gd`. Frames `review/2026-12-16-npc-dedupe/`
+      (opened: works; frame 03 heavy DOF blur + no NPC visible while talking = known town-dialogue camera
+      rough edge). Topher: OK the rule, then merge.
+- [ ] **Overnight 2026-12-16 morning asks:** rerun the live Raon truth suite + gauntlet (fact sheets now list
+      16–17 species per water + Hana's hours; needs the GPU, not run overnight); decide pond_shiner (no species);
+      15 new species + amago lack swim sheets; Dot hot-water fix still open; fish-loss trials / fight cues
+      blocked on the fish-mouse-steer A/B (they touch `area_base.gd` + `data/tuning.json`).
 - [ ] **Market close time:** 6 PM or 7 PM (tune in playtest). Built 2026-12-16 with **7 PM** default as data (`data/npc/fishmonger.json` `market_hours.close`); new games start at 5 AM, so the counter is shut for the first game hour.
 - [x] **Bite tables content:** Claude drafted per-species season (early/mid/late) × time-of-day ×
       weather weights + starting stock in `docs/design/2026-12-15-fish-roster-32.md`; Topher
