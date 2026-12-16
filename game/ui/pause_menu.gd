@@ -53,6 +53,7 @@ func open() -> void:
 	if steer_btn != null and get_tree() != null and get_tree().root.has_node("Game"):
 		var mode: String = str(get_tree().root.get_node("Game").tuning.get("fight_mouse_steer_mode", "relative"))
 		steer_btn.set_pressed_no_signal(mode == "screen")
+		steer_btn.text = steer_label(mode)
 	if get_tree() != null and get_tree().root.has_node("Clock"):
 		get_tree().root.get_node("Clock").paused = true
 
@@ -68,6 +69,15 @@ func close() -> void:
 func _on_mouse_steer_toggled(on: bool) -> void:
 	if get_tree() != null and get_tree().root.has_node("Game"):
 		get_tree().root.get_node("Game").tuning["fight_mouse_steer_mode"] = "screen" if on else "relative"
+	var steer_btn := get_node_or_null("PauseBox/VBox/MouseSteerToggle") as CheckButton
+	if steer_btn != null:
+		steer_btn.text = steer_label("screen" if on else "relative")
+
+
+## The toggle names the mode in use (Topher 2026-12-16: a fixed "Screen" label
+## read as the current mode while the switch was off).
+static func steer_label(mode: String) -> String:
+	return "Mouse Steering: Screen" if mode == "screen" else "Mouse Steering: Relative"
 
 
 func _on_save() -> void:

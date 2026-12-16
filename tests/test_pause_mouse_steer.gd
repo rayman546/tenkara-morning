@@ -43,9 +43,11 @@ func test_pause_mouse_steer_toggle(t) -> void:
 	g.tuning["fight_mouse_steer_mode"] = "relative"
 	menu.call("open")
 	t.assert_true(not btn.button_pressed, "relative mode must show the toggle off")
+	t.assert_eq(btn.text, "Mouse Steering: Relative", "the label names the mode in use (relative)")
 	# Clicking on -> screen, live in Game.tuning (area_base reads it every frame).
 	btn.button_pressed = true
 	t.assert_eq(_mode(g), "screen", "toggling on must set fight_mouse_steer_mode to screen")
+	t.assert_eq(btn.text, "Mouse Steering: Screen", "the label names the mode in use (screen)")
 	menu.call("close")
 	# Reopening in screen mode shows the toggle on.
 	menu.call("open")
