@@ -5,7 +5,7 @@
  "worker": "tomato",
  "vision": true,
  "deps": [
-  "econ-impl"
+  "econ-impl-fix"
  ],
  "owns": [
   "tests/scenarios/living_world_economy.json",

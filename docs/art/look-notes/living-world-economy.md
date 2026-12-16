@@ -23,7 +23,7 @@ the creel fish is added as a plain dictionary literal.
   counter sits clean in the night scene (no leftover CatchPanel): "Coins: 0", "Fish Market (0 fish
   in creel)", a greyed-out Sell All button and the closed line "The market is closed. Hana opens at
   6 AM." (confirmed by the MessageLabel eval) — clear, the disabled Sell All reads correctly, and
-  the frame is correctly dark with lantern pools and the fishmonger standing at the counter.
+  the frame is correctly dark; the figure in frame is the player angler at the town spawn (Hana is not visible, no lantern pools; orchestrator correction 2026-12-16).
 - **03_market_open (town, hour 10, HUD 10:00):** the same counter is now open — Sell All is enabled
   and the MessageLabel reads empty (closed line dropped), the panel has grown to show a yamame creel
   icon row reading "Fish Market (1 fish in creel)", with no panel overlap or clipping anywhere in

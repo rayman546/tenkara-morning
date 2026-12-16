@@ -27,7 +27,7 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
     from now on; **music is happening**; audio licensing rule (no shipped AI audio).
   - Rejected from research: LFM3 switch, research lighting preset (already solved), per-fish
     hook-shyness / per-pool pressure (stock covers it). Kokoro stays.
-- **`main` = latest pushed commit** (code main = `d723155` fish-roster-32 merge, **396/0** verified
+- **`main` = latest pushed commit** (code main = `345738d` living-world-economy merge, **405/0** verified
   on main 2026-12-16). Working tree clean.
 - **`living-world-core` MERGED 2026-12-16 (`b77a326`, Topher played it: "felt fine", said continue)** from
   `crew/living-world-core/integration` @ `f1c77a9`. **Two known bugs merged as-is (Topher's call), FIXED by `lw-core-fix` `cffe340` 2026-12-16:** (1) 2 AM auto-sleep double-advances the day (midnight already
@@ -175,6 +175,7 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 
 | Milestone | Date | Outcome |
 |---|---|---|
+| **living-world-economy** | 2026-12-16 | `345738d`; `market_hours` {open 6, close 19} in `data/npc/fishmonger.json` (close = orchestrator default 7 PM, still Topher's call), `Economy.is_market_open/format_12h`, fish-market counter refuses sales when shut ("The market is closed. Hana opens at 6 AM.", Sell All disabled; Dot unaffected), Hana's fact sheet states her hours, `Idle.start` default keep, CatchPanel "Sells for N coins."; keybot sleeps through the real bed path when the market is shut. Frames `review/2026-12-16-living-world-economy/` (3, opened: clean). 405/0. Crew 34m, 1 fixup (old market test sold at 5 AM start — granted NEEDS to set 10 AM). |
 | **fish-roster-32** | 2026-12-16 | `d723155`; 32 species in `data/species.json` (20 new: data + bite blocks + preferred flies per `docs/design/2026-12-15-fish-roster-32.md`; names corrected Oikawa=Pale Chub, Tamoroko=Gudgeon, Aburahaya=Fat Minnow); stream2 `species_stock` 16, pond 14 (species_caps untouched, legacy); FactSheet species-per-water = species_stock + trophy (fixes sakuramasu unknown to NPCs; most-valuable tie → trophy, still koi). New `tests/test_fish_roster_32.gd`. 396/0. Crew 34m, 2 fixups (test state hygiene; old stock-size test extended by granted NEEDS). **Live Raon truth suite NOT rerun** (fact sheets now longer: 16–17 species per water) — rerun on a day session. |
 | **lw-core-fix** | 2026-12-16 | `cffe340`; `Clock.apply_sleep` rolls the day only for a pre-midnight bed (2 AM auto-sleep no longer skips a day); `Ecology.from_dict` overlays saved stock on starting stock (species missing from a save keep their start). New `tests/test_lw_core_fix.gd`. 388/0. Crew 4m. Merged overnight under Topher's 2026-12-16 "keep working" mandate. |
 | **living-world-core** | 2026-12-16 | `b77a326`; clock 42 s/game h, 14-day seasons, wake 5 / drowsy 1 / 2 AM auto-sleep → player_house + autosave, clock freezes in pause/modals; hour-keyed day/night look (`data/daylight.json`); stock/drift/bite-share ecology (release +.08(1-s)², keep −.055s, idle ×0.25, drift half-life 2 days); bite blocks for 12 species, sakuramasu in stream2; save v2 + v1 migration. 386/0. Crew 1h50. Known bugs → `lw-core-fix`. |
@@ -234,7 +235,7 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 2. **Living-world build** — split: `living-world-core` **merged 2026-12-16 `b77a326`, 386/0** →
    ~~`lw-core-fix`~~ **done 2026-12-16 `cffe340`, 388/0** (clock/sleep/day-night look + stock/drift/bite-share + save v2) →
    ~~**roster data job**~~ **done 2026-12-16 `d723155` (fish-roster-32)** (20 new species now that sprites are in `game/assets/fish/`; add bite blocks +
-   `species_stock` + factsheet/journal checks) → **`living-world-economy`** (Hana hours 6 AM–6/7 PM +
+   `species_stock` + factsheet/journal checks) → ~~`living-world-economy`~~ **done 2026-12-16 `345738d`** (Hana hours 6 AM–6/7 PM +
    fact sheet, idle default keep + ¼ stock, keep/release prompt shows sell price).
    **Fish roster 32 (Topher 2026-12-15):** 12 existing + 20 new drafted in
    `docs/design/2026-12-15-fish-roster-32.md` (10 stream + 10 pond incl. 5 oddballs: Namazu,
@@ -388,7 +389,7 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
       art → Hana market → NPC polish → pond rim → angler tone → prop dressing → rest).
 - [ ] **Gear stat list** (2026-12-15): which stats rods/line/tippet/fly/bait move, rod-type tradeoffs,
       carry limits — design workshop.
-- [ ] **Market close time:** 6 PM or 7 PM (tune in playtest).
+- [ ] **Market close time:** 6 PM or 7 PM (tune in playtest). Built 2026-12-16 with **7 PM** default as data (`data/npc/fishmonger.json` `market_hours.close`); new games start at 5 AM, so the counter is shut for the first game hour.
 - [x] **Bite tables content:** Claude drafted per-species season (early/mid/late) × time-of-day ×
       weather weights + starting stock in `docs/design/2026-12-15-fish-roster-32.md`; Topher
       2026-12-15: "go with whatever you draft for now". 32-species roster (12 + 20 new, 5 oddballs)

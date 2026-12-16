@@ -1,0 +1,49 @@
+{
+ "id": "econ-impl-fix",
+ "title": "Fix-up: Market hours + closed counter + Hana hours fact + idle keep default + price on catch panel",
+ "size": "L",
+ "worker": "tomato",
+ "owns": [
+  "data/npc/fishmonger.json",
+  "game/scripts/world/economy.gd",
+  "game/ui/shop_panel.gd",
+  "game/ui/shop_panel.tscn",
+  "game/ui/fishing_hud.gd",
+  "game/ui/fishing_hud.tscn",
+  "game/scripts/world/idle.gd",
+  "game/scripts/npc/factsheet.gd",
+  "game/scripts/keybot.gd",
+  "game/scripts/autoplay.gd",
+  "tests/test_npc_facts_v2.gd",
+  "tests/test_fact_sheet_full.gd",
+  "tests/test_town_fish_market.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "MASTER.md",
+  "data/npc/fishmonger.json",
+  "game/scripts/world/economy.gd",
+  "game/ui/shop_panel.gd",
+  "game/ui/fishing_hud.gd",
+  "game/scripts/world/idle.gd",
+  "game/scripts/npc/factsheet.gd",
+  "game/scripts/game.gd",
+  "game/scripts/keybot.gd",
+  "game/scripts/clock.gd",
+  "tests/test_living_world_stock.gd",
+  "tests/run_tests.gd",
+  "tests/test_living_world_economy.gd",
+  "game/scripts/autoplay.gd"
+ ],
+ "brief": "Continue econ-impl from its snapshot. Your NEEDS is granted for ONE narrow change in tests/test_town_fish_market.gd: before the talk-panel sale presses Sell, save Clock.hour, set it to an open hour (10.0), and restore the saved hour afterwards (also on early returns). Do not change any assertion. Then address any remaining reviewer points from the previous attempt, make tests/test_living_world_economy.gd pass and the FULL suite (also check test files that pass in-suite but fail alone because of clock state). Original brief:\nMake tests/test_living_world_economy.gd pass, then the full suite.\n- `market_hours` {open 6.0, close 19.0} in data/npc/fishmonger.json; `Economy.is_market_open(hour)` reads it (fallback 6/19 if missing).\n- ShopPanel fish_market mode: when closed, the sell button is disabled and the message reads like \"The market is closed. Hana opens at 6 AM.\" (hours from data, 12-hour clock); `_on_sell_pressed` also refuses while closed. Dot's tackle shop unaffected.\n- FactSheet for the fishmonger states her hours (\"6 AM to 7 PM\") from the data.\n- Idle.start default policy \"keep\" (idle.gd); keep the \u00d7`ecology_idle_stock_mul` path.\n- CatchPanel shows \"Sells for N coins\" from `Economy.sell_price(fish)` next to Keep/Release (small, travel-journal tone; no floating numbers).\n- Autoplay/keybot campaign must stay green: if it sells at night, let it wait for (or sleep to) opening time through real game paths; never bypass hours with a debug flag in shipped logic.\n- If an existing NPC truth test asserted the old fishmonger sheet, update it to the new true text and list each change. Do NOT touch area_base.gd, data/tuning.json or pause_menu.* (parked branch); NEEDS line if you must.",
+ "checks": [
+  "test:test_living_world_economy.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "econ-tests"
+ ],
+ "base_branch": "crew/living-world-economy/econ-impl"
+}
