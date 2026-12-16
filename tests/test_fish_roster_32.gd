@@ -300,9 +300,9 @@ func _stock_ids(area_file: String) -> Dictionary:
 # Every new species record carries the exact roster fields, legacy fields and
 # a loadable 160x80 sprite.
 func test_data_species_records_exact(t) -> void:
-	# Exactly 32 species, every id unique: the 12 existing + the 20 new ones.
+	# Exactly 33 species, every id unique: the 12 existing + the 20 new ones + Pond Shiner (doc 2026-12-16).
 	var all_list: Array = (_read_json(SPECIES_PATH) as Dictionary).get("species", [])
-	t.assert_true(all_list.size() == 32, "species.json must contain exactly 32 species, got %d" % all_list.size())
+	t.assert_true(all_list.size() == 33, "species.json must contain exactly 33 species, got %d" % all_list.size())
 	var seen_ids := {}
 	for raw in all_list:
 		if typeof(raw) != TYPE_DICTIONARY:
@@ -419,8 +419,10 @@ func test_data_area_species_stock(t) -> void:
 			if st_dict.has(sp_id):
 				t.assert_near(float(st_dict[sp_id]), float(expected[sp_id]), 0.001,
 						"%s species_stock[%s] existing value unchanged" % [area_file, sp_id])
-		t.assert_eq(st_dict.size(), expected.size() + new_ids.size(),
-				"%s species_stock size (existing %d + new %d, trophies excluded)" % [area_file, expected.size(), new_ids.size()])
+		# The pond allows exactly one extra id, fish_shiner_t1 (Pond Shiner, doc 2026-12-16); stream unchanged.
+		var extra_pond := 1 if area_file == "circumference_pond" else 0
+		t.assert_eq(st_dict.size(), expected.size() + new_ids.size() + extra_pond,
+				"%s species_stock size (existing %d + new %d + %d extra, trophies excluded)" % [area_file, expected.size(), new_ids.size(), extra_pond])
 		for trophy in TROPHY_IDS:
 			t.assert_true(not st_dict.has(trophy), "%s species_stock must not carry trophy %s" % [area_file, trophy])
 		var caps: Variant = _read_area_json(area_file).get("species_caps", null)

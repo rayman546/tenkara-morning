@@ -1,5 +1,5 @@
 {
-  "_doc": "J1 swim install map (orchestrator 2026-12-16). gemini: 6x4 grid, 24 frames, cell size varies, faces left, real alpha, 20 fps (preview GIF 50 ms). sprite_kit: horizontal strip of 176x104 frames + json. Where both exist the Gemini sheet wins (newer, Topher's batch). pond_shiner has no species (not in the roster): skipped. sprite-kit files are copies of ~/Projects/sprite-kit/out/<id>/<id>_swim_sheet.png + <id>_swim.json.",
+  "_doc": "J1 swim install map (orchestrator 2026-12-16). gemini: 6x4 grid, 24 frames, cell size varies, faces left, real alpha, 20 fps (preview GIF 50 ms). sprite_kit: horizontal strip of 176x104 frames + json. Where both exist the Gemini sheet wins (newer, Topher's batch). pond_shiner is species 33 (fish_shiner_t1, doc 2026-12-16-pond-shiner-33): mapped, no longer skipped. sprite-kit files are copies of ~/Projects/sprite-kit/out/<id>/<id>_swim_sheet.png + <id>_swim.json.",
   "gemini_fps": 20,
   "gemini": {
     "bitterling_swim_24f_6x4.png": "fish_bitterling_t1",
@@ -10,13 +10,12 @@
     "largemouth_bass_swim_24f_6x4.png": "fish_largemouth_bass_t3",
     "medaka_swim_24f_6x4.png": "fish_medaka_t1",
     "minnow_swim_24f_6x4.png": "fish_minnow_t1",
+    "pond_shiner_swim_24f_6x4.png": "fish_shiner_t1",
     "pumpkinseed_swim_24f_6x4.png": "fish_pumpkinseed_t2",
     "sculpin_swim_24f_6x4.png": "fish_kajika_t1",
     "tench_swim_24f_6x4.png": "fish_tench_t3"
   },
-  "skip": [
-    "pond_shiner_swim_24f_6x4.png"
-  ],
+  "skip": [],
   "sprite_kit_dir": "art/incoming/swim_spritekit_2026-12-16",
   "sprite_kit": {
     "iwana_t1": "fish_iwana_t1",

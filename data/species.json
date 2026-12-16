@@ -1478,6 +1478,52 @@
 				}
 			},
 			"sprite": "res://game/assets/fish/fish_sea_bass_t4.png"
+		},
+		{
+			"id": "fish_shiner_t1",
+			"name": "Pond Shiner",
+			"tier": 1,
+			"min_cm": 8.0,
+			"max_cm": 20.0,
+			"trophy": false,
+			"area_id": "pond",
+			"seasons": [
+				"spring",
+				"autumn"
+			],
+			"active_hours": [
+				0.0,
+				24.0
+			],
+			"preferred_flies": [
+				"dry",
+				"kebari"
+			],
+			"bite": {
+				"season": {
+					"spring": [
+						0.6,
+						0.9,
+						1.0
+					],
+					"autumn": [
+						1.0,
+						0.9,
+						0.6
+					]
+				},
+				"time": {
+					"dawn": 0.6,
+					"morning": 0.7,
+					"midday": 0.5,
+					"evening": 1.0,
+					"night": 0.2
+				},
+				"weather": {
+					"overcast": 1.1
+				}
+			},
+			"sprite": "res://game/assets/fish/fish_shiner_t1.png"
 		}
 	]
 }
