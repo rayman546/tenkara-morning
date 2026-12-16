@@ -63,7 +63,7 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
   `art/incoming/sheet_fish_{stream,pond}_{a,b}_v1.jpeg`, chopped with `--pixel-width` 9/7/10 into
   `game/assets/fish/` (160×80 RGBA, 28–30 colours, 125–142 art px), contact sheet
   `art/review/fish_batch2_contact.png` (opened: all 20 distinct, facing left), committed `68d3a1b`.
-  **Not yet in `data/species.json`** — roster data job next (names/bite tables/stock in
+  **In `data/species.json` since fish-roster-32 (2026-12-16)** — was: roster data job next (names/bite tables/stock in
   `docs/design/2026-12-15-fish-roster-32.md`).
 - **m28 player house interior merged (2026-12-15):** real Cedar Town player house wired. Shell
   `player_house_interior.glb` (embedded 64 px tiles; nearest filter) + 12 `ph_*` TRELLIS furniture GLBs
