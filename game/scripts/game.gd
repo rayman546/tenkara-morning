@@ -94,6 +94,7 @@ func travel_to(scene_path: String) -> void:
 var _species_cache: Array = []
 var _species_by_id_cache: Dictionary = {}
 var _species_tex_cache: Dictionary = {}
+var _species_swim_cache: Dictionary = {}
 var _item_tex_cache: Dictionary = {}
 
 
@@ -129,6 +130,37 @@ func get_species_texture(species_id: String) -> Texture2D:
 	if tex != null:
 		_species_tex_cache[species_id] = tex
 	return tex
+
+
+## Swim-loop data for a species: {"frames": Array[Texture2D] (each 176x104),
+## "fps": float}, sliced from res://game/assets/fish/swim/<id>_swim.png. {}
+## when the species has no swim strip. Cached per id (same Array instance).
+func get_species_swim(species_id: String) -> Dictionary:
+	if _species_swim_cache.has(species_id):
+		return _species_swim_cache[species_id]
+	var result: Dictionary = {}
+	var base := "res://game/assets/fish/swim/%s_swim" % species_id
+	var json_path := base + ".json"
+	var png_path := base + ".png"
+	if ResourceLoader.exists(json_path) and ResourceLoader.exists(png_path):
+		var f := FileAccess.open(json_path, FileAccess.READ)
+		if f != null:
+			var spec: Variant = JSON.parse_string(f.get_as_text())
+			if spec is Dictionary:
+				var strip := load(png_path) as Texture2D
+				if strip != null:
+					var fw: int = int((spec as Dictionary).get("frame_w", 176))
+					var fh: int = int((spec as Dictionary).get("frame_h", 104))
+					var n: int = int((spec as Dictionary).get("frames", 0))
+					var frames: Array[Texture2D] = []
+					for i in n:
+						var at := AtlasTexture.new()
+						at.atlas = strip
+						at.region = Rect2(float(i * fw), 0.0, float(fw), float(fh))
+						frames.append(at)
+					result = {"frames": frames, "fps": float((spec as Dictionary).get("fps", 10.0))}
+	_species_swim_cache[species_id] = result
+	return result
 
 
 func get_item_texture(item_id: String) -> Texture2D:
