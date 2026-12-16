@@ -20,7 +20,7 @@ func _autoload(node_name: String) -> Node:
 
 func _set_default_loadout(g: Node) -> void:
 	# bamboo/4x like the other fishing tests: tier-1 gear cap of 2 keeps both
-	# test fish (t2/t3) fightable without instant snaps.
+	# test fish (t1 pond / t2 stream) fightable without instant snaps.
 	g.active_loadout.rod_id = "rod_bamboo_t1"
 	g.active_loadout.tippet_id = "tippet_4x_t1"
 
@@ -190,7 +190,10 @@ func test_pond_fight_clamped_lateral_stays_in_water(t) -> void:
 		f.rod_angle_input = 0.0
 		f.reset()
 		return
-	if not _hook_fish(f, t, "fish_carp_t3", target):
+	# Use a tier-1 pond fish: starter/gear tier 2 is above it, so there is no
+	# +1-tier snap pressure and the fight genuinely runs past 150 steps under
+	# the pond RNG while still hitting the lateral bound every step.
+	if not _hook_fish(f, t, "fish_crucian_t1", target):
 		f.rod_angle_input = 0.0
 		f.reset()
 		return
