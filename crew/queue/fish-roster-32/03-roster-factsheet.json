@@ -4,7 +4,7 @@
  "size": "M",
  "worker": "tomato",
  "deps": [
-  "roster-data"
+  "roster-data-fix"
  ],
  "owns": [
   "game/scripts/npc/factsheet.gd",

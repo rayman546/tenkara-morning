@@ -4,7 +4,7 @@
  "size": "M",
  "worker": "tomato",
  "deps": [
-  "roster-tests"
+  "roster-tests-fix"
  ],
  "owns": [
   "data/species.json",

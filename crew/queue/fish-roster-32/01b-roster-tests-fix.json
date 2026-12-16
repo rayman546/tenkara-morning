@@ -1,0 +1,32 @@
+{
+ "id": "roster-tests-fix",
+ "title": "Fix-up: Failing test: 20 new species live in data, stock, picks and NPC fact sheets",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "tests/test_fish_roster_32.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-15-fish-roster-32.md",
+  "data/species.json",
+  "data/areas/stream2.json",
+  "data/areas/circumference_pond.json",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/world/ecology.gd",
+  "game/scripts/npc/factsheet.gd",
+  "tests/test_art1_fish.gd",
+  "tests/test_living_world_stock.gd",
+  "tests/test_fact_sheet_full.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Fix the two reviewer points in tests/test_fish_roster_32.gd (keep everything else and the test_data_/test_play_/test_npc_ naming):\n1. State hygiene: `_snapshot_clock_game`/`_restore_clock_game` must snapshot AND restore Game.current_area_id and Game.current_area_data directly (set the fields back; do not call load_area, which also mutates SceneLook/Ecology), including restoring an EMPTY prior area id/data. Also restore Ecology via its to_dict/from_dict or reset() as test_lw_core_fix.gd does.\n2. `test_data_area_species_stock`: pin `species_caps` exactly (keys AND values): stream2 {fish_iwana_t1:16, fish_ayu_t1:10, fish_kajika_t1:8, fish_amago_t2:12, fish_yamame_t2:12, fish_char_trophy_t3:6}; circumference_pond {fish_minnow_t1:16, fish_crucian_t1:14, fish_bluegill_t2:12, fish_carp_t3:14, fish_koi_trophy_t4:5}; and pin the 6 existing stream2 + 4 pond species_stock values (iwana .65, ayu .55, kajika .60, yamame .50, amago .45, sakuramasu .30; minnow .70, crucian .60, bluegill .55, carp .35).\nConfirm still red (data/npc parts fail until the data job), no SCRIPT ERROR.",
+ "checks": [
+  "out=$(TEST_ONLY=test_fish_roster_32.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fish_roster_32.gd::test_data_' && echo \"$out\" | grep -q 'FAIL test_fish_roster_32.gd::test_npc_' && grep -q 'func test_play_' tests/test_fish_roster_32.gd && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/fish-roster-32/roster-tests",
+ "expect_red": true
+}

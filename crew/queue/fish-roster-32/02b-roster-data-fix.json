@@ -1,0 +1,39 @@
+{
+ "id": "roster-data-fix",
+ "title": "Fix-up: Add the 20 new species to species.json + area species_stock",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "data/species.json",
+  "data/areas/stream2.json",
+  "data/areas/circumference_pond.json",
+  "tests/test_living_world_stock.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-15-fish-roster-32.md",
+  "data/species.json",
+  "data/areas/stream2.json",
+  "data/areas/circumference_pond.json",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/world/ecology.gd",
+  "game/scripts/npc/factsheet.gd",
+  "tests/test_art1_fish.gd",
+  "tests/test_living_world_stock.gd",
+  "tests/test_fact_sheet_full.gd",
+  "tests/run_tests.gd",
+  "tests/test_fish_roster_32.gd",
+  "tests/test_fish_roster_32.gd"
+ ],
+ "brief": "Continue roster-data from its snapshot (data already added). Your NEEDS is granted for ONE narrow change: in tests/test_living_world_stock.gd, `_check_stock_dict` / STREAM_STOCK / POND_STOCK assert species_stock equals the old 6/4 lists exactly. Add the 10 new stream + 10 new pond ids with their roster-doc stock values to those expected maps (so the exact-equality check stays exact, now over 16/14 entries). Change nothing else in that file. Then make the DATA and PLAY parts of tests/test_fish_roster_32.gd pass and keep the rest of the suite green (NPC part belongs to the next job). Values come from docs/design/2026-12-15-fish-roster-32.md.",
+ "checks": [
+  "out=$(TEST_ONLY=test_fish_roster_32.gd godot --headless --path . -s tests/run_tests.gd 2>&1); ! echo \"$out\" | grep -q 'SCRIPT ERROR' && ! echo \"$out\" | grep -q 'FAIL test_fish_roster_32.gd::test_\\(data\\|play\\)_' && echo \"$out\" | grep -q 'test_fish_roster_32.gd'",
+  "out=$(TEST_SKIP=test_fish_roster_32.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "roster-tests-fix"
+ ],
+ "base_branch": "crew/fish-roster-32/roster-data"
+}
