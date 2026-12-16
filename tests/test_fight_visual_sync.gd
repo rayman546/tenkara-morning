@@ -52,7 +52,7 @@ func _bounds(t, f: Node, where: String) -> Dictionary:
 # the loop so each violation reports once with a count.
 # Returns: {steps, flips, bounds_bad, sync_bad, water_bad, near_bad, mismatch,
 #           hit_bound, bound_wet_bad}
-func _drive_fight(f: Node, lof: float, hif: float) -> Dictionary:
+func _drive_fight(f: Node, lof: float, hif: float, same_only := false) -> Dictionary:
 	var stats := {"steps": 0, "flips": 0, "bounds_bad": 0, "sync_bad": 0,
 			"water_bad": 0, "near_bad": 0, "mismatch": 0, "hit_bound": false, "bound_wet_bad": 0}
 	var origin: Vector3 = f.get("_hook_origin")
@@ -60,12 +60,17 @@ func _drive_fight(f: Node, lof: float, hif: float) -> Dictionary:
 	var prev_x: float = float(f.get_fish_world_pos().x)
 	var max_steps: int = int(60.0 / DT)
 	for i in max_steps:
-		var block := (i / 16) % 3  # 0.8 s phase blocks: 0 center, 1 opposite, 2 same
 		var rod: float = 0.0
-		if block == 1:
-			rod = -float(f.fight.run_dir)
-		elif block == 2:
+		if same_only:
+			# Same direction as the fish every step: low tension, no +1-tier
+			# snap pressure, and the fish never gets pushed back toward center.
 			rod = float(f.fight.run_dir)
+		else:
+			var block := (i / 16) % 3  # 0.8 s phase blocks: 0 center, 1 opposite, 2 same
+			if block == 1:
+				rod = -float(f.fight.run_dir)
+			elif block == 2:
+				rod = float(f.fight.run_dir)
 		f.advance_time(DT, rod)
 		stats["steps"] = int(stats["steps"]) + 1
 		if f.fight.run_dir != prev_dir:
@@ -197,6 +202,7 @@ func test_pond_fight_clamped_lateral_stays_in_water(t) -> void:
 		f.rod_angle_input = 0.0
 		f.reset()
 		return
+	f.fight.max_line_out = 999.0
 	var b := _bounds(t, f, "pond")
 	var lof: float = float(b["lo"])
 	var hif: float = float(b["hi"])
@@ -219,7 +225,7 @@ func test_pond_fight_clamped_lateral_stays_in_water(t) -> void:
 	if is_finite(lof):
 		t.assert_true(lof >= -wet_neg - 0.05,
 			"pond min_lateral_x %s must keep the fish inside the water (wet limit %s)" % [str(lof), str(-wet_neg)])
-	var stats := _drive_fight(f, lof, hif)
+	var stats := _drive_fight(f, lof, hif, true)
 	_report_common(t, stats)
 	# The clamped-lateral case must actually have been visited: the fish ran to
 	# a declared bound, and that bound is wet (checked every step by _drive_fight).
