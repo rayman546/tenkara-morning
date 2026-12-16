@@ -696,6 +696,8 @@ func strike() -> bool:
 		_hook_origin = drift.fly_pos
 		var cur_spd := sample_current(_hook_origin).length()
 		fight.start(current_fish_id, fish_tier, _gear_max_tier(), _tuning(), cur_spd, _rng.randi())
+		var bounds := _water_lateral_bounds(_hook_origin, fight.max_lateral_x)
+		fight.set_lateral_bounds(bounds.x, bounds.y)
 		_set_state("FIGHTING")
 		hooked.emit(current_fish_id)
 		return true
@@ -875,6 +877,40 @@ func get_fish_run_dir() -> int:
 
 func is_fish_surging() -> bool:
 	return fight.is_surging
+
+
+# Scan left/right from the hook point along world x for the real water extent
+# (0.1 m steps, up to default_extent capped at 3.6 m). Each side is computed
+# independently: open water keeps that side at the full extent, a water edge
+# keeps a 0.25 m safety margin inside the last wet point (never below 0.2 m
+# when at least 0.2 m is wet), and a side with no wet point at all collapses
+# to 0 instead of dragging the other side back to the default. Returns
+# Vector2(lo, hi) intersected with +/-default_extent.
+func _water_lateral_bounds(origin: Vector3, default_extent: float) -> Vector2:
+	var max_extent: float = minf(default_extent, 3.6)
+	var right := _water_side_extent(origin, 1, max_extent)
+	var left := _water_side_extent(origin, -1, max_extent)
+	return Vector2(-minf(left, default_extent), minf(right, default_extent))
+
+
+# Wet lateral reach from the hook point in one direction (dir -1 or +1).
+func _water_side_extent(origin: Vector3, dir: int, max_extent: float) -> float:
+	var last := 0.0
+	var edge_found := false
+	var d := 0.1
+	while d <= max_extent:
+		if not is_in_water(Vector3(float(origin.x) + float(dir) * d, origin.y, float(origin.z))):
+			edge_found = true
+			break
+		last = d
+		d += 0.1
+	if not edge_found:
+		return max_extent
+	var bound := last if last < 0.2 else maxf(0.2, last - 0.25)
+	bound = minf(bound, last)
+	while bound > 0.0 and not is_in_water(Vector3(float(origin.x) + float(dir) * bound, origin.y, float(origin.z))):
+		bound = maxf(0.0, bound - 0.05)
+	return bound
 
 
 func get_fish_world_pos() -> Vector3:
