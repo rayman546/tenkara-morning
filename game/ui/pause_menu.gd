@@ -60,6 +60,7 @@ func close() -> void:
 
 func _on_save() -> void:
 	if get_tree() != null and get_tree().root.has_node("Save"):
-		var ok: bool = get_tree().root.get_node("Save").write(1)
+		var save_node := get_tree().root.get_node("Save")
+		var ok: bool = save_node.call("write", save_node.DEFAULT_SLOT)
 		if _status_label != null:
 			_status_label.text = "Progress saved!" if ok else "Save failed."
