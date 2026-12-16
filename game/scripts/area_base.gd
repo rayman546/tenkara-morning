@@ -82,6 +82,10 @@ var _dof_subject_smooth: float = -1.0
 var _dof_idle_blend: float = -1.0
 var _env: Environment = null
 var _sun: DirectionalLight3D = null
+## Living-world: guard so the 2 AM auto-sleep fires once per area instance, and
+## the game hour of the last applied day/night look blend (-1 = never applied).
+var _sleep_applied: bool = false
+var _last_daylight_hour: float = -1.0
 var _bank_mat: ShaderMaterial = null
 var _far_bank_mat: ShaderMaterial = null
 var _leaf_mat: Material = null
@@ -116,6 +120,10 @@ func _enter_tree() -> void:
 	_dof_dist_smooth = -1.0
 	_dof_subject_smooth = -1.0
 	_dof_idle_blend = -1.0
+	# Living-world: a fresh area instance may auto-sleep once, and re-applies the
+	# daylight blend from the current hour on its first tick.
+	_sleep_applied = false
+	_last_daylight_hour = -1.0
 
 
 ## The occlusion bubble reads the player position from global shader params
@@ -189,6 +197,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	_tick_world_clock(delta)
 	if _angler == null or _camera == null:
 		return
 	_update_occlusion_uniform()
@@ -237,6 +246,55 @@ func _process(delta: float) -> void:
 	# the children keep their world x and slide past the angler when he walks.
 	if _foreground != null and _camera != null:
 		_foreground.global_position.z = _camera.global_position.z - _look.foreground_depth_m()
+
+
+## Living-world clock: once per frame while playing (not paused, no modal open)
+## the area ticks the Clock, checks the sleep-hour auto-sleep, and refreshes
+## the day/night look when the game hour has drifted a full bucket.
+func _tick_world_clock(delta: float) -> void:
+	if get_tree() == null or not get_tree().root.has_node("Clock"):
+		return
+	var clk := get_tree().root.get_node("Clock") as Node
+	if not bool(clk.get("paused")) and not _any_modal_open():
+		clk.call("advance", delta)
+		_check_auto_sleep(clk)
+	_refresh_daylight()
+
+
+## Crossing into [sleep_hour, wake_hour) sends the angler home: sleep applied
+## (wake hour from the bed hour), state pointed at the player house, autosaved,
+## then the house scene. Once per area instance; also wakes when the player is
+## already inside the house (the fresh instance still travels + spawns).
+func _check_auto_sleep(clk: Node) -> void:
+	if _sleep_applied:
+		return
+	var hour := float(clk.get("hour"))
+	var sleep_hour := float(Game.tuning.get("sleep_hour", 2.0))
+	var wake_hour := float(Game.tuning.get("wake_hour", 5.0))
+	if hour < sleep_hour or hour >= wake_hour:
+		return
+	_sleep_applied = true
+	clk.call("apply_sleep", hour)
+	Game.current_area_id = "player_house"
+	Game.pending_spawn = Vector3(0.9, 0.0, -0.7)
+	Game.autosave()
+	Game.travel_to("res://game/scenes/player_house.tscn")
+
+
+## Re-apply the day/night daylight blend when the game hour has drifted a full
+## bucket (~0.15 game hour) since the last application, or on demand (force:
+## after a season change resets the palette). Interiors (no sun) keep their
+## flat environment untouched.
+func _refresh_daylight(force: bool = false) -> void:
+	if _sun == null or _env == null:
+		return
+	if get_tree() == null or not get_tree().root.has_node("Clock"):
+		return
+	var hour := float(get_tree().root.get_node("Clock").get("hour"))
+	if not force and _last_daylight_hour >= 0.0 and absf(hour - _last_daylight_hour) < 0.15:
+		return
+	_last_daylight_hour = hour
+	_look.apply_daylight(hour)
 
 
 func _process_aim_and_cast(delta: float) -> void:
@@ -2070,6 +2128,8 @@ func apply_season_palette() -> void:
 				"albedo_color", _arr_color(season["foliage_color"]))
 	if _foreground != null and season.has("foliage_color"):
 		_foreground.apply_foliage(_arr_color(season["foliage_color"]))
+	# The daylight blend rides on top of the fresh season palette.
+	_refresh_daylight(true)
 
 
 func _build_current_seams(data: Dictionary) -> void:
@@ -2192,11 +2252,14 @@ func _near_camp_chair() -> bool:
 
 
 func _build_environment() -> void:
-	# The look itself (environment, sun, DOF, water) lives in SceneLook + data/look.json.
+	# The look itself (environment, sun, DOF, water) lives in SceneLook + data/look.json;
+	# the day/night blend (data/daylight.json) rides on top at the current game hour.
 	_look = SceneLook.new()
-	_look.build_environment(self, Clock.get_season_data())
+	var hour := float(Clock.hour)
+	_look.build_environment(self, Clock.get_season_data(), hour)
 	_env = _look.env
 	_sun = _look.sun
+	_last_daylight_hour = hour
 
 
 func _mat(col: Color, rough: float = 0.95) -> StandardMaterial3D:

@@ -8,6 +8,7 @@ extends RefCounted
 ## in their own script.
 
 const LOOK_PATH := "res://data/look.json"
+const DAYLIGHT_PATH := "res://data/daylight.json"
 const WATER_SHADER := preload("res://game/shaders/water.gdshader")
 const GROUND_SHADER := preload("res://game/shaders/ground.gdshader")
 const ROCK_SHADER := preload("res://game/shaders/rock.gdshader")
@@ -29,9 +30,22 @@ static var _patch_offset: Vector2 = Vector2.ZERO
 ## area has set one (Game.load_area calls set_area_look on every area load).
 static var _area_look: Dictionary = {}
 
+## Parsed data/daylight.json keyframes, sorted by hour (lazy, cached).
+static var _daylight_frames: Array = []
+
 
 func _init() -> void:
 	_look = load_look()
+
+
+## Base sun/ambient colours the daylight tint multiplies into: set at build
+## and by apply_season() (they already carry the area overrides), so a live
+## hour change re-tints on top of the same palette the season set.
+var _base_sun_color := Color.WHITE
+var _base_amb_color := Color.WHITE
+## The game hour the current sun/ambient values were blended for (-1 = no
+## daylight blend applied yet; the plain season palette stands).
+var _daylight_hour: float = -1.0
 
 
 ## Store the per-area look overrides (deep copy); every load_look() call then
@@ -60,8 +74,10 @@ static func load_look() -> Dictionary:
 
 ## Create the WorldEnvironment (named "WorldEnvironment") and DirectionalLight3D
 ## (named "Sun") under `parent` and keep them in vars env/sun. The seasonal
-## colours come from `season`; the rest comes from data/look.json.
-func build_environment(parent: Node, season: Dictionary) -> void:
+## colours come from `season`; the rest comes from data/look.json. `hour` (game
+## hour, default < 0 = "no daylight blend") blends the data/daylight.json
+## keyframes on top: night darkens and cools the sun/ambient, dawn warms them.
+func build_environment(parent: Node, season: Dictionary, hour: float = -1.0) -> void:
 	if parent == null:
 		return
 	_patch_offset = patch_offset_for_path(parent.get_scene_file_path())
@@ -112,6 +128,12 @@ func build_environment(parent: Node, season: Dictionary) -> void:
 	parent.add_child(sun)
 
 	build_vignette(parent)
+
+	# Day/night blend on top of the season palette (skipped when no hour given).
+	_base_sun_color = sun_col
+	_base_amb_color = amb_col
+	if hour >= 0.0:
+		apply_daylight(hour)
 
 
 ## Interior environment: a WorldEnvironment with a flat background colour and
@@ -324,6 +346,105 @@ func apply_season(season: Dictionary) -> void:
 		env.fog_density = float(season.get("fog_density", 0.004))
 	if sun != null:
 		sun.light_color = season_sun_color(season)
+	_base_sun_color = season_sun_color(season)
+	_base_amb_color = season_amb_color(season)
+	# Re-blend the live daylight tint on top of the new season palette.
+	if _daylight_hour >= 0.0:
+		apply_daylight(_daylight_hour)
+
+
+## Parse data/daylight.json once into hour-sorted keyframes: each entry
+## {hour, sun_color, sun_energy, amb_color, amb_energy}. Empty when the file
+## is missing or malformed (the season palette then stands unblended).
+static func _load_daylight_frames() -> Array:
+	if not _daylight_frames.is_empty():
+		return _daylight_frames
+	var f := FileAccess.open(DAYLIGHT_PATH, FileAccess.READ)
+	if f == null:
+		return []
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	if not (parsed is Dictionary):
+		return []
+	var src: Dictionary = parsed
+	var kf: Variant = parsed.get("keyframes", null)
+	if kf is Dictionary:
+		src = kf
+	var out: Array = []
+	for k in src.keys():
+		var ks := str(k)
+		if not ks.is_valid_float() or not (src[k] is Dictionary):
+			continue
+		var frame: Dictionary = src[k]
+		var sunv: Variant = frame.get("sun", null)
+		var ambv: Variant = frame.get("ambient", null)
+		if not (sunv is Dictionary) or not (ambv is Dictionary):
+			continue
+		out.append({
+			"hour": ks.to_float(),
+			"sun_color": _key_color(sunv),
+			"sun_energy": float(sunv.get("energy", 1.0)),
+			"amb_color": _key_color(ambv),
+			"amb_energy": float(ambv.get("energy", 1.0)),
+		})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["hour"]) < float(b["hour"]))
+	_daylight_frames = out
+	return out
+
+
+## One keyframe colour (a 3-float array under "color"; WHITE on junk).
+static func _key_color(frame: Dictionary) -> Color:
+	var a: Variant = frame.get("color", null)
+	if a is Array and (a as Array).size() >= 3:
+		var arr: Array = a
+		return Color(float(arr[0]), float(arr[1]), float(arr[2]))
+	return Color.WHITE
+
+
+## The daylight blend at `hour`: the two keyframes bracketing the hour (the
+## list wraps at 24) linearly interpolated — colours and energies alike. Empty
+## Dictionary when data/daylight.json is missing.
+static func daylight_blend(hour: float) -> Dictionary:
+	var frames := _load_daylight_frames()
+	if frames.is_empty():
+		return {}
+	var h := fposmod(hour, 24.0)
+	var a: Dictionary = frames[frames.size() - 1]
+	var b: Dictionary = frames[0]
+	for i in frames.size():
+		if float(frames[i]["hour"]) <= h:
+			a = frames[i]
+			b = frames[(i + 1) % frames.size()]
+	var ha := float(a["hour"])
+	var hb := float(b["hour"])
+	if hb <= ha:
+		hb += 24.0
+		if h < ha:
+			h += 24.0
+	var t := clampf((h - ha) / maxf(0.0001, hb - ha), 0.0, 1.0)
+	return {
+		"sun_color": (a["sun_color"] as Color).lerp(b["sun_color"], t),
+		"sun_energy": lerpf(float(a["sun_energy"]), float(b["sun_energy"]), t),
+		"ambient_color": (a["amb_color"] as Color).lerp(b["amb_color"], t),
+		"ambient_energy": lerpf(float(a["amb_energy"]), float(b["amb_energy"]), t),
+	}
+
+
+## Blend the data/daylight.json keyframes at `hour` on top of the current
+## season/override palette: the sun and ambient colours are tinted (multiplied
+## into the base) and their energies scaled by the keyframe multipliers. No-op
+## without an environment and sun (interiors keep their flat environment); the
+## sky, fog and season colours themselves stay untouched.
+func apply_daylight(hour: float) -> void:
+	if env == null or sun == null:
+		return
+	var d := daylight_blend(hour)
+	if d.is_empty():
+		return
+	_daylight_hour = hour
+	sun.light_color = _base_sun_color * (d["sun_color"] as Color)
+	sun.light_energy = float(_look.get("sun_energy", 2.0)) * float(d["sun_energy"])
+	env.ambient_light_color = _base_amb_color * (d["ambient_color"] as Color)
+	env.ambient_light_energy = float(_look.get("ambient_energy", 0.8)) * float(d["ambient_energy"])
 
 
 ## Water material for kind "stream" or "pond": a real spatial shader

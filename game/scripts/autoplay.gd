@@ -127,8 +127,10 @@ static func run(area_id: String, seed_val: int = 1, policy: String = "balanced")
 
 static func _fish_one(fsh: Node, h: Node, area_id: String, lane_id: String, sp_id: String, eco: Node, elapsed_ref: Array[float], stuck: Array[String]) -> bool:
 	h.inspect(area_id, "flip_rock")
-	var bite_mul: float = eco.bite_multiplier(area_id, sp_id)
-	var wait_s: float = 12.0 / maxf(0.15, bite_mul)
+	# Living world: stock (in (0,1]) drives the simulated wait, floored so an
+	# absent stock never hangs the bot.
+	var bite_mul: float = maxf(0.15, float(eco.stock(area_id, sp_id)))
+	var wait_s: float = 12.0 / bite_mul
 	elapsed_ref[0] += wait_s
 	fsh.cast(lane_id, 0.7)
 	fsh.advance_time(0.4)
