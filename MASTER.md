@@ -389,6 +389,14 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
       art → Hana market → NPC polish → pond rim → angler tone → prop dressing → rest).
 - [ ] **Gear stat list** (2026-12-15): which stats rods/line/tippet/fly/bait move, rod-type tradeoffs,
       carry limits — design workshop.
+- [ ] **J1 swim install (2026-12-16 overnight, on `crew/j1-swim-install/integration` @ `06a8aef`, NOT merged, 419/0):**
+      contract = `game/assets/fish/swim/<id>_swim.png` horizontal strip of 176×104 frames + `<id>_swim.json`
+      {frame_w, frame_h, frames, fps, source}; `tools/swim-pack` builds 16 strips (11 Gemini 6×4 sheets from
+      `art/incoming/swim_gemini_2026-12-16/` via `MAP.json` + 5 sprite-kit strips); `Game.get_species_swim(id)`;
+      `SwimIcon` (catch card + notebook; shop stays static) reserves one footprint for swim and still fish (still
+      padded to the frame geometry). Frames `review/2026-12-16-j1-swim/` + `docs/art/look-notes/j1-swim.md`.
+      Topher: look at frames / play a catch, then OK merge. Gemini wins over sprite-kit for crucian/minnow;
+      pond_shiner unused; 16/32 species animated (15 new species + amago lack sheets).
 - [ ] **Market close time:** 6 PM or 7 PM (tune in playtest). Built 2026-12-16 with **7 PM** default as data (`data/npc/fishmonger.json` `market_hours.close`); new games start at 5 AM, so the counter is shut for the first game hour.
 - [x] **Bite tables content:** Claude drafted per-species season (early/mid/late) × time-of-day ×
       weather weights + starting stock in `docs/design/2026-12-15-fish-roster-32.md`; Topher
