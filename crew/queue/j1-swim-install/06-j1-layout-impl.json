@@ -1,0 +1,31 @@
+{
+ "id": "j1-layout-impl",
+ "title": "SwimIcon keeps one footprint for swim and still fish",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [
+  "j1-layout-tests"
+ ],
+ "owns": [
+  "game/ui/swim_icon.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/fishing_hud.tscn",
+  "game/ui/notebook_panel.gd",
+  "game/ui/notebook_panel.tscn"
+ ],
+ "context": [
+  "game/ui/swim_icon.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/notebook_panel.gd",
+  "tests/test_fish_swim_anim.gd",
+  "tests/run_tests.gd",
+  "tests/test_fish_swim_layout.gd"
+ ],
+ "brief": "Make tests/test_fish_swim_layout.gd pass, then the full suite (incl. tests/test_fish_swim_anim.gd). In SwimIcon: always reserve the swim frame footprint (176x104 x the still art scale); stills draw centered at their normal art scale inside it, NEAREST filtering. Adjust the catch panel / notebook only if they size icons themselves. No other behaviour changes; do not touch area_base.gd, data/tuning.json, pause_menu.*.",
+ "checks": [
+  "test:test_fish_swim_layout.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

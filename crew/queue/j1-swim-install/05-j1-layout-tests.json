@@ -1,0 +1,26 @@
+{
+ "id": "j1-layout-tests",
+ "title": "Failing test: swim and still fish take the same space (catch panel + notebook)",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [
+  "j1-impl"
+ ],
+ "expect_red": true,
+ "owns": [
+  "tests/test_fish_swim_layout.gd"
+ ],
+ "context": [
+  "game/ui/swim_icon.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/notebook_panel.gd",
+  "tests/test_fish_swim_anim.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Review frames showed: the catch panel is 48 px taller for a swim fish (176x104 frames) than for a still fish (160x80), and in the notebook catalog a still-fallback card (Amago) sits ~26 px higher than swim cards in the same row. Rule: a SwimIcon reserves the SAME footprint whatever it shows \u2014 the swim frame box (176x104 at the still's art scale); a still is drawn centered in that box at its normal scale (fish art the same size either way). Write failing `tests/test_fish_swim_layout.gd` (NO `await`; dynamic calls): (1) SwimIcon.set_species(fish_minnow_t1) vs (fish_ito_t4): equal custom_minimum_size and equal size after layout; still drawn at 1:1 art scale (texture is the 160x80 still, centered: e.g. stretch_mode keep-centered or an equivalent margin); (2) the HUD CatchPanel's combined minimum size is identical for a minnow catch and an ito catch (real path as tests/test_fish_swim_anim.gd test_hud_*); (3) notebook catalog: the cards/icons for a caught swim species and a caught still species have equal height. Name tests test_layout_*. Confirm red.",
+ "checks": [
+  "out=$(TEST_ONLY=test_fish_swim_layout.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fish_swim_layout.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

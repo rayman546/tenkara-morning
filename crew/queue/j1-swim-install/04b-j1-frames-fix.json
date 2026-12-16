@@ -1,0 +1,28 @@
+{
+ "id": "j1-frames-fix",
+ "title": "Fix-up: Review frames: swimming fish on the catch card and in the notebook",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "tests/scenarios/j1_swim.json",
+  "docs/art/look-notes/j1-swim.md"
+ ],
+ "context": [
+  "tests/scenarios/living_world_day_night.json",
+  "game/ui/swim_icon.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/notebook_panel.gd"
+ ],
+ "brief": "Re-shoot ALL j1 frames after the layout fix (j1-layout-impl) with the same scenario into the same review folder, READ every frame again and rewrite docs/art/look-notes/j1-swim.md from scratch describing only what you see. Reviewer points from the last attempt to honour: say plainly that one notebook frame cannot prove the notebook animates (only that icons render); describe the 01/02 a/b differences accurately (head/eye/gill cover and dorsal/pelvic fins as well as the tail); check and state whether the catch panel is now the SAME height for minnow (01) and ito (04), and whether notebook rows now align for swim and still cards. End files with a newline.\nOriginal brief:\nWrite `tests/scenarios/j1_swim.json`: 01_catch_minnow_a and 02_catch_minnow_b (catch panel showing a minnow, two shots ~0.3 s apart so the swim pose differs), 03_catch_bluegill, 04_catch_ito_still (no swim sheet: still fallback), 05_notebook (several journal species incl. swim + still ones). Drive state with eval steps like existing scenarios. Run `GSHOT_FAST=1 tools/gshot tests/scenarios/j1_swim.json /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-j1-swim/` (mkdir -p; one gshot at a time; stop and report on WARN/TIMEOUT). READ EVERY frame; write `docs/art/look-notes/j1-swim.md`, one line per frame: is the fish the same size as the still, crisp (no blur), not clipped, do a/b differ, does the panel layout hold. Flag rough edges honestly.",
+ "checks": [
+  "test -f tests/scenarios/j1_swim.json && grep -q '04_catch_ito_still' docs/art/look-notes/j1-swim.md && test -f /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-j1-swim/01_catch_minnow_a.png && test -f /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-j1-swim/05_notebook.png",
+  "test -f tests/scenarios/j1_swim.json"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "j1-layout-impl"
+ ],
+ "vision": true,
+ "base_branch": "crew/j1-swim-install/j1-frames"
+}
