@@ -57,7 +57,7 @@ func test_save_roundtrip(t) -> void:
 	}
 	t.assert_true(save_node.write(99, state), "Save.write(99) should succeed")
 	var loaded: Dictionary = save_node.read(99)
-	t.assert_eq(int(loaded.get("version", -1)), 1, "saved version")
+	t.assert_eq(int(loaded.get("version", -1)), int(save_node.CURRENT_VERSION), "saved version")
 	t.assert_eq(int(loaded.get("money", -1)), 150, "saved money")
 	t.assert_eq(str(loaded.get("clock", {}).get("season_id", "")), "autumn", "saved season_id")
 	t.assert_eq(int(loaded.get("journal", {}).get("fish_iwana_t1", {}).get("count", 0)), 3, "saved journal count")
@@ -73,7 +73,7 @@ func test_save_migrates_old_version(t) -> void:
 		return
 	var old_data := {"version": 0, "money": 42}
 	var migrated: Dictionary = save_node.migrate(old_data)
-	t.assert_eq(int(migrated.get("version", -1)), 1, "migrated version")
+	t.assert_eq(int(migrated.get("version", -1)), int(save_node.CURRENT_VERSION), "migrated version")
 	t.assert_eq(int(migrated.get("money", -1)), 42, "preserved money")
 	t.assert_true(migrated.has("loadouts"), "migrated has loadouts")
 	t.assert_true(migrated.has("journal"), "migrated has journal")

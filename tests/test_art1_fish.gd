@@ -194,9 +194,13 @@ func test_every_new_species_catchable_in_its_area(t) -> void:
 	var prev_area: String = g.current_area_id
 	var prev_season: String = clk.season_id
 	var prev_hour: float = clk.hour
+	var prev_day: int = clk.day
 
+	# Approved bite tables put ayu out of season in early spring (days 1-5) and
+	# in it mid (6-9) / late (10-14): sit in mid-spring for the pick sweep.
 	clk.season_id = "spring"
 	clk.hour = 10.0
+	clk.day = int(round(float(int(clk.get("_days_per_season"))) * 8.0 / 14.0))
 
 	g.load_area("stream2")
 	var stream_seen: Dictionary = {}
@@ -216,5 +220,6 @@ func test_every_new_species_catchable_in_its_area(t) -> void:
 
 	clk.season_id = prev_season
 	clk.hour = prev_hour
+	clk.day = prev_day
 	if prev_area != "":
 		g.load_area(prev_area)
