@@ -33,6 +33,13 @@ static var _area_look: Dictionary = {}
 ## Parsed data/daylight.json keyframes, sorted by hour (lazy, cached).
 static var _daylight_frames: Array = []
 
+## Parsed data/daylight.json "sun_path" keyframes, sorted by hour (lazy,
+## cached with _daylight_frames). Each entry: {hour, mode, elev, az} where
+## mode is "abs" (absolute [elevation, azimuth]), "anchor" (the area's own
+## sun_rotation_deg) or "mirror" (same elevation, azimuth mirrored about
+## south). Empty when the file has no sun_path.
+static var _sun_path_frames: Array = []
+
 
 func _init() -> void:
 	_look = load_look()
@@ -388,7 +395,92 @@ static func _load_daylight_frames() -> Array:
 		})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["hour"]) < float(b["hour"]))
 	_daylight_frames = out
+	_sun_path_frames = _parse_sun_path(parsed)
 	return out
+
+
+## Parse the "sun_path" keyframes (docs/design/2026-12-16-sun-path.md): {hour:
+## [elevation, azimuth]} or {hour: "anchor" | "anchor_mirror"}. Sorted by
+## hour; junk entries skipped, so an empty Array when the file has no path.
+static func _parse_sun_path(parsed: Dictionary) -> Array:
+	var sp: Variant = parsed.get("sun_path", null)
+	if not (sp is Dictionary):
+		return []
+	var src: Dictionary = sp
+	var out: Array = []
+	for k in src.keys():
+		var ks := str(k)
+		if not ks.is_valid_float():
+			continue
+		var v: Variant = src[k]
+		var hour := ks.to_float()
+		if v is String:
+			var mode := str(v)
+			if mode == "anchor":
+				out.append({"hour": hour, "mode": "anchor", "elev": 0.0, "az": 0.0})
+			elif mode == "anchor_mirror":
+				out.append({"hour": hour, "mode": "mirror", "elev": 0.0, "az": 0.0})
+		elif v is Array and (v as Array).size() >= 2:
+			var a: Array = v
+			out.append({"hour": hour, "mode": "abs", "elev": float(a[0]), "az": float(a[1])})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["hour"]) < float(b["hour"]))
+	return out
+
+
+## The sun's [elevation, azimuth] at `hour` (compass degrees clockwise from
+## north), linearly interpolated between the data/daylight.json sun_path
+## keyframes (wrapping midnight; azimuth interpolates the short way round).
+## The "anchor" keyframe resolves to the given anchor rotation (x = -elevation,
+## y = 180 - azimuth), "anchor_mirror" to the same elevation with azimuth
+## mirrored about south (360 - az). Fallback with no path: the anchor itself.
+static func sun_angles_at(hour: float, anchor_rot_deg: Vector3) -> Vector2:
+	var a_el := -anchor_rot_deg.x
+	var a_az := fposmod(180.0 - anchor_rot_deg.y, 360.0)
+	var frames := _sun_path_frames
+	if frames.is_empty():
+		_load_daylight_frames()
+		frames = _sun_path_frames
+	if frames.is_empty():
+		return Vector2(a_el, a_az)
+	var h := fposmod(hour, 24.0)
+	var ai: Dictionary = frames[frames.size() - 1]
+	var bi: Dictionary = frames[0]
+	for i in frames.size():
+		if float(frames[i]["hour"]) <= h:
+			ai = frames[i]
+			bi = frames[(i + 1) % frames.size()]
+	var ha := float(ai["hour"])
+	var hb := float(bi["hour"])
+	if hb <= ha:
+		hb += 24.0
+		if h < ha:
+			h += 24.0
+	var t := clampf((h - ha) / maxf(0.0001, hb - ha), 0.0, 1.0)
+	var va := _resolve_sun_frame(ai, a_el, a_az)
+	var vb := _resolve_sun_frame(bi, a_el, a_az)
+	var el := lerpf(float(va.x), float(vb.x), t)
+	# Azimuth the short way round 360.
+	var daz := fposmod(float(vb.y) - float(va.y) + 540.0, 360.0) - 180.0
+	var az := fposmod(float(va.y) + daz * t, 360.0)
+	return Vector2(el, az)
+
+
+## Resolve one sun_path frame to [elevation, azimuth] for the given anchor.
+static func _resolve_sun_frame(frame: Dictionary, a_el: float, a_az: float) -> Vector2:
+	match str(frame["mode"]):
+		"anchor":
+			return Vector2(a_el, a_az)
+		"mirror":
+			return Vector2(a_el, fposmod(360.0 - a_az, 360.0))
+	return Vector2(float(frame["elev"]), float(frame["az"]))
+
+
+## The DirectionalLight3D rotation for [elevation, azimuth]: x = -elevation,
+## y = 180 - azimuth, z = 0 (Godot YXZ, light shines along local -Z; see
+## docs/design/2026-12-16-sun-path.md).
+static func sun_rotation_at(hour: float, anchor_rot_deg: Vector3) -> Vector3:
+	var a := sun_angles_at(hour, anchor_rot_deg)
+	return Vector3(-a.x, 180.0 - a.y, 0.0)
 
 
 ## One keyframe colour (a 3-float array under "color"; WHITE on junk).
@@ -441,6 +533,10 @@ func apply_daylight(hour: float) -> void:
 	if d.is_empty():
 		return
 	_daylight_hour = hour
+	# The sun tracks the clock too (sun_path keyframes); the anchor is the
+	# area's own sun_rotation_deg (look.json or override), the same one the
+	# build-time fixed rotation uses.
+	sun.rotation_degrees = sun_rotation_at(hour, _rotation_deg())
 	sun.light_color = _base_sun_color * (d["sun_color"] as Color)
 	sun.light_energy = float(_look.get("sun_energy", 2.0)) * float(d["sun_energy"])
 	env.ambient_light_color = _base_amb_color * (d["ambient_color"] as Color)
