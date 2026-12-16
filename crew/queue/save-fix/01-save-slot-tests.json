@@ -1,0 +1,25 @@
+{
+ "id": "save-slot-tests",
+ "title": "Failing test: pause Save writes the title Continue slot + autosave on area travel",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_save_slot.gd"
+ ],
+ "context": [
+  "game/scripts/save.gd",
+  "game/scripts/game.gd",
+  "game/ui/pause_menu.gd",
+  "game/ui/title_screen.gd",
+  "tests/test_b1_foundations.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Write failing tests in `tests/test_save_slot.gd` (synchronous runner: NO `await`; existing tests in tests/ show the pattern). Do not edit game code. The bug being locked in: pause-menu Save writes slot 1 (`pause_menu.gd` `Save.write(1)`) but title Continue checks/reads slot 0 (`title_screen.gd` `has_save(0)` / `read(0)`), and there is no autosave.\n\nIMPORTANT: tests run against real `user://`. At the start of the test, back up any existing `user://save_0.json` and `user://save_1.json` contents in memory (and remember which existed), remove them for the test, and restore/delete them at the end so a real save is never clobbered (use helper functions; use `DirAccess.remove_absolute(ProjectSettings.globalize_path(\"user://...\"))`).\n\nReach new/missing APIs dynamically (`has_method` / `.call`) so a missing method fails as a FAIL assertion, never a parse/SCRIPT ERROR.\n\n1. **Pause Save -> title slot match (real path):** instantiate `res://game/ui/pause_menu.tscn`, add to root, `menu.call(\"open\")`, set `Game.money = 321` (save/restore the old value), trigger the Save button (`get_node(\"PauseBox/VBox/SaveButton\")` pressed signal, or `menu.call(\"_on_save\")`). Assert `Save.has_save(0)` is true and `Save.has_save(1)` is false; `Save.read(0)` has `money == 321` and version 1. Assert the status label (`PauseBox/VBox/StatusLabel`) shows a saved message (contains \"saved\" case-insensitive).\n2. **Title Continue sees it:** with slot 0 present, instantiate `res://game/scenes/title.tscn` (or the title scene script's real path — check `game/ui/title_screen.gd` / scene file), add to root, and assert its Continue button (`Buttons/ContinueButton`) is visible; remove/free. With slot 0 removed (and slot 1 present only), it must be hidden. If the title scene cannot be instantiated headless, fall back to asserting the exact production contract `Save.has_save(0)` == true and document via assert message — but try the real scene first.\n3. **`Game.autosave()`:** must exist (`Game.has_method(\"autosave\")`), return true and write slot 0: set `Game.money = 654`, call `bool(Game.call(\"autosave\"))`, assert `Save.read(0).money == 654` and `Save.has_save(0)`. Restore money.\n4. **`Game.should_autosave_travel(from_scene_path, to_scene_path)`** (static or instance method, call via script/instance): true for `res://game/scenes/town.tscn` -> `res://game/scenes/stream2.tscn`, `stream2.tscn` -> `town.tscn`, `town.tscn` -> `res://game/scenes/test_interior.tscn`; FALSE when from is `res://game/scenes/title.tscn` (New Game / Continue leaving title) or when to is `res://game/scenes/title.tscn` (quit to title); FALSE for empty from. Also check `travel_to` path source actually references autosave (read the real code path expectation in point 5 is out of scope for a unit test; keep the helper tests here).\n5. **Round trip:** after `autosave()` with money 654, `Game.apply_state(Save.read(0))` keeps money 654 (restore original state after: money, area if touched).\n\nConfirm the file fails now with FAIL lines and no SCRIPT ERROR.",
+ "checks": [
+  "test -f tests/test_save_slot.gd && grep -q 'func test_' tests/test_save_slot.gd && out=$(TEST_ONLY=test_save_slot.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_save_slot.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

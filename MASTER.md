@@ -27,17 +27,20 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
     from now on; **music is happening**; audio licensing rule (no shipped AI audio).
   - Rejected from research: LFM3 switch, research lighting preset (already solved), per-fish
     hook-shyness / per-pool pressure (stock covers it). Kokoro stays.
-- **`main` = `c5b8ed7`, pushed to `origin/main`** (public repo `rayman546/tenkara-morning`). Working tree
+- **`main` = `158770d`, pushed to `origin/main`** (public repo `rayman546/tenkara-morning`). Working tree
   clean; all merged milestones on main.
+- **`save-fix` merged (2026-12-15, first audit fix):** `Save.DEFAULT_SLOT := 0`; pause-menu Save now
+  writes slot 0 (the slot title Continue checks/reads — previously wrote 1, so Continue never appeared);
+  `Game.autosave()` writes slot 0; `Game.should_autosave_travel(from, to)` (false from/to title, empty
+  source) gates `Game.travel_to`, which autosaves before every in-play scene change. Tests
+  `tests/test_save_slot.gd` (5). Crew 7 min, 2 merged + 1 superseded (reviewer fixup to the test's
+  static/instance dispatch). Not yet live-played by Topher (title Continue + travel autosave).
 - **`fish-mouse-steer` built but NOT merged (parked 2026-12-15):** `crew/fish-mouse-steer/integration`
   @ `98de641` (local branch only, cut before `c5b8ed7`): relative captured mouse steering (default) +
   screen-absolute mode, plus pause-menu `MouseSteerToggle` checkbox (352/0 on the branch). Topher will
   live-test the A/B and say "continue" before it merges; do not queue over its files until then.
-- **Tests: 346 passed / 0 failed on main** (`godot --headless --path . -s tests/run_tests.gd`; run
+- **Tests: 351 passed / 0 failed on main** (`godot --headless --path . -s tests/run_tests.gd`; run
   `--import` first on a fresh checkout or new `class_name` scripts).
-- **Known bug found (2026-12-15 audit, being fixed first):** pause-menu Save writes slot 1 while title
-  Continue checks/reads slot 0 — manual save never surfaces; no autosave exists. Fixed by milestone
-  `save-fix` plus autosave on area travel.
 - **Order approved (Topher 2026-12-15)** — in "Planned queue" below; includes audit finds: night has no
   time-of-day look (living-world needs it), ~60 TRELLIS props uninstalled, 7/12 animated fish unused
   (J1), Dot/Hana share one Kokoro voice, gamepad never play-tested.
@@ -116,6 +119,7 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 
 | Milestone | Date | Outcome |
 |---|---|---|
+| **save-fix** | 2026-12-15 | `158770d`; `Save.DEFAULT_SLOT=0`; pause Save slot 0 (was 1 while title Continue reads 0); `Game.autosave()` + `should_autosave_travel` gating `travel_to` (no autosave from/to title); `tests/test_save_slot.gd` (5 tests). 351/0. |
 | **fish-feel-fix** | 2026-12-15 | `20eb40e`; water-mask fight lateral bounds (shadow/gauge sign sync incl. pond near-bank), HUD Line Out meter, surge-to-center banner, 2 new test files, refreshed review frames/look note. 346/0. |
 | **fish-feel** | 2026-12-15 | `c32451f`; directional fight bar (1:1 gold rod knob, teal/red fish velocity marker) + braking physics (0.35/0.85/1.30x, surge 1.5x, tau 0.25s), 3 new tuning keys, review frames/look note. 340/0. |
 | **npc-facts-dialogue** | 2026-12-15 | `21a6cd1`; data-driven FactSheet for all NPCs (species/lanes/trophies/hatches/active-by-water/shop/journal/most-valuable), Journal total/biggest_any/latest, richer personas + greetings + 4 NPC chips + personal facts, AskPanel greeting/chips, expanded offline replies, decimal sentence-split fix, pond sidecar fix, 108-case truth suite with must rules + alien forbidden, review scenario/look note. Live: heldout 10/10, game 7/8, truth 106/108. 328/0. |
@@ -164,7 +168,7 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 
 **Approved order (Topher 2026-12-15 — after research ingest and the "what did we forget" audit):**
 0. ~~`save-fix`: pause-menu Save slot == title Continue slot + autosave on area travel~~
-   *(queued 2026-12-15, milestone `save-fix`)*.
+   — **done 2026-12-15** (merged `158770d`, 351/0).
 1. **m28 — wire the real player house interior** (shells/furniture/tiles/cards already delivered; the
    town HOUSE door currently opens `test_interior` labelled "Test House"). Lands before living-world so
    "sleep at 2 AM, wake at home" has a real home.

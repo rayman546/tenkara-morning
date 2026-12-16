@@ -1,0 +1,25 @@
+{
+ "id": "save-slot-tests-fix",
+ "title": "Fix-up: Failing test: pause Save writes the title Continue slot + autosave on area travel",
+ "size": "S",
+ "worker": "tomato",
+ "owns": [
+  "tests/test_save_slot.gd"
+ ],
+ "context": [
+  "game/scripts/save.gd",
+  "game/scripts/game.gd",
+  "game/ui/pause_menu.gd",
+  "game/ui/title_screen.gd",
+  "tests/test_b1_foundations.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Fix the test helper in tests/test_save_slot.gd. `_has_should_autosave_static()` currently treats ANY method named `should_autosave_travel` as static and calls it on `game.get_script()`, which breaks or errors if the implementation is an instance method.\n\nMake `_call_should_autosave(game, from_path, to_path)` robust: if `game.has_method(\"should_autosave_travel\")` is true, call it directly on the `game` instance (`game.call(\"should_autosave_travel\", from_path, to_path)`) \u2014 in Godot 4 calling a static method on an instance works too; otherwise, if `game.get_script() != null and game.get_script().has_method(\"should_autosave_travel\")`, call it on the script (`.call`), else return false (which fails the assertions). Delete the `_has_should_autosave_static` helper. Add a short comment explaining why. Keep everything else in the test file unchanged, and keep the test failing red now (missing impl) with FAIL lines and no SCRIPT ERROR.",
+ "checks": [
+  "test -f tests/test_save_slot.gd && grep -q 'func test_' tests/test_save_slot.gd && out=$(TEST_ONLY=test_save_slot.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_save_slot.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/save-fix/save-slot-tests"
+}

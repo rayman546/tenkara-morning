@@ -1,0 +1,30 @@
+{
+  "id": "save-slot-impl",
+  "title": "Fix save slot mismatch (pause Save == title Continue slot 0) + Game.autosave on area travel",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "save-slot-tests",
+    "save-slot-tests-fix"
+  ],
+  "owns": [
+    "game/ui/pause_menu.gd",
+    "game/scripts/game.gd",
+    "game/scripts/save.gd"
+  ],
+  "context": [
+    "tests/test_save_slot.gd",
+    "game/ui/pause_menu.gd",
+    "game/ui/title_screen.gd",
+    "game/scripts/game.gd",
+    "game/scripts/save.gd",
+    "tests/test_b1_foundations.gd"
+  ],
+  "brief": "Make `tests/test_save_slot.gd` pass without editing tests. Root cause: `game/ui/pause_menu.gd` `_on_save` calls `get_node(\"Save\").write(1)` while `game/ui/title_screen.gd` checks `has_save(0)` and reads `Save.read(0)`. Nothing writes slot 0, so Continue never appears.\n\n1. `game/scripts/save.gd`: add `const DEFAULT_SLOT := 0` (keep existing API and behaviour; `has_save(slot: int = DEFAULT_SLOT)`, `write`, `read` unchanged otherwise).\n2. `game/ui/pause_menu.gd`: `_on_save` writes `Save.DEFAULT_SLOT` (0) instead of 1; keep the \"Progress saved!\"/\"Save failed.\" status text.\n3. `game/scripts/game.gd`:\n- `func autosave() -> bool`: if tree/root has node `Save`, return `bool(root.get_node(\"Save\").call(\"write\", 0))` (or `Save.DEFAULT_SLOT`); else false. No other side effects (does not move the player or reset anything).\n- `static func should_autosave_travel(from_scene_path: String, to_scene_path: String) -> bool`: return false when `from_scene_path == \"\"`, or `from_scene_path.ends_with(\"title.tscn\")`, or `to_scene_path.ends_with(\"title.tscn\")`; else true.\n- In `travel_to(scene_path: String)`: before the fade/scene change (capture it before any await), read the current scene path (`get_tree().current_scene.scene_file_path` when `get_tree() != null and get_tree().current_scene != null`, else \"\"); if `should_autosave_travel(prev_path, scene_path)` call `autosave()`. This makes every in-play area transition (signposts/doors/interiors in `area_base.gd` all go through `Game.travel_to`) autosave to slot 0, while New Game / Continue leaving `title.tscn` and Quit-to-title never overwrite the save. Keep `is_traveling` guard and all existing behaviour intact.\n4. Do not change the title screen, save file format/version, or existing keys. Keep GDScript typed/tabs.\n\nRun `tests/test_save_slot.gd` green (no SCRIPT ERROR), then the existing save/UI tests (`test_b1_foundations.gd`, `test_art3_ui.gd`, `test_b8_playable.gd`), then the full `suite` with 0 failed (note the suite includes tests that call travel_to \u2014 make sure autosave writes don't break them; if a test trips on user://save_0.json, report NEEDS rather than weakening a test).",
+  "checks": [
+    "out=$(TEST_ONLY=test_save_slot.gd,test_b1_foundations.gd,test_art3_ui.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
