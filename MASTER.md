@@ -27,8 +27,8 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
     from now on; **music is happening**; audio licensing rule (no shipped AI audio).
   - Rejected from research: LFM3 switch, research lighting preset (already solved), per-fish
     hook-shyness / per-pool pressure (stock covers it). Kokoro stays.
-- **`main` = `43ddcc7`, pushed to `origin/main`** (public repo `rayman546/tenkara-morning`; docs/handoff
-  commit on top of `68d3a1b` fish-batch-2 sprites; code main before that = `3f125ee` m28). Working tree clean.
+- **`main` = latest pushed commit** (docs/handoff commits on top of `68d3a1b` fish-batch-2 sprites;
+  code main before that = `3f125ee` m28). Working tree clean.
 - **`living-world-core` BUILT on `crew/living-world-core/integration` @ `f1c77a9` — NOT merged to main
   yet (awaiting Topher's "continue" / handoff session):** full suite **386/0** in
   `~/Games/vibes/tm-crew/_integration` (from 358/0). Crew 1h50, 5 merged + 3 superseded fixups.

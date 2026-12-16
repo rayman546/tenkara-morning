@@ -7,8 +7,8 @@ Read in order first: MASTER.md → DESIGN.md → AGENTS.md → ~/Projects/crew/O
 Old docs live in docs/archive/ and are history only. This handoff written 2026-12-16.
 
 CURRENT STATE (2026-12-16):
-- main = 43ddcc7 pushed (docs/handoff commit on top of 68d3a1b: fish-batch-2 sprites + roster doc;
-  code main before that = 3f125ee m28). Full suite 358/0 on code main (386/0 on the living-world-core
+- main = latest pushed commit (docs/handoff commits sit on top of code+sprites commit 68d3a1b; code
+  main before that = 3f125ee m28). Full suite 358/0 on code main (386/0 on the living-world-core
   integration below). Working tree clean.
 - JUST FINISHED ON INTEGRATION, NOT MERGED: milestone `living-world-core` on branch
   `crew/living-world-core/integration` @ `f1c77a9`; verified suite 386/0 in
