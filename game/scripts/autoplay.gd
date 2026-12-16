@@ -2,6 +2,26 @@ class_name Autoplay
 extends RefCounted
 
 
+## Living world: Hana's counter has hours (data in data/npc/fishmonger.json).
+## Sell only at open hours, through the real paths: the bed path
+## (Clock.apply_sleep) covers the night closure and Clock.advance (the same
+## call the game loop ticks) covers the short stretch left before opening.
+## Never a debug bypass flag.
+static func _sell_creel(econ: Node, clk: Node) -> int:
+	if econ != null and clk != null and not bool(econ.is_market_open(float(clk.hour))):
+		clk.call("apply_sleep", float(clk.hour))
+		var day_len := 1008.0
+		var root := (Engine.get_main_loop() as SceneTree).root
+		var g := root.get_node_or_null("Game") if root != null else null
+		if g != null:
+			day_len = float(g.get("tuning").get("day_length_seconds", 1008.0))
+		var guard := 0
+		while not bool(econ.is_market_open(float(clk.hour))) and guard < 48:
+			clk.advance(day_len / 24.0)
+			guard += 1
+	return int(econ.sell_all_creel())
+
+
 static func run(area_id: String, seed_val: int = 1, policy: String = "balanced") -> Dictionary:
 	if area_id == "campaign":
 		return _run_campaign(seed_val, policy)
@@ -75,11 +95,11 @@ static func run(area_id: String, seed_val: int = 1, policy: String = "balanced")
 		fsh.resolve_catch(keep)
 		catches += 1
 		if cr.is_full():
-			econ.sell_all_creel()
+			_sell_creel(econ, clk)
 		round_idx += 1
 
 	if cr.count() > 0:
-		econ.sell_all_creel()
+		_sell_creel(econ, clk)
 	if g.money >= 170:
 		econ.buy_item("rod_carbon_t2")
 		econ.buy_item("tippet_3x_t2")
@@ -205,7 +225,7 @@ static func _run_campaign(seed_val: int, policy: String) -> Dictionary:
 				kept_count += 1
 			if do_keep and cr.is_full():
 				g.load_area("town")
-				econ.sell_all_creel()
+				_sell_creel(econ, clk)
 				if g.money < 290:
 					g.load_area("stream2")
 		round_i += 1
@@ -213,7 +233,7 @@ static func _run_campaign(seed_val: int, policy: String) -> Dictionary:
 	# 2. Return to Hub, sell any remaining creel, buy Master Rod (200) + 2X Heavy Tippet (90)
 	g.load_area("town")
 	if cr.count() > 0:
-		econ.sell_all_creel()
+		_sell_creel(econ, clk)
 	var b1: Dictionary = econ.buy_item("rod_master_t3")
 	var b2: Dictionary = econ.buy_item("tippet_2x_t3")
 	var upgraded := bool(b1.get("ok", false)) and bool(b2.get("ok", false))
@@ -449,7 +469,7 @@ static func _run_natural(seed_val: int, policy: String) -> Dictionary:
 				kept_count += 1
 			if do_keep and cr.is_full():
 				g.load_area("town")
-				econ.sell_all_creel()
+				_sell_creel(econ, clk)
 				if g.money < 290:
 					g.load_area("stream2")
 		elif res == "no_rise":
@@ -460,7 +480,7 @@ static func _run_natural(seed_val: int, policy: String) -> Dictionary:
 	# 2. Return to Hub, sell remaining creel, buy Master Rod + 2X Heavy Tippet
 	g.load_area("town")
 	if cr.count() > 0:
-		econ.sell_all_creel()
+		_sell_creel(econ, clk)
 	var b1: Dictionary = econ.buy_item("rod_master_t3")
 	var b2: Dictionary = econ.buy_item("tippet_2x_t3")
 	var upgraded := bool(b1.get("ok", false)) and bool(b2.get("ok", false))

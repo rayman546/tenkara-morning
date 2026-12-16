@@ -28,6 +28,44 @@ func sell_price(fish: Dictionary) -> int:
 	return maxi(1, int(roundf(raw_price)))
 
 
+## Hana's market hours: DATA in data/npc/fishmonger.json (open tuning
+## decision), with the 6 AM - 7 PM fallback when the record is missing.
+func market_hours() -> Dictionary:
+	var d := DataLoader.load_dict("res://data/npc/fishmonger.json", ["market_hours"])
+	var mh: Variant = d.get("market_hours", null)
+	if mh is Dictionary and (mh as Dictionary).has("open") and (mh as Dictionary).has("close"):
+		return {"open": float((mh as Dictionary)["open"]), "close": float((mh as Dictionary)["close"])}
+	return {"open": 6.0, "close": 19.0}
+
+
+## True while [open, close) covers the hour (the close hour is closed; a
+## wrapping window close <= open stays open across midnight).
+func is_market_open(hour: float) -> bool:
+	var mh := market_hours()
+	var open_hour := float(mh["open"])
+	var close_hour := float(mh["close"])
+	if open_hour <= close_hour:
+		return hour >= open_hour and hour < close_hour
+	return hour >= open_hour or hour < close_hour
+
+
+func fishmonger_name() -> String:
+	var d := DataLoader.load_dict("res://data/npc/fishmonger.json", ["name"])
+	var nm := str(d.get("name", ""))
+	return nm if nm != "" else "Hana"
+
+
+## 12-hour clock label for a game hour: 6.0 -> "6 AM", 19.0 -> "7 PM".
+func format_12h(hour: float) -> String:
+	var h24 := int(floor(hour)) % 24
+	if h24 < 0:
+		h24 += 24
+	var h12 := h24 % 12
+	if h12 == 0:
+		h12 = 12
+	return "%d %s" % [h12, "AM" if h24 < 12 else "PM"]
+
+
 func release_bounty(fish: Dictionary) -> int:
 	return maxi(2, int(roundf(float(sell_price(fish)) * 0.35)))
 

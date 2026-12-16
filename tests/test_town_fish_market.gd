@@ -179,6 +179,12 @@ func test_town_spawns_fishmonger_and_opens_sell_ui_from_talking(t) -> void:
 	var cr := _autoload("Creel")
 	t.assert_true(g != null and cr != null, "Game/Creel autoload missing")
 	if g != null and cr != null and sell_btn != null:
+		# Hana's counter keeps hours (data/npc/fishmonger.json); park the clock at an
+		# open hour for this sale and restore it right after (tests run in any order).
+		var clk := _autoload("Clock")
+		var saved_hour: float = float(clk.get("hour")) if clk != null else 6.0
+		if clk != null:
+			clk.set("hour", 10.0)
 		var saved_money: int = int(g.get("money"))
 		var saved_fish: Array = cr.call("items")
 		cr.call("clear")
@@ -192,6 +198,8 @@ func test_town_spawns_fishmonger_and_opens_sell_ui_from_talking(t) -> void:
 		cr.call("clear")
 		for raw in saved_fish:
 			cr.call("add", raw)
+		if clk != null:
+			clk.set("hour", saved_hour)
 
 	town.free()
 	_restore_stream(t)
