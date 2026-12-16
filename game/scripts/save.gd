@@ -1,13 +1,15 @@
 extends Node
 
 const CURRENT_VERSION := 1
+## The single save slot the game uses: pause Save writes it, title Continue reads it.
+const DEFAULT_SLOT := 0
 
 
 func slot_path(slot: int) -> String:
 	return "user://save_%d.json" % slot
 
 
-func has_save(slot: int = 0) -> bool:
+func has_save(slot: int = DEFAULT_SLOT) -> bool:
 	return FileAccess.file_exists(slot_path(slot))
 
 
