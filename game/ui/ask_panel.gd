@@ -64,6 +64,10 @@ func open_for(npc_id: String) -> void:
 			_shop_btn.text = "Open Shop"
 	if _ask_box != null:
 		_ask_box.visible = true
+	# The greeting now lives in ReplyLabel; drop any subtitle left over from a
+	# previous talk so the line never shows twice.
+	if _subtitles != null:
+		_subtitles.visible = false
 
 
 ## Fill the four question chips from the NPC's suggested_questions (data-driven);
@@ -102,7 +106,6 @@ func _show_greeting(npc: Dictionary) -> void:
 	var greeting := str(greetings[idx])
 	if _reply_label != null:
 		_reply_label.text = greeting
-	show_subtitle(greeting, 4.5)
 	if tts_enabled and get_tree() != null and get_tree().root.has_node("TtsClient"):
 		get_tree().root.get_node("TtsClient").say_async(greeting, _npc_voice)
 
@@ -141,11 +144,20 @@ func submit_question(text: String) -> void:
 
 
 func _on_npc_sentence(txt: String, _idx: int) -> void:
-	if _reply_label != null:
-		_reply_label.text = (_reply_label.text + " " + txt).strip_edges()
-	show_subtitle(txt, 4.5)
+	_speak(txt, 4.5)
 	if tts_enabled and get_tree() != null and get_tree().root.has_node("TtsClient"):
 		get_tree().root.get_node("TtsClient").say_async(txt, _npc_voice)
+
+
+## One place per line: while the AskBox is visible the sentence goes to
+## ReplyLabel only (the panel already shows it); after the panel is closed the
+## sentence goes to the subtitle instead.
+func _speak(txt: String, seconds: float) -> void:
+	if _ask_box != null and _ask_box.visible:
+		if _reply_label != null:
+			_reply_label.text = (_reply_label.text + " " + txt).strip_edges()
+	else:
+		show_subtitle(txt, seconds)
 
 
 func _on_audio_ready(stream: AudioStreamWAV, _path: String) -> void:
