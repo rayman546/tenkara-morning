@@ -241,10 +241,10 @@ func test_icon_still_species_shows_still(t) -> void:
 	var still: Texture2D = g.get_species_texture("fish_ito_t4")
 	var shown: Texture2D = icon.texture if icon is TextureRect else null
 	t.assert_true(still != null, "fish_ito_t4 still texture must load")
-	t.assert_true(shown == still, "SwimIcon(fish_ito_t4) must fall back to the still")
+	t.assert_true(_shows_still(shown, still), "SwimIcon(fish_ito_t4) must fall back to the still")
 	icon.call("_process", 0.05)
 	var shown_after: Texture2D = icon.texture if icon is TextureRect else null
-	t.assert_true(shown_after == still, "still fallback must not animate")
+	t.assert_true(shown_after == shown and _shows_still(shown_after, still), "still fallback must not animate")
 	icon.free()
 
 
@@ -284,7 +284,7 @@ func test_hud_catch_panel_animates_minnow(t) -> void:
 	var g := _autoload("Game")
 	if icon_ito != null and g != null:
 		var ito_tex: Texture2D = icon_ito.texture if icon_ito is TextureRect else null
-		t.assert_true(ito_tex == g.get_species_texture("fish_ito_t4"),
+		t.assert_true(_shows_still(ito_tex, g.get_species_texture("fish_ito_t4")),
 				"catch-panel SwimIcon must fall back to the still for fish_ito_t4")
 
 	f.state = prev_state
@@ -325,7 +325,23 @@ func test_notebook_species_entries_use_swim_icon(t) -> void:
 			t.assert_true(ito_icon != null, "fish_ito_t4 entry must carry a SwimIcon too")
 			if ito_icon != null:
 				var ito_tex: Texture2D = ito_icon.texture if ito_icon is TextureRect else null
-				t.assert_true(ito_tex == g.get_species_texture("fish_ito_t4"),
+				t.assert_true(_shows_still(ito_tex, g.get_species_texture("fish_ito_t4")),
 						"fish_ito_t4 SwimIcon must show the still (no swim data)")
 	j.clear()
 	nb.queue_free()
+
+
+# A still fallback may be the still itself or the still padded to the swim frame
+# geometry (SwimIcon.padded_still: an AtlasTexture over the whole still with
+# symmetric 8/12 px margins per 160x80) — both show exactly the still's pixels.
+func _shows_still(tex: Texture2D, still: Texture2D) -> bool:
+	if tex == null or still == null:
+		return false
+	if tex == still:
+		return true
+	var at := tex as AtlasTexture
+	if at == null or at.atlas != still or at.region != Rect2(Vector2.ZERO, still.get_size()):
+		return false
+	var pad: Vector2 = still.get_size() * (Vector2(176.0 / 160.0, 104.0 / 80.0) - Vector2.ONE) * 0.5
+	pad = pad.round()
+	return at.margin == Rect2(pad, pad * 2.0)

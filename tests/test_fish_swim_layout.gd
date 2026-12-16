@@ -82,7 +82,7 @@ func _find_still_rect(icon: Control, still: Texture2D) -> TextureRect:
 		if n == null:
 			continue
 		var tr := n as TextureRect
-		if tr != null and tr.texture == still:
+		if tr != null and _shows_still(tr.texture, still):
 			return tr
 		for c in n.get_children():
 			stack.append(c)
@@ -143,7 +143,14 @@ func test_layout_icon_same_footprint_swim_vs_still(t) -> void:
 		# draws at native size; SCALE only counts when the rect is exactly the still's
 		# size (a SCALE rect stretched to 176x104 is the old scaled-up behavior).
 		var native_centered: bool = false
-		if still_rect.stretch_mode == TextureRect.STRETCH_KEEP_CENTERED:
+		if still_rect.stretch_mode == TextureRect.STRETCH_KEEP_CENTERED and still_rect.texture == still:
+			native_centered = true
+		elif still_rect.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_CENTERED \
+				and still_rect.texture != still \
+				and still_rect.texture.get_size() == still.get_size() * SWIM_SCALE \
+				and still_rect.size == still_rect.texture.get_size():
+			# Padded still (symmetric margins, checked by _shows_still) aspect-fit
+			# into a box of exactly its own size: 1:1 art scale, centered.
 			native_centered = true
 		elif still_rect.stretch_mode == TextureRect.STRETCH_SCALE and still_rect.size == still.get_size():
 			native_centered = true
@@ -241,3 +248,62 @@ func test_layout_notebook_catalog_heights_equal(t) -> void:
 			"catalog card heights must match so still rows do not sit higher than swim rows")
 	j.call("clear")
 	nb.queue_free()
+
+# Regression (orchestrator 2026-12-16, j1 frames): the catch panel drew the
+# still Ito at 1x while swim fish drew at 2x, because SwimIcon scaled the node
+# and Containers reset a child's scale on every sort. A still must reach the
+# icon's art scale through the same aspect-fit geometry as a swim frame: a
+# 176x104 (padded) texture, node scale ONE, keep-aspect-centered stretch.
+func test_layout_catch_still_survives_container_sort(t) -> void:
+	var f := _autoload("Fishing")
+	var hud_scene := load("res://game/ui/fishing_hud.tscn") as PackedScene
+	t.assert_true(f != null and hud_scene != null, "Fishing autoload + fishing_hud.tscn required")
+	if f == null or hud_scene == null:
+		return
+	var hud := hud_scene.instantiate()
+	(Engine.get_main_loop() as SceneTree).root.add_child(hud)
+	var icon := _find_swim_icon(hud.get_node_or_null("CatchPanel"))
+	t.assert_true(icon != null, "SwimIcon missing in CatchPanel")
+	var prev_state: String = f.state
+	var prev_catch: Dictionary = f.current_catch.duplicate()
+	if icon != null:
+		f.state = "CAUGHT"
+		f.current_catch = {"species_id": "fish_ito_t4", "name": "Ito", "tier": 4, "length_cm": 30.0}
+		hud._process(0.016)
+		# Force the containers above the icon to sort (they reset child scale).
+		var chain: Array[Container] = []
+		var p := icon.get_parent()
+		while p != null and p != hud:
+			if p is Container:
+				chain.push_front(p as Container)
+			p = p.get_parent()
+		for c in chain:
+			c.notification(Container.NOTIFICATION_SORT_CHILDREN)
+		var tr := icon as TextureRect
+		t.assert_eq(icon.scale, Vector2.ONE, "SwimIcon must not rely on node scale (containers reset it)")
+		t.assert_true(tr != null and tr.texture != null, "still fallback must set a texture")
+		if tr != null and tr.texture != null:
+			t.assert_eq(tr.texture.get_size(), Vector2(176, 104),
+					"still fallback is padded to the swim frame geometry (176x104)")
+			t.assert_eq(tr.stretch_mode, TextureRect.STRETCH_KEEP_ASPECT_CENTERED,
+					"still and swim frames share the aspect-fit stretch")
+		var swim_icon_min: Vector2 = icon.custom_minimum_size
+		t.assert_eq(swim_icon_min, Vector2(352, 208), "catch panel footprint stays 2x the 176x104 box")
+	f.state = prev_state
+	f.current_catch = prev_catch
+	hud.queue_free()
+
+# A still fallback may be the still itself or the still padded to the swim frame
+# geometry (SwimIcon.padded_still: an AtlasTexture over the whole still with
+# symmetric 8/12 px margins per 160x80) — both show exactly the still's pixels.
+func _shows_still(tex: Texture2D, still: Texture2D) -> bool:
+	if tex == null or still == null:
+		return false
+	if tex == still:
+		return true
+	var at := tex as AtlasTexture
+	if at == null or at.atlas != still or at.region != Rect2(Vector2.ZERO, still.get_size()):
+		return false
+	var pad: Vector2 = still.get_size() * (Vector2(176.0 / 160.0, 104.0 / 80.0) - Vector2.ONE) * 0.5
+	pad = pad.round()
+	return at.margin == Rect2(pad, pad * 2.0)

@@ -114,15 +114,18 @@ func test_catch_panel_shows_2x_nearest_fish_sprite(t) -> void:
 		t.assert_eq(sprite_node.custom_minimum_size, Vector2(352, 208), "CatchPanel FishSprite should reserve the 2x swim footprint (352x208)")
 		t.assert_eq(sprite_node.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST, "CatchPanel FishSprite must use TEXTURE_FILTER_NEAREST")
 		# The still draws centered inside the footprint at 2x (a 320x160 drawn
-		# rect): node scale 2x over an engine-centered KEEP_CENTERED texture, with
-		# the pivot at the rect center so scaling keeps it centered.
-		t.assert_eq(sprite_node.texture.get_size() * sprite_node.scale, Vector2(320, 160), "the still must draw at 2x (a 320x160 rect) inside the reserved footprint")
-		t.assert_eq(sprite_node.stretch_mode, TextureRect.STRETCH_KEEP_CENTERED, "the still must draw at its 2x art scale, not scaled up by the rect")
-		# Force the laid-out footprint so the centering assertion is meaningful
-		# (headless runs get no viewport sort pass); the resized pivot must be
-		# the rect center.
-		sprite_node.size = sprite_node.get_combined_minimum_size()
-		t.assert_eq(sprite_node.pivot_offset, sprite_node.size * 0.5, "the 2x still must stay centered in the reserved footprint")
+		# rect): SwimIcon pads the 160x80 still to the 176x104 swim frame geometry
+		# (symmetric margins) and aspect-fits it into the 352x208 box, exactly like
+		# a swim frame. No node scale (Containers reset it on every sort).
+		var tex_size: Vector2 = sprite_node.texture.get_size()
+		t.assert_eq(tex_size, Vector2(176, 104), "the still is padded to the 176x104 swim frame geometry")
+		t.assert_eq(sprite_node.stretch_mode, TextureRect.STRETCH_KEEP_ASPECT_CENTERED, "the padded still aspect-fits the footprint like a swim frame")
+		t.assert_eq(sprite_node.scale, Vector2.ONE, "no node scale: containers reset it")
+		var fit: float = minf(sprite_node.custom_minimum_size.x / tex_size.x, sprite_node.custom_minimum_size.y / tex_size.y)
+		t.assert_eq(Vector2(160, 80) * fit, Vector2(320, 160), "the still must draw at 2x (a 320x160 rect) inside the reserved footprint")
+		var at := sprite_node.texture as AtlasTexture
+		t.assert_true(at != null and at.region == Rect2(0, 0, 160, 80) and at.margin == Rect2(8, 12, 16, 24),
+				"the 2x still must stay centered in the reserved footprint (symmetric 8/12 px padding)")
 
 	f.state = prev_state
 	f.current_catch = prev_catch
