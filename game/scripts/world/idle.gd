@@ -20,7 +20,9 @@ func _ready() -> void:
 				_species_list.append(sp)
 
 
-func start(p_area_id: String, p_lane_id: String, p_policy: String = "release") -> void:
+## Living world default: a kept idle session is the design default
+## (DESIGN "Living world"); "release" stays available as an explicit policy.
+func start(p_area_id: String, p_lane_id: String, p_policy: String = "keep") -> void:
 	area_id = p_area_id
 	lane_id = p_lane_id
 	policy = p_policy if (p_policy == "keep" or p_policy == "release") else "release"

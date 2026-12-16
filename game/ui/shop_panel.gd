@@ -21,6 +21,36 @@ var _box_full := Rect2()
 ## True while open_mode() shows a sell-only shop; refresh() grows the compact
 ## panel when creel icons make it taller.
 var _sell_only := false
+## The open_mode() mode string ("full" | "tackle" | "fish_market"); only the
+## fish_market counter obeys Hana's market hours.
+var _mode := "full"
+
+
+## True when the current mode is Hana's fish-market counter AND the market
+## is shut at the in-game hour (hours are data; Dot's tackle shop never
+## closes). Economy missing => open, so a bare harness cannot soft-lock.
+func _market_open() -> bool:
+	if _mode != "fish_market":
+		return true
+	var root := get_tree().root if get_tree() != null else null
+	if root == null or not root.has_node("Economy"):
+		return true
+	var hour := 6.5
+	if root.has_node("Clock"):
+		hour = float(root.get_node("Clock").hour)
+	return bool(root.get_node("Economy").is_market_open(hour))
+
+
+## The closed-counter line, with the opening hour read from the NPC data
+## and rendered on the 12-hour clock ("...opens at 6 AM.").
+func _closed_message() -> String:
+	var root := get_tree().root if get_tree() != null else null
+	var econ := root.get_node_or_null("Economy") as Node
+	if econ == null:
+		return "The market is closed."
+	var who := str(econ.fishmonger_name())
+	var open_label := str(econ.call("format_12h", float(econ.market_hours()["open"])))
+	return "The market is closed. %s opens at %s." % [who, open_label]
 
 
 func _ready() -> void:
@@ -43,6 +73,7 @@ func open() -> void:
 ## (catalog + sell); the "fish_market" shop_role opens the compact
 ## sell-only counter: no catalog, no buy preview.
 func open_mode(mode: String = "full") -> void:
+	_mode = mode
 	if _panel != null:
 		_panel.visible = true
 	var sell_only: bool = mode == "fish_market"
@@ -72,6 +103,23 @@ func open_mode(mode: String = "full") -> void:
 	if _preview_panel != null:
 		_preview_panel.visible = not sell_only
 	refresh()
+
+
+## Closed market: the sell button greys out and the counter carries the
+## closed message (opening hour straight from the NPC data). Dot's modes
+## (full/tackle) never close: a reused panel re-enables the sell button and
+## drops a stale closed line whenever the mode switches away.
+func _refresh_market_hours() -> void:
+	var closed: bool = _sell_only and not _market_open()
+	if _sell_btn != null:
+		_sell_btn.disabled = closed
+	if _msg_label != null:
+		if closed:
+			_msg_label.text = _closed_message()
+		elif _msg_label.text == _closed_message():
+			# Reopened (or Dot's mode): drop the stale closed line (a sale or
+			# purchase message stays as-is).
+			_msg_label.text = ""
 
 
 func close() -> void:
@@ -146,6 +194,7 @@ func refresh() -> void:
 	if _creel_label != null and cr != null:
 		_creel_label.text = "Fish Market (%d fish in creel)" % cr.count()
 	_refresh_creel_icons(cr, g)
+	_refresh_market_hours()
 	_apply_sell_height()
 	if _catalog_list != null and econ != null and g != null:
 		for ch in _catalog_list.get_children():
@@ -216,6 +265,11 @@ func _update_preview() -> void:
 
 
 func _on_sell_pressed() -> void:
+	if not _market_open():
+		if _msg_label != null:
+			_msg_label.text = _closed_message()
+		refresh()
+		return
 	if get_tree().root.has_node("Economy"):
 		var earned: int = get_tree().root.get_node("Economy").sell_all_creel()
 		if _msg_label != null:
@@ -229,6 +283,21 @@ func _on_buy_pressed(item_id: String) -> void:
 		if _msg_label != null:
 			_msg_label.text = str(res.get("message", ""))
 	refresh()
+
+
+## Throttled watch so the counter reacts when the clock crosses Hana's
+## opening/closing hour while the panel stays open (no per-frame lookups).
+var _hours_watch := 0.0
+
+
+func _process(delta: float) -> void:
+	if _panel == null or not _panel.visible or _mode != "fish_market":
+		return
+	_hours_watch += delta
+	if _hours_watch < 0.5:
+		return
+	_hours_watch = 0.0
+	_refresh_market_hours()
 
 
 ## Sell-only mode: keep the panel compact and expand it only while the creel

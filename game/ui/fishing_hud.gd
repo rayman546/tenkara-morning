@@ -21,6 +21,7 @@ extends CanvasLayer
 @onready var _catch_panel: PanelContainer = $CatchPanel
 @onready var _catch_sprite: TextureRect = $CatchPanel/VBox/FishSprite
 @onready var _catch_label: Label = $CatchPanel/VBox/CatchLabel
+@onready var _catch_price_label: Label = $CatchPanel/VBox/PriceLabel
 @onready var _notice_panel: PanelContainer = get_node_or_null("NoticePanel") as PanelContainer
 @onready var _notice_label: Label = get_node_or_null("NoticePanel/Label") as Label
 @onready var _hint_panel: PanelContainer = get_node_or_null("ContextHintPanel") as PanelContainer
@@ -321,6 +322,9 @@ func refresh() -> void:
 			int(c.get("tier", 1)),
 			float(c.get("length_cm", 20.0))
 		]
+		# Travel-journal note: what the counter would pay, no floating numbers.
+		if _catch_price_label != null and get_tree().root.has_node("Economy"):
+			_catch_price_label.text = "Sells for %d coins." % int(get_tree().root.get_node("Economy").sell_price(c))
 
 
 func _place_track_marker(marker: Control, track_w: float, value: float) -> void:

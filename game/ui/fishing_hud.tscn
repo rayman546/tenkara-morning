@@ -284,6 +284,13 @@ text = "Landed!"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="PriceLabel" type="Label" parent="CatchPanel/VBox"]
+layout_mode = 2
+theme_type_variation = &"DarkLabel"
+theme_override_font_sizes/font_size = 13
+text = ""
+horizontal_alignment = 1
+
 [node name="Buttons" type="HBoxContainer" parent="CatchPanel/VBox"]
 layout_mode = 2
 alignment = 1
