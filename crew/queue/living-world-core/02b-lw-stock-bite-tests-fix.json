@@ -1,0 +1,37 @@
+{
+ "id": "lw-stock-bite-tests-fix",
+ "title": "Fix-up: Failing test: stock/drift/bite-share ecology + bite tables data + save v2",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "tests/test_living_world_stock.gd",
+  "tests/test_ecology_alias.gd",
+  "tests/test_eco_bite_area.gd",
+  "tests/test_world_systems.gd",
+  "tests/test_autoplay_audit.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-15-fish-roster-32.md",
+  "game/scripts/world/ecology.gd",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/save.gd",
+  "game/scripts/game.gd",
+  "data/species.json",
+  "data/areas/stream2.json",
+  "data/areas/circumference_pond.json",
+  "tests/test_ecology_alias.gd",
+  "tests/test_eco_bite_area.gd",
+  "tests/test_world_systems.gd",
+  "tests/test_autoplay_audit.gd",
+  "tests/test_save_slot.gd"
+ ],
+ "brief": "Fix the three reviewer points in the stock/bite test files (see existing tests/test_living_world_stock.gd):\n1. `test_release_and_keep_formulas`: 50 releases from stock 0.65 with `s += 0.08*(1-s)^2` reach only ~0.856 \u2014 loosen the upper bound to something reachable (e.g. > 0.8) or run more iterations.\n2. `test_stock_and_drift_alias_stream_stream2`: after `eco.reset()` stock is back at its starting value (~0.65), so drifting 2 days is a no-op while the other alias was kept (~0.51) -> false failure. Apply the same keep/release adjustments after reset before comparing both aliases, or compare both aliases from the same altered stock.\n3. Data fields: existing tests outside this job (test_area_stream, test_art1_fish, test_fact_sheet_full, test_hub_and_pond, test_m25_retire_and_budget, test_npc_facts_v2) still assert `species_caps` and species `active_hours`/`seasons` fields EXIST. Do NOT assert that those fields are removed \u2014 the impl keeps them as data alongside `species_stock` + `bite`, and only the bite logic stops reading them. Keep `species_stock`, `bite` and the new API assertions as written.\nKeep the rest of the tests unchanged; confirm red now (FAIL lines, no SCRIPT ERROR).",
+ "checks": [
+  "out=$(TEST_ONLY=test_living_world_stock.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_living_world_stock.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/living-world-core/lw-stock-bite-tests"
+}

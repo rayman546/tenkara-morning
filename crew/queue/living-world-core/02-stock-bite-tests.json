@@ -1,0 +1,37 @@
+{
+ "id": "lw-stock-bite-tests",
+ "title": "Failing test: stock/drift/bite-share ecology + bite tables data + save v2",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_living_world_stock.gd",
+  "tests/test_ecology_alias.gd",
+  "tests/test_eco_bite_area.gd",
+  "tests/test_world_systems.gd",
+  "tests/test_autoplay_audit.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-15-fish-roster-32.md",
+  "game/scripts/world/ecology.gd",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/save.gd",
+  "game/scripts/game.gd",
+  "data/species.json",
+  "data/areas/stream2.json",
+  "data/areas/circumference_pond.json",
+  "tests/test_ecology_alias.gd",
+  "tests/test_eco_bite_area.gd",
+  "tests/test_world_systems.gd",
+  "tests/test_autoplay_audit.gd",
+  "tests/test_save_slot.gd"
+ ],
+ "brief": "Write failing tests in `tests/test_living_world_stock.gd` and update the existing ecology-coupled tests to the new stock semantics. NO `await`; reach new APIs dynamically. Read DESIGN.md \"Living world\" (Stock/Drift/Bite share) and `docs/design/2026-12-15-fish-roster-32.md` (approved bite tables + starting stock). Back up/restore save_0 in save tests.\n\nDATA: every non-trophy species in data/species.json (all except fish_char_trophy_t3, fish_koi_trophy_t4) has a `bite` block: `season.spring` and `season.autumn` = arrays of 3 numbers >= 0 (not all zero), `time` with dawn/morning/midday/evening/night numbers >= 0, optional `weather` dict of positive multipliers. data/areas/stream2.json and circumference_pond.json have `species_stock` dict with 0 < s <= 1 matching the roster doc exactly (tol 0.001): stream2 iwana .65, ayu .55, kajika .60, yamame .50, amago .45, sakuramasu .30; pond minnow .70, crucian .60, bluegill .55, carp .35; trophies absent from species_stock. `species_caps` no longer drives bite logic.\n\nECOLOGY API: `Ecology.stock(area_id, species_id)` (starts at starting stock); `release(area_id, species_id, mul=1.0)` -> s += 0.08*mul*(1-s)^2; `keep(area_id, species_id, mul=1.0)` -> s -= 0.055*mul*s (clamped to a tiny positive floor); defaults: k_rel 0.08, k_keep 0.055, idle mul 0.25, drift half-life 2.0 game days (live in Game.tuning keys `ecology_release_k`, `ecology_keep_k`, `ecology_idle_stock_mul`, `ecology_drift_half_life_days` with these defaults). Numbers: stock .5 release -> .52, keep -> .4725 (tol .002); idle keep with mul .25 -> .5 - .055*.25*.5.\nDRIFT: `Ecology.set_present_area(area_id)` (or equivalent documented API \u2014 call via has_method) marks the area the player is in; `drift_for_away_days`/`apply_drift(area, elapsed_game_days)` or automatic on enter/leave: test stock .2 with start .6, 2 game days away -> ~.4; 4 days -> ~.3; stock above start (.9 start .6) drifts DOWN after 2 days -> ~.75; while present/frozen, a day passing changes nothing; area alias stream2/stream both hit the same stock. Use Clock.day as game day.\nBITE WEIGHTS: `Fishing.bite_weight(area_id, species_id, season_id, day_in_season, hour, weather_id=\"\")` = stock x season interp (early/mid/late within 14 days: days 1-5/6-9/10-14 smoothly interpolated) x time interp (keys 5,8,12,18,22 linear, cyclic across midnight) x weather (1.0 for unlisted; and everything 1.0 while tuning `weather_enabled` is false/absent). Spot checks (tol .02, stock from doc): iwana spring day 1 hour 8 -> .65*.7*1.0 = .455; iwana spring day 14 hour 18 -> .65; iwana hour 6.5 interpolation -> dawn .8..morning 1.0 -> .9; ayu spring day 3 hour 12 -> 0; iwana weather_id overcast -> x1.1 and rain -> x1.2 only when Game.tuning[\"weather_enabled\"] = true, else x1.0 (restore tuning).\nPICK + RATE: instantiate stream2, load_area, seed Fishing; run `_pick_natural_species(\"stream2\")` many times across hours/seasons: every returned non-trophy species has bite_weight > 0; never picks ayu in spring day 3 (weight 0). `_schedule_natural_bite` overall wait is independent of stock: with stocks .05 vs .95 and same seed, `_drift_bite_timer` equal (tol 1e-4).\nSAVE: Game.serialize_state() has `\"ecology\"` blob; mutate stock + drift day, apply_state(serialize) restores stock (roundtrip .33 stays .33 after keep/release and reload); v1 save without ecology migrates without crash, stocks = starting defaults. `Ecology.new_season(area)` (if kept) must NOT change stocks.\nUpdate tests/test_ecology_alias.gd, tests/test_eco_bite_area.gd, tests/test_world_systems.gd, tests/test_autoplay_audit.gd for the new stock API (keep their intent: alias mapping, keep lowers stock, release raises, save/load, bite area tests use stock/bite_weight). Grep tests/ for other `Ecology.`/`population(`/`species_caps`/`active_hours` users you must update and report in your summary; if one is outside owns, say so with NEEDS.\nConfirm red now: FAIL lines, no SCRIPT ERROR.",
+ "checks": [
+  "out=$(TEST_ONLY=test_living_world_stock.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_living_world_stock.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

@@ -1,0 +1,31 @@
+{
+ "id": "lw-clock-look-tests",
+ "title": "Failing test: clock pacing/sleep/wake + day/night look",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_living_world_clock.gd",
+  "tests/test_living_world_look.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-15-fish-roster-32.md",
+  "game/scripts/clock.gd",
+  "game/scripts/area_base.gd",
+  "game/scripts/world/scene_look.gd",
+  "game/scripts/game.gd",
+  "data/tuning.json",
+  "data/look.json",
+  "tests/test_save_slot.gd",
+  "tests/test_interiors.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Write failing tests `tests/test_living_world_clock.gd` and `tests/test_living_world_look.gd` (synchronous: NO `await`; reach missing data/methods dynamically so missing things are FAIL lines, never SCRIPT ERROR). Read DESIGN.md \"Living world\" \u2192 Clock & day. Back up/restore `user://save_0.json` around tests that write saves (see tests/test_save_slot.gd) and restore Clock/Game state.\n\nCLOCK tests:\n1. data/tuning.json: `day_length_seconds` ~ 1008.0 (42 s/game hour), `days_per_season` 14, `wake_hour` 5.0, `drowsy_hour` 1.0, `sleep_hour` 2.0, `latest_wake_hour` 7.0, `start_hour` 5.0.\n2. Clock.advance(42.0) moves hour +1.0; crossing 24 increments day; after 14 days season rolls (spring->autumn->spring with 2 seasons).\n3. Real-time ticking: load_area(\"stream2\"), instantiate stream2.tscn, add to root; set Clock.hour=10.0, paused=false; call `area.call(\"_process\", 42.0)` -> hour ~ 11.0; with Clock.paused=true no advance.\n4. `Clock.wake_hour_for(bed_hour)`: 23.0->5.0; 0.25->5.25; 1.5->6.5; 2.0->7.0; 3.0->7.0 (clamped at latest_wake_hour). `Clock.is_drowsy()` true at 1.5, false at 0.5 and 2.5. `Clock.apply_sleep(bed_hour)`: sets hour=wake, day+=1, rolls season at 14; returns/sets state consistently.\n5. Auto-sleep at 2 AM in play: set Clock.hour 1.98, day 2, season spring; instantiate stream2; call `area.call(\"_process\", 42.0 * 0.05)` so hour crosses 2.0 -> Clock.day == 3, Clock.hour == 7.0, Game.current_area_id == \"player_house\", pending spawn is the player_house spawn (x ~0.9, z ~ -0.7), and slot 0 save exists with clock hour ~7 and day 3. Do not assert the scene swap itself. Free area, restore saves/state.\n6. Clock.to_dict/from_dict roundtrip keeps hour/day/season.\n\nLOOK tests: `data/daylight.json` exists with hour-keyed keyframes (>=4 keys spanning day/night; sun/ambient color + energies). Real path: instantiate stream2 at Clock.hour=12 capture WorldEnvironment ambient energy + DirectionalLight3D energy; free; at Clock.hour=0 capture again: night ambient and sun energy strictly lower than midday. Set hour=6.0: sun color warmer (r > b) than midday or clearly different from 0.0. Live update: on an instantiated area, change Clock.hour from 12 to 0 and call `area.call(\"_process\", 0.016)` -> env/sun got darker. Interior player_house keeps its own flat interior environment (no sun/not darkened by hour). Use `_autoload` + dynamic getters (`area.get(\"_env\")`, `area.get(\"_sun\")`) as existing tests do.\nConfirm red: FAIL lines, no SCRIPT ERROR.",
+ "checks": [
+  "out=$(TEST_ONLY=test_living_world_clock.gd,test_living_world_look.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_living_world_clock.gd::\\|FAIL test_living_world_look.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

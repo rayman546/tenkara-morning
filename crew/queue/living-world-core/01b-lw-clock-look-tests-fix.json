@@ -1,0 +1,29 @@
+{
+ "id": "lw-clock-look-tests-fix",
+ "title": "Fix-up: Failing test: clock pacing/sleep/wake + day/night look",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "tests/test_b1_foundations.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-15-fish-roster-32.md",
+  "game/scripts/clock.gd",
+  "game/scripts/area_base.gd",
+  "game/scripts/world/scene_look.gd",
+  "game/scripts/game.gd",
+  "data/tuning.json",
+  "data/look.json",
+  "tests/test_save_slot.gd",
+  "tests/test_interiors.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "One existing-test update flagged by the clock/look implementation job: `tests/test_b1_foundations.gd::test_seasons_are_data` hard-codes the old clock pace (it advances 24\u00d7360 s = 8640 s expecting 2 season rolls at the old 720 s/day \u00d7 6 days, and resets `hour = 6.5`).\n\nUpdate ONLY that test's clock arithmetic to the Living-world pacing from data/tuning.json (read day_length_seconds and days_per_season from tuning dynamically rather than hard-coding): advance enough real seconds to complete two full season cycles (e.g. `day_length_seconds * days_per_season * 2 + day_length_seconds` or simulate day by day), make the assertions match the new tuning (2 seasons spring/autumn, rollover at 14 days), and use the tuning start_hour instead of the stale 6.5 if the test resets hour. Do not weaken the test's intent (seasons are data-driven, roll over, palette/fields present) and do not touch other tests or code. Confirm the file still FAILS RED now where it asserts the new pace against the old 720/6 clock, with FAIL lines and no SCRIPT ERROR.",
+ "checks": [
+  "test -f tests/test_b1_foundations.gd && out=$(TEST_ONLY=test_b1_foundations.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_b1_foundations.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": []
+}

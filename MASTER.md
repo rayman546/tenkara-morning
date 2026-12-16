@@ -1,7 +1,7 @@
 # MASTER — Tenkara Morning state, queue, and history
 
 **The only "where are we" file. Edited ONLY by the orchestrator (never by crew agents).**
-Topher owns every decision. Last updated: **2026-12-15** (m28 player house merged; Topher live playtest).
+Topher owns every decision. Last updated: **2026-12-16** (living-world-core built on integration, awaiting Topher; 20 fish sprites chopped).
 
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
@@ -27,8 +27,40 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
     from now on; **music is happening**; audio licensing rule (no shipped AI audio).
   - Rejected from research: LFM3 switch, research lighting preset (already solved), per-fish
     hook-shyness / per-pool pressure (stock covers it). Kokoro stays.
-- **`main` = `3f125ee`, pushed to `origin/main`** (public repo `rayman546/tenkara-morning`); queue/report
-  + MASTER commit on top. Working tree clean; merged milestones on main.
+- **`main` = `68d3a1b`, pushed to `origin/main`** (public repo `rayman546/tenkara-morning`; latest code
+  main = `3f125ee` m28 + fish-batch-2 sprites); HANDOFF docs commit on top. Working tree clean.
+- **`living-world-core` BUILT on `crew/living-world-core/integration` @ `f1c77a9` — NOT merged to main
+  yet (awaiting Topher's "continue" / handoff session):** full suite **386/0** in
+  `~/Games/vibes/tm-crew/_integration` (from 358/0). Crew 1h50, 5 merged + 3 superseded fixups.
+  - Clock/look (files `clock.gd`, `area_base.gd`, `world/scene_look.gd`, `data/tuning.json`,
+    `data/daylight.json`): `day_length_seconds` 1008 (42 s/game hour), `days_per_season` 14,
+    start/wake 5.0, drowsy 1.0, sleep 2.0, latest_wake 7.0; `Clock.wake_hour_for/is_drowsy/apply_sleep`;
+    clock ticks in play (`AreaBase._process`, frozen when paused/modal); crossing into [2,5) sleep →
+    `apply_sleep` (auto-sleep at 2 → wake 7), `current_area_id = "player_house"`, spawn house, autosave,
+    travel to player_house; hour-keyed `data/daylight.json` blended by SceneLook (night dark/cool, dawn
+    warm, midday bright), interiors unchanged.
+  - Stock/bite (files `ecology.gd`, `fishing.gd`, `save.gd`, `game.gd`, `world/idle.gd`, `autoplay.gd`,
+    `data/species.json`, `data/areas/stream2.json`, `circumference_pond.json`): stock per area/species
+    from `species_stock` (iwana .65, ayu .55, kajika .60, yamame .50, amago .45, sakuramasu .30;
+    pond minnow .70, crucian .60, bluegill .55, carp .35; trophies still window-based); `bite` blocks
+    for 12 existing species per `docs/design/2026-12-15-fish-roster-32.md`; release `+.08*(1-s)^2`,
+    keep `-.055*s` (idle ×`ecology_idle_stock_mul` 0.25); drift toward start half-life 2 game days
+    when away, frozen while present; `Fishing.bite_weight` = stock × season × time × weather
+    (weather 1.0 unless `weather_enabled`); pick shares; overall bite rate no longer multiplied by
+    ecology; save `CURRENT_VERSION=2` with `"ecology"` blob + v1 migration; `new_season` no longer
+    regrows. `species_caps` + old species fields kept for existing tests.
+  - Frames: `~/Games/vibes/tenkara-reference/review/2026-12-15-living-world-day-night/` (4 opened by
+    orchestrator: 06:00 dawn, 12:00 midday, 18:00 dusk, 00:00 night; HUD sun/moon icon) + look note
+    `docs/art/look-notes/living-world-clock.md`; scenario `tests/scenarios/living_world_day_night.json`.
+    Rough edges: WaterMist never clears at midday (built regardless of hour); dawn warmth subtle; dusk
+    reads overcast not golden; night water glitter too bright/busy, near bank brighter than water, white
+    aim arc brightest thing; small pale blob upper-left treeline at night.
+- **20 new fish sprites DONE (2026-12-15):** NB3 batch 2 (accuracy/web-search prompts) → 4 sheets in
+  `art/incoming/sheet_fish_{stream,pond}_{a,b}_v1.jpeg`, chopped with `--pixel-width` 9/7/10 into
+  `game/assets/fish/` (160×80 RGBA, 28–30 colours, 125–142 art px), contact sheet
+  `art/review/fish_batch2_contact.png` (opened: all 20 distinct, facing left), committed `68d3a1b`.
+  **Not yet in `data/species.json`** — roster data job next (names/bite tables/stock in
+  `docs/design/2026-12-15-fish-roster-32.md`).
 - **m28 player house interior merged (2026-12-15):** real Cedar Town player house wired. Shell
   `player_house_interior.glb` (embedded 64 px tiles; nearest filter) + 12 `ph_*` TRELLIS furniture GLBs
   + 7 `ph_card_*` wall cards installed via `model-install --external` (all with `.source.json`).
@@ -192,13 +224,11 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
    — **done 2026-12-15** (merged `158770d`, 351/0).
 1. ~~**m28 — wire the real player house interior**~~ — **done 2026-12-15** (merged `3f125ee`, 358/0);
    Topher live-playing before living-world starts.
-2. **Living-world build** — stock/drift/bite share, clock 42 s/game hour + 14-day seasons, sleep/wake,
-   market hours, idle keep at ¼ stock, retire `new_season()` regrowth. **Includes day/night look**
-   (seasons.json/SceneLook currently key off season only; night would look like noon). Split into:
-   `living-world-core` (clock/sleep/day-night look + stock/drift/bite-share + save v2, bite tables
-   working default = `docs/design/2026-12-15-fish-roster-32.md`, 12 existing species) → roster
-   data job (20 new species once Topher's sprites exist) → `living-world-economy` (Hana hours, idle
-   keep + ¼, price on keep/release prompt).
+2. **Living-world build** — split: `living-world-core` **built on integration f1c77a9, 386/0, awaiting
+   Topher's "continue" to merge** (clock/sleep/day-night look + stock/drift/bite-share + save v2) →
+   **roster data job** (20 new species now that sprites are in `game/assets/fish/`; add bite blocks +
+   `species_stock` + factsheet/journal checks) → **`living-world-economy`** (Hana hours 6 AM–6/7 PM +
+   fact sheet, idle default keep + ¼ stock, keep/release prompt shows sell price).
    **Fish roster 32 (Topher 2026-12-15):** 12 existing + 20 new drafted in
    `docs/design/2026-12-15-fish-roster-32.md` (10 stream + 10 pond incl. 5 oddballs: Namazu,
    Largemouth Bass, Unagi, Snakehead, Suzuki); bite tables approved as drafted ("go with whatever
@@ -330,6 +360,10 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
 
 ## Open decisions (need Topher)
 
+- [ ] **`living-world-core` checkpoint (2026-12-16):** integration branch ready (386/0), frames opened by
+      orchestrator, NOT merged — Topher to give "continue" (or playtest via
+      `cd ~/Games/vibes/tm-crew/_integration && tools/launch.sh`); rough edges in Current state (mist at
+      midday, subtle dawn, overcast dusk, busy night glitter / aim arc).
 - [ ] **m28 player house playtest (2026-12-15, Topher playing now):** walk town HOUSE door in/out,
       front room ↔ tatami room 90° camera, irori/cards/furniture placement, save+Continue (save-fix) and
       travel autosave; rough edges logged: dark DOF blobs near camera / room-2 eye outside east wall,

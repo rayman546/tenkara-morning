@@ -1,0 +1,46 @@
+{
+ "id": "lw-stock-bite-impl",
+ "title": "Implement stock/drift/bite-share ecology, bite tables data for 12 species, save v2",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [
+  "lw-stock-bite-tests-fix-fix",
+  "lw-clock-look-impl"
+ ],
+ "owns": [
+  "game/scripts/world/ecology.gd",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/save.gd",
+  "game/scripts/game.gd",
+  "game/scripts/world/idle.gd",
+  "game/scripts/autoplay.gd",
+  "game/scripts/npc/factsheet.gd",
+  "data/species.json",
+  "data/areas/stream2.json",
+  "data/areas/circumference_pond.json",
+  "data/tuning.json"
+ ],
+ "context": [
+  "tests/test_living_world_stock.gd",
+  "tests/test_ecology_alias.gd",
+  "tests/test_eco_bite_area.gd",
+  "tests/test_world_systems.gd",
+  "tests/test_autoplay_audit.gd",
+  "docs/design/2026-12-15-fish-roster-32.md",
+  "DESIGN.md",
+  "game/scripts/world/ecology.gd",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/save.gd",
+  "game/scripts/game.gd",
+  "data/species.json",
+  "data/areas/stream2.json",
+  "data/areas/circumference_pond.json"
+ ],
+ "brief": "Make `tests/test_living_world_stock.gd` and the updated ecology tests pass without editing tests. Do not edit tests or files outside owns. Read DESIGN.md \"Living world\" and `docs/design/2026-12-15-fish-roster-32.md` (exact numbers).\n\n1. data/species.json: add `bite` blocks (season spring/autumn [early,mid,late], time dawn/morning/midday/evening/night, weather overrides) to all 12 existing species from the roster doc; trophies (char, koi) keep their trophy windows and get no bite block. Keep all existing fields too (name/tier/min_cm/max_cm/sprite/area_id/active_hours/seasons/preferred_lanes \u2014 existing tests assert some; only the bite logic stops reading active_hours/seasons).\n2. Data areas: stream2.json `species_stock` = iwana .65, ayu .55, kajika .60, yamame .50, amago .45, sakuramasu .30; circumference_pond.json `species_stock` = minnow .70, crucian .60, bluegill .55, carp .35; KEEP `species_caps` in both files (existing tests assert it exists; trophy config stays) \u2014 bite logic simply stops reading species_caps.\n3. ecology.gd rewrite: per-area/species stock in (0,1] from species_stock; `release(area, species, mul=1.0)` s += k_rel*mul*(1-s)^2; `keep(area, species, mul=1.0)` s -= k_keep*mul*s with small floor; `stock()`, starting stock; drift toward starting stock by half-life (tuning `ecology_drift_half_life_days` 2.0) while the area is not the present area (`set_present_area(area)` / applied when entering/leaving using Clock.day; frozen while present); alias stream2/stream resolve via ecology_id; `new_season` no longer regrows stock. Add tuning keys `ecology_release_k` 0.08, `ecology_keep_k` 0.055, `ecology_idle_stock_mul` 0.25, `ecology_drift_half_life_days` 2.0 to data/tuning.json (keep the clock keys already there).\n4. fishing.gd: `bite_weight(area_id, species_id, season_id, day_in_season, hour, weather_id=\"\")` with season interpolation (early/mid/late 14-day season), cyclic time interpolation (keys 5/8/12/18/22), weather multiplier only when tuning `weather_enabled` is true else 1.0; `_pick_natural_species` weights = bite_weight (trophies keep is_trophy_active windows), fallback when total weight 0; `_schedule_natural_bite` drops the ecology area bite multiplier (overall rate independent of stock); resolve_catch keep/release use stock methods.\n5. idle.gd: keep/release call stock keep/release with mul = tuning `ecology_idle_stock_mul` (0.25); leave idle default policy unchanged for now (economy milestone).\n6. Save v2: bump Save.CURRENT_VERSION to 2; `Game.serialize_state()` adds `\"ecology\": Ecology.to_dict()` (stocks + last-seen day per area); `apply_state` restores it (or defaults); migrate v1 saves (keep populations key for old tests; ecology defaults). Keep save/load of clock, area, money, journal, loadout intact.\n7. Update factsheet/autoplay only if they call removed ecology APIs (grep them).\nRun scoped tests green, then full `suite` 0 failed, no SCRIPT ERROR. Do not weaken checks; report NEEDS if blocked.",
+ "checks": [
+  "out=$(TEST_ONLY=test_living_world_stock.gd,test_living_world_clock.gd,test_ecology_alias.gd,test_eco_bite_area.gd,test_world_systems.gd,test_autoplay_audit.gd,test_save_slot.gd,test_b1_foundations.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

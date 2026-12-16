@@ -1,0 +1,34 @@
+{
+ "id": "lw-stock-bite-tests-fix-fix",
+ "title": "Fix-up: Fix-up: Failing test: stock/drift/bite-share ecology + bite tables data + save v2",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "tests/test_save_slot.gd",
+  "tests/test_b1_foundations.gd",
+  "tests/test_art1_fish.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-15-fish-roster-32.md",
+  "game/scripts/world/ecology.gd",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/save.gd",
+  "game/scripts/game.gd",
+  "data/species.json",
+  "data/areas/stream2.json",
+  "data/areas/circumference_pond.json",
+  "tests/test_ecology_alias.gd",
+  "tests/test_eco_bite_area.gd",
+  "tests/test_world_systems.gd",
+  "tests/test_autoplay_audit.gd",
+  "tests/test_save_slot.gd"
+ ],
+ "brief": "Update three existing tests that hard-code pre-living-world expectations (flagged by the stock/bite impl job):\n1. `tests/test_save_slot.gd` (~line 76): the slot-0 save `version` assertion must match the new `Save.CURRENT_VERSION` (2), not 1 \u2014 use `int(save_node.CURRENT_VERSION)` or 2.\n2. `tests/test_b1_foundations.gd`: line ~60 `saved version` assertion from 1 to 2 (use Save.CURRENT_VERSION if reachable); line ~76 `migrated version` expects the migrated old-version save to end at CURRENT_VERSION (2) \u2014 update to 2. Keep the migration test's intent (v0 -> current, money preserved).\n3. `tests/test_art1_fish.gd::test_every_new_species_catchable_in_its_area`: it sets `clk.season_id = \"spring\"`, `clk.hour = 10.0` and expects ayu in 200 stream picks \u2014 but the approved bite table has ayu absent in EARLY spring (days 1-5) and present mid (days 6-9, 0.2) / late (days 10-14, 0.7). Set `clk.day` so the clock is in mid-spring (day-in-season 8, e.g. clk.day = 8 when days_per_season is 14; read tuning/days_per_season dynamically if easy), restore clk.day/season/hour afterwards. Keep `fish_ayu_t1` in the stream expectations (it is catchable in mid/late spring).\nDo not touch any other tests or code. Confirm the files fail red where they disagree with the old expectations? These tests will only pass once lw-stock-bite-impl merges; run TEST_ONLY=test_save_slot.gd,test_b1_foundations.gd,test_art1_fish.gd and report FAIL lines/no SCRIPT ERROR.",
+ "checks": [
+  "for f in tests/test_save_slot.gd tests/test_b1_foundations.gd tests/test_art1_fish.gd; do test -f $f || exit 1; done; grep -q 'clk.day' tests/test_art1_fish.gd && ! grep -q 'assert_eq(int(loaded.get(\"version\", -1)), 1' tests/test_save_slot.gd && ! grep -q 'assert_eq(int(loaded.get(\"version\", -1)), 1' tests/test_b1_foundations.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": []
+}

@@ -1,0 +1,37 @@
+{
+ "id": "lw-clock-look-impl",
+ "title": "Implement clock 42 s/h + 14-day seasons + sleep/wake at the player house + day/night look",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [
+  "lw-clock-look-tests-fix"
+ ],
+ "owns": [
+  "game/scripts/clock.gd",
+  "game/scripts/area_base.gd",
+  "game/scripts/world/scene_look.gd",
+  "data/tuning.json",
+  "data/daylight.json",
+  "data/look.json"
+ ],
+ "context": [
+  "tests/test_living_world_clock.gd",
+  "tests/test_living_world_look.gd",
+  "game/scripts/clock.gd",
+  "game/scripts/area_base.gd",
+  "game/scripts/world/scene_look.gd",
+  "game/scripts/game.gd",
+  "data/tuning.json",
+  "data/look.json",
+  "data/areas/player_house.json",
+  "data/seasons.json",
+  "DESIGN.md"
+ ],
+ "brief": "Make `tests/test_living_world_clock.gd` and `tests/test_living_world_look.gd` pass without editing tests. Do not edit other scripts (game.gd/save.gd belong to the stock job). Keep existing suite green.\n\n1. data/tuning.json: `day_length_seconds` 1008.0, `days_per_season` 14, `start_hour` 5.0, `wake_hour` 5.0, `drowsy_hour` 1.0, `sleep_hour` 2.0, `latest_wake_hour` 7.0.\n2. clock.gd: `wake_hour_for(bed_hour)` = 5 + hours past midnight when bed hour is 0..2, else 5, clamped to latest_wake_hour; `is_drowsy()`; `apply_sleep(bed_hour)` sets hour to wake hour, increments day, rolls season per days_per_season, emits signals.\n3. area_base.gd: advance `Clock.advance(delta)` in `_process` once per frame while playing (skip when Clock.paused or `_any_modal_open()`). When the clock crosses into [sleep_hour, wake_hour) while in a play area, start sleep once (guard flag): `Clock.apply_sleep(...)`, set `Game.current_area_id = \"player_house\"`, `Game.pending_spawn = Vector3(0.9, 0.0, -0.7)`, `Game.autosave()`, then `Game.travel_to(\"res://game/scenes/player_house.tscn\")`. Sleep wake hour for auto-sleep at 2.0 is 7.0. If already in player_house when sleep triggers, still wake at spawn. Keep the existing hatch-inspect Clock.advance path working.\n4. Day/night look: new `data/daylight.json` with hour-keyed keyframes (at least 0 night, 5.5 dawn, 12 midday, 18 dusk, 20.5 night) holding sun_color, sun_energy, ambient_color, ambient_energy (and sky/fog tints if useful); SceneLook blends by `Clock.hour` on top of the season palette (night clearly darker and cooler, dawn warm golden, midday brightest); `SceneLook.build_environment(area, season_data, hour)` (keep the 2-arg call working, default hour = current Clock hour). AreaBase applies the blended environment when the hour bucket changes (throttle, e.g. every ~0.15 game hour) and at build; interior environments (`build_interior_environment`) stay unchanged (no sun, not darkened by hour).\n5. Run scoped tests green (no SCRIPT ERROR), then full `suite` 0 failed. If any existing test assumes old clock pace/goldens, report NEEDS rather than weakening it.",
+ "checks": [
+  "out=$(TEST_ONLY=test_living_world_clock.gd,test_living_world_look.gd,test_interiors.gd,test_save_slot.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
