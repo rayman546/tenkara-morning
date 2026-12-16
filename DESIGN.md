@@ -61,8 +61,11 @@ From Topher:
 - No floating damage-style numbers, combo counters or XP popups.
 - Player-facing prose (NPC lines, journal, UI text) never ships in "AI voice"; Topher writes or edits
   final text.
-- Not shipping to Steam. Maybe, eventually, not decided; keep the door open (human-led art direction,
-  Topher-edited text, nothing hard to disclose or defend).
+- ~~Not shipping to Steam~~ → **Steam is the eventual target** `[Topher 2026-12-15]`. Keep human-led art
+  direction, Topher-edited text, nothing hard to disclose or defend. **Placeholder rule:** assets made
+  with a non-commercial model (chiefly Qwen-Image-2.1) are placeholders to replace before release;
+  commercially licensed tool output may stay. Live AI (NPC model + TTS) must be disclosed and needs
+  guard-rails before a public build (`research/commercial.md`, `research/npc-voice.md`).
 
 ## Anti-goals (a technical success that is still a failure)
 
@@ -84,6 +87,12 @@ outfit shop and the player's own home.
 - **Soft gating through gear `[Topher]`:** every area is walkable; gear tier sets the biggest fish you
   can land (+1 tier landable with skill, +2 effectively impossible). Areas offer fish up to a tier
   ceiling.
+- **Gear as stats `[Topher 2026-12-15]`:** higher tiers **raise stats**; rod **types** also carry
+  tradeoffs (e.g. keiryu: short, light, tight cover, poor in wind; honryu: long, heavy line, wind and
+  big water, useless in brush — `research/fishing-feel.md`). Line, tippet, fly and bait each have
+  stats. Carry gear (vests, hats, creels) raises limits: rods carried, creel size, flies held
+  (`carry_capacity` modifier exists in `creel.gd`; store and gear items do not yet). **The stat list
+  itself is a separate design pass** (open decision in MASTER).
 - **Insects are a resource:** bug net for flyers, flipping rocks/logs for crawlers; insects become
   flies or bait and are the hatch clues. Fly patterns include kebari and keiryu-style hooks.
 - **Loadouts:** 3–4 collapsible rods carried as presets (rod + line + fly/bait). Vests change carry
@@ -91,6 +100,9 @@ outfit shop and the player's own home.
 - **Museum** of every species and record catches. **Cooking:** fish into dishes giving buffs.
   **Pets:** dog breeds (a corgi, obviously), cats, birds, odd ones. **Outfits:** hats, vests, shirts,
   pants as modular sprite layers. **Home:** relax, cook.
+- **Music is happening** `[Topher 2026-12-15]` (was undecided); rules in Art & asset conventions →
+  Audio and `research/audio.md`. **Weather** is a fishing input, not only atmosphere (Living world).
+  **Late-night fishmonger** is a later progression unlock (also a late-game money sink).
 - **Phase order:** P1 skeleton (2 areas, core fishing, hidden systems, NPCs) → P2 insects, tiers,
   loadouts → P3 areas 3–10 + seasons 3–4 → P4 museum + cooking → P5 pets, outfits, home → P6 voice.
   Current active phase: base-system refinement after P1/m27; NPC fact sheets + dialogue fun first.
@@ -151,17 +163,43 @@ off water) → strike when the line goes taut → fight with side pressure → n
     (`fight_velocity_tau_s`), `fish_x += fish_velocity * dt`; line-out accumulates from actual velocity
     when not opposed and reels in while opposing; stamina drain retains opposite 1.35× / center 0.35×.
     All values live in `data/tuning.json`.
+  - **HUD bars are development cues (Topher 2026-12-15):** the struggle track, Line Tension, Fish
+    Stamina and Line Out bars stay for now because they make the mechanics readable while tuning; the
+    screen is too busy for the final game. Later workshop: replace debug bars with diegetic cues (rod
+    bend, line tension/slack, audio) after studying reference games. Do not remove bars during
+    mechanics work.
+  - **Mouse steering A/B (Topher 2026-12-15):** old per-angler absolute ±220 px clamp caused sliding /
+    dead-zone (knob hung at edge while cursor kept moving; return mismatched). Tuning
+    `fight_mouse_steer_mode`: `"relative"` (default) captures the cursor in FIGHTING and mouse x-delta
+    swings the rod directly (`fight_mouse_sensitivity_px_per_full` px = full sweep; edge clamp loses
+    excess with **no wind-up** so reversing moves the knob immediately; released on fight end/modal,
+    headless skips capture); `"screen"` = absolute cursor x across the viewport (center = neutral,
+    edges = ±1, cursor visible, no per-angler offset). Both keep keyboard/right-stick precedence.
   - **Fail rules unchanged:** tension follows opposing load/surges/fast water/tier overreach; >1.0 for
     `snap_sustain_seconds` (0.55 s) snaps; line_out overflow loses the fish; +1 tier ease lands /
     hard hold snaps; +2 tier snaps with reason. **R5 (2D fish position, cover, footwork, tier
     durations, camera framing, assists beyond this) is NOT built yet.**
+  - **Fish-loss trials `[Topher 2026-12-15]` (build, playtest, keep or cut; existing fail rules stay
+    until a trial replaces them; "+2 tiers effectively impossible" stays):**
+    - **Barbless hook slip:** instead of / alongside a snap, the hook slips and the fish spooks into
+      cover and ignores flies for a while (60–120 s, starting value); fly and line come back
+      undamaged.
+    - **Rod–line triangle:** keep the rod–line angle in a 60°–120° control zone; outside it the fish
+      gains (straight pull → slip or break risk). Needs a readable rod bend (in-world cues below).
+    - **Mistimed strike = weaker hookset** (not a miss); a missed strike leaves the fly drifting so a
+      second take is possible.
+    - Built together with **in-world fight cues** (3-state rod bend by load, line-tension audio pitch,
+      gamepad rumble) and the **rod/line upgrade** (tip spring + 16–20 node line). Research:
+      `research/fishing-feel.md`, `research/procedural-animation.md`.
 - **Landing/release (baseline; R6 planned):** steer tired fish within net range, net prompt, keep or
-  release calm beat. **R6 NOT built.**
+  release calm beat; the prompt shows the fish's sell price (Living world → Stock). **R6 NOT built.**
 - **Spooking (R7 planned):** gentle, short recovery (~11 s), always shows why; distance falloff; run,
   wade and shadow sources. **R7 NOT built.**
 - **Idle fishing (built baseline; R8 rework planned):** camp chair fishes for you with the current fly
   and lane at ~1/3 active bite rate, fish up to ~40% of species max size, no trophies, creel limit
-  applies, default policy release, never out-earns active play (simulation-tested).
+  applies, never out-earns active play (simulation-tested). **Default policy is keep** (was release;
+  `[Topher 2026-12-15]`); idle keeps and releases (incl. creel-full auto-releases) move stock at
+  **¼ strength** (`idle_stock_mul = 0.25`, Living world → Stock).
 - **Cut from v1:** line-wrap snags (replaced by cover zones), leaf/bubble fake-outs, crouch, grab-the-
   tippet landing step.
 - **Every failure has a visible reason** — never a silent dice roll. A skilled player CAN land a fish
@@ -200,14 +238,17 @@ Aiming never costs anything → lock aim → hold to false-cast 12↔2 → relea
 ## Systems rules
 
 - **Seasons & time:** 2 shipped (spring, autumn) with code written for N seasons; 2 seasons → target 4.
-  Time of day, weather, hatch schedule and look come from data per area/season.
+  Time of day, weather, hatch schedule and look come from data per area/season. Clock pace, season
+  length, day/sleep rules: **Living world** below.
 - **Hatches:** which insect is active when; which fly matches; matching fly lengthens bite window.
 - **Hot spots:** lanes/pools/boulders with quality score per species/season/time.
-- **Ecology:** population per species per water; release adds, keep subtracts, seasonal spawning capped
-  by carrying capacity, bite rate scales with population, floor above zero so over-keeping never
-  soft-locks.
-- **Economy:** kept fish sell at Cedar Town Fish Market (Hana); price scales with size (idle fish are
-  small, so cheap); money buys rods, line, tippet, flies; soft gating only.
+- **Ecology:** per-species **stock** per water with diminishing-returns keep/release and drift while
+  away — **Living world** below (replaces the old count + seasonal logistic regrowth; built code still
+  uses the old model until the living-world milestone lands). Stock never reaches zero, so
+  over-keeping never soft-locks.
+- **Economy:** kept fish sell at Cedar Town Fish Market (Hana), open ~6 AM to 6–7 PM (Living world →
+  Market hours); price scales with size (idle fish are small, so cheap); money buys rods, line,
+  tippet, flies; soft gating only.
 - **Creel:** limited; applies to idle; full creel auto-releases with a message; never a stuck state.
 - **NPC truth rule:** game computes truth, model only phrases facts; says "don't know" otherwise;
   quest-critical lines pre-written/pre-voiced; never send an empty question; 4 suggested chips
@@ -227,6 +268,56 @@ Aiming never costs anything → lock aim → hold to false-cast 12↔2 → relea
   Dialogue review scenario: `tests/scenarios/npc_dialogue_review.json`; look note
   `docs/art/look-notes/npc-dialogue-fun.md`.
 - **Idle fishing:** as in Core loop. Starting numbers tunable.
+
+### Living world `[Topher 2026-12-15]` — decided, NOT built yet
+
+Spec: `docs/design/2026-12-15-research-ingest-design.md` (D1–D6). All constants live in
+`data/tuning.json`; numbers below are starting values to tune in playtest unless marked fixed.
+
+- **Stock (per species per water).** Stock `s` in (0, 1] scales that species' **share** of bites in
+  that water (not overall bite frequency). Valuable fish **start low** (starting stock per species per
+  water is data). **Release:** `s += 0.08 × (1 − s)²`; **keep:** `s −= 0.055 × s` — diminishing
+  returns both ways (≈12 releases 5%→50%, ≈48 to 80%). The keep/release prompt shows the sell price
+  (the "toss it back so there are more later" moment). Idle keeps/releases count at ¼
+  (`idle_stock_mul`). **Trophy fish** (Golden Pond Koi, Old Cedar Char) get their own rule set (later
+  design pass); their current trophy-window rule stays until then.
+- **Drift.** While the player is **away** from a water, each stock there drifts back toward its
+  starting level (both directions) with a **half-life of 2 game days**; while the player is **in**
+  that area, stock is frozen (only keep/release move it). Drift is measured in **game days**, so
+  changing clock pace or season length rescales it (test required). The old logistic regrowth in
+  `ecology.gd new_season()` is retired; the season-start hook stays for other season-change work.
+- **Bite share** = `stock × season weight × time-of-day weight × weather weight` (hatch rules — matched
+  fly shortens the wait, widens the strike window — stay on top).
+  - **Season weight:** 3 values per season (early/mid/late) = 12 per species per year, smoothly
+    interpolated; 0 = absent (vanish vs trickle is per species). Supports fish that carry across
+    seasons (e.g. bass late spring → early summer, gone when it gets hot).
+  - **Time-of-day weight:** keyed points (dawn, morning, midday, evening, night), interpolated;
+    replaces the hard `active_hours` gate. Day fish, evening fish, night fish.
+  - **Weather weight:** per species, only listed weathers; unlisted = 1.0. **Everything is 1.0 until a
+    weather system exists**; the term is in the formula from day one.
+  - Schema sketch (finalize when built; one source of truth, `species.json` or a per-species table):
+    ```json
+    "bite": {
+      "season": {"spring": [0.0, 0.3, 1.0], "summer": [0.8, 0.2, 0.0], "autumn": [0,0,0], "winter": [0,0,0]},
+      "time":   {"dawn": 1.0, "morning": 0.8, "midday": 0.3, "evening": 0.9, "night": 0.1},
+      "weather": {"rain": 1.4}
+    }
+    ```
+- **Clock & day.** Pace **42 s per game hour** (Stardew's 0.7 s per game minute); **14 days per
+  season** (Stardew's 28 felt too long). Wake at **5 AM**. Night is playable (night fish). From ~1 AM
+  a drowsy cue (yawn, slight dim); at **2 AM** fade to sleep and wake at home — nothing is lost. Bed by
+  midnight → wake 5 AM; otherwise wake = 5 AM + hours past midnight (latest 7 AM). The only cost of a
+  late night is the next dawn.
+- **Market hours.** Hana's market ~**6 AM to 6–7 PM** (exact close in tuning; open decision). A
+  **late-night fishmonger** unlocks later. **Fish don't spoil**; the cost of a night haul is creel
+  space. Hana's fact sheet includes her hours so her answers stay true.
+- **Weather & seasonal art.** Weather is a fishing input (above). Seasonal art = season palette tint on
+  everything (exists via `seasons.json`) + real variants only for trees (leafy/autumn/bare) and flat
+  card art (grass/foliage cards, small props). **Snow follows weather, not the calendar:** a global
+  snow-cover value builds while it snows and melts over 1–2 game days; it drives a world-space
+  up-facing snow shader on all 3D models (roofs, ledges, rocks), winter card swaps and ice at water
+  edges. A clear winter day = bare ground, dry roofs. Characters change clothes per season through the
+  outfit layers.
 
 ## Look & camera canon
 
@@ -300,9 +391,15 @@ post-processing"). References (Octopath screenshots) live outside the public rep
   autoload plays them (ambience bed per area, one-shots on Fishing signals, footsteps, coin). Topher
   may swap any file with a real recording of the same name. Ambience loops via `.import`
   `edit/loop_mode=2`. Muted in gshot (`GSHOT_SOUND=1` to hear).
-- **Licensing:** Qwen-Image 2.1 is non-commercial (fine for prototyping; swap for Apache-2.0 before any
-  commercial release). `tenkara-reference/` (Octopath refs, TRELLIS outputs) NEVER enters this public
-  repo.
+  **Audio licensing `[Topher 2026-12-15]`:** shipped audio is human-made/recorded, CC0 (Freesound CC0,
+  Kenney) or Sonniss GameAudioGDC; no BBC Sound Effects (non-commercial), no CC-BY/NC stems, **no
+  AI-generated audio or music ships** (AI only for offline scratch ideas). Music is happening; design
+  notes in `research/audio.md`.
+- **Licensing:** Qwen-Image 2.1 is non-commercial → anything made with it (or any other
+  non-commercial model) is a **placeholder** to replace before release; commercially licensed output
+  may stay `[Topher 2026-12-15]`. Keep a **provenance list** (asset → tool/model, licence, date, human
+  edits) from now on. `tenkara-reference/` (Octopath refs, TRELLIS outputs, raw research dossiers)
+  NEVER enters this public repo; vetted research digests live in `research/` (DESIGN wins on conflict).
 
 ## Technical canon
 

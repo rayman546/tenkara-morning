@@ -4,6 +4,9 @@ How to work in this repo. Read `MASTER.md` for where the project is and what is 
 for what the game is and its rules. **This file is the only instruction file a worker needs before
 grabbing a job.** Owned by the orchestrator; crew agents never edit `MASTER.md`, `DESIGN.md`,
 `AGENTS.md`, or `CREW.md` (archived). Metric units everywhere. Topher approves every merge.
+`research/` = vetted research digests (background, with recipes; **DESIGN wins on conflict**). Raw
+research dossiers live outside the repo in `../tenkara-reference/research/` — never follow them
+directly. Dated specs/plans live in `docs/design/`.
 
 You work on Tomato (Omarchy Linux, project root `~/Games/vibes/tenkara-morning/`) and may be ANY model
 (Gemini/Antigravity, Claude, a local Qwen via Pi/crew...). Nothing here assumes a specific model.

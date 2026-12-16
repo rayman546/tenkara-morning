@@ -1,13 +1,32 @@
 # MASTER — Tenkara Morning state, queue, and history
 
 **The only "where are we" file. Edited ONLY by the orchestrator (never by crew agents).**
-Topher owns every decision. Last updated: **2026-12-15** (after fish-feel-fix merge).
+Topher owns every decision. Last updated: **2026-12-15** (research ingest + living-world decisions).
 
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
 ## Current state (2026-12-15)
 
+- **2026-12-15 research ingest + design brainstorm (docs only, nothing built):** 12 Gemini dossiers
+  (Drive "Game Dev") digested into `research/` (README index; raw copies outside the repo in
+  `../tenkara-reference/research/`). Spec `docs/design/2026-12-15-research-ingest-design.md`.
+  Decisions now in DESIGN `[Topher 2026-12-15]`:
+  - **Living world** (DESIGN Systems rules): per-species **stock** per water (release
+    `+0.08 × (1 − s)²`, keep `−0.055 × s`, valuable fish start low), **drift** toward start while away
+    (half-life 2 game days, frozen while present), **bite share** = stock × season (early/mid/late) ×
+    time-of-day × weather weights, **clock** 42 s per game hour + 14-day seasons + wake 5 AM / sleep
+    2 AM, **market hours** ~6 AM–6/7 PM + later late-night fishmonger, no spoilage, **weather-driven
+    snow** + option-B seasonal art. Trophy fish get their own rule set (later).
+  - **Idle fishing stays**, default policy now **keep**, stock effect ¼.
+  - **Fish-loss trials:** barbless hook slip, rod–line triangle (60°–120°), weaker hookset on mistime,
+    with in-world fight cues + rod/line upgrade.
+  - **Gear as stats:** tiers raise stats, rod types add tradeoffs, all gear has stats, carry gear
+    raises limits; stat list = separate design pass.
+  - **Steam is the eventual target**; non-commercial-model assets are placeholders; provenance list
+    from now on; **music is happening**; audio licensing rule (no shipped AI audio).
+  - Rejected from research: LFM3 switch, research lighting preset (already solved), per-fish
+    hook-shyness / per-pool pressure (stock covers it). Kokoro stays.
 - **`main` = `20eb40e`, pushed to `origin/main`** (public repo `rayman546/tenkara-morning`); docs/queue
   commit on top. Working tree clean; all milestones merged.
 - **Tests: 346 passed / 0 failed** (`godot --headless --path . -s tests/run_tests.gd`; run `--import`
@@ -147,15 +166,37 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 
 ### Candidate backlog (unordered — to be ordered)
 
+Research links point at vetted digests in `research/` (DESIGN wins on conflict).
+
+**New from the 2026-12-15 brainstorm (decided in DESIGN, not built)**
+- **Living-world build:** stock + drift + bite share (season early/mid/late × time-of-day × weather,
+  weather = 1.0 until it exists), clock 42 s/game hour + 14-day seasons, sleep/wake (drowsy 1 AM,
+  sleep 2 AM, wake 5–7 AM), Hana's hours, idle default keep + ¼ stock effect, keep/release prompt
+  shows price, retire `new_season()` regrowth. Then per-species bite tables for the 12 species.
+  Research: `research/fishing-feel.md`. (DESIGN → Living world.)
+- **Fish-loss trials + in-world fight cues + rod/line upgrade** (one milestone; "Next" candidate):
+  hook slip, rod–line triangle, weaker hookset, fly keeps drifting after a miss; 3-state rod bend,
+  line-pitch audio, gamepad rumble; tip spring + 16–20 node line. Research: `research/fishing-feel.md`,
+  `research/procedural-animation.md`.
+- **Gear stats design pass** (workshop with Topher): stat list for rods/line/tippet/fly/bait, rod-type
+  tradeoffs (keiryu/honryu), carry limits from vests/hats/creels. Research: `research/fishing-feel.md`.
+- **Weather system** (promoted from cozy/later: it is now a fishing input) + weather-driven snow cover.
+- **Seasonal art (option B):** palette tint + tree/card variants + world-space snow shader + ice edges +
+  foliage wind shader. Research: `research/procedural-animation.md`.
+- **Trophy fish rule set** (koi, Old Cedar Char) — design pass.
+- **Late-night fishmonger** unlock.
+- **Provenance list + placeholder replacement** (non-commercial-model assets → commercial-safe tools
+  before Steam). Research: `research/commercial.md`, `research/art-pipelines.md`.
+- **Species realism** (fish live where/with whom they really would; yamame east / amago west) — later.
+
 **Fishing feel & rework remainder**
-- **Fish-on-the-line feel (Topher 2026-12-14):** directional rod bar (center = rod neutral, rod input
-  moves bar, overlaid fish-direction bar) + opposition visibly slows/brakes the fish. Needs design
-  detail with Topher; quote his notes in DESIGN.md as starting spec.
 - **Fishing R4–R8** (from archived rework plan, now in DESIGN.md as planned): R4 takes (line snap
   taut→slide, per-species styles, fake-outs, strike windows, auto-strike); R5 fight (2D fish position,
   cover, footwork, tier durations, +1 tier landable, +2 snaps with reason, camera framing, assists);
   R6 landing/release; R7 spooking + fish shadows; R8 idle on new loop; animation pass (cast rhythm,
-  drift stance, strike, lean, footwork, net, release).
+  drift stance, strike, lean, footwork, net, release). Research: sasoi variants, spooking/approach,
+  footwork in `research/fishing-feel.md`; fish behaviour states + sprite springs in
+  `research/procedural-animation.md`.
 - Rod drawn procedurally (bend + line from tip to fly); cast animation follows real 12↔2 drill.
 - Movement feel pass: speed, acceleration, camera follow (never judged by Topher).
 - Fly size as gear choice; hatch check (net drift / flip rock) full version.
@@ -164,22 +205,32 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 - Persona blocks + gauntlet reruns; NPCs react to recent catches/releases/trophies.
 - NPCs animate (walk, cast, idle); more NPC characters (one per area at least).
 - Quest-critical lines pre-written/pre-voiced.
-- P6 voice input (speech-to-text into text path).
+- P6 voice input (speech-to-text into text path). Default candidate Moonshine Small (CPU):
+  `research/npc-voice.md`.
+- **NPC guard-rails** (input cap, output filter, sidecar supervision) — required before Steam:
+  `research/npc-voice.md`, `research/commercial.md`.
+- Hana's fact sheet knows her opening hours (with Living world).
 
 **Interiors**
 - m28: wire the real player house (two rooms, 90° camera rotate, uneven floor, posts/roof beams) from
   Claude's delivered shells + 12 TRELLIS furniture models + 8 tiles + 7 wall cards.
 - Fish-market interior (enclosed shop) — next Claude room after house.
 - Check occlusion bubble size in small room (tuning default 40%; interior fixture uses 0.22).
+- Interior lighting: try baked `LightmapGI` for static rooms; no AreaLight3D on RDNA2
+  (`research/environment-terrain.md`, `research/hd2d-lighting.md`).
 
 **World, seasons, fish**
 - Circumference Pond shore smoothing + terrain edge rim (Claude delivered 86/86; install after m27).
 - Pond terrain notes: stair-stepped bank rim, outer skirt to sky.
 - Areas 3–10 (8–10 total; 8 road exits, 4 seasons) — new areas as data + art; NE/SE/SW/NW reserved.
-- Add summer + winter (2 → 4 seasons) as data + art.
+  Habitat menu + hatch ideas: `research/fishing-feel.md`; terrain route + stream level design:
+  `research/environment-terrain.md`.
+- Add summer + winter (2 → 4 seasons) as data + art (season art = option B, DESIGN → Living world).
 - Mirror Pond rework into something exciting (shelved).
 - More fish species + animations; install contract J1 (decide how game loads sprite-kit sheets/json;
-  currently 7/12 animated in `~/Projects/sprite-kit/out/`).
+  currently 7/12 animated in `~/Projects/sprite-kit/out/`). Alternative for J1: shader-animated fish
+  cards + streambed shadows (`research/procedural-animation.md`).
+- Ambient wildlife (frogs, dragonflies, visible mayfly hatch): `research/procedural-animation.md`.
 - T7 town pond fishing; T8 look pass + road de-tiling.
 - Museum (every species caught + record catches).
 
@@ -192,14 +243,18 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 
 **Cozy / later phases**
 - Cooking (fish → buff dishes); pets (corgi!); outfits (modular layers: hat/vest/shirt/pants);
-  player home; Sit & Watch; weather system; shop split (rod/line/fly stores); museum, pet store,
-  outfit shop.
-- Music? (undecided); real SFX/ambience recordings; Kokoro voice per NPC (different voices).
+  player home; Sit & Watch; shop split (rod/line/fly stores); museum, pet store, outfit shop.
+  (Weather system moved up to "New from the 2026-12-15 brainstorm".) Outfit layers compositing:
+  `research/hd2d-lighting.md`.
+- **Music (decided 2026-12-15: happening)**; real SFX/ambience recordings (licensing rule in DESIGN);
+  Kokoro voice per NPC (different voices). Bus layout, ducking, quiet gaps: `research/audio.md`.
 
 **Look, UI, polish**
-- **Unified master palette that works for characters** (add skin tones etc.; replace per-character palettes) — Topher 2026-12-14, later.
+- **Unified master palette that works for characters** (add skin tones etc.; replace per-character palettes) — Topher 2026-12-14, later. Oklab palette lock: `research/art-pipelines.md`.
 - Ground texture placeholders → real; angler/NPC faces; richer palette; modular clothing layers.
-- Sprite lighting (Sprite3D no normal maps → QuadMesh/shader) for HD-2D light.
+- Sprite lighting (Sprite3D no normal maps → QuadMesh/shader + shadow-proxy quad) for HD-2D light:
+  `research/hd2d-lighting.md`.
+- Water refraction depth-reject, DOF blur ≤ 0.06, alpha-to-coverage off: `research/hd2d-lighting.md`.
 - Fish sprites for caught-fish/catalog and menu icons (RD Flow 64 test; Topher eye-verifies).
 - Season palettes + season-specific foliage; water seams/pockets/foam polish.
 - Notebook settings (pause-or-run clock option), volume, text size.
@@ -208,7 +263,9 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 **Tech & packaging**
 - Performance check with NPC model on GPU beside game.
 - Bundle game + NPC model + Kokoro into standalone build/tarball; expose `*.json` data in export;
-  strip test hooks/autoloads from release builds.
+  strip test hooks/autoloads from release builds. Steam packaging (code signing incl. sidecars, AI
+  weights as optional free DLC, export filters, Auto-Cloud, AI disclosure): `research/commercial.md`.
+- Crew: cap Qwen4 reasoning budget, small worker context, `.tscn` lint (`research/process.md`).
 - Crew tooling: keep `~/Projects/crew` clean; commit promptly.
 
 ## Open decisions (need Topher)
@@ -222,15 +279,22 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
       (panel+subtitle), Mirror Pond vs Circumference Pond naming. Fixups optional.
 - [ ] **Angler v2 rough edges:** fix or accept `hand_r` float in cast_front f4 / net_side f2 / run_side
       f2 (minor gaps elsewhere), and the darker cast/hookset/net source sheets? (2026-12-14 review)
-- [ ] **Milestone ordering** for the candidate backlog above (next: fish-feel design pass or m28 — Topher's call).
-- [ ] **Fish fight mechanics design:** exact feel rules for directional bar + how much opposition slows
-      the fish (Topher to describe; then spec + build).
+- [ ] **Milestone ordering** for the candidate backlog above, now including the 2026-12-15 items
+      (living-world build, fish-loss trials + cues + rod/line, gear stats pass, weather, seasonal art)
+      alongside m28 and Hana's interior — Topher's call.
+- [ ] **Gear stat list** (2026-12-15): which stats rods/line/tippet/fly/bait move, rod-type tradeoffs,
+      carry limits — design workshop.
+- [ ] **Market close time:** 6 PM or 7 PM (tune in playtest).
+- [ ] **Bite tables content:** season (early/mid/late) × time-of-day × weather weights and starting
+      stock for each of the 12 species (Claude drafts, Topher edits).
+- [ ] **Trophy fish rule set** (koi, Old Cedar Char): own rules instead of stock — design pass.
 - [ ] **J1 fish-animation install contract:** how the game loads swim/hooked sheets + JSON (Topher).
 - [ ] **900k town target vs 1,000,000 hard cap:** current town worst view 884,639 prims — keep 900k
       target as guide or hard gate? (DESIGN currently says target < 900k, hard 1M.)
 - [ ] **Pond gate hardness / v1 finish line:** koi trophy stays autoplay finish line until base systems
       are solid (Topher 2026-12-14). Long-term goal: 4 seasons, 8+ levels.
-- [ ] **Music, real audio recordings, voice input timing** — later.
+- [ ] **Real audio recordings + music production route, voice input timing** — later (music itself is
+      decided: happening, 2026-12-15).
 
 ## Doc map
 
@@ -239,6 +303,8 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 | `MASTER.md` | This file: state, queue, history, open decisions. Orchestrator-only edits. |
 | `DESIGN.md` | Design canon: pillars, fishing rules, world map, systems, look/camera/tech canon. |
 | `AGENTS.md` | Worker contract: rules, tools, crew orchestration, sprite/3D/animation pipelines. |
+| `research/` | Vetted research digests (README index); background + recipes, DESIGN wins on conflict. Raw dossiers outside the repo in `../tenkara-reference/research/`. |
+| `docs/design/` | Dated specs and plans (e.g. `2026-12-15-research-ingest-design.md`). |
 | `docs/art/look-notes/` | Living visual record — one note per look milestone (39 notes). |
 | `docs/models/`, `docs/playtests/` | Asset modeling specs; playtest template + playtest logs. |
 | `crew/` | Live crew config (`AGENT.md`, `setup.sh`, `bin/`, `tests/`, `crew.toml`) + `queue/`,

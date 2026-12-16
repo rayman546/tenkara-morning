@@ -1,0 +1,27 @@
+{
+ "id": "fight-mouse-steer-impl",
+ "title": "Replace per-angler mouse clamp with A/B steering: relative captured swing (default) + screen absolute",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "fight-mouse-steer-tests"
+ ],
+ "owns": [
+  "game/scripts/area_base.gd",
+  "data/tuning.json"
+ ],
+ "context": [
+  "tests/test_fight_mouse_steer.gd",
+  "game/scripts/area_base.gd",
+  "data/tuning.json",
+  "tests/test_r3_visuals.gd",
+  "DESIGN.md"
+ ],
+ "brief": "Implement mouse fight steering A/B in `game/scripts/area_base.gd` + defaults in `data/tuning.json` so `tests/test_fight_mouse_steer.gd` passes and no existing controls/aim/tip-height behavior regresses. Do not edit tests.\n1. `data/tuning.json`: add `\"fight_mouse_steer_mode\": \"relative\"` and `\"fight_mouse_sensitivity_px_per_full\": 220.0` (keep near other fight keys).\n2. In AreaBase add helper methods (static is fine, called on instance): `fight_mouse_screen_angle(mouse_x, viewport_width)` -> clampf((mouse_x - w*0.5)/maxf(1.0,w*0.5), -1, 1); `fight_mouse_relative_step(current, delta_x, sensitivity_px)` -> clampf(current + delta_x / maxf(1.0, sensitivity_px), -1, 1) (edge clamp loses excess => no wind-up).\n3. State vars: `_fight_mouse_rod: float = 0.0`, `_fight_mouse_captured: bool = false`. Helper `_fight_mouse_mode() -> String` reads `Game.tuning.get(\"fight_mouse_steer_mode\",\"relative\")`; `_fight_mouse_sens()` reads sensitivity key 220.0. On `_on_fishing_state_changed(\"FIGHTING\")`: reset `_fight_mouse_rod = 0.0`; if mode relative and DisplayServer.get_name() != \"headless\" and mouse is last device (or unconditionally? capture only when current device mouse to avoid hijacking stick/keyboard: base on `_last_device == \"mouse\"`; test sets `_last_device=\"mouse\"`): capture mouse (`Input.mouse_mode = Input.MOUSE_MODE_CAPTURED`, set `_fight_mouse_captured=true`). On ANY non-FIGHTING state call `_release_fight_mouse_capture()`: if `_fight_mouse_captured`, set `Input.mouse_mode = Input.MOUSE_MODE_VISIBLE`, flag false. Also release in `_exit_tree` and when `_any_modal_open()` while fighting (check in `_process` or `_process_aim_and_cast`); re-capture if modal closed and still fighting/mouse/relative.\n4. `_input` InputEventMouseMotion: always update `_mouse_screen_pos`; if state is FIGHTING and mode == \"relative\": if `_last_device != \"mouse\"` sync `_fight_mouse_rod` from current Fishing rod angle first (if Fishing has get_rod_angle), then `_fight_mouse_rod = fight_mouse_relative_step(_fight_mouse_rod, event.relative.x, _fight_mouse_sens())`; `_last_device=\"mouse\"`. (If not fighting, motion just updates position/device as before.)\n5. `_process_aim_and_cast` FIGHTING branch: keep keyboard aim_left/right precedence (`abs(ax)>0.05` -> rod_angle_input=clamp(ax)); else if `_last_device == \"mouse\"`: mode \"relative\" -> `rod_angle_input = _fight_mouse_rod`; mode \"screen\" (or anything else) -> `rod_angle_input = fight_mouse_screen_angle(_mouse_screen_pos.x, viewport_width)` where viewport_width = `get_viewport().get_visible_rect().size.x` (fallback 1280). Remove the old per-angler \u00b1220 px clamp entirely. Keyboard motion switches `_last_device=\"keyboard\"` as before; when switching devices in relative mode avoid jumps.\n6. Mouse should stay visible outside fights (capture released on IDLE/NETTING/CAUGHT/etc); keyboard/gamepad users not captured. Run green check (test_fight_mouse_steer + visual sync + r3 visuals + HUD tests) then full `suite` 0 failed.",
+ "checks": [
+  "out=$(TEST_ONLY=test_fight_mouse_steer.gd,test_fight_visual_sync.gd,test_r3_visuals.gd,test_fight_hud_bar.gd,test_fight_hud_feedback.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

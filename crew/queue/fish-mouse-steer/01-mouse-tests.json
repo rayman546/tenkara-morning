@@ -1,0 +1,25 @@
+{
+ "id": "fight-mouse-steer-tests",
+ "title": "Failing test: mouse fight steering helpers + tuning modes (relative no-windup / screen absolute)",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_fight_mouse_steer.gd"
+ ],
+ "context": [
+  "game/scripts/area_base.gd",
+  "game/scripts/fishing/fishing.gd",
+  "data/tuning.json",
+  "tests/test_r3_visuals.gd",
+  "tests/test_fight_hud_bar.gd",
+  "DESIGN.md"
+ ],
+ "brief": "Write failing tests in `tests/test_fight_mouse_steer.gd` for the mouse steering fix/A-B. Dynamic access (area.has_method / area.call) so missing methods fail as FAIL lines not parse errors; NO `await` (runner is synchronous). Do not edit game code/data.\n1. Tuning: `DataLoader.load_json(\"res://data/tuning.json\")` has `fight_mouse_steer_mode` in [\"relative\",\"screen\"] (default \"relative\") and `fight_mouse_sensitivity_px_per_full` > 0 (default 220.0).\n2. Pure helpers on AreaBase (call on a real AreaBase instance, e.g. stream2.tscn node, via `.has_method` + `.call` \u2014 implement as static or instance methods):\n- `fight_mouse_screen_angle(mouse_x: float, viewport_width: float) -> float`: linear across viewport centered at w/2: (w/2)->0; w/2 + w/4 -> +0.5; 3w/4 -> +0.5? carefully: mouse_x = w*0.5 -> 0; mouse_x = w*0.75 -> +0.5; w*0.875 -> +0.75; w -> +1; 0 -> -1; w*0.25 -> -0.5; clamps outside; strictly monotonic; no angler offset argument. Assert with 1280 width for values above (tol 0.01).\n- `fight_mouse_relative_step(current: float, delta_x: float, sensitivity_px: float) -> float`: `current + delta_x / sensitivity_px`, clamped [-1,1]; tolerance 0.01: (0,110,220)->0.5; (0,55,220)->0.25; (0.9,100,220)->1.0; (1.0,-55,220)->0.75 (reverse responds immediately \u2014 NO wind-up/sliding from excess past edge); (-1.0,55,220)->-0.75; (0.3,0,220)->0.3; sensitivity<=0 falls back safely (no NaN/div0).\n3. Real input path: instantiate `res://game/scenes/stream2.tscn` add to root (no await); load_area stream2, hook a fish via Fishing.cast_to(Vector3(0,-0.04,-2.7)) + advance_time until DRIFTING + trigger_rise(\"fish_iwana_t1\", true) + strike(); set `Game.tuning[\"fight_mouse_steer_mode\"]=\"screen\"`; set area `_last_device=\"mouse\"`, `_mouse_screen_pos = Vector2(vp_w*0.75, 360)`, call `area.call(\"_process_aim_and_cast\", 0.016)`; assert Fishing.rod_angle_input ~= +0.5 (+/-0.03). Set mouse x=vp_w*0.5 -> 0; x=vp_w -> 1.0.\n   Then mode \"relative\": set `area.set(\"_fight_mouse_rod\", 0.0)`, Fishing.rod_angle_input=0; synthesize `InputEventMouseMotion.new()` with `relative=Vector2(110,0)`, `position=Vector2(vp_w*0.5,360)`; call `area.call(\"_input\", ev)`; call `_process_aim_and_cast`; assert rod_angle_input ~= +0.5. Send another motion relative=200 -> clamp 1.0. Send relative=-55 -> assert ~0.75 immediately (not hung at 1.0). `_last_device` should be \"mouse\". Entering a new FIGHTING state (call `area.call(\"_on_fishing_state_changed\", \"FIGHTING\")`) resets the relative rod accumulator to 0.0 (assert after `_process_aim_and_cast` rod input 0); leaving fight (call `_on_fishing_state_changed(\"IDLE\")`) must not leave capture errors and Input.mouse_mode should be visible if it was captured (headless skip capture is fine; assert no crash).\n   Keyboard precedence: pressing aim_right (`Input.action_press(\"aim_right\")`) sets rod +1 even in relative mode (call `_process_aim_and_cast` then release); cleanup `Input.action_release`.\n4. Restore Game.tuning value, f.reset(), remove/free scene. Confirm red now (FAIL lines, no SCRIPT ERROR).",
+ "checks": [
+  "test -f tests/test_fight_mouse_steer.gd && grep -q 'func test_' tests/test_fight_mouse_steer.gd && out=$(TEST_ONLY=test_fight_mouse_steer.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fight_mouse_steer.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
