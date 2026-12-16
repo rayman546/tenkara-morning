@@ -217,7 +217,10 @@ func from_dict(d: Dictionary) -> void:
 	for eco_raw in (d.get("stocks", {}) as Dictionary).keys():
 		var eco_id := str(eco_raw)
 		_ensure_area(eco_id)
-		var restored := {}
+		# Start from the area's starting stock so species the save does not know
+		# (roster grew after the save was written) keep their starting level,
+		# then overlay the saved values.
+		var restored: Dictionary = (_stock[eco_id] as Dictionary).duplicate(true)
 		for sp_raw in (d["stocks"] as Dictionary)[eco_raw]:
 			restored[str(sp_raw)] = clampf(float((d["stocks"] as Dictionary)[eco_raw][sp_raw]), 0.0, 1.0)
 		_stock[eco_id] = restored
