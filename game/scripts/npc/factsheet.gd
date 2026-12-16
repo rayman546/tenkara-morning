@@ -1,6 +1,7 @@
 extends Node
 
 const FISHING_AREAS: Array[String] = ["stream2", "circumference_pond", "pond"]
+const ECONOMY_SCRIPT: Script = preload("res://game/scripts/world/economy.gd")
 
 
 func load_npc(npc_id: String) -> Dictionary:
@@ -211,6 +212,13 @@ func _priced_tackle(reg: Node) -> Array:
 	return out
 
 
+# The one base-price rule (Economy.tier_price / docs/design/
+# 2026-12-16-trophy-price.md), reached without needing the Economy node so
+# every caller prices a species exactly the way the market does.
+func _base_price_for(sp: Dictionary, tier_prices: Array) -> int:
+	return int(ECONOMY_SCRIPT.tier_price(int(sp.get("tier", 1)), bool(sp.get("trophy", false)), tier_prices))
+
+
 func _most_valuable_fish(names: Dictionary, species_map: Dictionary, tier_prices: Array) -> Dictionary:
 	var best_id := ""
 	var best_tier := 0
@@ -228,9 +236,9 @@ func _most_valuable_fish(names: Dictionary, species_map: Dictionary, tier_prices
 				best_id = str(species_key)
 	if best_id == "" or best_tier < 1 or tier_prices.is_empty():
 		return {}
-	# The most valuable fish sits at the top of the tier ladder: index the base
-	# prices by tier so the tier-4 trophy prices at the top tuning price.
-	var price := int(tier_prices[mini(best_tier, tier_prices.size() - 1)])
+	# Same rule as the market (trophy species price one tier up, clamped to the
+	# top of the tuning ladder), so the fact sheet agrees with Economy.
+	var price := _base_price_for(species_map.get(best_id, {}) as Dictionary, tier_prices)
 	return {
 		"name": str(names.get(best_id, "")),
 		"tier": best_tier,
@@ -341,6 +349,22 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 		for i in tier_prices.size():
 			tp_strs.append("Tier %d: %d coins" % [i + 1, int(tier_prices[i])])
 		facts.append("Cedar Town Fish Market base prices by size tier: " + "; ".join(tp_strs) + ", scaled by fish size.")
+	# The fishmonger states the trophy rule, naming every trophy species from
+	# data/species.json (strongest tier first, matching the design doc).
+	if shop_role == "fish_market":
+		var trophy_species: Array = []
+		for sp_key in species_map.keys():
+			var sp: Dictionary = species_map[sp_key] as Dictionary
+			if bool(sp.get("trophy", false)):
+				trophy_species.append({"name": str(sp.get("name", "")), "tier": int(sp.get("tier", 0))})
+		trophy_species.sort_custom(func(a: Variant, b: Variant) -> bool:
+			return int((a as Dictionary).get("tier", 0)) > int((b as Dictionary).get("tier", 0))
+		)
+		if not trophy_species.is_empty():
+			var trophy_strs: Array[String] = []
+			for t_sp in trophy_species:
+				trophy_strs.append(str((t_sp as Dictionary).get("name", "")))
+			facts.append("Trophy fish (%s) sell one tier up." % ", ".join(trophy_strs))
 	# Market hours (DESIGN "Market hours"): the fishmonger states her own
 	# hours, read from the NPC data and rendered on the 12-hour clock.
 	if shop_role == "fish_market" and get_tree() != null and get_tree().root.has_node("Economy"):
