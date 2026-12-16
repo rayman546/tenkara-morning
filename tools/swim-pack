@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""J1 swim install contract (orchestrator 2026-12-16).
+
+Repacks Gemini 6x4 fish swim grids and sprite-kit 176x104 strips into the
+game install format:
+  game/assets/fish/swim/<species_id>_swim.png   ONE horizontal strip of
+                                                176x104 px frames
+  game/assets/fish/swim/<species_id>_swim.json  {"frame_w":176,"frame_h":104,
+                                                "frames":N,"fps":F,
+                                                "source":"gemini"|"sprite_kit"}
+
+Driven by art/incoming/swim_gemini_2026-12-16/MAP.json. No network.
+Exit 1 if any input is missing.
+"""
+import json
+import os
+import shutil
+import sys
+
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MAP_PATH = os.path.join(ROOT, "art/incoming/swim_gemini_2026-12-16/MAP.json")
+GEMINI_DIR = os.path.join(ROOT, "art/incoming/swim_gemini_2026-12-16")
+OUT_DIR = os.path.join(ROOT, "game/assets/fish/swim")
+
+FRAME_W, FRAME_H = 176, 104
+MAX_W, MAX_H = 172, 100  # union bbox limit before downscale warning
+
+
+def union_alpha_bbox(images):
+    """Union of alpha bboxes over a list of images (same size)."""
+    box = None
+    for im in images:
+        b = im.getchannel("A").getbbox()
+        if b is None:
+            continue
+        box = b if box is None else (
+            min(box[0], b[0]), min(box[1], b[1]),
+            max(box[2], b[2]), max(box[3], b[3]))
+    return box
+
+
+def pack_gemini(sheet_path, species_id, fps):
+    sheet = Image.open(sheet_path).convert("RGBA")
+    W, H = sheet.size
+    if W % 6 or H % 4:
+        sys.exit("FAIL: %s is not a 6x4 grid (%dx%d)" % (sheet_path, W, H))
+    cw, ch = W // 6, H // 4
+    cells = [sheet.crop((c * cw, r * ch, (c + 1) * cw, (r + 1) * ch))
+             for r in range(4) for c in range(6)]  # row-major order
+    box = union_alpha_bbox(cells)
+    if box is None:
+        sys.exit("FAIL: %s has no visible pixels" % sheet_path)
+    bw, bh = box[2] - box[0], box[3] - box[1]
+    resized = False
+    if bw > MAX_W or bh > MAX_H:
+        scale = min(MAX_W / bw, MAX_H / bh)
+        new_cw, new_ch = int(cw * scale), int(ch * scale)
+        cells = [c.resize((new_cw, new_ch), Image.NEAREST) for c in cells]
+        box = union_alpha_bbox(cells)
+        bw, bh = box[2] - box[0], box[3] - box[1]
+        resized = True
+        print("WARN: %s union %dx%d exceeded %dx%d, downscaled NEAREST" %
+              (os.path.basename(sheet_path), bw, bh, MAX_W, MAX_H))
+    strip = Image.new("RGBA", (FRAME_W * len(cells), FRAME_H), (0, 0, 0, 0))
+    px = (FRAME_W - cw) // 2
+    py = (FRAME_H - ch) // 2
+    for i, c in enumerate(cells):
+        cropped = c.crop(box)
+        cx = (FRAME_W - (box[2] - box[0])) // 2
+        cy = (FRAME_H - (box[3] - box[1])) // 2
+        strip.paste(cropped, (i * FRAME_W + cx, cy), cropped)
+    write_output(species_id, strip, len(cells), fps, "gemini")
+    print("%-24s frames=%d fps=%s union=%d,%d,%d,%d%s" %
+          (species_id, len(cells), fps, box[0], box[1], box[2], box[3],
+           " (downscaled)" if resized else ""))
+
+
+def pack_sprite_kit(dir_path, key, species_id):
+    png = os.path.join(dir_path, "%s_swim_sheet.png" % key)
+    js = os.path.join(dir_path, "%s_swim.json" % key)
+    if not os.path.exists(png) or not os.path.exists(js):
+        sys.exit("FAIL: missing sprite-kit input %s/%s" % (png, js))
+    meta = json.load(open(js))
+    strip = Image.open(png).convert("RGBA")
+    frames = int(meta["frames"])
+    if strip.size != (FRAME_W * frames, FRAME_H):
+        sys.exit("FAIL: %s is %dx%d, expected %dx%d strip" %
+                 (png, strip.size[0], strip.size[1], FRAME_W * frames, FRAME_H))
+    box = union_alpha_bbox(
+        [strip.crop((i * FRAME_W, 0, (i + 1) * FRAME_W, FRAME_H))
+         for i in range(frames)])
+    write_output(species_id, strip, frames, meta["fps"], "sprite_kit", png)
+    b = box if box else (0, 0, 0, 0)
+    print("%-24s frames=%d fps=%s union=%d,%d,%d,%d" %
+          (species_id, frames, meta["fps"], b[0], b[1], b[2], b[3]))
+
+
+def write_output(species_id, strip, frames, fps, source, strip_path=None):
+    os.makedirs(OUT_DIR, exist_ok=True)
+    png = os.path.join(OUT_DIR, "%s_swim.png" % species_id)
+    if source == "sprite_kit":
+        shutil.copyfile(strip_path, png)
+    else:
+        strip.save(png)
+    with open(png[:-4] + ".json", "w") as f:
+        json.dump({"frame_w": FRAME_W, "frame_h": FRAME_H, "frames": frames,
+                   "fps": fps, "source": source}, f)
+
+
+def main():
+    written = 0
+    if not os.path.exists(MAP_PATH):
+        sys.exit("FAIL: missing %s" % MAP_PATH)
+    m = json.load(open(MAP_PATH))
+    fps = m["gemini_fps"]
+    skip = set(m.get("skip", []))
+
+    for fname, species_id in m["gemini"].items():
+        if fname in skip:
+            continue
+        path = os.path.join(GEMINI_DIR, fname)
+        if not os.path.exists(path):
+            sys.exit("FAIL: missing gemini sheet %s" % path)
+        pack_gemini(path, species_id, fps)
+        written += 1
+
+    sk_dir = os.path.join(ROOT, m["sprite_kit_dir"])
+    for key, species_id in m["sprite_kit"].items():
+        pack_sprite_kit(sk_dir, key, species_id)
+        written += 1
+
+    print("done: wrote %d species to %s" % (written, OUT_DIR))
+
+
+if __name__ == "__main__":
+    main()

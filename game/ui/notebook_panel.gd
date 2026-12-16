@@ -212,14 +212,11 @@ func refresh() -> void:
 				var card := VBoxContainer.new()
 				card.name = sid
 				card.custom_minimum_size = Vector2(220, 118)
-				var icon := TextureRect.new()
+				var icon := SwimIcon.new()
 				icon.name = "Icon"
-				icon.texture = g.get_species_texture(sid)
 				icon.custom_minimum_size = Vector2(160, 80)
+				icon.set_species(sid)
 				icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-				icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 				icon.modulate = Color(1.0, 1.0, 1.0, 1.0) if caught else Color(0.06, 0.06, 0.08, 0.92)
 				card.add_child(icon)
 				var lbl := Label.new()
