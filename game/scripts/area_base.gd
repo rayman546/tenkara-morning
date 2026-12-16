@@ -317,7 +317,10 @@ func _refresh_daylight(force: bool = false) -> void:
 	if get_tree() == null or not get_tree().root.has_node("Clock"):
 		return
 	var hour := float(get_tree().root.get_node("Clock").get("hour"))
-	if not force and _last_daylight_hour >= 0.0 and absf(hour - _last_daylight_hour) < 0.15:
+	# Every frame (Topher 2026-12-16): the sun path moves the light, and the old
+	# 0.15 h throttle (~6 real seconds) made shadows tick. apply_daylight is a
+	# cached keyframe lookup plus a few property sets.
+	if not force and is_equal_approx(hour, _last_daylight_hour):
 		return
 	_last_daylight_hour = hour
 	_look.apply_daylight(hour)

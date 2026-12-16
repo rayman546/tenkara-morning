@@ -93,7 +93,8 @@ func test_stream_scene_uses_look_json(t) -> void:
 		t.assert_near(env.ambient_light_energy, float(look.get("ambient_energy", 0.0)), 0.0001, "environment.ambient_light_energy must come from look.json ambient_energy")
 	if sun != null:
 		t.assert_near(sun.light_energy, float(look.get("sun_energy", 0.0)), 0.0001, "Sun.light_energy must come from look.json sun_energy")
-		var want_rot := _rot_from_json(t, look.get("sun_rotation_deg"))
+		var anchor_rot := _rot_from_json(t, look.get("sun_rotation_deg"))
+		var want_rot := SceneLook.sun_rotation_at(Clock.hour, anchor_rot)
 		t.assert_near(sun.rotation_degrees.x, want_rot.x, 0.0001, "Sun.rotation_degrees must come from look.json sun_rotation_deg")
 		t.assert_near(sun.rotation_degrees.y, want_rot.y, 0.0001, "Sun.rotation_degrees must come from look.json sun_rotation_deg")
 		t.assert_near(sun.rotation_degrees.z, want_rot.z, 0.0001, "Sun.rotation_degrees must come from look.json sun_rotation_deg")
