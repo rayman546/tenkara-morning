@@ -118,21 +118,17 @@ func test_title_continue_follows_slot0(t) -> void:
 	_restore_slots()
 
 
-func _has_should_autosave_static(game: Node) -> bool:
-	var script: Script = game.get_script()
-	if script == null:
-		return false
-	for m in script.get_script_method_list():
-		if str(m.get("name", "")) == "should_autosave_travel":
-			return true
-	return false
-
-
 func _call_should_autosave(game: Node, from_path: String, to_path: String) -> bool:
-	if _has_should_autosave_static(game):
-		return bool(game.get_script().call("should_autosave_travel", from_path, to_path))
+	# Prefer the instance method: in Godot 4 static methods are also visible
+	# via has_method, and calling one through an instance works fine. Only fall
+	# back to the Script when the instance has no such method (e.g. the impl is
+	# static-only on the attached script), so we never blind-call a script that
+	# may not have the method.
 	if game.has_method("should_autosave_travel"):
 		return bool(game.call("should_autosave_travel", from_path, to_path))
+	var script: Script = game.get_script()
+	if script != null and script.has_method("should_autosave_travel"):
+		return bool(script.call("should_autosave_travel", from_path, to_path))
 	return false
 
 
@@ -165,7 +161,8 @@ func test_should_autosave_travel(t) -> void:
 	if game == null:
 		t.assert_true(false, "Game autoload missing")
 		return
-	var exists: bool = _has_should_autosave_static(game) or game.has_method("should_autosave_travel")
+	var script: Script = game.get_script()
+	var exists: bool = game.has_method("should_autosave_travel") or (script != null and script.has_method("should_autosave_travel"))
 	t.assert_true(exists, "Game.should_autosave_travel(from_scene_path, to_scene_path) must exist")
 	if not exists:
 		return
