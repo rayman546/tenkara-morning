@@ -79,7 +79,7 @@ func test_api_swim_data_for_every_swim_species(t) -> void:
 	if g == null:
 		return
 	var ids := _swim_json_ids()
-	t.assert_eq(ids.size(), 16, "expected 16 swim json files in game/assets/fish/swim/")
+	t.assert_eq(ids.size(), 17, "expected 17 swim json files in game/assets/fish/swim/")
 	for sid in ids:
 		t.assert_true(g.has_method("get_species_swim"), "Game.get_species_swim(species_id) is missing")
 		var spec: Variant = _load_json(SWIM_DIR + sid + "_swim.json")
