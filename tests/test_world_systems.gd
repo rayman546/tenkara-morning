@@ -6,61 +6,74 @@ func _autoload(node_name: String) -> Node:
 	return r.get_node(node_name) if r.has_node(node_name) else null
 
 
-func test_release_raises_population(t) -> void:
+func _eco_stock(eco: Node, area_id: String, sp_id: String) -> float:
+	return float(eco.call("stock", area_id, sp_id))
+
+
+func test_release_raises_stock(t) -> void:
 	var eco := _autoload("Ecology")
 	t.assert_true(eco != null, "Ecology autoload missing")
 	if eco == null:
 		return
+	t.assert_true(eco.has_method("stock"), "Ecology.stock(area_id, species_id) must exist")
+	if not eco.has_method("stock"):
+		return
 	eco.reset()
-	eco.keep("stream", "fish_iwana_t1")
-	eco.keep("stream", "fish_iwana_t1")
-	var before: float = eco.population("stream", "fish_iwana_t1")
-	eco.release("stream", "fish_iwana_t1")
-	var after: float = eco.population("stream", "fish_iwana_t1")
-	t.assert_near(after, before + 1.0, 0.001, "release should add 1 to population")
+	var before: float = _eco_stock(eco, "stream", "fish_iwana_t1")
+	eco.call("release", "stream", "fish_iwana_t1")
+	var after: float = _eco_stock(eco, "stream", "fish_iwana_t1")
+	t.assert_near(after, before + 0.08 * (1.0 - before) * (1.0 - before), 0.002, "release adds 0.08*(1-s)^2 to stock")
+	t.assert_true(after > before, "release should raise stock")
 
 
-func test_keep_lowers_population_never_below_floor(t) -> void:
+func test_keep_lowers_stock_toward_small_floor(t) -> void:
 	var eco := _autoload("Ecology")
 	t.assert_true(eco != null, "Ecology autoload missing")
 	if eco == null:
+		return
+	t.assert_true(eco.has_method("stock"), "Ecology.stock(area_id, species_id) must exist")
+	if not eco.has_method("stock"):
+		return
+	eco.reset()
+	for i in range(200):
+		eco.call("keep", "stream", "fish_iwana_t1")
+	var floored: float = _eco_stock(eco, "stream", "fish_iwana_t1")
+	t.assert_true(floored > 0.0, "stock must stay positive after repeated keeps, got %s" % str(floored))
+	t.assert_true(floored < 0.1, "stock floor must be tiny, got %s" % str(floored))
+
+
+func test_bite_weight_positive_when_depleted(t) -> void:
+	var eco := _autoload("Ecology")
+	var fsh := _autoload("Fishing")
+	t.assert_true(eco != null and fsh != null, "Ecology/Fishing autoload missing")
+	if eco == null or fsh == null:
+		return
+	t.assert_true(eco.has_method("stock"), "Ecology.stock(area_id, species_id) must exist")
+	t.assert_true(fsh.has_method("bite_weight"), "Fishing.bite_weight(...) must exist")
+	if not eco.has_method("stock") or not fsh.has_method("bite_weight"):
 		return
 	eco.reset()
 	for i in range(100):
-		eco.keep("stream", "fish_iwana_t1")
-	var fl: float = eco.floor_value("stream", "fish_iwana_t1")
-	t.assert_near(eco.population("stream", "fish_iwana_t1"), fl, 0.001, "population should clamp at floor")
-	t.assert_true(fl >= 2.0, "floor must be above zero")
+		eco.call("keep", "stream", "fish_iwana_t1")
+	var w: float = float(fsh.call("bite_weight", "stream", "fish_iwana_t1", "spring", 10, 12.0))
+	t.assert_true(w > 0.0, "bite weight at a depleted stock must stay positive, got %s" % str(w))
 
 
-func test_bite_rate_positive_at_floor(t) -> void:
+func test_new_season_does_not_change_stocks(t) -> void:
+	# The logistic regrowth is retired: stock only moves via keep/release/drift.
 	var eco := _autoload("Ecology")
 	t.assert_true(eco != null, "Ecology autoload missing")
 	if eco == null:
 		return
-	eco.reset()
-	for i in range(100):
-		eco.keep("stream", "fish_iwana_t1")
-	var mul: float = eco.bite_multiplier("stream", "fish_iwana_t1")
-	t.assert_true(mul > 0.0 and mul >= 0.15, "bite multiplier at floor must be positive >= 0.15, got %s" % str(mul))
-
-
-func test_spawning_capped(t) -> void:
-	var eco := _autoload("Ecology")
-	t.assert_true(eco != null, "Ecology autoload missing")
-	if eco == null:
+	t.assert_true(eco.has_method("stock"), "Ecology.stock(area_id, species_id) must exist")
+	if not eco.has_method("stock"):
 		return
 	eco.reset()
-	var cap: float = eco.capacity("stream", "fish_iwana_t1")
-	for i in range(10):
-		eco.keep("stream", "fish_iwana_t1")
-	var mid: float = eco.population("stream", "fish_iwana_t1")
-	eco.new_season("stream")
-	var grown: float = eco.population("stream", "fish_iwana_t1")
-	t.assert_true(grown > mid, "logistic spawning should grow mid-range population")
-	for i in range(30):
-		eco.new_season("stream")
-	t.assert_true(eco.population("stream", "fish_iwana_t1") <= cap + 0.001, "population must never exceed cap")
+	eco.call("keep", "stream", "fish_iwana_t1")
+	var before: float = _eco_stock(eco, "stream", "fish_iwana_t1")
+	if eco.has_method("new_season"):
+		eco.call("new_season", "stream")
+	t.assert_near(_eco_stock(eco, "stream", "fish_iwana_t1"), before, 0.0001, "new_season must not move stock")
 
 
 func test_hatch_schedule_by_season_and_hour(t) -> void:
@@ -155,8 +168,10 @@ func test_full_creel_releases_hooked_fish(t) -> void:
 	g.load_area("stream2")  # the old "stream" area is retired; its ecology id stays "stream".
 	cr.clear()
 	eco.reset()
-	eco.keep("stream", "fish_iwana_t1")
-	var pop_before: float = eco.population("stream", "fish_iwana_t1")
+	if not eco.has_method("stock"):
+		t.assert_true(false, "Ecology.stock(area_id, species_id) must exist")
+		return
+	var stock_before: float = float(eco.call("stock", "stream", "fish_iwana_t1"))
 	for i in range(cr.capacity()):
 		cr.add({"species_id": "fish_iwana_t1", "name": "Iwana Char", "tier": 1, "length_cm": 18.0})
 	fsh.reset()
@@ -166,7 +181,7 @@ func test_full_creel_releases_hooked_fish(t) -> void:
 	fsh.complete_net()
 	fsh.resolve_catch(true)
 	t.assert_eq(cr.count(), cr.capacity(), "full creel count must stay at capacity")
-	t.assert_near(eco.population("stream", "fish_iwana_t1"), pop_before + 1.0, 0.001, "auto-released fish adds to population")
+	t.assert_near(float(eco.call("stock", "stream", "fish_iwana_t1")), stock_before + 0.08 * (1.0 - stock_before) * (1.0 - stock_before), 0.002, "auto-released fish raises stock by 0.08*(1-s)^2")
 	t.assert_true(cr.last_message != "", "auto-release sets Creel.last_message")
 	t.assert_eq(fsh.get_state(), "IDLE", "Fishing returns cleanly to IDLE")
 	cr.clear()

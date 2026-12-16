@@ -35,7 +35,11 @@ func test_autoplay_keep_everything_policy(t) -> void:
 	t.assert_true(bool(verdict.get("upgraded", false)), "keep-all must upgrade gear")
 	t.assert_true(bool(verdict.get("trophy_landed", false)), "keep-all must land trophy")
 	t.assert_eq((verdict.get("stuck", ["err"]) as Array).size(), 0, "keep-all must have no stuck states")
-	t.assert_true(eco.population("stream", "fish_iwana_t1") >= eco.floor_value("stream", "fish_iwana_t1"), "population never below floor")
+	if eco.has_method("stock"):
+		var stock: float = float(eco.call("stock", "stream", "fish_iwana_t1"))
+		t.assert_true(stock > 0.0, "keep-all must never drive stock to zero or below: %s" % str(stock))
+	else:
+		t.assert_true(false, "Ecology.stock(area_id, species_id) must exist")
 	g.load_area("stream2")
 	g.end_screen_reached = false
 	g.free_play = false

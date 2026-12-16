@@ -1,4 +1,8 @@
 extends RefCounted
+# Living world bite-area tests: stock scales a species' SHARE of bites
+# (bite_weight), never the overall bite frequency (_drift_bite_timer), and
+# areas never react to another ecology's stock changes. Red until the Living
+# world build lands; new APIs are reached dynamically (has_method + assert).
 
 
 func _autoload(node_name: String) -> Node:
@@ -6,11 +10,20 @@ func _autoload(node_name: String) -> Node:
 	return r.get_node(node_name) if r.has_node(node_name) else null
 
 
+func _area_stock_species(area_id: String) -> Array:
+	var d := DataLoader.load_area(area_id)
+	var st: Variant = d.get("species_stock", d.get("species_caps", {}))
+	var out: Array = []
+	if st is Dictionary:
+		for k in (st as Dictionary).keys():
+			out.append(str(k))
+	return out
+
+
 func _deplete_area(eco: Node, area_id: String) -> void:
-	var caps: Dictionary = DataLoader.load_area(area_id).get("species_caps", {})
-	for sp_id in caps.keys():
+	for sp_id in _area_stock_species(area_id):
 		for i in range(60):
-			eco.keep(area_id, str(sp_id))
+			eco.call("keep", area_id, sp_id)
 
 
 func _cleanup(eco: Node, g: Node) -> void:
@@ -18,45 +31,58 @@ func _cleanup(eco: Node, g: Node) -> void:
 	g.load_area("stream2")
 
 
-func test_area_bite_multiplier_full_and_depleted(t) -> void:
-	var eco := _autoload("Ecology")
-	var g := _autoload("Game")
-	t.assert_true(eco != null and g != null, "Ecology/Game autoload missing")
-	if eco == null or g == null:
-		return
-	eco.reset()
-	t.assert_true(eco.has_method("area_bite_multiplier"), "Ecology.area_bite_multiplier(area_id) must exist")
-	if eco.has_method("area_bite_multiplier"):
-		var full: float = float(eco.call("area_bite_multiplier", "pond"))
-		t.assert_near(full, 1.0, 0.05, "fresh pond area bite multiplier should be ~1.0, got %s" % str(full))
-		_deplete_area(eco, "pond")
-		var low: float = float(eco.call("area_bite_multiplier", "pond"))
-		t.assert_true(low < 0.5, "depleted pond area bite multiplier should be < 0.5, got %s" % str(low))
-	_cleanup(eco, g)
+func _sched_timer(fsh: Node) -> float:
+	fsh.reset()
+	fsh.set_seed(1234)
+	fsh.call("_schedule_natural_bite")
+	return float(fsh._drift_bite_timer)
 
 
-func test_pond_bites_slow_when_pond_depleted(t) -> void:
+# Depleting a water lowers its species' bite weight (their share of bites),
+# never to zero while stock stays positive.
+func test_depleting_area_lowers_bite_weight(t) -> void:
 	var eco := _autoload("Ecology")
 	var g := _autoload("Game")
 	var fsh := _autoload("Fishing")
 	t.assert_true(eco != null and g != null and fsh != null, "Ecology/Game/Fishing autoload missing")
 	if eco == null or g == null or fsh == null:
 		return
+	t.assert_true(eco.has_method("stock"), "Ecology.stock(area_id, species_id) must exist")
+	t.assert_true(fsh.has_method("bite_weight"), "Fishing.bite_weight(...) must exist")
+	if not eco.has_method("stock") or not fsh.has_method("bite_weight"):
+		return
 	eco.reset()
-	g.load_area("pond")
-	fsh.reset()
-	fsh._rng.seed = 1234
-	fsh._schedule_natural_bite()
-	var a: float = fsh._drift_bite_timer
-	t.assert_true(a > 0.0, "scheduled pond bite timer should be positive, got %s" % str(a))
-	_deplete_area(eco, "pond")
-	fsh._rng.seed = 1234
-	fsh._schedule_natural_bite()
-	var b: float = fsh._drift_bite_timer
-	t.assert_true(b > a * 1.5, "pond bites should be >1.5x slower when the pond is depleted: a=%s b=%s" % [str(a), str(b)])
+	g.load_area("circumference_pond")
+	var before: float = float(fsh.call("bite_weight", "circumference_pond", "fish_crucian_t1", "spring", 7, 9.0))
+	t.assert_true(before > 0.0, "fresh pond crucian bite weight must be positive, got %s" % str(before))
+	_deplete_area(eco, "circumference_pond")
+	var after: float = float(fsh.call("bite_weight", "circumference_pond", "fish_crucian_t1", "spring", 7, 9.0))
+	t.assert_true(after > 0.0 and after < before * 0.5, "depleted pond crucian bite weight should be positive and less than half: before=%s after=%s" % [str(before), str(after)])
 	_cleanup(eco, g)
 
 
+# Stock only scales share: the overall bite wait must not react to depletion.
+func test_pond_bite_wait_unaffected_by_stock(t) -> void:
+	var eco := _autoload("Ecology")
+	var g := _autoload("Game")
+	var fsh := _autoload("Fishing")
+	t.assert_true(eco != null and g != null and fsh != null, "Ecology/Game/Fishing autoload missing")
+	if eco == null or g == null or fsh == null:
+		return
+	t.assert_true(eco.has_method("stock"), "Ecology.stock(area_id, species_id) must exist")
+	if not eco.has_method("stock"):
+		return
+	eco.reset()
+	g.load_area("circumference_pond")
+	var a: float = _sched_timer(fsh)
+	t.assert_true(a > 0.0, "scheduled pond bite timer should be positive, got %s" % str(a))
+	_deplete_area(eco, "circumference_pond")
+	var b: float = _sched_timer(fsh)
+	t.assert_true(absf(a - b) < 0.001, "overall bite wait must not depend on stock: a=%s b=%s" % [str(a), str(b)])
+	_cleanup(eco, g)
+
+
+# Pond bites must not react to stream iwana depletion (different ecology).
 func test_pond_bites_ignore_stream_iwana(t) -> void:
 	var eco := _autoload("Ecology")
 	var g := _autoload("Game")
@@ -64,16 +90,18 @@ func test_pond_bites_ignore_stream_iwana(t) -> void:
 	t.assert_true(eco != null and g != null and fsh != null, "Ecology/Game/Fishing autoload missing")
 	if eco == null or g == null or fsh == null:
 		return
+	t.assert_true(eco.has_method("stock"), "Ecology.stock(area_id, species_id) must exist")
+	t.assert_true(fsh.has_method("bite_weight"), "Fishing.bite_weight(...) must exist")
+	if not eco.has_method("stock") or not fsh.has_method("bite_weight"):
+		return
 	eco.reset()
-	g.load_area("pond")
-	fsh.reset()
-	fsh._rng.seed = 1234
-	fsh._schedule_natural_bite()
-	var a: float = fsh._drift_bite_timer
+	g.load_area("circumference_pond")
+	var timer_a: float = _sched_timer(fsh)
+	var weight_a: float = float(fsh.call("bite_weight", "circumference_pond", "fish_minnow_t1", "spring", 7, 9.0))
 	for i in range(60):
-		eco.keep("stream", "fish_iwana_t1")
-	fsh._rng.seed = 1234
-	fsh._schedule_natural_bite()
-	var b: float = fsh._drift_bite_timer
-	t.assert_true(absf(a - b) < 0.001, "pond bites must not react to stream iwana depletion: a=%s b=%s" % [str(a), str(b)])
+		eco.call("keep", "stream", "fish_iwana_t1")
+	var timer_b: float = _sched_timer(fsh)
+	var weight_b: float = float(fsh.call("bite_weight", "circumference_pond", "fish_minnow_t1", "spring", 7, 9.0))
+	t.assert_true(absf(timer_a - timer_b) < 0.001, "pond bites must not react to stream iwana depletion: a=%s b=%s" % [str(timer_a), str(timer_b)])
+	t.assert_near(weight_b, weight_a, 0.0001, "pond bite weight must not react to stream iwana depletion")
 	_cleanup(eco, g)

@@ -60,18 +60,22 @@ func test_hatch_shared_between_stream_and_stream2(t) -> void:
 	t.assert_true(any_nonempty, "expected at least one non-empty stream hatch across seasons/hours")
 
 
-func test_ecology_keep_in_stream2_lowers_stream_population(t) -> void:
+func test_ecology_keep_in_stream2_lowers_shared_stock(t) -> void:
+	# Living world: area ids map through the ecology id onto one stock value.
 	var eco := _autoload("Ecology")
 	if eco == null:
 		t.assert_true(false, "Ecology autoload missing")
 		return
+	t.assert_true(eco.has_method("stock"), "Ecology.stock(area_id, species_id) must exist")
+	if not eco.has_method("stock"):
+		return
 	eco.reset()
-	var before: float = eco.population("stream", SPECIES)
-	eco.keep("stream2", SPECIES)
-	var after_stream: float = eco.population("stream", SPECIES)
-	t.assert_true(after_stream < before, "Ecology.keep(stream2, %s) must lower stream population: %s -> %s" % [SPECIES, str(before), str(after_stream)])
-	var after_stream2: float = eco.population("stream2", SPECIES)
-	t.assert_near(after_stream2, after_stream, 0.001, "stream2 and stream populations must match after keep")
+	var before: float = float(eco.call("stock", "stream", SPECIES))
+	eco.call("keep", "stream2", SPECIES)
+	var after_stream: float = float(eco.call("stock", "stream", SPECIES))
+	t.assert_true(after_stream < before, "Ecology.keep(stream2, %s) must lower the shared stream stock: %s -> %s" % [SPECIES, str(before), str(after_stream)])
+	var after_stream2: float = float(eco.call("stock", "stream2", SPECIES))
+	t.assert_near(after_stream2, after_stream, 0.001, "stream2 and stream stocks must match after keep")
 	eco.reset()
 
 
