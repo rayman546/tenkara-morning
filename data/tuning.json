@@ -7,6 +7,8 @@
 	"matched_fly_window_mul": 1.5,
 	"fight_min_seconds": 10.0,
 	"fight_max_seconds": 25.0,
+	"fight_mouse_steer_mode": "relative",
+	"fight_mouse_sensitivity_px_per_full": 220.0,
 	"snap_sustain_seconds": 0.55,
 	"fight_duration_by_tier_s": [6.0, 11.0, 18.0, 26.0, 34.0],
 	"over_tier_1_load_mul": 1.45,
