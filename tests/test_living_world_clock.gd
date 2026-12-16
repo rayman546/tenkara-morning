@@ -188,8 +188,10 @@ func test_03_area_process_ticks_clock(t) -> void:
 	_restore_clock_state(st)
 
 
-# 4. Wake schedule, drowsy band and apply_sleep: bed before midnight wakes at 5,
-# past midnight wake = 5 + hours past midnight, clamped at latest_wake_hour 7.
+# 4. Wake schedule, drowsy band and apply_sleep: bed before midnight wakes at 5
+# and the NEXT day; a bed after midnight (0 <= bed <= latest_wake_hour) is the
+# SAME calendar day, because advance() already rolled it at midnight. Past
+# midnight wake = 5 + hours past midnight, clamped at latest_wake_hour 7.
 func test_04_wake_drowsy_sleep(t) -> void:
 	var c := _clock()
 	if c == null:
@@ -219,18 +221,30 @@ func test_04_wake_drowsy_sleep(t) -> void:
 		c.set("season_id", "spring")
 		c.call("apply_sleep", 23.0)
 		t.assert_near(float(c.get("hour")), 5.0, 0.001, "apply_sleep sets the hour to the wake time")
-		t.assert_eq(int(c.get("day")), 14, "apply_sleep advances the day")
+		t.assert_eq(int(c.get("day")), 14, "bed before midnight wakes the next day")
 		t.assert_eq(str(c.get("season_id")), "spring", "no season roll while day 14 is not complete")
+		# Bed after midnight: advance() already rolled the day at midnight, so
+		# apply_sleep must NOT roll it again.
 		c.set("day", 14)
 		c.call("apply_sleep", 0.25)
-		t.assert_eq(int(c.get("day")), 15, "apply_sleep advances the day again")
+		t.assert_eq(int(c.get("day")), 14, "bed after midnight (0.25) keeps the SAME calendar day")
 		t.assert_near(float(c.get("hour")), 5.25, 0.001, "apply_sleep honours the late wake (bed 0.25)")
+		t.assert_eq(str(c.get("season_id")), "spring", "no extra season roll on a same-day sleep")
+		# The roll still happens when a pre-midnight bed completes day 14.
+		c.set("day", 14)
+		c.set("hour", 23.0)
+		c.set("season_index", 0)
+		c.set("season_id", "spring")
+		c.call("apply_sleep", 23.0)
+		t.assert_eq(int(c.get("day")), 15, "bed 23.0 on day 14 wakes on day 15")
+		t.assert_near(float(c.get("hour")), 5.0, 0.001, "bed 23.0 wakes at 5.0")
 		t.assert_eq(str(c.get("season_id")), "autumn", "the season rolls when day 14 completes")
 	_restore_clock_state(st)
 
 
 # 5. Auto-sleep at 2 AM in play: crossing the sleep hour sends the player home
-# (state only — the scene swap itself is not asserted) and autosaves.
+# (state only — the scene swap itself is not asserted) and autosaves. The day is
+# already rolled at midnight by advance(), so waking must not skip a day.
 func test_05_auto_sleep_at_2am_sends_player_home(t) -> void:
 	var g := _autoload("Game")
 	var c := _clock()
@@ -257,7 +271,7 @@ func test_05_auto_sleep_at_2am_sends_player_home(t) -> void:
 		return
 	# 2.1 s at the new pace = +0.05 h: the hour crosses the 2 AM sleep hour.
 	area.call("_process", 42.0 * 0.05)
-	t.assert_eq(int(c.get("day")), 3, "auto-sleep at 2 AM advances to day 3")
+	t.assert_eq(int(c.get("day")), 2, "auto-sleep at 2 AM keeps the SAME calendar day (no double day roll)")
 	t.assert_near(float(c.get("hour")), 7.0, 0.05, "auto-sleep wakes the player at 7 AM")
 	t.assert_eq(str(g.get("current_area_id")), "player_house", "auto-sleep sends the player home")
 	var ps: Variant = g.get("pending_spawn")
@@ -267,7 +281,7 @@ func test_05_auto_sleep_at_2am_sends_player_home(t) -> void:
 	if bool(s.call("has_save", 0)):
 		var loaded: Dictionary = s.call("read", 0) as Dictionary
 		var clk_saved: Dictionary = loaded.get("clock", {}) as Dictionary
-		t.assert_eq(int(clk_saved.get("day", -1)), 3, "the autosave carries day 3")
+		t.assert_eq(int(clk_saved.get("day", -1)), 2, "the autosave carries day 2")
 		t.assert_near(float(clk_saved.get("hour", -1.0)), 7.0, 0.05, "the autosave carries hour ~7")
 	_free_area(area)
 	_restore_saves()
