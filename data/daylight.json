@@ -1,0 +1,25 @@
+{
+	"_comment": "Living-world day/night look: hour-keyed keyframes blended by Clock.hour on top of the season palette (SceneLook). sun/ambient colors are TINTS multiplied into the season (or area-override) base colors; energies are multipliers on the look.json / area-override sun_energy and ambient_energy. Daylight (5.5-12) keeps multipliers at 1.0 so the base look.json energies stand there; night is darker and cooler, dawn/dusk warm golden by colour.",
+	"keyframes": {
+		"0": {
+			"sun": {"color": [0.55, 0.62, 0.88], "energy": 0.05},
+			"ambient": {"color": [0.45, 0.55, 0.95], "energy": 0.35}
+		},
+		"5.5": {
+			"sun": {"color": [1.10, 0.85, 0.60], "energy": 1.0},
+			"ambient": {"color": [1.05, 0.85, 0.80], "energy": 1.0}
+		},
+		"12": {
+			"sun": {"color": [1.0, 1.0, 1.0], "energy": 1.0},
+			"ambient": {"color": [1.0, 1.0, 1.0], "energy": 1.0}
+		},
+		"18": {
+			"sun": {"color": [1.12, 0.72, 0.48], "energy": 0.36},
+			"ambient": {"color": [0.90, 0.80, 0.85], "energy": 0.60}
+		},
+		"20.5": {
+			"sun": {"color": [0.58, 0.64, 0.90], "energy": 0.06},
+			"ambient": {"color": [0.45, 0.55, 0.95], "energy": 0.35}
+		}
+	}
+}
