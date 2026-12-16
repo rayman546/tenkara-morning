@@ -88,11 +88,15 @@ func is_drowsy() -> bool:
 	return hour >= _drowsy_hour and hour < _sleep_hour
 
 
-## Sleeping in: jump to the wake hour for `bed_hour`, advance the day (and
-## the season when the day count completes it) and emit the change signals.
+## Sleeping in: jump to the wake hour for `bed_hour`. A bed BEFORE midnight
+## (outside [0, latest_wake_hour]) wakes the next day, so the day (and the
+## season the day count completes) rolls here; a bed after midnight already had
+## its day rolled by advance() at midnight, so no roll happens. Emits
+## hour_changed.
 func apply_sleep(bed_hour: float) -> void:
 	hour = wake_hour_for(bed_hour)
-	_roll_day()
+	if bed_hour > _latest_wake_hour:
+		_roll_day()
 	hour_changed.emit(hour)
 
 
