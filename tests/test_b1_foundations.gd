@@ -86,6 +86,10 @@ func test_seasons_are_data(t) -> void:
 	t.assert_true(clk != null, "Clock autoload missing")
 	if clk == null:
 		return
+	var tuning: Dictionary = DataLoader.load_tuning()
+	var day_len := float(tuning.get("day_length_seconds", 720.0))
+	var days_per_season := int(tuning.get("days_per_season", 6))
+	var start_hour := float(tuning.get("start_hour", 6.5))
 	var tmp_path := "user://test_seasons_3.json"
 	var abs_tmp := ProjectSettings.globalize_path(tmp_path)
 	var f := FileAccess.open(tmp_path, FileAccess.WRITE)
@@ -106,18 +110,35 @@ func test_seasons_are_data(t) -> void:
 	clk.hour = 0.0
 	clk.season_index = 0
 	clk.season_id = "spring"
-	# Advance 2 seasons (12 days * 720 s/day = 8640 s)
-	for i in range(24):
-		clk.advance(360.0)
+	# Advance 2 seasons of real seconds (pacing read from the tuning, not hard-coded)
+	for i in range(days_per_season * 2):
+		clk.advance(day_len)
 	t.assert_eq(clk.season_id, "monsoon", "third fake season should be reachable from data")
+
+	# Shipped seasons data: exactly 2 seasons (spring, autumn) with look fields
+	var seasons_dict: Dictionary = DataLoader.load_dict("res://data/seasons.json", ["seasons"])
+	var seasons_arr: Array = seasons_dict.get("seasons", [])
+	t.assert_eq(seasons_arr.size(), 2, "shipped seasons data carries exactly 2 seasons")
+	if seasons_arr.size() == 2:
+		t.assert_eq(str(seasons_arr[0].get("id", "")), "spring", "first shipped season is spring")
+		t.assert_eq(str(seasons_arr[1].get("id", "")), "autumn", "second shipped season is autumn")
+		var rec: Dictionary = seasons_arr[0]
+		for key in ["sky_color", "ambient_color", "sun_color", "fog_color", "fog_density"]:
+			t.assert_true(rec.has(key), "season record carries the %s look field" % key)
 
 	clk.load_seasons("res://data/seasons.json")
 	clk.day = 1
-	clk.hour = 6.5
+	clk.hour = start_hour
 	clk.season_index = 0
 	clk.season_id = "spring"
 	if FileAccess.file_exists(tmp_path):
 		DirAccess.remove_absolute(abs_tmp)
+	# Living-world pacing: the season rolls once days_per_season days complete
+	t.assert_eq(days_per_season, 14, "Living-world tuning: 14 days per season")
+	clk.advance(day_len * float(days_per_season))
+	t.assert_eq(clk.season_id, "autumn", "season rolls once the first season of days completes")
+	clk.advance(day_len * float(days_per_season))
+	t.assert_eq(clk.season_id, "spring", "the second season wraps back to spring (2 shipped)")
 
 
 func test_area_loads_from_json(t) -> void:
