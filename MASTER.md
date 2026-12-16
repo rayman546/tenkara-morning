@@ -27,10 +27,20 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
     from now on; **music is happening**; audio licensing rule (no shipped AI audio).
   - Rejected from research: LFM3 switch, research lighting preset (already solved), per-fish
     hook-shyness / per-pool pressure (stock covers it). Kokoro stays.
-- **`main` = `20eb40e`, pushed to `origin/main`** (public repo `rayman546/tenkara-morning`); docs/queue
-  commit on top. Working tree clean; all milestones merged.
-- **Tests: 346 passed / 0 failed** (`godot --headless --path . -s tests/run_tests.gd`; run `--import`
-  first on a fresh checkout or new `class_name` scripts).
+- **`main` = `c5b8ed7`, pushed to `origin/main`** (public repo `rayman546/tenkara-morning`). Working tree
+  clean; all merged milestones on main.
+- **`fish-mouse-steer` built but NOT merged (parked 2026-12-15):** `crew/fish-mouse-steer/integration`
+  @ `98de641` (local branch only, cut before `c5b8ed7`): relative captured mouse steering (default) +
+  screen-absolute mode, plus pause-menu `MouseSteerToggle` checkbox (352/0 on the branch). Topher will
+  live-test the A/B and say "continue" before it merges; do not queue over its files until then.
+- **Tests: 346 passed / 0 failed on main** (`godot --headless --path . -s tests/run_tests.gd`; run
+  `--import` first on a fresh checkout or new `class_name` scripts).
+- **Known bug found (2026-12-15 audit, being fixed first):** pause-menu Save writes slot 1 while title
+  Continue checks/reads slot 0 — manual save never surfaces; no autosave exists. Fixed by milestone
+  `save-fix` plus autosave on area travel.
+- **Order approved (Topher 2026-12-15)** — in "Planned queue" below; includes audit finds: night has no
+  time-of-day look (living-world needs it), ~60 TRELLIS props uninstalled, 7/12 animated fish unused
+  (J1), Dot/Hana share one Kokoro voice, gamepad never play-tested.
 - **Playable loop verified (automated):** title → Cedar Town → `stream2` (Old Ranger) → drift → catch →
   return → sell to Hana; and title → town → east exit → Circumference Pond → catch → sell. 2 seasons
   (spring/autumn), 12 species, 3 townspeople (Hana market, Dot tackle, Old Ranger), 6 lanes in
@@ -152,17 +162,37 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 
 ## Planned queue (in order — Topher-approved order lives here, nowhere else)
 
-**Confirmed start (Topher 2026-12-14):**
-- ~~Angler v2 sprite upgrade~~ — **done 2026-12-14** (merged `e4f0f58`).
-- ~~NPC fact sheets + dialogue fun~~ — **done 2026-12-15** (merged `21a6cd1`).
-- ~~Fish-on-the-line feel rework~~ — **done 2026-12-15** (merged `c32451f`; live playtest feedback pending).
-1. **m28 — wire the real player house interior** (shells/furniture/tiles/cards already delivered).
-2. **Hana's fish market interior + Hana in her building** *(Topher 2026-12-14)* — Claude room (enclosed
-   shop) + wire NPC/doors, following the house pipeline. More NPCs + shops interspersed after.
-3. **Circumference Pond smoothing + rim install** (asset delivered, 86/86) slots in as a quick install
-   whenever the queue has a gap.
-4. **Everything else — ORDER PENDING.** Candidate backlog below; Topher orders the rest with Claude's
-   input before queueing anything.
+**Approved order (Topher 2026-12-15 — after research ingest and the "what did we forget" audit):**
+0. ~~`save-fix`: pause-menu Save slot == title Continue slot + autosave on area travel~~
+   *(queued 2026-12-15, milestone `save-fix`)*.
+1. **m28 — wire the real player house interior** (shells/furniture/tiles/cards already delivered; the
+   town HOUSE door currently opens `test_interior` labelled "Test House"). Lands before living-world so
+   "sleep at 2 AM, wake at home" has a real home.
+2. **Living-world build** — stock/drift/bite share, clock 42 s/game hour + 14-day seasons, sleep/wake,
+   market hours, idle keep at ¼ stock, retire `new_season()` regrowth. **Includes day/night look**
+   (seasons.json/SceneLook currently key off season only; night would look like noon). Bite-table
+   content (open decision) drafted by Claude + edited by Topher before the data job. Then per-species
+   bite tables for the 12 species.
+3. **Fish-loss trials + in-world fight cues + rod/line upgrade** (one milestone; absorbs only the
+   trivial `fish-hud-polish` fixes — escape-message wording "broke on a Tippet!", empty Line Out bed;
+   no marker/knob cosmetics, the debug bars are heading for replacement by in-world cues).
+4. **Gear stats design pass** (workshop with Topher) → build.
+5. **J1 animated-fish install contract** (promoted from "undecided"): decide, install sprite-kit's 7
+   animated species, then queue the remaining 5.
+6. **Weather system** (turns on the living-world weather weight; drives snow).
+7. **Seasonal art (option B)** — snow-cover shader, tree/card variants, wind shader (needs weather).
+8. **Hana's fish market interior + Hana in her building** — after living-world so her opening hours are
+   true; room assets in `trellis-test/out/fish_market/` + `interior_furniture/`.
+9. **NPC dialogue polish** — greeting dedupe, Dot hot-water fact fix, Mirror Pond → Circumference Pond
+   naming, refreshed frames, Topher prose edit pass; plus small items: distinct Kokoro voice for Hana
+   (`fishmonger` currently shares `af_heart` with Dot), gamepad playtest.
+10. **Circumference Pond smoothing + rim install** (asset delivered, 86/86).
+11. **Angler-v2 tone/hand_r fixes** — direct Claude/orchestrator job (touches `tools/char-build`, crew
+    can't); cosmetic.
+12. **TRELLIS prop dressing pass** — install the ~60 delivered-but-unused props
+    (`trellis-test/out/h2_* h_* p_* q_* prop_*`) into town/pond/stream; piggyback on look milestones.
+13. **Everything else — rest of candidate backlog below (unordered until Topher orders it).**
+    Also parked: `fish-mouse-steer` A/B decision (branch kept, not merged).
 
 ### Candidate backlog (unordered — to be ordered)
 
@@ -279,9 +309,9 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
       (panel+subtitle), Mirror Pond vs Circumference Pond naming. Fixups optional.
 - [ ] **Angler v2 rough edges:** fix or accept `hand_r` float in cast_front f4 / net_side f2 / run_side
       f2 (minor gaps elsewhere), and the darker cast/hookset/net source sheets? (2026-12-14 review)
-- [ ] **Milestone ordering** for the candidate backlog above, now including the 2026-12-15 items
-      (living-world build, fish-loss trials + cues + rod/line, gear stats pass, weather, seasonal art)
-      alongside m28 and Hana's interior — Topher's call.
+- [ ] **Milestone ordering:** **resolved 2026-12-15** — approved order is in "Planned queue" above
+      (save-fix → m28 → living world → fish-loss trials/cues → gear stats → J1 → weather → seasonal
+      art → Hana market → NPC polish → pond rim → angler tone → prop dressing → rest).
 - [ ] **Gear stat list** (2026-12-15): which stats rods/line/tippet/fly/bait move, rod-type tradeoffs,
       carry limits — design workshop.
 - [ ] **Market close time:** 6 PM or 7 PM (tune in playtest).
