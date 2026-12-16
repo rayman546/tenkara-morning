@@ -1,0 +1,30 @@
+{
+ "id": "shiner-tests",
+ "title": "Failing test: Pond Shiner is species 33 in data, pond stock, picks, NPC facts and art",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_fish_shiner_33.gd",
+  "tests/test_fish_roster_32.gd",
+  "tests/test_living_world_stock.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-pond-shiner-33.md",
+  "docs/design/2026-12-15-fish-roster-32.md",
+  "data/species.json",
+  "data/areas/circumference_pond.json",
+  "tests/test_fish_roster_32.gd",
+  "tests/test_living_world_stock.gd",
+  "tests/test_fish_swim_anim.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Write failing `tests/test_fish_shiner_33.gd` from `docs/design/2026-12-16-pond-shiner-33.md` (NO `await`; reach things dynamically so missing data is a FAIL line, never SCRIPT ERROR; restore Clock/Game/Ecology state as tests/test_fish_roster_32.gd does; copy its helper patterns). Name test functions `test_data_*`, `test_play_*`, `test_npc_*`, `test_art_*`.\n\nDATA: data/species.json has fish_shiner_t1 with every value in the doc table (tol 0.001 for floats; exact lists). circumference_pond.json species_stock has fish_shiner_t1 = 0.50; it is not in stream2's stock; species_caps untouched.\nPLAY: Fishing.bite_weight > 0 for some (season, day, hour) in circumference_pond and 0 in stream2; over the same seeded sweep test_fish_roster_32 uses, the pond picks fish_shiner_t1 at least once and stream2 never does.\nNPC: the FactSheet for the pond lists 'Pond Shiner'; the stream2 sheet does not.\nART: res://game/assets/fish/fish_shiner_t1.png loads as 160x80; `Game.get_species_swim(\"fish_shiner_t1\")` returns swim data with 176x104 frames and 24 frames (see tests/test_fish_swim_anim.gd for the real API).\n\nThe roster grows from 32 to 33: in tests/test_fish_roster_32.gd change ONLY the species count (32 -> 33, message too) and make the pond species_stock size check allow exactly one extra id, fish_shiner_t1 (stream unchanged); in tests/test_living_world_stock.gd add fish_shiner_t1: 0.5 to POND_STOCK. Do not remove, loosen or skip any other assertion in those two files.\n\nConfirm red: FAIL lines in test_fish_shiner_33.gd, no SCRIPT ERROR.",
+ "checks": [
+  "out=$(TEST_ONLY=test_fish_shiner_33.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fish_shiner_33.gd::test_data_' && echo \"$out\" | grep -q 'FAIL test_fish_shiner_33.gd::test_art_' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
