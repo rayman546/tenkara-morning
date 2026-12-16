@@ -122,20 +122,27 @@ func test_areas_cover_three_fishing_areas(t) -> void:
 			continue
 		t.assert_eq(str(entry.get("name", "")), str(area_data.get("name", "")),
 			"area '%s' entry name must be the area display name" % area_id)
-		# species: display names resolved from species_caps via species.json
+		# species: display names of the water's truth = keys of species_stock
+		# plus its trophy species inside species_caps (fish_roster_32).
 		var expected_species: Array[String] = []
-		var caps: Dictionary = area_data.get("species_caps", {})
-		for sid in caps.keys():
+		var stock: Dictionary = area_data.get("species_stock", {})
+		for sid in stock.keys():
 			var nm: String = str(names.get(str(sid), ""))
-			t.assert_true(nm != "", "species id '%s' must resolve to a display name" % sid)
+			t.assert_true(nm != "", "stock species id '%s' must resolve to a display name" % sid)
 			expected_species.append(nm)
+		var caps: Dictionary = area_data.get("species_caps", {})
+		var trophy_id := str((area_data.get("trophy", {}) as Dictionary).get("species_id", ""))
+		if trophy_id != "" and caps.has(trophy_id):
+			var trophy_nm: String = str(names.get(trophy_id, ""))
+			t.assert_true(trophy_nm != "", "trophy species id '%s' must resolve to a display name" % trophy_id)
+			expected_species.append(trophy_nm)
 		var got_species: Array = entry.get("species", [])
 		t.assert_true(got_species is Array, "area '%s' entry species must be an Array" % area_id)
 		for nm in expected_species:
 			t.assert_true((got_species as Array).has(nm),
 				"area '%s' species must include '%s'" % [area_id, nm])
 		t.assert_eq((got_species as Array).size(), expected_species.size(),
-			"area '%s' species count must match species_caps" % area_id)
+			"area '%s' species count must match species_stock + trophy" % area_id)
 		# lanes: every lane display name from the area
 		var lane_names: Array[String] = []
 		for raw in area_data.get("lanes", []):

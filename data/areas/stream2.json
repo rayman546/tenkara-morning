@@ -175,7 +175,17 @@
 		"fish_kajika_t1": 0.60,
 		"fish_yamame_t2": 0.50,
 		"fish_amago_t2": 0.45,
-		"fish_sakuramasu_t4": 0.30
+		"fish_sakuramasu_t4": 0.30,
+		"fish_oikawa_t1": 0.55,
+		"fish_tamoroko_t1": 0.60,
+		"fish_aburahaya_t1": 0.65,
+		"fish_yoshinobori_t1": 0.55,
+		"fish_dojo_t1": 0.50,
+		"fish_ugui_t2": 0.45,
+		"fish_rainbow_trout_t3": 0.30,
+		"fish_brown_trout_t3": 0.25,
+		"fish_namazu_t3": 0.20,
+		"fish_ito_t4": 0.12
 	},
 	"trophy": {
 		"species_id": "fish_char_trophy_t3",
