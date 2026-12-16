@@ -1,0 +1,43 @@
+{
+ "id": "shiner-impl-fix",
+ "title": "Fix-up: Add the Pond Shiner: data, pond stock, still + swim art",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "data/species.json",
+  "data/areas/circumference_pond.json",
+  "art/incoming/swim_gemini_2026-12-16/MAP.json",
+  "art/PROVENANCE.md",
+  "game/assets/fish/fish_shiner_t1.png",
+  "game/assets/fish/fish_shiner_t1.png.import",
+  "game/assets/fish/swim/fish_shiner_t1_swim.png",
+  "game/assets/fish/swim/fish_shiner_t1_swim.png.import",
+  "game/assets/fish/swim/fish_shiner_t1_swim.json",
+  "tests/test_fish_swim_anim.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-pond-shiner-33.md",
+  "docs/design/2026-12-15-fish-roster-32.md",
+  "data/species.json",
+  "data/areas/circumference_pond.json",
+  "tests/test_fish_roster_32.gd",
+  "tests/test_living_world_stock.gd",
+  "tests/test_fish_swim_anim.gd",
+  "tests/run_tests.gd",
+  "tools/swim-pack",
+  "art/incoming/swim_gemini_2026-12-16/MAP.json",
+  "art/PROVENANCE.md"
+ ],
+ "brief": "The reviewer asked for these changes:\nagent asked for changes outside its files\nThe agent asked for:\n- tests/test_fish_swim_anim.gd: line 82 `t.assert_eq(ids.size(), 16, ...)` must become 17 (fish_shiner_t1 adds the 17th swim json per docs/design/2026-12-16-pond-shiner-33.md); test not in my owns list, so I stopped here.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nImplement `docs/design/2026-12-16-pond-shiner-33.md` so tests/test_fish_shiner_33.gd passes and everything else stays green.\n1. data/species.json: append fish_shiner_t1 with exactly the doc's values, same shape as the 20 roster-32 entries. circumference_pond.json species_stock: add fish_shiner_t1: 0.5. Touch nothing else.\n2. Swim: in MAP.json move pond_shiner out of `skip` into the gemini mapping as fish_shiner_t1 (update `_doc` sentence about pond_shiner); run `python3 tools/swim-pack` (it rewrites all 16+1 strips; only the new fish_shiner_t1 files may differ: `git status` must show no other changed strip, if one does, stop with a NEEDS line).\n3. Still: write a small one-off Python/PIL command (not a new tool file): open the Gemini sheet, take the top-left cell (sheet width/6 x height/4), crop to its alpha bbox, paste centred (integer offsets) on a transparent RGBA 160x80 canvas, never rescale, save game/assets/fish/fish_shiner_t1.png.\n4. art/PROVENANCE.md: one row for the still (derived from Gemini frame 0) and add fish_shiner_t1 to the Gemini swim row.\n5. `godot --headless --path . --import`, then the full suite.\nIf a test and the doc disagree, NEEDS line; never read values backwards from the test.\n\nGRANTED (orchestrator): you now own tests/test_fish_swim_anim.gd for ONE change only: the installed swim-json count 16 -> 17 (and its message), because fish_shiner_t1 adds the 17th. Change nothing else in that file.",
+ "checks": [
+  "test -f game/assets/fish/fish_shiner_t1.png && test -f game/assets/fish/swim/fish_shiner_t1_swim.png && test -f game/assets/fish/swim/fish_shiner_t1_swim.json",
+  "godot --headless --path . --import >/dev/null 2>&1; out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "shiner-tests"
+ ],
+ "base_branch": "crew/pond-shiner-33/shiner-impl"
+}
