@@ -29,9 +29,15 @@ const POND_STOCK_KEEP := {
 	"fish_bluegill_t2": 0.55,
 	"fish_carp_t3": 0.35,
 }
-# species_caps must stay untouched (existing tests count them): 6 stream / 5 pond.
-const STREAM_CAPS_SIZE := 6
-const POND_CAPS_SIZE := 5
+# species_caps pinned exactly (keys AND values): 6 stream / 5 pond.
+const STREAM_CAPS := {
+	"fish_iwana_t1": 16, "fish_ayu_t1": 10, "fish_kajika_t1": 8,
+	"fish_amago_t2": 12, "fish_yamame_t2": 12, "fish_char_trophy_t3": 6,
+}
+const POND_CAPS := {
+	"fish_minnow_t1": 16, "fish_crucian_t1": 14, "fish_bluegill_t2": 12,
+	"fish_carp_t3": 14, "fish_koi_trophy_t4": 5,
+}
 
 # The 20 new species. name/tier/cm/area_id/stock/spring/autumn/time/weather/
 # flies transcribed from the roster doc tables. seasons = ["spring", "autumn"]
@@ -213,7 +219,9 @@ const NEW_POND_IDS := [
 var _clk_prev_season := "spring"
 var _clk_prev_day := 1
 var _clk_prev_hour := 6.5
-var _game_prev_area := ""
+var _game_prev_area_id := ""
+var _game_prev_area_data: Dictionary = {}
+var _eco_prev: Dictionary = {}
 
 
 func _autoload(node_name: String) -> Node:
@@ -248,9 +256,14 @@ func _snapshot_clock_game(eco: Node, clk: Node, g: Node) -> void:
 		_clk_prev_day = int(clk.day)
 		_clk_prev_hour = float(clk.hour)
 	if g != null:
-		_game_prev_area = str(g.current_area_id)
-	if eco != null and eco.has_method("reset"):
-		eco.call("reset")
+		_game_prev_area_id = str(g.get("current_area_id"))
+		var data: Variant = g.get("current_area_data")
+		_game_prev_area_data = (data as Dictionary).duplicate(true) if data is Dictionary else {}
+	if eco != null and eco.has_method("to_dict"):
+		var blob: Variant = eco.call("to_dict")
+		_eco_prev = blob as Dictionary if blob is Dictionary else {}
+	else:
+		_eco_prev = {}
 
 
 func _restore_clock_game(eco: Node, clk: Node, g: Node) -> void:
@@ -258,10 +271,15 @@ func _restore_clock_game(eco: Node, clk: Node, g: Node) -> void:
 		clk.season_id = _clk_prev_season
 		clk.day = _clk_prev_day
 		clk.hour = _clk_prev_hour
-	if g != null and _game_prev_area != "" and g.has_method("load_area"):
-		g.call("load_area", _game_prev_area)
-	if eco != null and eco.has_method("reset"):
-		eco.call("reset")
+	if g != null:
+		# Restore the fields directly; load_area would also mutate SceneLook/Ecology.
+		g.set("current_area_id", _game_prev_area_id)
+		g.set("current_area_data", _game_prev_area_data)
+	if eco != null:
+		if not _eco_prev.is_empty() and eco.has_method("from_dict"):
+			eco.call("from_dict", _eco_prev)
+		elif eco.has_method("reset"):
+			eco.call("reset")
 
 
 func _expected_area_id(sp_id: String) -> String:
@@ -406,11 +424,21 @@ func test_data_area_species_stock(t) -> void:
 		for trophy in TROPHY_IDS:
 			t.assert_true(not st_dict.has(trophy), "%s species_stock must not carry trophy %s" % [area_file, trophy])
 		var caps: Variant = _read_area_json(area_file).get("species_caps", null)
-		t.assert_true(caps is Dictionary, "%s species_caps must remain a dict" % area_file)
+		t.assert_true(caps is Dictionary, "%s species_caps must be a dict" % area_file)
 		if caps is Dictionary:
-			var want_caps := STREAM_CAPS_SIZE if area_file == "stream2" else POND_CAPS_SIZE
-			t.assert_eq((caps as Dictionary).size(), want_caps,
-					"%s species_caps untouched (still %d)" % [area_file, want_caps])
+			var want_caps: Dictionary = STREAM_CAPS if area_file == "stream2" else POND_CAPS
+			var caps_dict := caps as Dictionary
+			var got_keys: Array = caps_dict.keys()
+			var want_keys: Array = want_caps.keys()
+			got_keys.sort()
+			want_keys.sort()
+			t.assert_eq(got_keys, want_keys,
+					"%s species_caps exact key set (no added/removed entries)" % area_file)
+			for ck in want_caps.keys():
+				t.assert_true(caps_dict.has(ck), "%s species_caps missing %s" % [area_file, ck])
+				if caps_dict.has(ck):
+					t.assert_eq(int(caps_dict[ck]), int(want_caps[ck]),
+							"%s species_caps[%s] pinned value" % [area_file, ck])
 
 
 # --- PLAY --------------------------------------------------------------------
