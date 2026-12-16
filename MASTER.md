@@ -379,5 +379,4 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
 | `docs/archive/` | **Frozen.** Retired design/handoff/roadmap/plan docs, old PROGRESS, research, crew
   specs, the GDD workshop brief. Historical record only — never follow as current. |
 | `../tenkara-reference/` | Outside repo, never commit: Octopath refs, TRELLIS/Colab outputs, review
-  frames, asset requests, interior refs. **Lives at `~/Pictures/Tenkara Morning Reference/`** (moved
-  2026-12-15); `~/Games/vibes/tenkara-reference` is a symlink kept so tools/docs keep resolving. |
+  frames, asset requests, interior refs. |
