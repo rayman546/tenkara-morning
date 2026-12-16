@@ -16,6 +16,8 @@ extends CanvasLayer
 @onready var _track_rod_marker: ColorRect = $FightPanel/VBox/StruggleTrack/RodMarker
 @onready var _tension_bar: ProgressBar = $FightPanel/VBox/TensionBar
 @onready var _stamina_bar: ProgressBar = $FightPanel/VBox/StaminaBar
+@onready var _line_label: Label = $FightPanel/VBox/LineLabel
+@onready var _line_bar: ProgressBar = $FightPanel/VBox/LineBar
 @onready var _catch_panel: PanelContainer = $CatchPanel
 @onready var _catch_sprite: TextureRect = $CatchPanel/VBox/FishSprite
 @onready var _catch_label: Label = $CatchPanel/VBox/CatchLabel
@@ -264,7 +266,7 @@ func refresh() -> void:
 		show_meter = bool(g.assists.get("show_tension_meter", true))
 	_rise_banner.visible = ((st == "RISING") or (st == "FIGHTING" and f.is_fish_surging())) and not end_up
 	if _rise_banner.visible and _rise_banner.has_node("Label"):
-		(_rise_banner.get_node("Label") as Label).text = "SURGE! Ease rod!" if (st == "FIGHTING" and f.is_fish_surging()) else "Rise! Strike!"
+		(_rise_banner.get_node("Label") as Label).text = "SURGE! Ease rod to center!" if (st == "FIGHTING" and f.is_fish_surging()) else "Rise! Strike!"
 	_fight_panel.visible = (st == "FIGHTING") and show_meter and not end_up
 	_catch_panel.visible = (st == "CAUGHT") and not end_up
 	if _notice_panel != null and _notice_label != null:
@@ -296,6 +298,15 @@ func refresh() -> void:
 			_tension_bar.modulate = Color(1.0, 0.85, 0.3)
 		else:
 			_tension_bar.modulate = Color(0.45, 0.9, 0.55)
+		if _line_bar != null:
+			var line_ratio: float = f.get_line_out_ratio() if f.has_method("get_line_out_ratio") else 0.0
+			_line_bar.value = clampf(line_ratio * 100.0, 0.0, 100.0)
+			if line_ratio <= 0.5:
+				_line_bar.modulate = Color(0.45, 0.9, 0.55)
+			elif line_ratio <= 0.8:
+				_line_bar.modulate = Color(1.0, 0.85, 0.3)
+			else:
+				_line_bar.modulate = Color(1.0, 0.35, 0.3)
 		_update_struggle_track(f)
 	elif st == "CAUGHT":
 		var c: Dictionary = f.current_catch
