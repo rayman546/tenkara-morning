@@ -1,0 +1,9 @@
+{
+ "name": "ph_kettle_tripod",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/furniture/kettle_tripod.glb",
+ "sha256": "e7665ebb52c4cb5d593a2d8b4a130950907c60dda8919475421b0a88bac235dd",
+ "tris": 3000,
+ "kind": "prop",
+ "source": "Claude TRELLIS + pixelify furniture 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}

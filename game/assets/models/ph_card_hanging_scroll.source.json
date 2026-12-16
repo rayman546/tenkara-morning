@@ -1,0 +1,9 @@
+{
+ "name": "ph_card_hanging_scroll",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/cards_glb/hanging_scroll.glb",
+ "sha256": "d87c528daef2083a0a8a262ffa0497f598b951af5a5670ae8011bb8b039a8d14",
+ "tris": 2,
+ "kind": "prop",
+ "source": "Claude Nano Banana wall card 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}

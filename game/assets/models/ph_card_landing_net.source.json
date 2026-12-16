@@ -1,0 +1,9 @@
+{
+ "name": "ph_card_landing_net",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/cards_glb/landing_net.glb",
+ "sha256": "4a3dabc14a6815c4e9aaf0c34788f9ce10724907ebba95296be0fda269445aa7",
+ "tris": 2,
+ "kind": "prop",
+ "source": "Claude Nano Banana wall card 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}

@@ -1,0 +1,9 @@
+{
+ "name": "ph_futon",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/furniture/futon.glb",
+ "sha256": "a6321b7d0f2a8eabf65127c52ad449291bcf265d69ada5865fde381d6f40811e",
+ "tris": 3000,
+ "kind": "prop",
+ "source": "Claude TRELLIS + pixelify furniture 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}

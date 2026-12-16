@@ -1,0 +1,9 @@
+{
+ "name": "ph_card_fish_print",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/cards_glb/fish_print.glb",
+ "sha256": "2dce06a381cdcd607d69c5d71f8d788c118a4686575c0c1723c019ee16a1a773",
+ "tris": 2,
+ "kind": "prop",
+ "source": "Claude Nano Banana wall card 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}

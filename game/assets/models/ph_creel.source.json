@@ -1,0 +1,9 @@
+{
+ "name": "ph_creel",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/furniture/creel.glb",
+ "sha256": "df580e9c93ccf5c449cedff32e72ed9bc0e3fd4e58503fd31778567695f03466",
+ "tris": 3000,
+ "kind": "prop",
+ "source": "Claude TRELLIS + pixelify furniture 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}

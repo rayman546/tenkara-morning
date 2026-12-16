@@ -1,0 +1,9 @@
+{
+ "name": "ph_fern_pots",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/player_house/furniture/fern_pots.glb",
+ "sha256": "0bdb95a67f39fa864fe6567df39b5152c8fd30b9c98a7828eb407c79b3d2e44b",
+ "tris": 3000,
+ "kind": "prop",
+ "source": "Claude TRELLIS + pixelify furniture 2026-12-14",
+ "installed_by": "tools/model-install --external"
+}
