@@ -7,7 +7,8 @@
   "deps": [
     "notes-impl",
     "notes-tool",
-    "notes-tool-fix"
+    "notes-tool-fix",
+    "notes-impl-fix"
   ],
   "owns": [
     "tests/scenarios/playtest_notes.json",
