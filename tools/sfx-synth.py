@@ -121,11 +121,27 @@ def coin():
     return norm(x * env(n, 0.002, 0.3, 2), 0.45)
 
 
-def write(path, x):
+def write(path, x, loop=False):
     x = np.clip(x, -1, 1); pcm = (x * 32767).astype("<i2")
     with wave.open(path, "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
-    print(json.dumps({"file": os.path.basename(path), "seconds": round(len(x) / SR, 2), "peak": round(float(np.max(np.abs(x))), 3), "rms": round(float(np.sqrt(np.mean(x * x))), 4)}))
+    if loop:
+        set_import_loop(path, len(x))
+    print(json.dumps({"file": os.path.basename(path), "seconds": round(len(x) / SR, 2), "peak": round(float(np.max(np.abs(x))), 3), "rms": round(float(np.sqrt(np.mean(x * x))), 4), "loop": loop}))
+
+
+def set_import_loop(wav_path, nframes):
+    """Edit the sibling <wav>.import so the file loops seamlessly in Godot
+    (edit/loop_mode=1, loop_end = sample count). Idempotent; safe before/after --import."""
+    imp = wav_path + ".import"
+    if not os.path.exists(imp):
+        print(json.dumps({"warn": "no .import yet for %s; run --import then re-run to set loop" % os.path.basename(wav_path)}))
+        return
+    with open(imp, "r", encoding="utf-8") as fh: txt = fh.read()
+    import re
+    txt = re.sub(r"^edit/loop_mode=.*$", "edit/loop_mode=1", txt, flags=re.M)
+    txt = re.sub(r"^edit/loop_end=.*$", "edit/loop_end=%d" % nframes, txt, flags=re.M)
+    with open(imp, "w", encoding="utf-8") as fh: fh.write(txt)
 
 
 def line_hum():
@@ -171,7 +187,7 @@ def main():
     if only:
         wanted = set(only.split(","))
         sounds = {k: v for k, v in sounds.items() if k in wanted}
-    for k, v in sounds.items(): write(os.path.join(out, k + ".wav"), v)
+    for k, v in sounds.items(): write(os.path.join(out, k + ".wav"), v, loop=(k in ("line_hum", "line_creak")))
 
 
 main()
