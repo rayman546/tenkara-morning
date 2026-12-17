@@ -1,0 +1,31 @@
+{
+ "id": "weather-tests",
+ "title": "Failing test: deterministic weather day plan, snow cover, save, bite + NPC wiring",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_weather_core.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-weather-core.md",
+  "game/scripts/clock.gd",
+  "game/scripts/save.gd",
+  "game/scripts/game.gd",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/npc/factsheet.gd",
+  "data/seasons.json",
+  "data/tuning.json",
+  "project.godot",
+  "tests/run_tests.gd",
+  "tests/test_save_slot.gd"
+ ],
+ "brief": "Write failing `tests/test_weather_core.gd` from `docs/design/2026-12-16-weather-core.md` section 'Tests' (NO await; call the `Weather` autoload dynamically via get_node_or_null so a missing autoload FAILs, never SCRIPT ERROR). Pin the API in 'Model' exactly. For determinism use a fixed world seed via `Weather.set_seed(int)` (add it to the pinned API; Game supplies the save's seed). Restore all autoload state at the end (Clock, Weather override, tuning). Confirm red.",
+ "checks": [
+  "out=$(TEST_ONLY=test_weather_core.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_weather_core.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

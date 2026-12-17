@@ -1,0 +1,29 @@
+{
+ "id": "polish-tests",
+ "title": "Failing test: no player-facing 'Mirror Pond' for the live pond; Dot knows the hot water",
+ "size": "S",
+ "worker": "msi",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_npc_polish.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-weather-core.md",
+  "game/ui/notebook_panel.gd",
+  "game/ui/end_screen.gd",
+  "game/scripts/npc/factsheet.gd",
+  "game/scripts/npc/npc_client.gd",
+  "data/npc/shopkeeper.json",
+  "data/npc/old_ranger.json",
+  "tests/test_npc_facts_v2.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Write failing `tests/test_npc_polish.gd` from `docs/design/2026-12-16-weather-core.md` section 'NPC polish' (NO await). (1) Build Dot's (shopkeeper) FactSheet the way tests/test_npc_facts_v2.gd builds sheets: it contains the same hot-water fact Wren's sheet has (find it via npc_client._hot_water_reply / Wren's sheet), and Dot's offline reply to \"Where's the hot water?\" names that place (not an I-don't-know). (2) Scan player-facing strings: the notebook record line text after refresh, end_screen details text for a pond catch, every string value in data/npc/*.json, and every FactSheet fact for every NPC: none contains \"Mirror Pond\"; the notebook record line contains \"Circumference Pond\". Confirm red.",
+ "checks": [
+  "out=$(TEST_ONLY=test_npc_polish.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_npc_polish.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
