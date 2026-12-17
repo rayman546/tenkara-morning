@@ -1,0 +1,29 @@
+{
+ "id": "arc-place",
+ "title": "Tension arc sits next to the angler on screen, not floating over the far bank",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [
+  "cue-impl-fix"
+ ],
+ "owns": [
+  "game/ui/fishing_hud.gd",
+  "game/ui/fishing_hud.tscn",
+  "game/ui/tension_arc.gd",
+  "tests/test_fight_cues.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-16-fight-cues-fish-loss.md",
+  "game/ui/fishing_hud.gd",
+  "game/ui/fishing_hud.tscn",
+  "game/ui/tension_arc.gd",
+  "tests/test_fight_cues.gd",
+  "game/scripts/area_base.gd"
+ ],
+ "brief": "Frame review (tenkara-reference/review/2026-12-16-fight-cues/01_fight_sweetspot.png) shows the TensionArc at a fixed screen spot high over the far bank (~x 790, y 210 of 1600x900), far from the angler. Spec: 'a minimal tension arc next to the angler'. Make it follow the angler: each frame, project the player's world position (plus ~1.9 m up, i.e. just above the hat) to screen with the active Camera3D (`unproject_position`; skip if `is_position_behind`), and place the arc there, offset to the angler's screen-left so it never covers the rod/line (which go up-right); clamp inside the viewport with a 24 px margin. Add to tests/test_fight_cues.gd (do NOT change existing assertions) a test that with a live area in FIGHTING the arc's on-screen centre is within 180 px of the player's projected position. Full suite green.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

@@ -73,3 +73,24 @@ Builds on 3a rod/line v2 (`docs/design/2026-12-16-rod-line-v2.md`). Research:
   pause-menu setting "Fight Gauge: Arc / Full / Off" (Full = today's bars). Surge banner stays.
 - Placeholder loops from `tools/sfx-synth.py` (seamless 2 s loops): `line_hum.wav` (low tonal hum
   ~110 Hz + noise), `line_creak.wav` (taut creak/squeal ~900 Hz band noise with slow wobble).
+
+## Topher's play (2026-12-16 night) → round 2
+
+"I let the line go slack and still caught the fish … the rod still doesn't give enough visual cue. Couldn't
+hear the audio cues. Arc is good though."
+
+1. **Slack is unreachable (bug).** `fight.gd` target load = `0.50·clamp(opposition,0,1) + 0.16` → floor 0.16 >
+   slip threshold 0.12; the tests set tension directly. **New rule (Claude, default; Topher may change):
+   following the fish gives slack.** Opposition < 0 (rod pointed the same way the fish runs) lowers the
+   load: `base = 0.16·(1 + opposition)` for opposition in [−1, 0) (full follow → 0). Centred stays 0.16.
+   Tier-scaled slip timers then decide when the hook pulls free. Tests must drive slack through
+   `step(dt, rod_input)` only, never by setting tension.
+2. **Audio inaudible.** Loops are forced with `loop_end = 0` (may be a zero-length loop) and the levels are far
+   under the ambience (hum −40 dB at rest; creak silent < 0.5). Fix the loop region to the full sample count,
+   and set levels relative to the ambience (`Sfx` AMB_DB): hum ≥ ambience − 4 dB from tension 0.2, rising to
+   ambience + 6 dB at 1.0; creak audible from 0.35. Verify by rendering: record the master bus with
+   `AudioEffectRecord` for 1 s of fight at tension 0.3 and 0.9, and report the RMS of each layer vs ambience.
+3. **Rod cue too weak at game distance.** Target in **screen pixels at the default gameplay camera**
+   (1600×900): the drawn tip moves ≥ 70 px between load 0.2 and 0.9, and ≥ 40 px toward a fish 2 m to the
+   side at load 0.6. Options the crew may combine: more bend in the top half, the tip dipping toward the water
+   under load, a thicker rod, stronger overload tremor (visible ≥ 3 px). Keep the arc unchanged.

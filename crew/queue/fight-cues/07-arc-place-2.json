@@ -1,0 +1,31 @@
+{
+ "id": "arc-place-2",
+ "title": "Tension arc still drawn at a fixed spot: make the DRAWN arc follow the angler, test what is drawn",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [
+  "cue-frames-fix"
+ ],
+ "owns": [
+  "game/ui/fishing_hud.gd",
+  "game/ui/fishing_hud.tscn",
+  "game/ui/tension_arc.gd",
+  "tests/test_fight_cues.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-16-fight-cues-fish-loss.md",
+  "game/ui/fishing_hud.gd",
+  "game/ui/fishing_hud.tscn",
+  "game/ui/tension_arc.gd",
+  "tests/test_fight_cues.gd",
+  "project.godot"
+ ],
+ "brief": "arc-place merged and its test passes, but in the re-shot frames (/home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-fight-cues/01..04, 1600x900) the arc is STILL drawn at the same spot (~x 790, y 215) while the angler stands at x ~1300 (01, 02) or ~550 (04). So `_place_tension_arc()` sets `TensionArc.position` but the visible arc does not move. Find out why (candidates: tension_arc.gd `_draw` uses a hard-coded centre instead of `size * 0.5`; the TensionArc node's anchors/layout mode override position each frame; HUD canvas scale / content-scale stretch means viewport pixels != HUD pixels, so `unproject_position` must be converted with the canvas transform; the placement runs before layout). State the cause in your summary. Fix it so the arc you SEE sits just above-left of the angler. Strengthen the test (keep existing assertions): assert via the arc's own drawn-centre (expose `drawn_center_global() -> Vector2` from tension_arc.gd, computed exactly as `_draw` uses it, in the same space as the viewport/unproject) is within 180 px of the player's projected head point, for two different player positions at least 300 px apart on screen. Full suite green. Then run `GSHOT_FAST=1 tools/gshot tests/scenarios/fight_cues.json /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-fight-cues-2/` (mkdir -p) and READ 01 and 04: say where the arc is relative to the angler in each.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "ls /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-fight-cues-2/*.png >/dev/null 2>&1"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "vision": true
+}

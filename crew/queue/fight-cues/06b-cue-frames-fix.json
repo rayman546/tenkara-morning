@@ -1,0 +1,28 @@
+{
+ "id": "cue-frames-fix",
+ "title": "Fix-up: Review frames: tension arc, rod bending toward a running fish, slip message",
+ "size": "S",
+ "worker": "tomato",
+ "owns": [
+  "tests/scenarios/fight_cues.json",
+  "docs/art/look-notes/fight-cues.md"
+ ],
+ "context": [
+  "docs/design/2026-12-16-fight-cues-fish-loss.md",
+  "tests/scenarios/rod_line_v2.json",
+  "game/scripts/fishing/fishing.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- 03/04 ignore the brief's \"let it run 1.2 s, no steering\": the scenario unpauses tension every 0.2 s and only waits 1.0 s total. Remove the tension overrides and wait 1.2 s so the frame shows the real unsteered cue (or report that it does not read).\n- 03 is not a mirrored left run as the notes claim. With the copied cast target at x=5, fish_x=-1.89 still leaves the fish right of the angler: the rod tip is upright/right and the line sweeps right, the same side as 04. Re-shoot with the fish actually left of the angler in 03.\n- Rewrite the look notes from the frames: delete the false \"line bows clearly to the LEFT / rod tip reads left of upright\" for 03, and reconcile the contradiction between \"tension pinned to 0.9 just before the shot\" and \"tension had decayed toward ~0.3 by the drawn frame\".\n\nOrchestrator: all three points stand. For 03, cast to a target LEFT of the angler (negative camera-right side; mirror the x of 04's target across the player) so the fish is genuinely left. Re-shoot ALL frames into the same folder (the arc moved: a new job placed it next to the angler); describe where the arc now sits.\n\nThe original brief:\nCopy tests/scenarios/rod_line_v2.json's stream setup into `tests/scenarios/fight_cues.json`. Shots: 01 fight sweet spot (arc visible), 02 over-tension (arc red/pulsing), 03 fish running hard left (`Fishing.fight.run_dir = -1`, let it run 1.2 s, no steering), 04 fish running hard right, 05 right after a hook slip (force slack: find the knob in fight.gd; message on screen). Pause Clock. `GSHOT_FAST=1 tools/gshot tests/scenarios/fight_cues.json /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-fight-cues/` (mkdir -p; one gshot at a time). READ every frame. Look note: one line per frame describing ONLY what is visible \u2014 where the rod tip points relative to the fish/line, arc shape/colour, whether the old bars are gone, message text. Do not describe what you expected; if a thing is not visible, say so. End with a newline.",
+ "checks": [
+  "test -f tests/scenarios/fight_cues.json && test -f docs/art/look-notes/fight-cues.md && ls /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-fight-cues/*.png >/dev/null 2>&1"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "arc-place",
+  "cue-impl",
+  "cue-impl-fix"
+ ],
+ "vision": true,
+ "base_branch": "crew/fight-cues/cue-frames"
+}

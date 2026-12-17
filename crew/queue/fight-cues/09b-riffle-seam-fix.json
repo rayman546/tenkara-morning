@@ -1,0 +1,28 @@
+{
+ "id": "riffle-seam-fix",
+ "title": "Fix-up: Close the slit between stream water boxes (rotated riffle box)",
+ "size": "S",
+ "worker": "tomato",
+ "owns": [
+  "game/scripts/area_base.gd",
+  "tests/test_water_seams.gd"
+ ],
+ "context": [
+  "docs/art/look-notes/fight-cues-dark-line.md",
+  "game/scripts/area_base.gd",
+  "data/areas/stream2.json",
+  "tests/run_tests.gd"
+ ],
+ "brief": "REGRESSION (orchestrator, from the frame /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-fight-cues-3/01_fight_sweetspot.png, read it): the slit is gone but the riffle WATER is gone too \u2014 between x ~370-650 px the stone stream bed shows through as a bare ramp across the river; flat neighbours still render water. Your wedge is not visible: likely wrong triangle winding (faces culled, normals pointing down), a missing water material/shader on the new mesh, or the mesh not added/positioned. Fix it so the riffle shows water like its neighbours (same material as the flat boxes). Strengthen tests/test_water_seams.gd (keep its existing assertions): the riffle mesh has a surface material identical to a flat water box's, at least one top-face normal has y > 0.9 (pointing up, after the node transform), and its top surface spans the full riffle x range. Full suite green. Then `GSHOT_FAST=1 tools/gshot tests/scenarios/fight_cues.json /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-fight-cues-4/` (mkdir -p), READ 01, and say in your summary whether water covers the riffle and whether any seam line is visible.\n\nThe reviewer asked for these changes:\n(no notes recorded: see the job's run logs)\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\ndocs/art/look-notes/fight-cues-dark-line.md identifies a dark slit at x=-1.8 (and x=-5) in stream2 where `_build_waters()` rotates the sloped riffle box about its centre so it no longer meets its flat neighbours. First write `tests/test_water_seams.gd` (NO await): build stream2's waters, and for each seam between adjacent boxes assert the top surfaces meet: sample the water top height just left and just right of each seam (raycast or compute from the built meshes' transforms/AABBs) \u2014 gap in height <= 0.005 m and no horizontal gap along x (the boxes touch or overlap). Confirm it fails on the current code, then fix `_build_waters()` the proper way from the note: build a sloped entry (`level_x`) as a wedge whose top runs l0->l1 with end faces flush to its neighbours (instead of a rotated box). Other areas' waters must look identical (flat boxes unchanged). Full suite green.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "grep -q 'func test_' tests/test_water_seams.gd",
+  "ls /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-fight-cues-4/*.png >/dev/null 2>&1"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "dark-line"
+ ],
+ "vision": true
+}
