@@ -1,0 +1,244 @@
+#!/usr/bin/env python3
+"""playtest-notes: orchestrator side of in-game playtest notes (F1).
+
+Reads the note dir (env TENKARA_NOTES_DIR, else <repo>/../tenkara-reference/playtest-notes)
+and triages notes for crew jobs.
+
+Usage:
+  tools/playtest-notes list                 unprocessed notes (status "new")
+  tools/playtest-notes show <id>            JSON pretty-print + image paths
+  tools/playtest-notes mark <id> <status>   triaged | queued <job> | wontfix | dup <id>
+  tools/playtest-notes scenario <id>        write a gshot scenario for the note, print its path
+
+stdlib only; notes JSON schema per docs/design/2026-12-16-playtest-notes.md.
+"""
+
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+
+
+def notes_dir() -> Path:
+    env = os.environ.get("TENKARA_NOTES_DIR")
+    if env:
+        return Path(env)
+    return REPO.parent / "tenkara-reference" / "playtest-notes"
+
+
+def note_path(nid: str) -> Path:
+    return notes_dir() / f"{nid}.json"
+
+
+def load_note(nid: str) -> dict:
+    p = note_path(nid)
+    if not p.is_file():
+        sys.exit(f"playtest-notes: no note {nid} in {notes_dir()}")
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        sys.exit(f"playtest-notes: bad JSON in {p}: {e}")
+
+
+def save_note(nid: str, doc: dict) -> None:
+    note_path(nid).write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def all_notes() -> list[tuple[str, dict]]:
+    out: list[tuple[str, dict]] = []
+    d = notes_dir()
+    if not d.is_dir():
+        return out
+    for p in sorted(d.glob("*.json")):
+        try:
+            out.append((p.stem, json.loads(p.read_text(encoding="utf-8"))))
+        except (OSError, json.JSONDecodeError):
+            continue
+    return out
+
+
+def cmd_list(_: list[str]) -> None:
+    for nid, doc in all_notes():
+        if doc.get("status", "new") != "new":
+            continue
+        area = doc.get("area_id") or "-"
+        note = str(doc.get("note", "")).strip()
+        first = note.splitlines()[0] if note else ""
+        print(f"{nid}  area={area}  {first}")
+
+
+def cmd_show(argv: list[str]) -> None:
+    need(argv, 1, "usage: tools/playtest-notes show <id>")
+    nid = argv[0]
+    doc = load_note(nid)
+    print(json.dumps(doc, indent=2, ensure_ascii=False))
+    d = notes_dir()
+    img = d / f"{nid}.png"
+    if img.is_file():
+        print(f"image: {img}")
+    marked = d / f"{nid}-marked.png"
+    if marked.is_file():
+        print(f"marked: {marked}")
+
+
+def cmd_mark(argv: list[str]) -> None:
+    need(argv, 2, "usage: tools/playtest-notes mark <id> <status> [target]")
+    nid = argv[0]
+    status = argv[1]
+    target = argv[2] if len(argv) > 2 else ""
+    extra = argv[3:]
+    if status in ("triaged", "wontfix"):
+        if len(argv) > 2:
+            sys.exit(f"playtest-notes: mark <id> {status} takes no extra argument ('{argv[2]}')")
+    elif status == "queued":
+        if not target:
+            sys.exit("playtest-notes: mark <id> queued <job> needs a job id")
+        if extra:
+            sys.exit(f"playtest-notes: mark {nid} queued <job> takes no extra argument ('{extra[0]}')")
+    elif status == "dup":
+        if not target:
+            sys.exit("playtest-notes: mark <id> dup <id> needs the duplicate's id")
+        if extra:
+            sys.exit(f"playtest-notes: mark {nid} dup <id> takes no extra argument ('{extra[0]}')")
+    else:
+        sys.exit(f"playtest-notes: unknown status '{status}' (triaged|queued|wontfix|dup)")
+    doc = load_note(nid)
+    doc["status"] = status
+    doc.pop("job", None)
+    doc.pop("dup_of", None)
+    if status == "queued":
+        doc["job"] = target
+    elif status == "dup":
+        doc["dup_of"] = target
+    save_note(nid, doc)
+
+
+def scene_root_node(scene_path: str) -> str:
+    """Root node name of a res:// .tscn, parsed from its [node name=...] header."""
+    m = re.match(r"^res://(.+)$", scene_path)
+    if m:
+        tscn = REPO / m.group(1)
+        try:
+            first = tscn.read_text(encoding="utf-8").splitlines()
+            for line in first:
+                mm = re.match(r'\[node name="([^"]+)"', line)
+                if mm:
+                    return mm.group(1)
+        except OSError:
+            pass
+    return Path(scene_path).stem
+
+
+def season_index(season_id: str) -> int | None:
+    """Index of a season id in data/seasons.json, or None when unknown."""
+    try:
+        doc = json.loads((REPO / "data" / "seasons.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    for i, s in enumerate(doc.get("seasons", [])):
+        if str(s.get("id", "")) == season_id:
+            return i
+    return None
+
+
+def fmt(v: float) -> str:
+    s = f"{float(v):g}"
+    return s if "." in s or "e" in s or "inf" in s or "nan" in s else s + ".0"
+
+
+def area_look_y(area_id: str) -> float:
+    """Camera look height (m) of an area from data/areas/<id>.json, else the AreaBase default."""
+    try:
+        doc = json.loads((REPO / "data" / "areas" / f"{area_id}.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return 0.85
+    cam = doc.get("camera") or {}
+    try:
+        return float(cam.get("look_y", 0.85))
+    except (TypeError, ValueError):
+        return 0.85
+
+
+def cmd_scenario(argv: list[str]) -> None:
+    need(argv, 1, "usage: tools/playtest-notes scenario <id>")
+    nid = argv[0]
+    doc = load_note(nid)
+    scene = str(doc.get("scene") or "res://game/scenes/stream2.tscn")
+    root = scene_root_node(scene)
+    angler = f"{root}/Angler"
+    camera = f"{root}/Camera3D"
+    steps: list[dict] = []
+    clock = doc.get("clock") or {}
+    if "day" in clock:
+        steps.append({"eval": f"Clock.set('day', {fmt(clock['day'])})"})
+    if "hour" in clock:
+        steps.append({"eval": f"Clock.set('hour', {fmt(clock['hour'])})"})
+    season = clock.get("season")
+    if season:
+        idx = season_index(str(season))
+        if idx is not None:
+            steps.append({"eval": f"Clock.set('season_index', {idx})"})
+        steps.append({'eval': f"Clock.set('season_id', \"{season}\")"})
+        # Setting the property alone never emits season_changed, so AreaBase
+        # (connected to that signal) never re-applies the season bank/foliage
+        # palette; emit it explicitly so the frame reproduces with the note's season.
+        steps.append({'eval': f"Clock.emit_signal('season_changed', \"{season}\")"})
+    steps.append({"eval": "Clock.set('paused', true)"})
+    pos = doc.get("position")
+    if isinstance(pos, (list, tuple)) and len(pos) == 3:
+        vec = ", ".join(fmt(c) for c in pos)
+        steps.append({"eval": f"{angler}.set('global_position', Vector3({vec}))"})
+    steps.append({"wait": 0.5})
+    # Freeze the area BEFORE placing the camera: AreaBase._process overwrites
+    # Camera3D.global_position every frame (lerp back to the angler-derived
+    # target) and re-derives camera_yaw_rad from its own camera zones, so the
+    # note's camera only survives once AreaBase._process stops running. Node
+    # has no 'paused' property (that is SceneTree's); set_process(false) is
+    # the real switch for the area node's own _process.
+    steps.append({"eval": f"{root}.set_process(false)"})
+    camera_doc = doc.get("camera") or {}
+    if "yaw_deg" in camera_doc:
+        # Yaw first: the sprite facing is derived from camera_yaw_rad.
+        steps.append({"eval": f"{angler}.set('camera_yaw_rad', deg_to_rad({fmt(camera_doc['yaw_deg'])}))"})
+    facing = doc.get("facing")
+    if isinstance(facing, (list, tuple)) and len(facing) == 2:
+        vec = ", ".join(fmt(c) for c in facing)
+        steps.append({"eval": f"{angler}.set_facing(Vector2({vec}))"})
+        # The area normally refreshes the sprite facing whenever the camera
+        # yaw updates; with the area frozen, do it once here.
+        steps.append({"eval": f"{angler}.refresh_facing_for_camera()"})
+    if isinstance(camera_doc.get("position"), (list, tuple)) and len(camera_doc["position"]) == 3:
+        vec = ", ".join(fmt(c) for c in camera_doc["position"])
+        steps.append({"eval": f"{camera}.set('global_position', Vector3({vec}))"})
+        # AreaBase aims the camera at the angler + look_y every frame;
+        # reproduce that orientation once (with the area frozen).
+        look_y = fmt(area_look_y(str(doc.get("area_id") or "")))
+        steps.append({"eval": f"{camera}.look_at(get_node('../Angler').global_position + Vector3(0, {look_y}, 0))"})
+    steps.append({"shot": f"note_{nid}"})
+    scenario = {"scene": scene, "steps": steps}
+    out = notes_dir() / f"scenario_{nid}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(scenario, indent=2) + "\n", encoding="utf-8")
+    print(out)
+
+
+def need(argv: list[str], n: int, usage: str) -> None:
+    if len(argv) < n:
+        sys.exit(usage)
+
+
+def main() -> None:
+    args = sys.argv[1:]
+    if not args:
+        sys.exit(__doc__)
+    cmd, rest = args[0], args[1:]
+    {"list": cmd_list, "show": cmd_show, "mark": cmd_mark, "scenario": cmd_scenario}.get(
+        cmd, lambda _: sys.exit(f"playtest-notes: unknown command '{cmd}' (list|show|mark|scenario)")
+    )(rest)
+
+
+if __name__ == "__main__":
+    main()
