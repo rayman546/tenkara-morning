@@ -3,7 +3,9 @@
  "title": "Failing test: F1 playtest note capture, save, pins, input block, dev-only",
  "size": "M",
  "worker": "tomato",
- "deps": [],
+ "deps": [
+  "r2-frames"
+ ],
  "expect_red": true,
  "owns": [
   "tests/test_playtest_notes.gd"
