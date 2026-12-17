@@ -1,0 +1,32 @@
+{
+ "id": "stock-impl",
+ "title": "Stock labels: Ecology.stock_label + Journal caption + NPC fact line",
+ "size": "S",
+ "worker": "msi",
+ "deps": [
+  "stock-tests"
+ ],
+ "owns": [
+  "game/scripts/world/ecology.gd",
+  "game/ui/notebook_panel.gd",
+  "game/scripts/npc/factsheet.gd",
+  "data/tuning.json"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-stock-labels.md",
+  "game/scripts/world/ecology.gd",
+  "game/ui/notebook_panel.gd",
+  "game/scripts/npc/factsheet.gd",
+  "data/species.json",
+  "tests/test_living_world_stock.gd",
+  "tests/test_npc_facts_v2.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Implement `docs/design/2026-12-16-stock-labels.md` so tests/test_stock_labels.gd passes and every other test stays green (tests/test_rod_line_v2.gd belongs to a parallel track and may be red: it is skipped in your check). Add the two tuning keys to data/tuning.json, `Ecology.stock_label`, the catalog caption suffix in notebook_panel.gd, and the FactSheet line(s). Never edit tests; if one disagrees with the spec, NEEDS line.",
+ "checks": [
+  "out=$(TEST_SKIP=test_rod_line_v2.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
