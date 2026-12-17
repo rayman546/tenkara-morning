@@ -146,6 +146,63 @@ func test_stream2_water_boxes_meet_without_a_slit(t) -> void:
 	area.free()
 
 
+# 1b) The riffle wedge must LOOK like its flat neighbours: same water material
+# (regression: the fight-cues-3 frame showed the bare bed through the whole
+# riffle because the wedge did not render like the flat boxes), at least one
+# top-face normal pointing UP after the node transform (not culled/down), and
+# its top surface spanning the full riffle x range.
+func test_riffle_wedge_renders_like_a_water_box(t) -> void:
+	var area := _instantiate(SCENE_PATH, t)
+	if area == null:
+		return
+	var riffle := area.get_node_or_null("Water_riffle") as MeshInstance3D
+	var upper := area.get_node_or_null("Water_upper") as MeshInstance3D
+	t.assert_true(riffle != null and upper != null, "stream2 must have Water_riffle and Water_upper")
+	if riffle == null or upper == null or riffle.mesh == null or upper.mesh == null:
+		area.free()
+		return
+	var mat_r := riffle.get_material_override()
+	var mat_u := upper.get_material_override()
+	t.assert_true(mat_r != null and mat_u != null, "riffle and upper water boxes need a material override")
+	if mat_r is ShaderMaterial and mat_u is ShaderMaterial:
+		t.assert_eq((mat_r as ShaderMaterial).shader, (mat_u as ShaderMaterial).shader,
+			"the riffle wedge must use the SAME water shader as a flat water box")
+	else:
+		t.assert_eq(mat_r, mat_u, "the riffle wedge material must match a flat water box")
+	# Top-face winding: Godot shows a triangle when it winds CLOCKWISE as seen
+	# from the front, i.e. the front-facing normal is -( (b-a) x (c-a) ). After
+	# the node transform, at least one FRONT-facing triangle must point UP
+	# (y > 0.9); a CCW-wound (right-handed) wedge has its sloped top culled and
+	# the camera sees the bare bed through it (fight-cues-3/4 regression).
+	var arr: Array = riffle.mesh.surface_get_arrays(0)
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var xf := riffle.global_transform
+	var up_facing := 0
+	var max_vertex_y := 0.0
+	for k in range(0, (ix.size() if not ix.is_empty() else vs.size()) - 2, 3):
+		var a: Vector3 = xf * vs[ix[k] if not ix.is_empty() else k]
+		var b: Vector3 = xf * vs[ix[k + 1] if not ix.is_empty() else k + 1]
+		var c: Vector3 = xf * vs[ix[k + 2] if not ix.is_empty() else k + 2]
+		max_vertex_y = maxf(max_vertex_y, maxf(a.y, maxf(b.y, c.y)))
+		var wn: Vector3 = (b - a).cross(a - c)  # negated right-hand normal = Godot front-facing
+		# Only the SLOPED TOP counts (a triangle reaching the high end level
+		# 0.55): the flat base at y_bot also faces up front-wise when the
+		# winding is wrong and would mask the bug.
+		if wn.length() > 1e-9 and wn.normalized().y > 0.9 and maxf(a.y, maxf(b.y, c.y)) > 0.3:
+			up_facing += 1
+	t.assert_true(max_vertex_y > 0.5, "riffle wedge must reach the high water level (top vertex y > 0.5)")
+	t.assert_true(up_facing > 0, "the riffle wedge's sloped top must be Godot front-facing and point up (y > 0.9)")
+	# The top surface spans the full riffle x range: water exists (raycast)
+	# near both x ends of the wedge, above the bed level at each end.
+	var tris := _water_tris(area)
+	for probe in [[-4.98, 0.5], [-1.82, 0.0]]:
+		var top := _water_top(tris, float(probe[0]), Z_SAMPLE)
+		t.assert_true(not is_nan(top) and top >= float(probe[1]) - HEIGHT_TOL,
+			"riffle top surface must span x=%s (water top there, got %s)" % [str(probe[0]), str(top)])
+	area.free()
+
+
 # 2) The flat waters elsewhere stay plain axis-aligned boxes: only stream2 has
 # a sloped (level_x) entry, and the pond boxes in circumference_pond/town must
 # not gain any rotation -- their tops stay at their data level.
