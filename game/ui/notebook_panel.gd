@@ -226,6 +226,15 @@ func refresh() -> void:
 				if caught:
 					var rec: Dictionary = j.species_record(sid)
 					lbl.text = "%s (%.1f cm)" % [str(sp.get("name", "Fish")), float(rec.get("length_cm", 0.0))]
+					# Stock label suffix for the species' own water
+					# (docs/design/2026-12-16-stock-labels.md): nothing
+					# when the water has no label for it (trophies).
+					var eco: Node = root.get_node_or_null("Ecology")
+					var sp_area := str(sp.get("area_id", ""))
+					if eco != null and sp_area != "" and eco.has_method("stock_label"):
+						var stock_lbl := str(eco.call("stock_label", sp_area, sid))
+						if stock_lbl != "":
+							lbl.text += " \u00b7 " + stock_lbl.capitalize()
 				else:
 					lbl.text = "???"
 				card.add_child(lbl)
