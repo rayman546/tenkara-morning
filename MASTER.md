@@ -271,7 +271,7 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
      stiff" → tuned 25/65/90°, slack 0.04, taut 0.2–0.6; hookset whip not refined now). Was: load-driven 3-state rod bend (6:4 action), springy tip (hookset whip,
      surge kick, overload tremor), 16-node XPBD line that sags slack and blends straight when taut;
      visuals only, fight maths untouched. Spec `docs/design/2026-12-16-rod-line-v2.md`.
-   - **3b. Fight cues + fish loss — QUEUED `crew/queue/fight-cues` 2026-12-16.** Topher: tension arc ON by
+   - **3b. Fight cues + fish loss — BUILT on `crew/fight-cues/integration` (`316cebc`, 494/0) 2026-12-16, awaiting Topher's play.** Also fixed: the stream riffle water slit (rotated box → wedge). Topher: tension arc ON by
      default; rod–line zone NOT now; rod must bend toward a running fish; slip spooks the lane (60–120 s ok);
      early game stays relaxed (tier-scaled timers). Spec `docs/design/2026-12-16-fight-cues-fish-loss.md`. Was: tension audio (two crossfaded loops), rumble, optional minimal
      tension arc (accessibility), hook slip, rod–line zone, weaker hookset; built on 3a. Research
