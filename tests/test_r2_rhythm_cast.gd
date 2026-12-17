@@ -144,12 +144,16 @@ func test_fight_same_direction_runs_out_line(t) -> void:
 	f.reset()
 	f.cast_to(Vector3(0.0, -0.04, -2.7))
 	f.advance_time(0.4)
-	f.trigger_rise("fish_yamame_t2", true)
+	# Tier 3 fish (gear tier 2): the +1-tier 1.45x load multiplier keeps a
+	# partial same-direction follow (0.3) at load 0.16*0.7*1.45 ~= 0.162, at or
+	# above fight_slip_tension 0.12, so no slack accrues and the fish really can
+	# run the line out before any hook-slip timer fires.
+	f.trigger_rise("fish_rainbow_trout_t3", true)
 	f.strike()
 	for _i in range(150):
 		if f.get_state() != "FIGHTING":
 			break
-		f.advance_time(0.1, float(f.get_fish_run_dir()))
+		f.advance_time(0.1, 0.3 * float(f.get_fish_run_dir()))
 	t.assert_eq(f.fight.outcome, "line_out", "same-direction rod lets fish run past end of line")
 	t.assert_true(f.last_escape_message.contains("end of your line"), "escape message explains line_out: " + f.last_escape_message)
 	f.reset()
