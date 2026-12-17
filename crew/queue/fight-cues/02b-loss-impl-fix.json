@@ -1,0 +1,36 @@
+{
+ "id": "loss-impl-fix",
+ "title": "Fix-up: Fish loss: hook slip, weak hookset, tier-scaled timers, lane spook",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "game/scripts/fishing/fight.gd",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/fishing/bite.gd",
+  "data/tuning.json",
+  "game/scripts/fishing/cast.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-fight-cues-fish-loss.md",
+  "research/fight-cues-rod-line.md",
+  "game/scripts/fishing/fight.gd",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/fishing/bite.gd",
+  "game/scripts/fishing/cast.gd",
+  "data/tuning.json",
+  "tests/run_tests.gd",
+  "tests/test_fish_loss.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- Remove the invented \"live slack route\" ease-load rule in `fight.gd` (`_ease_load_mul` / `fight_ease_load_mul` and the `target_load *= lerpf(...)` branch). It is not in the spec and changes fight/tension maths beyond the tier-scaled `snap_sustain_s`, violating the brief.\n- Rework lane spook after a slip: the parallel `_slip_spook_until` \u00d7 `spook_penalty_mul` path double-penalizes the lane (0.5 wariness \u00d7 0.5 = 0.25 for the first ~11 s) and leaves `cast_tracker.spook_multiplier` returning 1.0 after 11 s, so the 90 s spook does not go through the existing lane spook as specified. Apply the `slip_spook_s` recovery through `cast_tracker.spook_multiplier`/wariness so the full 90 s window is reflected by `spook_multiplier` and remove the redundant multiplier/timer hack.\n- Minor: remove the dead nested `p_tuning.get(\"snap_sustain_seconds\", 0.55)` fallback in `FishingFight.start()` (the branch is already guarded by `not has(...)`) and the misleading `recovery_s` argument to `add_wariness` that does not persist the recovery duration.\n\nOrchestrator: all three points stand. You now also own game/scripts/fishing/cast.gd so the 90 s slip spook can live in the existing lane spook (e.g. a per-lane recovery duration), one penalty only, no parallel timer.\n\nThe original brief:\nImplement `docs/design/2026-12-16-fight-cues-fish-loss.md` 'Fish loss' so tests/test_fish_loss.gd passes and every other test stays green. All numbers in data/tuning.json. Do not change snap/line_out maths beyond the tier-scaled snap_sustain_s. Never edit tests; NEEDS line if one disagrees with the spec.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "loss-tests",
+  "loss-tests-fix"
+ ],
+ "base_branch": "crew/fight-cues/loss-impl"
+}
