@@ -28,8 +28,7 @@ func _tuning() -> Dictionary:
 func _fight(tier: int, seed: int) -> FishingFight:
 	var f := FishingFight.new()
 	f.start("fish_iwana_t%d" % tier, tier, 5, _tuning(), 0.8, seed)
-	f.run_dir = 1
-	f.run_timer = 999.0  # no auto flips from the run timer; lateral-bound flips still apply
+	f.run_dir = 1  # explicit; the seeded run timer may still flip run_dir mid-test
 	return f
 
 
@@ -100,24 +99,33 @@ func test_tier1_slip_takes_longer_than_tier3(t) -> void:
 
 
 # --- opposing again before the limit resets the slack and avoids the slip ---
-# Follow 2 s (~1.85 s of slack, under the 2.6 s tier 1 limit), oppose 1 s (2x decay
-# clears ~0.75 s of it), then follow 2 s again. Total accrued slack over the two
-# cycles exceeds the limit (~2.97 s), so this only survives if opposing actually
-# resets the slack timer; without the reset the fish slips ~1.5 s into follow 2.
+# Follow 1.5 s (~1.4 s of slack, under the 2.6 s tier 1 limit), oppose 1 s (tension
+# back to ~0.66, slack decays at 2x and clears fully), then follow 1.5 s again. Left
+# alone the two cycles accrue ~2.7 s of slack (> the 2.6 s limit) and slip, so this
+# only survives if opposing clears the accrued slack; total line_out stays ~3.2 m,
+# below the 4.5 m limit, and the guard below proves slack really accrued.
 
 func test_opposing_before_limit_resets_no_slip(t) -> void:
 	var f := _fight(1, 11)
-	for _i in int(round(2.0 / DT)):  # follow cycle 1: ~1.85 s of accrued slack (limit 2.6)
+	var min_tension := 1.0
+	for _i in int(round(1.5 / DT)):  # follow cycle 1: ~1.4 s of accrued slack (limit 2.6)
 		f.step(DT, float(f.run_dir))
-	for _i in int(round(1.0 / DT)):  # oppose fully: tension back to 0.66, slack decays 2x
+		min_tension = minf(min_tension, f.tension)
+	t.assert_true(min_tension < SLIP_TENSION,
+		"follow cycle 1 must drive tension below fight_slip_tension 0.12 so slack accrues before opposing (min tension=%.4f)" % min_tension)
+	for _i in int(round(1.0 / DT)):  # oppose fully: tension back to 0.66, slack decays 2x and clears
 		f.step(DT, -float(f.run_dir))
 	t.assert_near(f.tension, OPPOSED_LOAD, 0.02,
 		"full opposition must pull the load back to ~0.66 (tension=%.4f)" % f.tension)
-	for _i in int(round(2.0 / DT)):  # follow cycle 2: total slack would exceed the 2.6 s limit
+	for _i in int(round(1.5 / DT)):  # follow cycle 2: without the opposing reset ~2.7 s total would slip
 		f.step(DT, float(f.run_dir))
-	t.assert_true(f.outcome != "slipped" and f.get("fail_reason") != "slack",
-		"opposing mid-fight must reset the slack timer: 2 s + 2 s of follow over two cycles must not slip the tier 1 fish (outcome=%s, fail_reason=%s)"
+	t.assert_eq(f.outcome, "",
+		"opposing mid-fight must reset the slack timer: the fight must still be running after 1.5 s + 1.5 s of follow (outcome=%s, fail_reason=%s)"
 			% [f.outcome, str(f.get("fail_reason"))])
+	t.assert_eq(f.get("fail_reason"), "",
+		"a fight cleared by opposition must carry no fail_reason (got %s)" % str(f.get("fail_reason")))
+	t.assert_true(f.line_out < f.max_line_out,
+		"the schedule must keep line_out under the %.1f m limit (line_out=%.3f)" % [f.max_line_out, f.line_out])
 
 
 # --- partial follow (0.5) gives load ~0.08 ---
