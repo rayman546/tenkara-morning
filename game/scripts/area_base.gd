@@ -2950,12 +2950,15 @@ func _add_wedge(node_name: String, min_x: float, max_x: float, min_z: float, max
 	add_child(mi)
 
 
-## One quad as two triangles, flipped to wind counter-clockwise against the
-## outward normal n. uq carries one UV per corner.
+## One quad as two triangles, wound so Godot shows the outward face: Godot
+## treats CLOCKWISE (as seen from the front) as front-facing, so the emitted
+## triangles must have their right-hand normal OPPOSING the outward normal n
+## (the fight-cues-3 regression: CCW winding had the sloped top culled and the
+## bare bed showed through the riffle). uq carries one UV per corner.
 func _wedge_face(vs: PackedVector3Array, ns: PackedVector3Array, uvs: PackedVector2Array,
 		ix: PackedInt32Array, q: Array[Vector3], n: Vector3, uq: Array[Vector2]) -> void:
 	var order: Array[int] = [0, 1, 2, 3]
-	if (q[1] - q[0]).cross(q[2] - q[0]).dot(n) < 0.0:
+	if (q[1] - q[0]).cross(q[2] - q[0]).dot(n) > 0.0:
 		order = [0, 3, 2, 1]
 	var base := vs.size()
 	for i in order:
