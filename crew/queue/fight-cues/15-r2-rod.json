@@ -1,0 +1,28 @@
+{
+ "id": "r2-rod",
+ "title": "Rod cue strong enough to read at game distance",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "r2-rod-tests"
+ ],
+ "owns": [
+  "game/scripts/fishing/rod_visual.gd",
+  "data/rod_line.json",
+  "game/scripts/area_base.gd",
+  "tests/test_rod_line_v2.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-16-fight-cues-fish-loss.md",
+  "tests/test_rod_cue_px.gd",
+  "tests/test_rod_line_v2.gd",
+  "game/scripts/fishing/rod_visual.gd",
+  "data/rod_line.json"
+ ],
+ "brief": "Make tests/test_rod_cue_px.gd pass using the options in `docs/design/2026-12-16-fight-cues-fish-loss.md` section 'Topher's play (2026-12-16 night) \u2192 round 2' item 3 (bend, tip dip toward water under load, thickness, tremor). If you change bend_table or other values pinned by tests/test_rod_line_v2.gd, update ONLY those pinned constants there to the new data values (the pin tests exist to mirror data; keep every shape/monotonic/settle/pin assertion and every tolerance) and say which. Arc untouched. Full suite green (tests/test_fight_audio_live.gd may be red from the msi track: skipped in your check).",
+ "checks": [
+  "out=$(TEST_SKIP=test_fight_audio_live.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

@@ -1,0 +1,26 @@
+{
+ "id": "r2-rod-tests",
+ "title": "Failing test: rod cue measured in screen pixels at the gameplay camera",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "r2-slack"
+ ],
+ "expect_red": true,
+ "owns": [
+  "tests/test_rod_cue_px.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-16-fight-cues-fish-loss.md",
+  "tests/test_rod_line_v2.gd",
+  "tests/test_fight_cues.gd",
+  "game/scripts/area_base.gd",
+  "game/scripts/fishing/rod_visual.gd"
+ ],
+ "brief": "Write failing `tests/test_rod_cue_px.gd` from `docs/design/2026-12-16-fight-cues-fish-loss.md` section 'Topher's play (2026-12-16 night) \u2192 round 2' item 3. Use a live stream2 area with its real gameplay camera at 1600x900 (copy the live-area helpers from tests/test_rod_line_v2.gd / test_fight_cues.gd); unproject the drawn rod tip (the last point of the drawn rod polyline, sprung). Assert: tip moves >= 70 px between load 0.2 and 0.9 (fish centred); >= 40 px toward a fish 2 m to camera-left at load 0.6 vs centred, and the same to the right; overload tremor at load 1.1 moves the tip >= 3 px peak-to-peak over 0.3 s. Also keep asserting get_rod_tip_world_pos() is unsprung. Confirm red (print the measured px so the impl knows the gap).",
+ "checks": [
+  "out=$(TEST_ONLY=test_rod_cue_px.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_rod_cue_px.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

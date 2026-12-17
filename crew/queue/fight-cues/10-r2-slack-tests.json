@@ -1,0 +1,25 @@
+{
+ "id": "r2-slack-tests",
+ "title": "Failing test: following the fish gives slack and the hook slips (driven through step input only)",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [
+  "riffle-seam-fix"
+ ],
+ "expect_red": true,
+ "owns": [
+  "tests/test_fight_slack_live.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-16-fight-cues-fish-loss.md",
+  "game/scripts/fishing/fight.gd",
+  "tests/test_fish_loss.gd",
+  "data/tuning.json"
+ ],
+ "brief": "Write failing `tests/test_fight_slack_live.gd` from `docs/design/2026-12-16-fight-cues-fish-loss.md` section 'Topher's play (2026-12-16 night) \u2192 round 2' item 1. Drive fight.gd ONLY through `start()` and `step(dt, rod_input)` \u2014 never assign tension/slack_time. Seed the RNG; set run_dir explicitly. Assert: centred rod (input 0) holds tension ~0.16 and never slips in 10 s; rod following the run (rod_input = run_dir, full follow) drives tension below 0.12 within 1 s and a tier 3 fish slips (outcome \"slipped\", reason \"slack\") within grace + 1.4 s + 1 s; tier 1 takes longer than tier 3; opposing again before the limit resets toward no slip; partial follow (0.5) gives load ~0.08. Confirm red (the 0.16 floor makes it fail today).",
+ "checks": [
+  "out=$(TEST_ONLY=test_fight_slack_live.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fight_slack_live.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
