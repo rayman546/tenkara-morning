@@ -9,8 +9,13 @@ extends CanvasLayer
 
 const ENV_DIR := "TENKARA_NOTES_DIR"
 const MAX_PINS := 3
-const PIN_RADIUS := 4
+# Marked-copy pin markers: a bold ring readable at 1600x900 plus the pin number
+# on a filled red disc next to it (2026-12-17 playtest review: tiny dots were unusable).
+const RING_RADIUS := 22
+const RING_THICKNESS := 4
+const DISC_RADIUS := 12
 const PIN_COLOR := Color(1.0, 0.1, 0.1)
+const PIN_TEXT_COLOR := Color(1.0, 1.0, 1.0)
 
 # 3x5 digit glyphs for the numbered pin markers (1..MAX_PINS).
 const PIN_DIGITS: Array[String] = [
@@ -362,7 +367,7 @@ func save_note(text: String, ctx: Dictionary, dir: String) -> String:
 	if not _pins.is_empty() and _frame != null:
 		var marked := _frame.duplicate()
 		for i: int in _pins.size():
-			_draw_pin_marker(marked, Vector2i(_pins[i]), PIN_RADIUS, i + 1)
+			_draw_pin_marker(marked, Vector2i(_pins[i]), i + 1)
 		marked.save_png(dir.path_join(base + "-marked.png"))
 	var j := ctx.duplicate(true)
 	j["note"] = text
@@ -382,14 +387,16 @@ func save_note(text: String, ctx: Dictionary, dir: String) -> String:
 	return base
 
 
-## Numbered red ring outline (plus a 3x5 digit in the middle) around center.
-## Only ever drawn on the marked copy — the plain png is untouched.
-static func _draw_pin_marker(img: Image, center: Vector2i, radius: int, number: int) -> void:
+## Bold red ring (RING_RADIUS, ~RING_THICKNESS px) around center, plus the pin
+## number 2x-scaled in white on a filled red disc up-right of the ring, so the
+## marker stays readable on a 1600x900 frame. Only ever drawn on the marked
+## copy — the plain png is untouched.
+static func _draw_pin_marker(img: Image, center: Vector2i, number: int) -> void:
 	var size := img.get_size()
-	var outer := radius * radius
-	var inner := (radius - 1) * (radius - 1)
-	for dy: int in range(-radius, radius + 1):
-		for dx: int in range(-radius, radius + 1):
+	var outer := (RING_RADIUS + 1) * (RING_RADIUS + 1)
+	var inner := (RING_RADIUS - RING_THICKNESS) * (RING_RADIUS - RING_THICKNESS)
+	for dy: int in range(-RING_RADIUS - 1, RING_RADIUS + 2):
+		for dx: int in range(-RING_RADIUS - 1, RING_RADIUS + 2):
 			var d2 := dx * dx + dy * dy
 			if d2 > outer or d2 < inner:
 				continue
@@ -397,17 +404,30 @@ static func _draw_pin_marker(img: Image, center: Vector2i, radius: int, number: 
 			var ry := center.y + dy
 			if rx >= 0 and ry >= 0 and rx < size.x and ry < size.y:
 				img.set_pixel(rx, ry, PIN_COLOR)
-	# Numbered center (3x5 glyph, offset so the middle pixel is painted).
-	if number >= 1 and number < PIN_DIGITS.size():
-		var glyph := PIN_DIGITS[number].split("\n")
-		for gy: int in range(glyph.size()):
-			for gx: int in range(3):
-				if glyph[gy][gx] != "1":
-					continue
-				var px := center.x + gx - 1
-				var py := center.y + gy - 2
-				if px >= 0 and py >= 0 and px < size.x and py < size.y:
-					img.set_pixel(px, py, PIN_COLOR)
+	# Filled red disc with the number (3x5 glyph, 2x scale) centered in it.
+	if number < 1 or number >= PIN_DIGITS.size():
+		return
+	var disc := center + Vector2i(RING_RADIUS + 2 + DISC_RADIUS, -(RING_RADIUS + 2))
+	var r2 := DISC_RADIUS * DISC_RADIUS
+	for dy: int in range(-DISC_RADIUS, DISC_RADIUS + 1):
+		for dx: int in range(-DISC_RADIUS, DISC_RADIUS + 1):
+			if dx * dx + dy * dy > r2:
+				continue
+			var px := disc.x + dx
+			var py := disc.y + dy
+			if px >= 0 and py >= 0 and px < size.x and py < size.y:
+				img.set_pixel(px, py, PIN_COLOR)
+	var glyph := PIN_DIGITS[number].split("\n")
+	for gy: int in range(glyph.size()):
+		for gx: int in range(3):
+			if glyph[gy][gx] != "1":
+				continue
+			for sy: int in range(2):
+				for sx: int in range(2):
+					var px := disc.x + gx * 2 - 3 + sx
+					var py := disc.y + gy * 2 - 5 + sy
+					if px >= 0 and py >= 0 and px < size.x and py < size.y:
+						img.set_pixel(px, py, PIN_TEXT_COLOR)
 
 
 # --- UI (built in code so tests can instantiate the script without the scene) ---
@@ -433,6 +453,30 @@ func _open_panel() -> void:
 			_edit.grab_focus()
 		else:
 			_edit.call_deferred("grab_focus")
+
+
+## Maps a position local to the thumbnail wrap to image pixels through the
+## fitted (STRETCH_KEEP_ASPECT_CENTERED) rect; Vector2(-1, -1) marks a click in
+## the letterbox (outside the fitted image), which must add no pin.
+func _thumb_position_to_image(p: Vector2) -> Vector2:
+	if _frame == null or _thumb_wrap == null:
+		return Vector2(-1.0, -1.0)
+	var rect := _image_fit_rect()
+	if rect.size.x <= 0.0 or rect.size.y <= 0.0:
+		return Vector2(-1.0, -1.0)
+	var local := p - rect.position
+	if local.x < 0.0 or local.y < 0.0 or local.x >= rect.size.x or local.y >= rect.size.y:
+		return Vector2(-1.0, -1.0)
+	var frame := Vector2(_frame.get_size())
+	return local * (frame / rect.size)
+
+
+## Adds a pin from a thumbnail-local position; letterbox clicks are ignored.
+func _add_pin_at_thumb(p: Vector2) -> void:
+	var img_p := _thumb_position_to_image(p)
+	if img_p.x < 0.0 or img_p.y < 0.0:
+		return
+	add_pin(img_p)
 
 
 ## Fitted image rect inside the thumbnail (STRETCH_KEEP_ASPECT_CENTERED),
@@ -493,6 +537,10 @@ func _ensure_ui() -> void:
 	_thumb = TextureRect.new()
 	_thumb.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	# Without EXPAND_IGNORE_SIZE the TextureRect forces the native texture size
+	# (the default EXPAND_KEEP_SIZE), so the wrap clips the top-left corner of a
+	# 1600x900 frame instead of showing the whole frame scaled to fit.
+	_thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_thumb_wrap.add_child(_thumb)
 	_pin_label = Label.new()
 	vb.add_child(_pin_label)
@@ -528,13 +576,7 @@ func _on_thumb_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
 			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-		var rect := _image_fit_rect()
-		var local := _thumb_wrap.get_local_mouse_position() - rect.position
-		var frame := Vector2(_frame.get_size())
-		var img_p := local * (frame / rect.size)
-		img_p.x = clampf(img_p.x, 0.0, frame.x - 1.0)
-		img_p.y = clampf(img_p.y, 0.0, frame.y - 1.0)
-		add_pin(img_p)
+		_add_pin_at_thumb(_thumb_wrap.get_local_mouse_position())
 
 
 func _on_send() -> void:

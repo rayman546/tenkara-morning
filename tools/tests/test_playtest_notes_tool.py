@@ -169,6 +169,35 @@ class PlaytestNotesToolTest(unittest.TestCase):
         self.assertEqual(doc["area_id"], "stream2")
         self.assertIn(str(self.notes / f"{ID_NEW}.png"), r.stdout)
 
+    def test_scenario_reads_saved_camera_schema(self):
+        # Fixtures use the schema DevNotes actually saves (top-level
+        # camera_position + camera_yaw in radians); the repro scenario must
+        # place the camera from those fields, not skip it.
+        r = self.run_tool("scenario", ID_NEW)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        steps = json.loads(Path(r.stdout.strip()).read_text(encoding="utf-8"))["steps"]
+        evals = [s["eval"] for s in steps if "eval" in s]
+        self.assertTrue(
+            any("Camera3D" in e and "global_position" in e and "Vector3(-2.5, 6.4, 12.45)" in e
+                for e in evals), evals)
+        self.assertTrue(any("camera_yaw_rad" in e and "deg_to_rad" in e for e in evals), evals)
+
+    def test_scenario_still_reads_old_camera_shape(self):
+        # The old {"camera": {"position", "yaw_deg"}} shape must keep working.
+        old = "2026-12-16_140512_oldcam"
+        doc = json.loads((self.notes / f"{ID_NEW}.json").read_text(encoding="utf-8"))
+        doc.pop("camera_position", None)
+        doc.pop("camera_yaw", None)
+        doc["camera"] = {"position": [1.0, 2.0, 3.0], "yaw_deg": 45.0}
+        (self.notes / f"{old}.json").write_text(json.dumps(doc), encoding="utf-8")
+        r = self.run_tool("scenario", old)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        steps = json.loads(Path(r.stdout.strip()).read_text(encoding="utf-8"))["steps"]
+        evals = [s["eval"] for s in steps if "eval" in s]
+        self.assertTrue(
+            any("Camera3D" in e and "Vector3(1.0, 2.0, 3.0)" in e for e in evals), evals)
+        self.assertTrue(any("camera_yaw_rad" in e and "deg_to_rad(45.0)" in e for e in evals), evals)
+
 
 if __name__ == "__main__":
     unittest.main()
