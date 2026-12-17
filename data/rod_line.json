@@ -1,6 +1,6 @@
 {
   "rod": {
-    "bend_table": [[0.0, 0.0], [0.3, 15.0], [0.75, 55.0], [1.2, 85.0]],
+    "bend_table": [[0.0, 0.0], [0.3, 25.0], [0.75, 65.0], [1.2, 90.0]],
     "action": 0.6,
     "spring_omega": 28.0,
     "spring_zeta": 0.45,
@@ -17,12 +17,12 @@
   },
   "line": {
     "nodes": 16,
-    "slack": 0.08,
+    "slack": 0.04,
     "substeps": 6,
     "iterations": 1,
     "compliance": 1e-6,
-    "taut_from": 0.5,
-    "taut_to": 0.8,
+    "taut_from": 0.2,
+    "taut_to": 0.6,
     "drag_air": 1.0,
     "drag_water": 3.0,
     "drag_base": 4.0,

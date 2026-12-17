@@ -5,10 +5,10 @@ extends RefCounted
 # and data/rod_line.json. No `await` anywhere. Scripts are loaded with load() and called
 # dynamically through Variant.call() so a missing file/method is a FAIL line, never a
 # SCRIPT ERROR. This file also pins the data/rod_line.json key contract the impl follows:
-#   { "rod":  { "bend_table": [[0.0,0.0],[0.30,15.0],[0.75,55.0],[1.2,85.0]],
+#   { "rod":  { "bend_table": [[0.0,0.0],[0.30,25.0],[0.75,65.0],[1.2,90.0]],
 #              "action": 0.6, "spring_omega": 28.0, "spring_zeta": 0.45 },
-#     "line": { "nodes": 16, "slack": 0.08, "substeps": 6, "iterations": 1,
-#               "taut_from": 0.5, "taut_to": 0.8, "drag_air": 1.0, "drag_water": 3.0 } }
+#     "line": { "nodes": 16, "slack": 0.04, "substeps": 6, "iterations": 1,
+#               "taut_from": 0.2, "taut_to": 0.6, "drag_air": 1.0, "drag_water": 3.0 } }
 
 const ROD_SCRIPT := "res://game/scripts/fishing/rod_visual.gd"
 const LINE_SCRIPT := "res://game/scripts/fishing/line_chain.gd"
@@ -87,7 +87,7 @@ func test_rod_line_json_has_spec_starting_values(t) -> void:
 	var table: Array = rod.get("bend_table", [])
 	t.assert_eq(table.size(), 4, "rod.bend_table needs 4 knots (0.0/0.30/0.75/1.2 load)")
 	if table.size() == 4:
-		var expect := [[0.0, 0.0], [0.30, 15.0], [0.75, 55.0], [1.2, 85.0]]
+		var expect := [[0.0, 0.0], [0.30, 25.0], [0.75, 65.0], [1.2, 90.0]]
 		for i in 4:
 			var knot: Array = table[i]
 			t.assert_eq(knot.size(), 2, "bend_table knot %d must be [load, deg]" % i)
@@ -99,11 +99,11 @@ func test_rod_line_json_has_spec_starting_values(t) -> void:
 	t.assert_near(float(rod.get("spring_zeta", 0.0)), 0.45, 1e-6, "rod.spring_zeta: 0.45")
 	# Line: XPBD + slack + taut blend + drag constants.
 	t.assert_eq(int(line.get("nodes", 0)), 16, "line.nodes: 16")
-	t.assert_near(float(line.get("slack", 0.0)), 0.08, 1e-6, "line.slack: 0.08 on a clean drift")
+	t.assert_near(float(line.get("slack", 0.0)), 0.04, 1e-6, "line.slack: 0.04 on a clean drift (Topher 12-16: tighter)")
 	t.assert_eq(int(line.get("substeps", 0)), 6, "line.substeps: 6")
 	t.assert_eq(int(line.get("iterations", 0)), 1, "line.iterations: 1")
-	t.assert_near(float(line.get("taut_from", 0.0)), 0.5, 1e-6, "line.taut_from: taut blend starts at load 0.5")
-	t.assert_near(float(line.get("taut_to", 0.0)), 0.8, 1e-6, "line.taut_to: straight by load 0.8")
+	t.assert_near(float(line.get("taut_from", 0.0)), 0.2, 1e-6, "line.taut_from: taut blend starts at load 0.2 (Topher 12-16)")
+	t.assert_near(float(line.get("taut_to", 0.0)), 0.6, 1e-6, "line.taut_to: straight by load 0.6 (Topher 12-16)")
 	t.assert_near(float(line.get("drag_air", 0.0)), 1.0, 1e-6, "line.drag_air: 1x")
 	t.assert_near(float(line.get("drag_water", 0.0)), 3.0, 1e-6, "line.drag_water: 3x at/below water")
 
@@ -132,9 +132,9 @@ func test_rod_bend_points_and_tip_angle_bands(t) -> void:
 		last_deg = deg
 	# Three readable states map to the spec table within +/- 3 degrees.
 	_assert_deg_in(t, inst, cfg, 0.0, 0.0, 3.0, "unloaded band start")
-	_assert_deg_in(t, inst, cfg, 0.30, 15.0, 3.0, "unloaded/sweet-spot boundary")
-	_assert_deg_in(t, inst, cfg, 0.75, 55.0, 3.0, "sweet-spot/overloaded boundary")
-	_assert_deg_in(t, inst, cfg, 1.2, 85.0, 3.0, "overloaded max")
+	_assert_deg_in(t, inst, cfg, 0.30, 25.0, 3.0, "unloaded/sweet-spot boundary")
+	_assert_deg_in(t, inst, cfg, 0.75, 65.0, 3.0, "sweet-spot/overloaded boundary")
+	_assert_deg_in(t, inst, cfg, 1.2, 90.0, 3.0, "overloaded max")
 	var sweet: float = float(inst.call("tip_bend_deg", 0.5, cfg))
 	t.assert_true(sweet >= 12.0 and sweet <= 58.0,
 			"sweet-spot band (load 0.31-0.75) must map to 15-55 deg +/-3, got %.2f" % sweet)
@@ -272,8 +272,8 @@ func test_line_chain_taut_at_high_load(t) -> void:
 	var a := Vector3(0.0, 2.0, 0.0)
 	var b := Vector3(0.0, 2.0, 4.0)
 	var straight_len := a.distance_to(b)
-	# Pin the load >= 0.8 threshold: both 0.8 and 0.9 must draw straight.
-	for load in [0.8, 0.9]:
+	# Pin the load >= 0.6 threshold (taut_to): 0.6 and 0.9 must draw straight.
+	for load in [0.6, 0.9]:
 		lc.call("setup", a, b)
 		var pts := _run_line_for(lc, a, b, 1.0 / 60.0, 240, load, -1.0)
 		if pts.size() == 16:
@@ -284,7 +284,7 @@ func test_line_chain_taut_at_high_load(t) -> void:
 				if i > 0:
 					poly_len += pts[i].distance_to(pts[i - 1])
 			t.assert_true(max_dev <= 0.01,
-					"load %.1f (>= 0.8) must pull the line straight to within 1 cm (max deviation %.4f m)" % [load, max_dev])
+					"load %.1f (>= taut_to 0.6) must pull the line straight to within 1 cm (max deviation %.4f m)" % [load, max_dev])
 			var len_err := absf(poly_len - straight_len) / straight_len
 			t.assert_true(len_err <= 0.02,
 					"load %.1f line length error must stay <= 2%% (got %.4f)" % [load, len_err])
