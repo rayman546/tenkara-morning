@@ -57,15 +57,20 @@ func _load_cfg() -> Dictionary:
 
 
 ## The loop stream, forced to loop in code (the .wav imports are NOT looped and
-## the import sidecars are not editable from a crew worktree).
+## the import sidecars are not editable from a crew worktree). Round 2 fix:
+## loop_end must be the stream's FULL sample count, never 0 (a 0 loop_end is a
+## zero-length loop -> the cue went inaudible after the first pass). The wavs
+## import as QOA (compress/mode=2), where data.size() is the compressed byte
+## count, so the sample count is get_length() * mix_rate - the same number the
+## playback loops on.
 func _loop_stream(path: String) -> AudioStreamWAV:
 	if not ResourceLoader.exists(path):
 		return null
 	var stream := load(path) as AudioStreamWAV
-	if stream != null and stream.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+	if stream != null:
 		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		stream.loop_begin = 0
-		stream.loop_end = 0
+		stream.loop_end = int(round(stream.get_length() * float(stream.mix_rate)))
 	return stream
 
 
@@ -154,8 +159,10 @@ static func _section(cfg: Dictionary, name: String) -> Dictionary:
 
 ## Tension -> {hum_pitch, hum_db, creak_pitch, creak_db} (+creak_muted).
 ## Pitch 0.75->1.85 across the tension curve (clamped >= pitch_floor); hum
-## -40 -> -14 dB over the whole range; creak silent below creak_onset, then
-## -30 -> -8 dB. Every number read from cfg (data/fight_cues.json).
+## ramps over the whole range (levels set relative to the Sfx ambience, AMB_DB,
+## round 2); creak_muted is tied to creak_audible_onset - below the onset the
+## creak is silent, at/above it the creak is genuinely audible (round 2). Every
+## number read from cfg (data/fight_cues.json).
 static func audio_for(tension: float, cfg: Dictionary) -> Dictionary:
 	var a := _section(cfg, "audio")
 	var t_min := float(a.get("tension_min", 0.0))
@@ -163,10 +170,10 @@ static func audio_for(tension: float, cfg: Dictionary) -> Dictionary:
 	var p_min := float(a.get("pitch_min", 0.75))
 	var p_max := float(a.get("pitch_max", 1.85))
 	var p_floor := float(a.get("pitch_floor", 0.05))
-	var h_db0 := float(a.get("hum_db_min", -40.0))
-	var h_db1 := float(a.get("hum_db_max", -14.0))
-	var onset := float(a.get("creak_onset", 0.5))
-	var c_db0 := float(a.get("creak_db_min", -30.0))
+	var h_db0 := float(a.get("hum_db_min", -18.0))
+	var h_db1 := float(a.get("hum_db_max", -2.0))
+	var aud_onset := float(a.get("creak_audible_onset", 0.35))
+	var c_db0 := float(a.get("creak_db_min", -18.0))
 	var c_db1 := float(a.get("creak_db_max", -8.0))
 	var silent := float(a.get("db_silent", -80.0))
 	var tc := clampf(tension, t_min, t_max)
@@ -174,9 +181,9 @@ static func audio_for(tension: float, cfg: Dictionary) -> Dictionary:
 	var pitch := maxf(p_floor, lerpf(p_min, p_max, u))
 	var hum_db := lerpf(h_db0, h_db1, u)
 	var creak_db := silent
-	var muted := tc < onset
-	if not muted:
-		var cu := clampf((tc - onset) / maxf(1e-6, t_max - onset), 0.0, 1.0)
+	var muted := tc < aud_onset
+	if tc >= aud_onset:
+		var cu := clampf((tc - aud_onset) / maxf(1e-6, t_max - aud_onset), 0.0, 1.0)
 		creak_db = lerpf(c_db0, c_db1, cu)
 	return {
 		"hum_pitch": pitch,
