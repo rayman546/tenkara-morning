@@ -1,7 +1,8 @@
 # Research digests
 
 Vetted one-page digests of the Gemini deep-research dossiers (Google Drive folder "Game Dev",
-2026-12-08 → 2026-12-14), ingested 2026-12-15. Spec: `docs/design/2026-12-15-research-ingest-design.md`.
+2026-12-08 → 2026-12-14), ingested 2026-12-15; Gemini daily-job dossiers from 2026-12-16 are
+added as they land (Drive links in each digest). Spec: `docs/design/2026-12-15-research-ingest-design.md`.
 
 **Rules:** digests are background, not canon. **`DESIGN.md` wins on any conflict.** Numbers marked
 "starting value" are research estimates to tune in playtest. The raw dossiers live outside this
@@ -20,3 +21,6 @@ Wren, LFM3, Windows paths).
 | `art-pipelines.md` | Local AI Pixel Art & Animation Pipeline (12-08) + Local LLM + ComfyUI Pipeline (12-12) | Placeholder replacement, unified palette, matte cleanup, sprite normals |
 | `environment-terrain.md` | HD-2D Tenkara Environment Pipeline (12-09) + AI Terrain Map Generation (12-12) | Areas 3–10 terrain, stream level design, interior lighting |
 | `process.md` | Designing and Shipping Indie Games with Claude Code + Local Qwen 4 (12-12) + AI-Orchestrated Godot Game Development (12-12 draft) | Crew tooling |
+| `fight-cues-rod-line.md` | In-World Fight Cues, Fish-Loss Trials & Procedural Rod-Line Physics (12-16, daily job) | 3a rod/line v2, 3b fight cues + fish loss |
+| `npc-models.md` | Sub-4B Local LLMs for Tenkara Morning NPCs (12-16, daily job) | NPC model trials, NPC aliveness |
+| `daily-briefs.md` | Gemini daily email briefs (12-16 on) | Small ideas: stock labels, creel-full message |

@@ -29,6 +29,12 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
     hook-shyness / per-pool pressure (stock covers it). Kokoro stays.
 - **`main` = latest pushed commit** (code main = `7e5f777` sun-path merge, **453/0** verified on main
   2026-12-16 evening). Working tree clean.
+- **2026-12-16 Topher decisions (NPCs, after the Gemini NPC-model dossier, `research/npc-models.md`):**
+  **NPCs must feel alive** — unscripted questions are wanted; they can tell a story about their week
+  and gossip about other townsfolk, while staying truthful about the world; the conversation UI needs
+  its own pass later. Try **Raon with thinking ON**; Raon's llama.cpp **fork is "no bueno"** for
+  shipping; gauntlet **IBM Granite 4.2 3B** and **Qwen3.5-2B**. **Stock labels approved:** Thriving /
+  Steady / Sparse next to caught fish in the Journal, and NPCs mention them.
 - **2026-12-16 Topher decisions (evening):** J1 + npc-dedupe merged ("default"); market close stays
   **7 PM**; Gemini `pond_shiner` sheet becomes **species 33 Pond Shiner**; **trophy fish sell one tier up**;
   Gemini swim batch 2 (16 fish) prompt wanted (`docs/art/prompts/2026-12-16-gemini-swim-batch-2.md`);
@@ -256,9 +262,17 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
    **MERGED 2026-12-16 `7e5f777` (453/0, Topher: "call this part done").** Topher played it: no shimmer; the
    ~6 s shadow tick was `area_base._refresh_daylight`'s 0.15 h throttle — now re-aimed every frame (live
    check: steady 0.13°/0.5 s). Later: dawn/dusk billboard sliver (narrow the azimuth swing first, data only).
-3. **Fish-loss trials + in-world fight cues + rod/line upgrade** (one milestone; absorbs only the
-   trivial `fish-hud-polish` fixes — escape-message wording "broke on a Tippet!", empty Line Out bed;
-   no marker/knob cosmetics, the debug bars are heading for replacement by in-world cues).
+3. **Fight milestone, split by Topher 2026-12-16** ("we need the procedural rod before we can make the
+   diegetic cues right"):
+   - **3a. Rod and line v2** — load-driven 3-state rod bend (6:4 action), springy tip (hookset whip,
+     surge kick, overload tremor), 16-node XPBD line that sags slack and blends straight when taut;
+     visuals only, fight maths untouched. Spec `docs/design/2026-12-16-rod-line-v2.md`.
+   - **3b. Fight cues + fish loss** — tension audio (two crossfaded loops), rumble, optional minimal
+     tension arc (accessibility), hook slip, rod–line zone, weaker hookset; built on 3a. Research
+     `research/fight-cues-rod-line.md`. Original item text:
+     3. **Fish-loss trials + in-world fight cues + rod/line upgrade** (one milestone; absorbs only the
+        trivial `fish-hud-polish` fixes — escape-message wording "broke on a Tippet!", empty Line Out bed;
+        no marker/knob cosmetics, the debug bars are heading for replacement by in-world cues).
 4. **Gear stats design pass** (workshop with Topher) → build.
 5. **J1 animated-fish install contract** (promoted from "undecided"): decide, install sprite-kit's 7
    animated species, then queue the remaining 5.
@@ -280,6 +294,16 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 ### Candidate backlog (unordered — to be ordered)
 
 Research links point at vetted digests in `research/` (DESIGN wins on conflict).
+
+**New 2026-12-16 (Topher-approved, unordered)**
+- **NPC aliveness:** personal week stories, town gossip about other NPCs, richer personas — truthful
+  world facts stay hard-grounded. Needs a design pass (what an NPC "did this week" is generated from;
+  gossip graph between NPCs). Conversation UI pass separate. Research `research/npc-models.md`.
+- **NPC model trials:** live gauntlet + truth suite + a new liveliness check for Raon thinking-ON,
+  Granite 4.2 3B, Qwen3.5-2B (upstream llama.cpp). Then pick.
+- **Stock labels:** Thriving / Steady / Sparse per caught species in the Journal (from ecology stock)
+  + an NPC fact line. Small. `research/daily-briefs.md`.
+- Creel-full auto-release message mentions released fish boost the stock (polish).
 
 **New from the 2026-12-15 brainstorm (decided in DESIGN, not built)**
 - **Living-world build:** stock + drift + bite share (season early/mid/late × time-of-day × weather,
