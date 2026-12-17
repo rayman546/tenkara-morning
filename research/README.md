@@ -24,3 +24,4 @@ Wren, LFM3, Windows paths).
 | `fight-cues-rod-line.md` | In-World Fight Cues, Fish-Loss Trials & Procedural Rod-Line Physics (12-16, daily job) | 3a rod/line v2, 3b fight cues + fish loss |
 | `npc-models.md` | Sub-4B Local LLMs for Tenkara Morning NPCs (12-16, daily job) | NPC model trials, NPC aliveness |
 | `daily-briefs.md` | Gemini daily email briefs (12-16 on) | Small ideas: stock labels, creel-full message |
+| `gear-stats-rod-action.md` | Gear Stats, Rod Action Tradeoffs & Tackle Progression (12-17, daily job) | Playtest r3 per-rod flex; gear stats workshop (#4) |
