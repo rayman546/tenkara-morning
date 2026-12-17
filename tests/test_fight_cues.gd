@@ -523,6 +523,52 @@ func test_hud_tension_arc_default_and_fight_gauge_setting(t) -> void:
 	_cleanup_fight(f)
 
 
+func test_tension_arc_follows_the_angler_on_screen(t) -> void:
+	# Frame review (tenkara-reference/review/2026-12-16-fight-cues/01_fight_sweetspot.png):
+	# the arc sat high over the far bank, far from the angler. It must follow the
+	# angler: with a live area in FIGHTING the arc's on-screen centre is within
+	# 180 px of the player's projected position (angler + 1.9 m up, just above the hat).
+	var area := _make_area(t)
+	if area == null:
+		return
+	var g := _autoload("Game")
+	if g == null:
+		t.assert_true(false, "Game autoload missing")
+		area.queue_free()
+		return
+	var f := _start_fight(t)
+	if f == null or f.get_state() != "FIGHTING":
+		t.assert_true(false, "must be FIGHTING for the arc placement check (got %s)" % ("null" if f == null else f.get_state()))
+		_cleanup_fight(f)
+		area.queue_free()
+		return
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var hud_node: Node = load("res://game/ui/fishing_hud.tscn").instantiate()
+	if hud_node == null:
+		t.assert_true(false, "fishing_hud.tscn must instantiate")
+		_cleanup_fight(f)
+		area.queue_free()
+		return
+	root.add_child(hud_node)
+	g.assists["show_tension_meter"] = true
+	hud_node.call("refresh")
+	var arc: CanvasItem = hud_node.find_child("TensionArc", true, false) as CanvasItem
+	var cam: Camera3D = area.get("_camera") as Camera3D
+	var angler: Node3D = area.get("_angler") as Node3D
+	if arc == null or cam == null or angler == null:
+		t.assert_true(false, "HUD TensionArc, area camera and angler must all exist for the placement check")
+	else:
+		t.assert_true(arc.visible, "TensionArc must be visible while FIGHTING (arc gauge is the default)")
+		var player_screen: Vector2 = cam.unproject_position(angler.global_position + Vector3(0.0, 1.9, 0.0))
+		var arc_center: Vector2 = arc.get_global_rect().get_center()
+		var d: float = arc_center.distance_to(player_screen)
+		t.assert_true(d <= 180.0,
+				"the tension arc must sit next to the angler: centre %.1f px from the projected player position at %s (arc at %s)" % [d, str(player_screen), str(arc_center)])
+	hud_node.queue_free()
+	_cleanup_fight(f)
+	area.queue_free()
+
+
 func test_pause_menu_gauge_label(t) -> void:
 	var script: Variant = load("res://game/ui/pause_menu.gd")
 	if script == null or not (script is GDScript):
