@@ -1,0 +1,26 @@
+{
+ "id": "riffle-seam",
+ "title": "Close the slit between stream water boxes (rotated riffle box)",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [
+  "dark-line"
+ ],
+ "owns": [
+  "game/scripts/area_base.gd",
+  "tests/test_water_seams.gd"
+ ],
+ "context": [
+  "docs/art/look-notes/fight-cues-dark-line.md",
+  "game/scripts/area_base.gd",
+  "data/areas/stream2.json",
+  "tests/run_tests.gd"
+ ],
+ "brief": "docs/art/look-notes/fight-cues-dark-line.md identifies a dark slit at x=-1.8 (and x=-5) in stream2 where `_build_waters()` rotates the sloped riffle box about its centre so it no longer meets its flat neighbours. First write `tests/test_water_seams.gd` (NO await): build stream2's waters, and for each seam between adjacent boxes assert the top surfaces meet: sample the water top height just left and just right of each seam (raycast or compute from the built meshes' transforms/AABBs) \u2014 gap in height <= 0.005 m and no horizontal gap along x (the boxes touch or overlap). Confirm it fails on the current code, then fix `_build_waters()` the proper way from the note: build a sloped entry (`level_x`) as a wedge whose top runs l0->l1 with end faces flush to its neighbours (instead of a rotated box). Other areas' waters must look identical (flat boxes unchanged). Full suite green.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "grep -q 'func test_' tests/test_water_seams.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
