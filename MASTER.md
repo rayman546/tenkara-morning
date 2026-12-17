@@ -29,6 +29,9 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
     hook-shyness / per-pool pressure (stock covers it). Kokoro stays.
 - **`main` = latest pushed commit** (code main = `6d5d858` rod-line-v2 + stock-labels merge, **470/0** verified on main
   2026-12-16 evening). Working tree clean.
+- **2026-12-16 Topher (process): the Qwen4 crew does the work.** Orchestrators (Claude, Gemini) do not fix code,
+  data, tests or look notes themselves — tuning after a playtest, reviewer points, wrong notes and small bugs go
+  to the crew as jobs or `crew followup`. Orchestrators write specs, queues, MASTER and research digests.
 - **2026-12-16 Topher decisions (NPCs, after the Gemini NPC-model dossier, `research/npc-models.md`):**
   **NPCs must feel alive** — unscripted questions are wanted; they can tell a story about their week
   and gossip about other townsfolk, while staying truthful about the world; the conversation UI needs
