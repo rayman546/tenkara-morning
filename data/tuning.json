@@ -65,6 +65,8 @@
 	"ecology_keep_k": 0.055,
 	"ecology_idle_stock_mul": 0.25,
 	"ecology_drift_half_life_days": 2.0,
+	"stock_label_thriving_gain": 0.15,
+	"stock_label_sparse_ratio": 0.8,
 	"economy_tier_base_prices": [10, 25, 60, 140, 320],
 	"reach_world_scale": 0.85,
 	"reach_rod_factor": 0.55,
