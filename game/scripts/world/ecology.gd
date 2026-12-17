@@ -135,6 +135,28 @@ func release(area_id: String, species_id: String, mul: float = 1.0) -> void:
 	area_stock[species_id] = clampf(s + k_rel * mul * (1.0 - s) * (1.0 - s), 0.0, 1.0)
 
 
+## Stock label relative to the species' STARTING stock in that water
+## (docs/design/2026-12-16-stock-labels.md): "thriving" when
+## s >= start + gain*(1-start), "sparse" when s <= start*ratio, else
+## "steady"; "" for species with no stock in the water (trophies, other
+## water). Gains/thresholds: stock_label_thriving_gain / _sparse_ratio.
+func stock_label(area_id: String, species_id: String) -> String:
+	_ensure_area(area_id)
+	var eco_id := _eco_of(area_id)
+	var start := float((_start_stock[eco_id] as Dictionary).get(species_id, 0.0))
+	var s := float((_stock[eco_id] as Dictionary).get(species_id, 0.0))
+	if start <= 0.0 or s <= 0.0:
+		return ""
+	var t := _tuning()
+	var gain := float(t.get("stock_label_thriving_gain", 0.15))
+	var ratio := float(t.get("stock_label_sparse_ratio", 0.80))
+	if s >= start + gain * (1.0 - start):
+		return "thriving"
+	if s <= start * ratio:
+		return "sparse"
+	return "steady"
+
+
 ## Catch-and-keep: s -= k_keep * mul * s, floored at a tiny positive value.
 func keep(area_id: String, species_id: String, mul: float = 1.0) -> void:
 	_ensure_area(area_id)

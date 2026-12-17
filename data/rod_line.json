@@ -1,0 +1,31 @@
+{
+  "rod": {
+    "bend_table": [[0.0, 0.0], [0.3, 25.0], [0.75, 65.0], [1.2, 90.0]],
+    "action": 0.6,
+    "spring_omega": 28.0,
+    "spring_zeta": 0.45,
+    "side_gain": 0.6,
+    "tremor_freq": 34.0,
+    "tremor_gain": 0.006,
+    "tremor_over": 0.76,
+    "tremor_span": 0.44,
+    "load_default": 0.12,
+    "load_max": 1.2,
+    "kick_hooked": 0.5,
+    "kick_surge": 0.35,
+    "substeps_hz": 240.0
+  },
+  "line": {
+    "nodes": 16,
+    "slack": 0.04,
+    "substeps": 6,
+    "iterations": 1,
+    "compliance": 1e-6,
+    "taut_from": 0.2,
+    "taut_to": 0.6,
+    "drag_air": 1.0,
+    "drag_water": 3.0,
+    "drag_base": 4.0,
+    "gravity": 9.8
+  }
+}

@@ -1,0 +1,425 @@
+extends RefCounted
+
+# Rod + line v2 (docs/design/2026-12-16-rod-line-v2.md, section "Tests"). Red test-first:
+# the impl lands game/scripts/fishing/rod_visual.gd, game/scripts/fishing/line_chain.gd
+# and data/rod_line.json. No `await` anywhere. Scripts are loaded with load() and called
+# dynamically through Variant.call() so a missing file/method is a FAIL line, never a
+# SCRIPT ERROR. This file also pins the data/rod_line.json key contract the impl follows:
+#   { "rod":  { "bend_table": [[0.0,0.0],[0.30,25.0],[0.75,65.0],[1.2,90.0]],
+#              "action": 0.6, "spring_omega": 28.0, "spring_zeta": 0.45 },
+#     "line": { "nodes": 16, "slack": 0.04, "substeps": 6, "iterations": 1,
+#               "taut_from": 0.2, "taut_to": 0.6, "drag_air": 1.0, "drag_water": 3.0 } }
+
+const ROD_SCRIPT := "res://game/scripts/fishing/rod_visual.gd"
+const LINE_SCRIPT := "res://game/scripts/fishing/line_chain.gd"
+const CFG_PATH := "res://data/rod_line.json"
+
+
+# --- helpers ----------------------------------------------------------------
+
+
+func _load_cfg(t) -> Dictionary:
+	if not FileAccess.file_exists(CFG_PATH):
+		t.assert_true(false, "data/rod_line.json must exist (all 3a tunables)")
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CFG_PATH))
+	if not (parsed is Dictionary):
+		t.assert_true(false, "data/rod_line.json must parse to a Dictionary")
+		return {}
+	return parsed
+
+
+func _script_or_fail(t, path: String, what: String, methods: Array) -> Variant:
+	var script: Variant = load(path)
+	if script == null or not (script is GDScript):
+		t.assert_true(false, "%s must exist and load as a GDScript (%s)" % [path, what])
+		return null
+	var inst: Variant = script.new()
+	if inst == null:
+		t.assert_true(false, "%s must instantiate (RefCounted, no nodes)" % path)
+		return inst
+	for m: String in methods:
+		if not inst.has_method(m):
+			t.assert_true(false, "%s must provide %s()" % [path, m])
+			return null
+	return inst
+
+
+func _rod(t) -> Variant:
+	return _script_or_fail(t, ROD_SCRIPT, "rod_visual.gd",
+			["bend_points", "tip_bend_deg", "kick", "step", "reset"])
+
+
+func _line(t) -> Variant:
+	return _script_or_fail(t, LINE_SCRIPT, "line_chain.gd", ["setup", "step", "points"])
+
+
+func _assert_deg_in(t, inst: Variant, cfg: Dictionary, load: float, deg: float, tol: float, where: String) -> void:
+	var d: float = float(inst.call("tip_bend_deg", load, cfg))
+	t.assert_near(d, deg, tol, "%s: tip_bend_deg(%.2f) expected ~%.1f +/- %.1f" % [where, load, deg, tol])
+
+
+func _seg_dist(p: Vector3, a: Vector3, b: Vector3) -> float:
+	var ab := b - a
+	var u := clampf((p - a).dot(ab) / ab.length_squared(), 0.0, 1.0) if ab.length_squared() > 1e-9 else 0.0
+	return (p - (a + ab * u)).length()
+
+
+func _run_line_for(lc: Variant, a: Vector3, b: Vector3, dt: float, n: int, load: float, water_y: float) -> PackedVector3Array:
+	for _i in n:
+		lc.call("step", dt, a, b, load, water_y)
+	return lc.call("points")
+
+
+# --- data/rod_line.json -----------------------------------------------------
+
+
+func test_rod_line_json_has_spec_starting_values(t) -> void:
+	var cfg := _load_cfg(t)
+	if cfg.is_empty():
+		return
+	for section in ["rod", "line"]:
+		t.assert_true(cfg.has(section) and cfg.get(section) is Dictionary,
+				"rod_line.json needs a '%s' section" % section)
+	var rod: Dictionary = cfg.get("rod", {})
+	var line: Dictionary = cfg.get("line", {})
+	# Rod: bend table knots (load, degrees) straight from the spec's state table.
+	var table: Array = rod.get("bend_table", [])
+	t.assert_eq(table.size(), 4, "rod.bend_table needs 4 knots (0.0/0.30/0.75/1.2 load)")
+	if table.size() == 4:
+		var expect := [[0.0, 0.0], [0.30, 25.0], [0.75, 65.0], [1.2, 90.0]]
+		for i in 4:
+			var knot: Array = table[i]
+			t.assert_eq(knot.size(), 2, "bend_table knot %d must be [load, deg]" % i)
+			if knot.size() == 2:
+				t.assert_near(float(knot[0]), float(expect[i][0]), 1e-6, "bend_table knot %d load" % i)
+				t.assert_near(float(knot[1]), float(expect[i][1]), 1e-6, "bend_table knot %d deg" % i)
+	t.assert_near(float(rod.get("action", 0.0)), 0.6, 1e-6, "rod.action: 6:4 default (top 60%% bends)")
+	t.assert_near(float(rod.get("spring_omega", 0.0)), 28.0, 1e-6, "rod.spring_omega: 28 rad/s")
+	t.assert_near(float(rod.get("spring_zeta", 0.0)), 0.45, 1e-6, "rod.spring_zeta: 0.45")
+	# Line: XPBD + slack + taut blend + drag constants.
+	t.assert_eq(int(line.get("nodes", 0)), 16, "line.nodes: 16")
+	t.assert_near(float(line.get("slack", 0.0)), 0.04, 1e-6, "line.slack: 0.04 on a clean drift (Topher 12-16: tighter)")
+	t.assert_eq(int(line.get("substeps", 0)), 6, "line.substeps: 6")
+	t.assert_eq(int(line.get("iterations", 0)), 1, "line.iterations: 1")
+	t.assert_near(float(line.get("taut_from", 0.0)), 0.2, 1e-6, "line.taut_from: taut blend starts at load 0.2 (Topher 12-16)")
+	t.assert_near(float(line.get("taut_to", 0.0)), 0.6, 1e-6, "line.taut_to: straight by load 0.6 (Topher 12-16)")
+	t.assert_near(float(line.get("drag_air", 0.0)), 1.0, 1e-6, "line.drag_air: 1x")
+	t.assert_near(float(line.get("drag_water", 0.0)), 3.0, 1e-6, "line.drag_water: 3x at/below water")
+
+
+# --- rod: load-driven bend --------------------------------------------------
+
+
+func test_rod_bend_points_and_tip_angle_bands(t) -> void:
+	var cfg := _load_cfg(t)
+	var inst: Variant = _rod(t)
+	if inst == null:
+		return
+	var hand := Vector3(0.0, 1.2, 0.0)
+	var fwd := Vector3(0.0, 0.0, -1.0)
+	var up := Vector3.UP
+	# Base point fixed at the hand for every load; tip bend angle increases monotonically.
+	var last_deg := -1.0
+	for load in [0.0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1.2]:
+		var pts: PackedVector3Array = inst.call("bend_points", hand, fwd, up, Vector3.ZERO, float(load), 3.0, cfg)
+		t.assert_eq(pts.size(), 12, "bend_points must return a 12-point polyline (load %s)" % str(load))
+		if pts.size() == 12:
+			t.assert_true(pts[0] == hand, "bend_points[0] must be exactly the hand at every load (load %s: got %s)" % [str(load), str(pts[0])])
+		var deg: float = float(inst.call("tip_bend_deg", float(load), cfg))
+		t.assert_true(deg > last_deg,
+				"tip_bend_deg must increase monotonically with load (load %s: %.3f <= %.3f)" % [str(load), deg, last_deg])
+		last_deg = deg
+	# Three readable states map to the spec table within +/- 3 degrees.
+	_assert_deg_in(t, inst, cfg, 0.0, 0.0, 3.0, "unloaded band start")
+	_assert_deg_in(t, inst, cfg, 0.30, 25.0, 3.0, "unloaded/sweet-spot boundary")
+	_assert_deg_in(t, inst, cfg, 0.75, 65.0, 3.0, "sweet-spot/overloaded boundary")
+	_assert_deg_in(t, inst, cfg, 1.2, 90.0, 3.0, "overloaded max")
+	var sweet: float = float(inst.call("tip_bend_deg", 0.5, cfg))
+	t.assert_true(sweet >= 12.0 and sweet <= 58.0,
+			"sweet-spot band (load 0.31-0.75) must map to 15-55 deg +/-3, got %.2f" % sweet)
+
+
+func test_rod_six_four_action_and_side_pressure(t) -> void:
+	var cfg := _load_cfg(t)
+	var inst: Variant = _rod(t)
+	if inst == null:
+		return
+	var hand := Vector3.ZERO
+	var fwd := Vector3(0.0, 0.0, -1.0)
+	var up := Vector3.UP
+	var pts: PackedVector3Array = inst.call("bend_points", hand, fwd, up, Vector3.ZERO, 0.2, 3.0, cfg)
+	if pts.size() == 12:
+		var dirs: Array[Vector3] = []
+		for i in 11:
+			dirs.append((pts[i + 1] - pts[i]).normalized())
+		var total_deg: float = rad_to_deg(dirs[0].angle_to(dirs[10]))
+		# Butt share: turning accumulated through the first 4 segment transitions
+		# (points 0..5, ~40% of the rod).
+		var butt_deg: float = 0.0
+		for i in 4:
+			butt_deg += rad_to_deg(dirs[i].angle_to(dirs[i + 1]))
+		t.assert_true(total_deg > 0.01, "a loaded rod must actually bend (load 0.2 gave %.3f deg)" % total_deg)
+		t.assert_true(butt_deg < 0.10 * total_deg,
+				"6:4 action: at load 0.2 the butt 40%% bends < 10%% of the total (butt %.3f of %.3f deg)" % [butt_deg, total_deg])
+	# Side pressure bends laterally along the side vector (today's camera-right offset).
+	var plain: PackedVector3Array = inst.call("bend_points", hand, fwd, up, Vector3.ZERO, 0.5, 3.0, cfg)
+	var pushed: PackedVector3Array = inst.call("bend_points", hand, fwd, up, Vector3.RIGHT, 0.5, 3.0, cfg)
+	if plain.size() == 12 and pushed.size() == 12:
+		var max_lateral := 0.0
+		for i in 12:
+			max_lateral = maxf(max_lateral, (pushed[i] - plain[i]).dot(Vector3.RIGHT))
+		t.assert_true(max_lateral > 0.01,
+				"side pressure must bend the rod toward the side vector (max lateral offset %.4f m)" % max_lateral)
+
+
+# --- rod: tip spring --------------------------------------------------------
+
+
+func test_rod_tip_spring_kicks_then_settles(t) -> void:
+	var cfg := _load_cfg(t)
+	var inst: Variant = _rod(t)
+	if inst == null:
+		return
+	inst.call("reset")
+	var zero: Vector3 = inst.call("step", 1.0 / 60.0, 0.12)
+	t.assert_true(zero.length() < 1e-6, "reset() must zero the spring, got offset %s" % str(zero))
+	inst.call("kick", Vector3(0.0, 0.3, 0.0))
+	var dt := 1.0 / 60.0
+	var peak := 0.0
+	var elapsed := 0.0
+	while elapsed < 0.4 - 1e-9:
+		var off: Vector3 = inst.call("step", dt, 0.12)
+		peak = maxf(peak, off.length())
+		elapsed += dt
+	t.assert_true(peak > 0.002, "a kick must visibly deflect the drawn tip (peak %.4f m)" % peak)
+	var settled: Vector3 = inst.call("step", dt, 0.12)
+	t.assert_true(settled.length() < 0.01,
+			"spring must settle within 0.4 s of the kick, offset after 0.4 s is %.4f m" % settled.length())
+
+
+func test_rod_tip_spring_same_at_60_and_144_fps(t) -> void:
+	var cfg := _load_cfg(t)
+	var inst: Variant = _rod(t)
+	if inst == null:
+		return
+	# Same wall-clock window (1/3 s = 20 ticks @ 60, 48 ticks @ 144) from the same kick.
+	var peaks: Array[float] = []
+	var finals: Array[float] = []
+	for dt in [1.0 / 60.0, 1.0 / 144.0]:
+		var n := int(round((1.0 / 3.0) / dt))
+		inst.call("reset")
+		inst.call("kick", Vector3(0.0, 0.3, 0.0))
+		var peak := 0.0
+		var last := Vector3.ZERO
+		for _i in n:
+			last = inst.call("step", dt, 0.12)
+			peak = maxf(peak, last.length())
+		peaks.append(peak)
+		finals.append(last.length())
+	t.assert_near(peaks[1], peaks[0], peaks[0] * 0.05 + 1e-4,
+			"tip spring peak deflection must match at 60 vs 144 fps within 5%% (%.4f vs %.4f)" % [peaks[0], peaks[1]])
+	t.assert_near(finals[1], finals[0], finals[0] * 0.05 + 1e-4,
+			"tip spring settled offset must match at 60 vs 144 fps within 5%% (%.4f vs %.4f)" % [finals[0], finals[1]])
+
+
+# --- line: segmented chain --------------------------------------------------
+
+
+func test_line_chain_pins_both_ends_exactly(t) -> void:
+	var cfg := _load_cfg(t)
+	var lc: Variant = _line(t)
+	if lc == null:
+		return
+	var a := Vector3(0.0, 2.0, 0.0)
+	var b := Vector3(0.0, 1.8, 3.5)
+	lc.call("setup", a, b)
+	var pts: PackedVector3Array = lc.call("points")
+	t.assert_eq(pts.size(), 16, "line_chain defaults to 16 nodes")
+	if pts.size() == 16:
+		t.assert_true(pts[0] == a, "node 0 must be pinned exactly to the rod tip, got %s" % str(pts[0]))
+		t.assert_true(pts[15] == b, "node 15 must be pinned exactly to the fly, got %s" % str(pts[15]))
+	# Moving anchors keep both ends pinned exactly while the middle relaxes.
+	var a2 := a + Vector3(0.3, 0.1, -0.2)
+	var b2 := b + Vector3(-0.1, 0.0, 0.4)
+	pts = _run_line_for(lc, a2, b2, 1.0 / 60.0, 30, 0.12, -1.0)
+	if pts.size() == 16:
+		t.assert_true(pts[0] == a2, "after stepping, node 0 must equal the new tip exactly, got %s" % str(pts[0]))
+		t.assert_true(pts[15] == b2, "after stepping, node 15 must equal the new fly exactly, got %s" % str(pts[15]))
+
+
+func test_line_chain_slack_sags_at_midpoint(t) -> void:
+	var cfg := _load_cfg(t)
+	var lc: Variant = _line(t)
+	if lc == null:
+		return
+	var a := Vector3(0.0, 2.0, 0.0)
+	var b := Vector3(0.0, 2.0, 4.0)
+	lc.call("setup", a, b)
+	var pts := _run_line_for(lc, a, b, 1.0 / 60.0, 240, 0.12, -1.0)
+	if pts.size() == 16:
+		var chord_y := a.lerp(b, 8.0 / 15.0).y
+		var sag := chord_y - pts[8].y
+		t.assert_true(sag > 0.005,
+				"slack drift must sag below the straight chord at the midpoint (sag %.4f m)" % sag)
+
+
+func test_line_chain_taut_at_high_load(t) -> void:
+	var cfg := _load_cfg(t)
+	var lc: Variant = _line(t)
+	if lc == null:
+		return
+	var a := Vector3(0.0, 2.0, 0.0)
+	var b := Vector3(0.0, 2.0, 4.0)
+	var straight_len := a.distance_to(b)
+	# Pin the load >= 0.6 threshold (taut_to): 0.6 and 0.9 must draw straight.
+	for load in [0.6, 0.9]:
+		lc.call("setup", a, b)
+		var pts := _run_line_for(lc, a, b, 1.0 / 60.0, 240, load, -1.0)
+		if pts.size() == 16:
+			var max_dev := 0.0
+			var poly_len := 0.0
+			for i in 16:
+				max_dev = maxf(max_dev, _seg_dist(pts[i], a, b))
+				if i > 0:
+					poly_len += pts[i].distance_to(pts[i - 1])
+			t.assert_true(max_dev <= 0.01,
+					"load %.1f (>= taut_to 0.6) must pull the line straight to within 1 cm (max deviation %.4f m)" % [load, max_dev])
+			var len_err := absf(poly_len - straight_len) / straight_len
+			t.assert_true(len_err <= 0.02,
+					"load %.1f line length error must stay <= 2%% (got %.4f)" % [load, len_err])
+
+
+func test_line_chain_water_constraint(t) -> void:
+	var cfg := _load_cfg(t)
+	var lc: Variant = _line(t)
+	if lc == null:
+		return
+	# Tip high, fly resting on the surface: no node may dip below water except the last 2.
+	var a := Vector3(0.0, 2.0, 0.0)
+	var b := Vector3(0.0, 0.0, 3.5)
+	lc.call("setup", a, b)
+	var pts := _run_line_for(lc, a, b, 1.0 / 60.0, 240, 0.12, 0.0)
+	if pts.size() == 16:
+		for i in 14:
+			t.assert_true(pts[i].y >= -1e-6,
+					"node %d of 16 must not go below the water surface (y = %.4f)" % [i, pts[i].y])
+
+
+func test_line_chain_deterministic_and_framerate_stable(t) -> void:
+	var cfg := _load_cfg(t)
+	var lc: Variant = _line(t)
+	if lc == null:
+		return
+	var a := Vector3(0.0, 2.0, 0.0)
+	var b := Vector3(0.0, 2.0, 3.5)
+	# Deterministic: identical runs on fresh instances give identical shapes.
+	var lc1: Variant = _line(t)
+	var lc2: Variant = _line(t)
+	if lc1 == null or lc2 == null:
+		return
+	for l: Variant in [lc1, lc2]:
+		l.call("setup", a, b)
+	var p1: PackedVector3Array = _run_line_for(lc1, a, b, 1.0 / 60.0, 120, 0.12, -1.0)
+	var p2: PackedVector3Array = _run_line_for(lc2, a, b, 1.0 / 60.0, 120, 0.12, -1.0)
+	if p1.size() == 16 and p2.size() == 16:
+		for i in 16:
+			t.assert_true(p1[i] == p2[i],
+					"line chain must be deterministic for a fixed dt (node %d: %s vs %s)" % [i, str(p1[i]), str(p2[i])])
+	# 60 vs 144 fps: same wall-clock 1/3 s (20 vs 48 ticks), shapes within 2 cm.
+	lc.call("setup", a, b)
+	var p60 := _run_line_for(lc, a, b, 1.0 / 60.0, 20, 0.12, -1.0)
+	lc.call("setup", a, b)
+	var p144 := _run_line_for(lc, a, b, 1.0 / 144.0, 48, 0.12, -1.0)
+	if p60.size() == 16 and p144.size() == 16:
+		var max_d := 0.0
+		for i in 16:
+			max_d = maxf(max_d, p60[i].distance_to(p144[i]))
+		t.assert_true(max_d <= 0.02,
+				"line shape must match at 60 vs 144 fps within 2 cm (max %.4f m)" % max_d)
+
+
+# --- integration: area_base ------------------------------------------------
+
+
+func _autoload(node_name: String) -> Node:
+	var r := (Engine.get_main_loop() as SceneTree).root
+	return r.get_node(node_name) if r.has_node(node_name) else null
+
+
+func _make_area(t) -> Node:
+	var g := _autoload("Game")
+	var f := _autoload("Fishing")
+	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
+	if g == null or f == null:
+		return null
+	g.load_area("stream2")
+	f.reset()
+	f.set_seed(4)
+	var scene := load("res://game/scenes/stream2.tscn") as PackedScene
+	t.assert_true(scene != null, "stream2.tscn must load")
+	if scene == null:
+		return null
+	var area: Node = scene.instantiate()
+	(Engine.get_main_loop() as SceneTree).root.add_child(area)
+	return area
+
+
+func _cleanup(area: Node, f: Node) -> void:
+	if area != null:
+		area.queue_free()
+	if f != null:
+		f.natural_bites_enabled = true
+		f.reset()
+
+
+func test_area_base_v2_rod_line_integration(t) -> void:
+	var f := _autoload("Fishing")
+	var area := _make_area(t)
+	if area == null:
+		_cleanup(area, f)
+		return
+	# Get into a clean drift so the rod + line are drawn.
+	f.natural_bites_enabled = false
+	t.assert_true(f.has_method("set_rod_tip_height") and f.has_method("cast_to"),
+			"Fishing.set_rod_tip_height(height)/cast_to(target) must exist")
+	f.set_rod_tip_height(0.70)
+	f.cast_to(Vector3(-4.8, -0.04, -2.0))
+	f.advance_time(0.4)
+	t.assert_eq(f.get_state(), "DRIFTING", "fly drifts after cast lands")
+	if f.get_state() != "DRIFTING":
+		_cleanup(area, f)
+		return
+	# Rod + line still draw as triangle-strip ribbons (test_r3_visuals rules).
+	area.call("_update_fishing_visuals", 0.016)
+	for nm in ["FishingLine", "ProceduralRod"]:
+		var mi := area.get_node_or_null(nm) as MeshInstance3D
+		t.assert_true(mi != null and mi.mesh is ImmediateMesh, nm + " must draw with an ImmediateMesh")
+		if mi != null and mi.mesh is ImmediateMesh:
+			t.assert_true((mi.mesh as ImmediateMesh).get_surface_count() > 0, nm + " mesh must have surfaces during drift")
+			t.assert_eq(int((mi.mesh as ImmediateMesh).surface_get_primitive_type(0)), int(Mesh.PRIMITIVE_TRIANGLE_STRIP),
+					nm + " ribbon must be a triangle strip")
+	# Gameplay never reads the spring: get_rod_tip_world_pos() is unchanged by a kick.
+	# _rod_spring is the documented member name for the area's tip spring (spec: only the
+	# drawn rod/line use the sprung tip); asserted by property name, nothing new is exposed.
+	var props: Array[String] = []
+	for p in area.get_property_list():
+		props.append(p["name"])
+	if not props.has("_rod_spring"):
+		t.assert_true(false, "area_base must own a _rod_spring member (tip spring for the drawn rod)")
+		_cleanup(area, f)
+		return
+	var spring: Variant = area.get("_rod_spring")
+	if spring == null or not (spring is RefCounted) or not spring.has_method("kick"):
+		t.assert_true(false, "_rod_spring must be a RefCounted spring with kick(impulse)")
+		_cleanup(area, f)
+		return
+	area.call("_update_fishing_visuals", 0.016)
+	var tip_before: Vector3 = area.call("get_rod_tip_world_pos")
+	spring.call("kick", Vector3(0.0, 0.5, 0.0))
+	for _i in 6:
+		area.call("_update_fishing_visuals", 0.016)
+	var tip_after: Vector3 = area.call("get_rod_tip_world_pos")
+	t.assert_true(tip_after.distance_to(tip_before) < 1e-6,
+			"get_rod_tip_world_pos() must return the unsprung tip: kick changed it by %.4f m" % tip_after.distance_to(tip_before))
+	_cleanup(area, f)

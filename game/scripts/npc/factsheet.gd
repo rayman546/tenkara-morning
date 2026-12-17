@@ -517,6 +517,44 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 			facts.append("In %s the %s hatch rises at %s." % [
 				area_name, season_id, ", ".join(hour_labels)
 			])
+	# Stock labels (docs/design/2026-12-16-stock-labels.md): one fact per
+	# fishing water — a thriving/sparse breakdown when the water holds any
+	# non-steady species, otherwise a plain "holding steady" line. One fact
+	# per ecology, so the two pond area ids never duplicate the same water.
+	if get_tree() != null:
+		var stock_eco: Node = get_tree().root.get_node_or_null("Ecology")
+		if stock_eco != null and stock_eco.has_method("stock_label"):
+			var seen_ecos: Array[String] = []
+			for fa_id in FISHING_AREAS:
+				var stock_area := DataLoader.load_area(fa_id)
+				if stock_area.is_empty():
+					continue
+				var stock_eco_id := DataLoader.ecology_id(fa_id)
+				if seen_ecos.has(stock_eco_id):
+					continue
+				seen_ecos.append(stock_eco_id)
+				var stock_keys: Dictionary = stock_area.get("species_stock", {})
+				if stock_keys.is_empty():
+					continue
+				var water_name := str(stock_area.get("name", fa_id))
+				var thriving_names: Array[String] = []
+				var sparse_names: Array[String] = []
+				for sp_key in stock_keys.keys():
+					var sid := str(sp_key)
+					var label := str(stock_eco.call("stock_label", fa_id, sid))
+					if label == "thriving":
+						thriving_names.append(str(names.get(sid, sid)))
+					elif label == "sparse":
+						sparse_names.append(str(names.get(sid, sid)))
+				if thriving_names.is_empty() and sparse_names.is_empty():
+					facts.append("Fish in %s are holding steady." % water_name)
+				else:
+					var halves: Array[String] = []
+					if not thriving_names.is_empty():
+						halves.append("thriving: " + ", ".join(thriving_names))
+					if not sparse_names.is_empty():
+						halves.append("sparse: " + ", ".join(sparse_names))
+					facts.append("%s stock: %s." % [water_name, "; ".join(halves)])
 	var pond_area := _pond_area()
 	if not pond_area.is_empty():
 		var pond_names: Array[String] = []
