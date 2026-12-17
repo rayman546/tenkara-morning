@@ -69,6 +69,10 @@ func _rod(t) -> Variant:
 ## bend_points through the documented contract. If the impl has not added
 ## butt_dir/fish_dir yet: one FAIL line (contract), then the call falls back to
 ## the old 7-arg signature so the geometry assertions still print measurements.
+## In the fallback the r3 inputs are mapped onto the old single `side` vector the
+## way pre-r3 area_base did (steering + fish pull summed into one camera-right
+## offset), so the printed dots show the current bug (steer-left/fish-right
+## swinging right) instead of zeros.
 func _bend(t, inst: Variant, cfg: Dictionary, load: float, butt_dir: Vector3, fish_dir: Vector3) -> PackedVector3Array:
 	var n_args := -1
 	for m in inst.get_method_list():
@@ -80,7 +84,8 @@ func _bend(t, inst: Variant, cfg: Dictionary, load: float, butt_dir: Vector3, fi
 					return inst.call("bend_points", HAND, FWD, UP, Vector3.ZERO, load, LENGTH, cfg, butt_dir, fish_dir)
 	t.assert_true(false,
 			"bend_points must follow the r3 contract: trailing optional butt_dir, fish_dir arguments (found %d args)" % n_args)
-	return inst.call("bend_points", HAND, FWD, UP, Vector3.ZERO, load, LENGTH, cfg)
+	var side := fish_dir + Vector3(butt_dir.x, 0.0, 0.0) * 2.0
+	return inst.call("bend_points", HAND, FWD, UP, side, load, LENGTH, cfg)
 
 
 ## cfg with rod.flex injected (deep copy, data file untouched).
@@ -203,9 +208,12 @@ func test_bend_points_flex_03_vs_05_bend_location_same_total(t) -> void:
 		tot5 += d
 	print("ROD_ARC_R3 flex 0.3 per-seg deg: %s total %.1f" % [str(deg3), tot3])
 	print("ROD_ARC_R3 flex 0.5 per-seg deg: %s total %.1f" % [str(deg5), tot5])
-	# 7:3 (flex 0.3): the bottom 70% of the rod (segments 0..7) stays straight.
+	# 7:3 (flex 0.3): the bottom 70% of the rod stays straight. _seg_deg(dirs, i)
+	# is the turn INTO segment i+1, so deg[0..6] covers the bends into segments
+	# 1..7 -- all fully inside the bottom 70% (~segments 0..7 of 11). deg[7] is
+	# the bend of segment 8, which legitimately bends in a correct 7:3 impl.
 	var soft_max := 0.0
-	for i in 8:
+	for i in 7:
 		soft_max = maxf(soft_max, deg3[i])
 	t.assert_true(soft_max < 1.5,
 			"flex 0.3 (7:3): segments in the bottom 70%% must each bend < 1.5 deg (max %.2f deg; printed as ROD_ARC_R3)" % soft_max)
@@ -246,6 +254,8 @@ func test_equipping_rod_master_t3_drawn_rod_uses_flex_0_3(t) -> void:
 	f.call("set_seed", 4)
 	var lo: Variant = g.get("active_loadout")
 	var prev_rod_id: String = str(lo.get("rod_id"))
+	var prev_bites: bool = bool(f.get("natural_bites_enabled"))
+	var prev_tip: float = float(f.call("get_rod_tip_height"))
 	lo.set("rod_id", "rod_master_t3")
 	g.call("sync_loadout_modifiers")
 	# Clean drift so the rod draws.
@@ -256,15 +266,16 @@ func test_equipping_rod_master_t3_drawn_rod_uses_flex_0_3(t) -> void:
 	var st: String = str(f.call("get_state"))
 	if st != "DRIFTING":
 		t.assert_true(false, "fly must drift after cast lands (got %s)" % st)
-		_restore_rod(t, g, lo, prev_rod_id, f)
+		_cleanup_live(g, lo, prev_rod_id, prev_bites, prev_tip, f)
 		return
 	var scene := load("res://game/scenes/stream2.tscn") as PackedScene
 	if scene == null:
 		t.assert_true(false, "stream2.tscn must load")
-		_restore_rod(t, g, lo, prev_rod_id, f)
+		_cleanup_live(g, lo, prev_rod_id, prev_bites, prev_tip, f)
 		return
 	var area: Node = scene.instantiate()
-	(Engine.get_main_loop() as SceneTree).root.add_child(area)
+	var root := (Engine.get_main_loop() as SceneTree).root
+	root.add_child(area)
 	area.call("_update_fishing_visuals", 0.016)
 	var props: Array[String] = []
 	for p in area.get_property_list():
@@ -275,14 +286,19 @@ func test_equipping_rod_master_t3_drawn_rod_uses_flex_0_3(t) -> void:
 	print("ROD_ARC_R3 live: equipped rod_master_t3, drawn-rod flex readback = %s (want 0.3 via _rod_flex)" % str(flex_drawn))
 	t.assert_near(flex_drawn, 0.3, 1e-6,
 			"equipping rod_master_t3 must make the drawn rod use flex 0.3 (area_base._rod_flex readback %.3f; printed as ROD_ARC_R3)" % flex_drawn)
-	area.queue_free()
-	f.set("natural_bites_enabled", true)
-	f.call("reset")
-	_restore_rod(t, g, lo, prev_rod_id, f)
+	# Synchronous runner: queue_free() would never process; free like test_area_stream2.gd.
+	root.remove_child(area)
+	area.free()
+	_cleanup_live(g, lo, prev_rod_id, prev_bites, prev_tip, f)
 
 
-## Restore the equipped rod (and its length modifier) on EVERY exit path so this
-## test never leaks rod_master_t3 into later test files.
-func _restore_rod(t, g: Node, lo: Variant, prev_rod_id: String, f: Node) -> void:
+## Restore the equipped rod (and its length modifier), the Fishing state and the
+## live-test flags on EVERY exit path so this test never leaks rod_master_t3 or
+## modified state into later test files.
+func _cleanup_live(g: Node, lo: Variant, prev_rod_id: String, prev_bites: bool, prev_tip: float, f: Node) -> void:
 	lo.set("rod_id", prev_rod_id)
 	g.call("sync_loadout_modifiers")
+	# reset() overwrites rod_tip_height to the band midpoint, so restore tip/bites AFTER it.
+	f.call("reset")
+	f.set("natural_bites_enabled", prev_bites)
+	f.call("set_rod_tip_height", prev_tip)
