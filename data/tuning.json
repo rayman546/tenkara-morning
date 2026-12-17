@@ -19,7 +19,6 @@
 	"fight_slip_grace_s": 0.8,
 	"fight_slip_decay_mul": 2.0,
 	"fight_weak_hook_slip_limit_mul": 0.6,
-	"fight_ease_load_mul": 0.30,
 	"slip_spook_s": 90.0,
 	"fight_duration_by_tier_s": [6.0, 11.0, 18.0, 26.0, 34.0],
 	"over_tier_1_load_mul": 1.45,
