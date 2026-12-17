@@ -1,26 +1,27 @@
 {
- "id": "r3-night",
- "title": "Pool lights follow the clock; night lit by moon + ambient",
- "size": "M",
- "worker": "tomato",
- "deps": [
-  "r3-night-tests",
-  "r3-rod"
- ],
- "owns": [
-  "game/scripts/area_base.gd",
-  "data/daylight.json",
-  "game/scripts/world/scene_look.gd"
- ],
- "context": [
-  "docs/design/2026-12-17-playtest-r3.md",
-  "tests/test_night_pool_light.gd",
-  "docs/design/2026-12-16-sun-path.md"
- ],
- "brief": "Build docs/design/2026-12-17-playtest-r3.md section B so tests/test_night_pool_light.gd passes. Topher's screenshot: /home/tomato/Games/vibes/tenkara-reference/playtest-notes/2026-12-17_163806-marked.png (pins on the lit bank, dark water, dark right bank). If game/scripts/world/scene_look.gd is not where the hour-keyed look lives, say so in NEEDS rather than editing another file.",
- "checks": [
-  "out=$(TEST_SKIP=test_futon_sleep.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
- ],
- "review": true,
- "max_attempts": 3
+  "id": "r3-night",
+  "title": "Pool lights follow the clock; night lit by moon + ambient",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "r3-night-tests",
+    "r3-rod",
+    "r3-rod-fix"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "data/daylight.json",
+    "game/scripts/world/scene_look.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-17-playtest-r3.md",
+    "tests/test_night_pool_light.gd",
+    "docs/design/2026-12-16-sun-path.md"
+  ],
+  "brief": "Build docs/design/2026-12-17-playtest-r3.md section B so tests/test_night_pool_light.gd passes. Topher's screenshot: /home/tomato/Games/vibes/tenkara-reference/playtest-notes/2026-12-17_163806-marked.png (pins on the lit bank, dark water, dark right bank). If game/scripts/world/scene_look.gd is not where the hour-keyed look lives, say so in NEEDS rather than editing another file.",
+  "checks": [
+    "out=$(TEST_SKIP=test_futon_sleep.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3
 }
