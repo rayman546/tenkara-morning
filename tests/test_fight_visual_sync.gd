@@ -62,9 +62,12 @@ func _drive_fight(f: Node, lof: float, hif: float, same_only := false) -> Dictio
 	for i in max_steps:
 		var rod: float = 0.0
 		if same_only:
-			# Same direction as the fish every step: low tension, no +1-tier
-			# snap pressure, and the fish never gets pushed back toward center.
-			rod = float(f.fight.run_dir)
+			# Partial follow: rod points the same way as the fish every step
+			# (no +1-tier snap pressure, fish never pushed back toward center)
+			# but only ~0.2 of full strength, so the round-2 slack rule keeps
+			# the load at 0.16*(1-0.2) = 0.128 >= fight_slip_tension 0.12 and
+			# the fight runs a full stretch instead of slipping.
+			rod = 0.2 * float(f.fight.run_dir)
 		else:
 			var block := (i / 16) % 3  # 0.8 s phase blocks: 0 center, 1 opposite, 2 same
 			if block == 1:

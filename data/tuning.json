@@ -15,6 +15,8 @@
 	"fight_mouse_sensitivity_px_per_full": 220.0,
 	"snap_sustain_s": [0.95, 0.75, 0.55, 0.55, 0.55],
 	"fight_slip_tension": 0.12,
+	"fight_oppose_load_slope": 0.50,
+	"fight_follow_base_load": 0.16,
 	"fight_slip_s": [2.6, 2.0, 1.4, 1.2, 1.0],
 	"fight_slip_grace_s": 0.8,
 	"fight_slip_decay_mul": 2.0,
