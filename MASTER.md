@@ -27,7 +27,7 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
     from now on; **music is happening**; audio licensing rule (no shipped AI audio).
   - Rejected from research: LFM3 switch, research lighting preset (already solved), per-fish
     hook-shyness / per-pool pressure (stock covers it). Kokoro stays.
-- **`main` = latest pushed commit** (code main = `7e5f777` sun-path merge, **453/0** verified on main
+- **`main` = latest pushed commit** (code main = `6d5d858` rod-line-v2 + stock-labels merge, **470/0** verified on main
   2026-12-16 evening). Working tree clean.
 - **2026-12-16 Topher decisions (NPCs, after the Gemini NPC-model dossier, `research/npc-models.md`):**
   **NPCs must feel alive** — unscripted questions are wanted; they can tell a story about their week
