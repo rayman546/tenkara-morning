@@ -61,8 +61,8 @@ func test_slip_tier3_timing(t) -> void:
 	var f := _new_fight(3)
 	_step_slack(f, 1.3)
 	t.assert_eq(f.outcome, "", "tier 3 slack for 1.3 s must still be hooked (fight_slip_s[2]=1.4, outcome=%s)" % f.outcome)
-	_step_slack(f, 0.3)
-	t.assert_eq(f.outcome, "slipped", "tier 3 slack for 1.6 s must have slipped (fight_slip_s[2]=1.4, outcome=%s)" % f.outcome)
+	_step_slack(f, 0.2)
+	t.assert_eq(f.outcome, "slipped", "tier 3 slack for 1.5 s must have slipped (fight_slip_s[2]=1.4, outcome=%s)" % f.outcome)
 	t.assert_eq(f.get("fail_reason"), "slack", "tier 3 slip fail_reason must be 'slack'")
 
 
@@ -78,16 +78,14 @@ func test_no_slip_inside_grace(t) -> void:
 
 func test_slack_time_decays_above_threshold(t) -> void:
 	var f := _new_fight(1)
-	_step_slack(f, 2.0)
-	t.assert_eq(f.outcome, "", "sanity: tier 1 at 2.0 s slack is still hooked")
-	_step_slack(f, 1.0, HIGH_TENSION)  # above fight_slip_tension: slack_time decays at 2x rate
+	_step_slack(f, 2.5)
+	t.assert_eq(f.outcome, "", "sanity: tier 1 at 2.5 s slack is still hooked (limit 2.6 s, outcome=%s)" % f.outcome)
+	_step_slack(f, 1.0, HIGH_TENSION)  # above fight_slip_tension: slack_time decays at 2x rate -> 2.5 - 2.0 = 0.5 s left
 	t.assert_eq(f.outcome, "", "high tension must not slip or end the fight")
-	_step_slack(f, 0.8)  # fresh slack after the decay is only 0.8 s, well under 2.6 s
-	t.assert_eq(f.outcome, "", "tension above the threshold must decay slack_time (2x rate) so cumulative 2.8 s of slack does not slip a tier 1 (limit 2.6 s); outcome=%s" % f.outcome)
-	_step_slack(f, 1.0)  # fresh slack 1.8 s: still under 2.6 s
-	t.assert_eq(f.outcome, "", "after decayed slack the fight needs the full 2.6 s of fresh slack again; 1.8 s must not slip (outcome=%s)" % f.outcome)
-	_step_slack(f, 1.0)  # fresh slack 2.8 s > 2.6 s: over the limit -> slipped
-	t.assert_eq(f.outcome, "slipped", "slack must still be able to slip a tier 1 after decay (limit 2.6 s; outcome=%s)" % f.outcome)
+	_step_slack(f, 2.0)  # fresh slack: slack_time 0.5 + 2.0 = 2.5 s, still under the 2.6 s limit
+	t.assert_eq(f.outcome, "", "2x decay must leave 0.5 s of slack_time: 2.5 s of slack + 2.0 s fresh = 2.5 s must not slip a tier 1 (limit 2.6 s); outcome=%s" % f.outcome)
+	_step_slack(f, 0.2)  # slack_time 2.7 s > 2.6 s: over the limit -> slipped
+	t.assert_eq(f.outcome, "slipped", "slack must slip a tier 1 once 2x-decayed slack_time (0.5 s left) crosses 2.6 s again at +0.2 s (outcome=%s)" % f.outcome)
 	t.assert_eq(f.get("fail_reason"), "slack", "post-decay slip fail_reason must be 'slack'")
 
 
