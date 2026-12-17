@@ -1,0 +1,17 @@
+{
+  "note": "Water shimmer ticks every couple seconds near the bridge.\nOnly visible in the morning light, both banks.",
+  "pins": [[312, 188]],
+  "area_id": "stream2",
+  "scene": "res://game/scenes/stream2.tscn",
+  "position": [-2.5, 0.0, 3.25],
+  "facing": [0.0, -1.0],
+  "camera": {"position": [-2.5, 6.4, 12.45], "yaw_deg": 0.0},
+  "clock": {"day": 3, "hour": 17.5, "season": "autumn", "paused": false},
+  "fishing": {"state": "IDLE", "tension": 0.0, "fly": null, "rod": null, "lane": "mid"},
+  "fight": null,
+  "fps": 60.0,
+  "git_commit": "abc1234",
+  "worktree": "/home/tomato/Games/vibes/tenkara-morning",
+  "log_tail": "Godot Engine v4.7.2",
+  "status": "new"
+}
