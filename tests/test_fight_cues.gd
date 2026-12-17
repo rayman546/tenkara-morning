@@ -158,10 +158,11 @@ func test_fight_cues_script_and_data_exist(t) -> void:
 	if fn_a == null or fn_r == null:
 		return
 	# One sane call with the shipped data proves the mapping runs.
-	var d := _audio_for(t, fn_a, 0.5, cfg)
+	var d := _audio_for(t, fn_a, 0.6, cfg)
 	if not d.is_empty():
-		t.assert_true(true, "audio_for(0.5) ran")
-	# The mappings must actually read cfg: perturb every number and re-run.
+		t.assert_true(true, "audio_for(0.6) ran")
+	# The mappings must actually read cfg: perturb every number and re-run at the
+	# SAME tension, so a differing result can only come from cfg.
 	var pcfg: Dictionary = _perturb_cfg(cfg)
 	var d2 := _audio_for(t, fn_a, 0.6, pcfg)
 	if not d2.is_empty():
@@ -169,7 +170,7 @@ func test_fight_cues_script_and_data_exist(t) -> void:
 		for k in d.keys():
 			if d2.has(k) and d2[k] is float and d[k] is float and not is_equal_approx(float(d2[k]), float(d[k])):
 				differs = true
-		t.assert_true(differs, "audio_for must derive its curves from the cfg data (perturbing fight_cues.json changed nothing)")
+		t.assert_true(differs, "audio_for must derive its curves from the cfg data (same tension 0.6, perturbing fight_cues.json changed nothing)")
 	var r1 := _rumble_for(t, fn_r, 0.5, 0.0, false, cfg)
 	var r2 := _rumble_for(t, fn_r, 0.5, 0.0, false, pcfg)
 	t.assert_true(r1 != r2, "rumble_for must derive its curves from the cfg data (perturbing fight_cues.json changed nothing)")
@@ -291,19 +292,26 @@ func test_rumble_zero_outside_sweet_spot_and_strong_above_redline(t) -> void:
 	var hot := _rumble_for(t, fn, 0.9, 0.0, false, cfg)
 	t.assert_true(hot.y > 0.4,
 			"strong motor must be > 0.4 above tension 0.8 (tension 0.9: strong %.3f)" % hot.y)
-	# The surging argument is exercised: a surge must not create rumble outside the
-	# bands nor weaken the strong motor inside them.
+	# surging (spec 12-16 fix-up): while surging the strong motor gets +0.15
+	# (clamped to 1.0) at ANY tension >= 0.3; below 0.3 a surge adds nothing.
 	var surge_low := _rumble_for(t, fn, 0.1, 0.0, true, cfg)
 	t.assert_true(absf(surge_low.x) <= 0.001 and absf(surge_low.y) <= 0.001,
-			"a surge must not add rumble at tension 0.1 (got weak %.3f strong %.3f)" % [surge_low.x, surge_low.y])
+			"a surge must not add rumble below tension 0.3 (tension 0.1: got weak %.3f strong %.3f)" % [surge_low.x, surge_low.y])
+	var base_mid := _rumble_for(t, fn, 0.6, 0.0, false, cfg)
+	var surge_mid := _rumble_for(t, fn, 0.6, 0.0, true, cfg)
+	t.assert_near(surge_mid.y, clampf(base_mid.y + 0.15, 0.0, 1.0), 0.005,
+			"surging must add +0.15 to the strong motor at tension 0.6 (base strong %.3f, surging strong %.3f)" % [base_mid.y, surge_mid.y])
+	t.assert_true(absf(surge_mid.x - base_mid.x) <= 0.005,
+			"surging must not change the weak motor (base %.3f, surging %.3f)" % [base_mid.x, surge_mid.x])
 	var surge_hot := _rumble_for(t, fn, 0.9, 0.0, true, cfg)
-	t.assert_true(surge_hot.y > 0.4,
-			"a surge must not weaken the strong motor above 0.8 (strong %.3f)" % surge_hot.y)
-	# Over-tension accrual pulses the motors: the output must change while it accrues.
-	var still := _rumble_for(t, fn, 0.5, 0.0, false, cfg)
-	var pulsing := _rumble_for(t, fn, 0.5, 0.5, false, cfg)
+	t.assert_near(surge_hot.y, clampf(hot.y + 0.15, 0.0, 1.0), 0.005,
+			"surging must add +0.15 to the strong motor above 0.8 too (base %.3f, surging %.3f)" % [hot.y, surge_hot.y])
+	# Over-tension accrual pulses the motors: pulse at an over-tension tension where
+	# the strong motor is active (over-tension only accrues above 1.0 tension states).
+	var still := _rumble_for(t, fn, 1.0, 0.0, false, cfg)
+	var pulsing := _rumble_for(t, fn, 1.0, 0.5, false, cfg)
 	t.assert_true(absf(pulsing.x - still.x) + absf(pulsing.y - still.y) > 0.01,
-			"over-tension accrual must pulse the rumble (output unchanged at over_time 0.0 vs 0.5: %s vs %s)" % [str(still), str(pulsing)])
+			"over-tension accrual must pulse the rumble at tension 1.0 (output unchanged at over_time 0.0 vs 0.5: %s vs %s)" % [str(still), str(pulsing)])
 
 
 # --- FightCues node: stop_all + vibration seam --------------------------------
@@ -342,6 +350,29 @@ func test_fight_cues_node_stops_vibration_on_exit_signals(t) -> void:
 			f.escaped.emit("snapped")
 		t.assert_true(bool(inst.get("last_vibration_stopped")),
 				"last_vibration_stopped must be true after the Fishing.%s signal" % sig_name)
+	# The real pause path: pause_menu.open() (what the pause key/toggle and the
+	# menu button drive) pauses the world Clock; FightCues must stop vibration on
+	# it too, not only on a direct stop_all().
+	inst.set("last_vibration_stopped", false)
+	var menu_scene := load("res://game/ui/pause_menu.tscn") as PackedScene
+	if menu_scene == null:
+		t.assert_true(false, "pause_menu.tscn must load for the pause path")
+		return
+	var menu: Node = menu_scene.instantiate()
+	root.add_child(menu)
+	menu.call("open")
+	var clk: Node = root.get_node_or_null("Clock")
+	t.assert_true(clk != null and bool(clk.get("paused")),
+			"pause_menu.open() must pause the world Clock (the pause entry point)")
+	# No await allowed: give FightCues its processing tick(s) by hand.
+	for meth in ["_process", "_physics_process"]:
+		if inst.has_method(meth):
+			inst.call(meth, 0.016)
+	t.assert_true(bool(inst.get("last_vibration_stopped")),
+			"last_vibration_stopped must be true after the pause menu opens (the real pause path must be wired)")
+	menu.call("close")
+	root.remove_child(menu)
+	menu.free()
 	inst.queue_free()
 	_cleanup_fight(f)
 
