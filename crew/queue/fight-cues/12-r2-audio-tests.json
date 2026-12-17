@@ -1,0 +1,25 @@
+{
+ "id": "r2-audio-tests",
+ "title": "Failing test: fight loops really loop and sit at audible levels vs ambience",
+ "size": "S",
+ "worker": "msi",
+ "deps": [
+  "riffle-seam-fix"
+ ],
+ "expect_red": true,
+ "owns": [
+  "tests/test_fight_audio_live.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-16-fight-cues-fish-loss.md",
+  "game/scripts/fishing/fight_cues.gd",
+  "data/fight_cues.json",
+  "game/scripts/audio/sfx.gd"
+ ],
+ "brief": "Write failing `tests/test_fight_audio_live.gd` from `docs/design/2026-12-16-fight-cues-fish-loss.md` section 'Topher's play (2026-12-16 night) \u2192 round 2' item 2 (NO await). Assert: after FightCues _ready, both streams have loop_mode FORWARD and loop_end == the stream's sample count (data size / bytes per frame) \u2014 never 0; audio_for(0.2) hum_db >= Sfx ambience dB (read the constant from sfx.gd) \u2212 4; audio_for(1.0) hum_db >= ambience + 6 \u2212 0.5; creak_db at 0.35 > \u221230 and not the silent value; still monotonic, no step > 1 dB per 0.01. Confirm red.",
+ "checks": [
+  "out=$(TEST_ONLY=test_fight_audio_live.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fight_audio_live.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
