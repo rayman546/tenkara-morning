@@ -1,0 +1,31 @@
+{
+ "id": "rodline-impl",
+ "title": "Rod and line v2: rod_visual.gd + line_chain.gd + data/rod_line.json, wired into area_base",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [
+  "rodline-tests"
+ ],
+ "owns": [
+  "game/scripts/fishing/rod_visual.gd",
+  "game/scripts/fishing/line_chain.gd",
+  "data/rod_line.json",
+  "game/scripts/area_base.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-rod-line-v2.md",
+  "research/procedural-animation.md",
+  "research/fight-cues-rod-line.md",
+  "game/scripts/area_base.gd",
+  "game/scripts/fishing/fishing.gd",
+  "tests/test_r3_visuals.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Implement `docs/design/2026-12-16-rod-line-v2.md` so tests/test_rod_line_v2.gd passes and every other test stays green. Pure maths in the two new RefCounted scripts; all tunables in data/rod_line.json. In area_base.gd replace ONLY the two `_draw_bezier_ribbon` calls for the rod and line (~L2094 and ~L2109) with: rod = bend_points from the same hand/fwd/side inputs as today + the sprung tip offset (member `_rod_spring`, kicked on Fishing `hooked` and `surge_started`, reset when not fighting); line = a `_line_chain` (LineChain) stepped each frame from the drawn tip to the same fly/fish point; draw both with a new polyline ribbon helper that keeps today's widths, colours and drag darkening (the old bezier helper may stay for other users). `_last_rod_tip_world` / get_rod_tip_world_pos() keep the UNSPRUNG tip (never spring-lag logic). Do not touch fight/fishing maths or data/tuning.json. If a test disagrees with the spec, NEEDS line; never edit tests.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

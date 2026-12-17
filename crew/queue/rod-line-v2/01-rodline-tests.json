@@ -1,0 +1,27 @@
+{
+ "id": "rodline-tests",
+ "title": "Failing test: load-bent rod, springy tip, 16-node line that sags slack and goes straight taut",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_rod_line_v2.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-rod-line-v2.md",
+  "research/procedural-animation.md",
+  "research/fight-cues-rod-line.md",
+  "game/scripts/area_base.gd",
+  "game/scripts/fishing/fishing.gd",
+  "tests/test_r3_visuals.gd",
+  "tests/run_tests.gd"
+ ],
+ "brief": "Write failing `tests/test_rod_line_v2.gd` from `docs/design/2026-12-16-rod-line-v2.md` section 'Tests' (NO `await`; load scripts with `load()` and call dynamically so a missing file/method is a FAIL line, never SCRIPT ERROR).\nPin the API (names are the contract the impl will follow):\n- `res://game/scripts/fishing/rod_visual.gd` (RefCounted): `static func bend_points(hand: Vector3, fwd: Vector3, up: Vector3, side: Vector3, load: float, reach_m: float, cfg: Dictionary) -> PackedVector3Array` (12 points, [0] == hand), `static func tip_bend_deg(load: float, cfg: Dictionary) -> float`; instance tip spring: `func kick(impulse: Vector3)`, `func step(dt: float, load: float) -> Vector3` (returns the current visual tip offset), `func reset()`.\n- `res://game/scripts/fishing/line_chain.gd` (RefCounted): `func setup(a: Vector3, b: Vector3, nodes: int = 16)`, `func step(dt: float, a: Vector3, b: Vector3, load: float, water_y: float) -> void`, `func points() -> PackedVector3Array`.\n- `res://data/rod_line.json` loads as a Dictionary (cfg) with the spec's starting values.\nAssert every bullet in the spec's Tests section with those tolerances (bend monotonic with load; band table \u00b13\u00b0; 6:4 butt share; spring settles < 0.4 s and 60 vs 144 fps within 5 %; line ends pinned exactly; slack mid sag > 0; load >= 0.8 \u2192 max deviation from straight <= 0.01 m and length error <= 2 %; no node below water_y except the last 2; deterministic; 60 vs 144 fps within 0.02 m).\nIntegration (area_base): copy how tests/test_r3_visuals.gd builds a live area with a drifting line; assert the rod and line still draw as triangle-strip ribbons and that `get_rod_tip_world_pos()` is unchanged by a `kick` on the area's rod spring (expose nothing new beyond what you need: if you need the area's spring, assert via the documented `_rod_spring` member name and note it in a comment).\nConfirm red: FAIL lines, no SCRIPT ERROR.",
+ "checks": [
+  "out=$(TEST_ONLY=test_rod_line_v2.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_rod_line_v2.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

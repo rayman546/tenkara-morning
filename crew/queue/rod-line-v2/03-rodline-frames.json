@@ -1,0 +1,26 @@
+{
+ "id": "rodline-frames",
+ "title": "Review frames: rod bend states, tip whip and line sag at the pond and stream",
+ "size": "S",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "rodline-impl"
+ ],
+ "owns": [
+  "tests/scenarios/rod_line_v2.json",
+  "docs/art/look-notes/rod-line-v2.md"
+ ],
+ "context": [
+  "docs/design/2026-12-16-rod-line-v2.md",
+  "tests/scenarios/r2_2.json",
+  "tests/scenarios/fish_stream2.json",
+  "game/scripts/fishing/fishing.gd"
+ ],
+ "brief": "Write `tests/scenarios/rod_line_v2.json` for the spec's Frames list (pond: res://game/scenes/circumference_pond.tscn or the pond scene that exists; stream: stream2). Drive it like tests/scenarios/fish_stream2.json and r2_2.json: `Fishing.set('natural_bites_enabled', false)`, `Fishing.cast_to(...)`, wait, shot 01 drifting; drag state for 02 if reachable (else note it); `Fishing.trigger_rise(<area fish id>, true)` + `Fishing.strike()` and shoot 06 within ~0.05 s of the strike (tip whip); set `Fishing.fight.tension` before each of 03 (0.15) / 04 (0.5) / 05 (0.95) shots (if the fight overwrites it each frame, find the fight's real knobs in fishing.gd/fight.gd and say what you used); 07 right after a surge (`Fishing.is_fish_surging()` true); 08 steering hard left (KeyBot.hold_action('aim_left', true)). Pause Clock so light is constant. Run `GSHOT_FAST=1 tools/gshot tests/scenarios/rod_line_v2.json /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-rod-line-v2/` (mkdir -p; one gshot at a time; stop on WARN/TIMEOUT). READ EVERY frame; write `docs/art/look-notes/rod-line-v2.md`, one line per frame describing ONLY what you see: rod shape (straight / arc / deep bend), where it bends, tip, line sag or straight, any clipping or glitches. Final line: can the three load states be told apart at a glance (yes/no, why). End with a newline.",
+ "checks": [
+  "test -f tests/scenarios/rod_line_v2.json && test -f docs/art/look-notes/rod-line-v2.md && ls /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-rod-line-v2/*.png >/dev/null 2>&1"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
