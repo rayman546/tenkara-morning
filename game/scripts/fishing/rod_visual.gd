@@ -100,17 +100,28 @@ func bend_points(hand: Vector3, fwd: Vector3, up: Vector3, side: Vector3, load: 
 	# tip_bend_deg(load) even at 85 deg; normalised action weights only decide
 	# WHERE the angle accumulates (a stiff 7:3 keeps most of the butt straight).
 	# The bend plane tilts from straight-down droop toward the fish (r3 step 2):
-	# rod.fish_share of the tip angle curves toward the fish, the rest is the
+	# up to rod.fish_share of the tip angle curves toward the fish, the rest is the
 	# existing downward droop. Both parts share the SAME total tip_bend_deg(load).
+	# r3 fix (reviewer): the fish share is CONTINUOUS, not a threshold switch: it
+	# ramps from 0 (pure droop) to fish_share over rod.fish_blend_m metres of the
+	# fish offset perpendicular to the butt direction, so a fish drifting through
+	# zero lateral offset (or a low tension scaling the offset down) blends
+	# smoothly instead of snapping droop -> 92% lateral at any nonzero fish_dir.
 	var fish_share := clampf(float(rod.get("fish_share", 0.92)), 0.0, 1.0)
+	var fish_blend_m := maxf(float(rod.get("fish_blend_m", 0.5)), 1e-6)
 	var droop_axis := base_dir.cross(droop)
 	if droop_axis.length_squared() > 1e-8:
 		droop_axis = droop_axis.normalized()
 	var fish_axis := Vector3.ZERO
+	var fish_share_eff := 0.0
 	if fish_dir.length_squared() > 1e-8:
-		var fa := base_dir.cross(fish_dir)
-		if fa.length_squared() > 1e-8:
-			fish_axis = fa.normalized()
+		# Project the tip-to-fish offset perpendicular to the butt direction (r3
+		# step 2): only the perpendicular part bends the rod toward the fish, and
+		# its length drives the continuous blend.
+		var fperp := fish_dir - base_dir * fish_dir.dot(base_dir)
+		if fperp.length_squared() > 1e-12:
+			fish_axis = base_dir.cross(fperp).normalized()
+			fish_share_eff = fish_share * clampf(fperp.length() / fish_blend_m, 0.0, 1.0)
 	var side_axis := Vector3.ZERO
 	var side_scalar := 0.0
 	if side.length_squared() > 1e-8:
@@ -135,11 +146,12 @@ func bend_points(hand: Vector3, fwd: Vector3, up: Vector3, side: Vector3, load: 
 		ang_side += side_scalar * u
 		var dir := base_dir
 		if droop_axis != Vector3.ZERO:
-			# Only the droop part of the tip angle while a fish pull is present.
-			var a_droop := ang_bend if fish_axis == Vector3.ZERO else ang_bend * (1.0 - fish_share)
+			# The droop keeps the rest of the tip angle; fish_share_eff ramps
+			# 0 -> fish_share continuously (see above), never switches.
+			var a_droop := ang_bend * (1.0 - fish_share_eff)
 			dir = Basis(droop_axis, a_droop) * dir
 		if fish_axis != Vector3.ZERO:
-			dir = Basis(fish_axis, ang_bend * fish_share) * dir
+			dir = Basis(fish_axis, ang_bend * fish_share_eff) * dir
 		if side_axis != Vector3.ZERO:
 			dir = Basis(side_axis, ang_side) * dir
 		dir = dir.normalized()

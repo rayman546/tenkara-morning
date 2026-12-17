@@ -2114,41 +2114,22 @@ func _update_fishing_visuals(delta: float) -> void:
 		# Side pressure runs along the camera's flattened right axis, so "steer
 		# right" matches the screen whatever the camera yaw.
 		var side_vec := Vector3.ZERO
-		# r3 (docs/design/2026-12-17-playtest-r3.md #A): steering swings the BUTT
-		# (the unbent base direction) and the fish pull bends the BLADE toward the
-		# fish; neither is summed into the bend's side vector any more.
-		var butt_dir := Vector3.ZERO
-		var fish_dir := Vector3.ZERO
+		var cam_right := Vector3.ZERO
 		if st == "FIGHTING":
-			var cam_right := _camera.global_transform.basis.x if _camera != null else Vector3.RIGHT
+			cam_right = _camera.global_transform.basis.x if _camera != null else Vector3.RIGHT
 			cam_right.y = 0.0
 			cam_right = cam_right.normalized() if cam_right.length_squared() > 0.0001 else Vector3.RIGHT
+			# r3 (docs/design/2026-12-17-playtest-r3.md #A): steering swings the BUTT
+			# (the unbent base direction) and the fish pull bends the BLADE toward the
+			# fish; neither is summed into the bend's side vector any more, but the
+			# gameplay tip keeps the legacy side pressure.
 			side_vec = cam_right * (f.get_rod_angle() * 0.85)
-			# Butt direction: a NEUTRAL flattened camera forward (never `fwd`, which
-			# during a fight already points at the fish) rotated toward the steer
-			# side by abs(rod_angle) * rod.butt_lean_deg, so steering left really does
-			# push the butt camera-left whatever the fish runs.
-			var steer: float = float(f.get_rod_angle())
-			var lean_rad: float = deg_to_rad(_rod_cfg_f("butt_lean_deg", 40.0)) * absf(steer)
-			if lean_rad > 1e-6:
-				var cam_fwd := _cam_axis_flat(
-						-(_camera.global_transform.basis.z if _camera != null else Vector3.FORWARD), Vector3(0.0, 0.0, -1.0))
-				var toward := cam_right * signf(steer)
-				# Small-step direction of an UP rotation is UP x cam_fwd; pick the sign
-				# that turns the rod toward the steer side instead of assuming a yaw.
-				var rot := lean_rad if Vector3.UP.cross(cam_fwd).dot(toward) > 0.0 else -lean_rad
-				butt_dir = cam_fwd.rotated(Vector3.UP, rot).normalized()
 			# Rod bends toward the running fish (spec 3b / Topher B): the fish's
 			# lateral offset from the line's origin steers the drawn bend toward
 			# the fish, on top of the steering side pressure (rod.pull_gain in
 			# data/rod_line.json).
 			var fight_node: Variant = f.get("fight")
 			var lat_off: float = float(fight_node.fish_x) if fight_node != null else (f.get_fish_world_pos() - hand).dot(cam_right)
-			# r3: the same offset is the BEND target -- the tip-to-fish direction
-			# (metres along the camera's right axis), so the blade curves toward the
-			# fish instead of the whole rod leaning with the side vector.
-			if absf(lat_off) > 0.05:
-				fish_dir = cam_right * lat_off
 			var pull_gain: float = _rod_cfg_f("pull_gain", 0.9)
 			var pull_side := clampf(lat_off / 2.0, -1.0, 1.0) * tension * pull_gain
 			side_vec += cam_right * pull_side
@@ -2187,6 +2168,37 @@ func _update_fishing_visuals(delta: float) -> void:
 		_rod_spring_was_fighting = fighting
 		_refresh_rod_flex()
 		var base_reach := rod_tip - hand - side_vec
+		# r3 fix (reviewer): the butt direction is built the SAME way for every
+		# steer value, including 0: the flat neutral camera forward (never `fwd`,
+		# which during a fight points at the fish) yawed toward the steer side by
+		# abs(rod_angle) * rod.butt_lean_deg, then re-elevated to the unflexed
+		# base_reach tilt. There is no zero-steer fallback any more, so releasing
+		# or re-applying steering cannot jump the rod in yaw or elevation.
+		var butt_dir := Vector3.ZERO
+		var fish_dir := Vector3.ZERO
+		if st == "FIGHTING":
+			var cam_fwd := _cam_axis_flat(
+					-(_camera.global_transform.basis.z if _camera != null else Vector3.FORWARD), Vector3(0.0, 0.0, -1.0))
+			var steer: float = float(f.get_rod_angle())
+			var lean_rad: float = deg_to_rad(_rod_cfg_f("butt_lean_deg", 40.0)) * absf(steer)
+			var rot := 0.0
+			if lean_rad > 1e-9:
+				var toward := cam_right * signf(steer)
+				# Small-step direction of an UP rotation is UP x cam_fwd; pick the
+				# sign that turns the rod toward the steer side instead of assuming
+				# a yaw. lean_rad -> 0 with steer -> 0, so the sign choice cannot
+				# snap the drawn rod when steering crosses neutral.
+				rot = lean_rad if Vector3.UP.cross(cam_fwd).dot(toward) > 0.0 else -lean_rad
+			var butt_horiz := cam_fwd.rotated(Vector3.UP, rot)
+			var base_dir_n := base_reach.normalized() if base_reach.length_squared() > 1e-8 else Vector3.FORWARD
+			var cos_e := sqrt(maxf(0.0, 1.0 - base_dir_n.y * base_dir_n.y))
+			butt_dir = Vector3(butt_horiz.x * cos_e, base_dir_n.y, butt_horiz.z * cos_e)
+			# r3 fix: the bend target is the ACTUAL tip-to-fish direction (in
+			# metres, so the fish's forward/vertical offsets count), scaled by
+			# tension; rod_visual ramps the fish/droop share continuously over
+			# rod.fish_blend_m of perpendicular offset instead of a 0.05 m
+			# threshold, so fish_x crossing zero blends smoothly.
+			fish_dir = (fly_p - rod_tip) * tension
 		var rod_pts: PackedVector3Array = _rod_spring.call(
 				"bend_points", hand, base_reach.normalized(), Vector3.UP, Vector3.ZERO, rod_load,
 				base_reach.length(), _rod_draw_cfg, butt_dir, fish_dir)
@@ -2195,6 +2207,17 @@ func _update_fishing_visuals(delta: float) -> void:
 			var tip_w := rod_pts.size() - 1
 			for i in rod_pts.size():
 				rod_pts[i] += tip_off * (float(i) / float(tip_w))
+		# r3 fix (reviewer point 3 side effect): the bend now aims at the ACTUAL
+		# tip-to-fish direction, so at long range the lateral bend alone no longer
+		# reads as a side-fish cue, and the drawn reach excludes side_vec by design.
+		# Let the drawn polyline lean with the line's pull like the tip spring
+		# does (hand pinned, tip fully follows), so the drawn tip tracks the
+		# gameplay tip's lateral shift; visual only, _last_rod_tip_world is
+		# untouched.
+		if side_vec != Vector3.ZERO:
+			var lean_w := rod_pts.size() - 1
+			for i in rod_pts.size():
+				rod_pts[i] += side_vec * (float(i) / float(lean_w))
 		_draw_polyline_ribbon(_rod_mesh, rod_pts, 0.030, 0.010,
 				Color(0.55, 0.36, 0.16), Color(0.76, 0.56, 0.30))
 

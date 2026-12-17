@@ -461,6 +461,21 @@ func _start_steer_left_fish_right(t) -> Node:
 	return f
 
 
+# The DRAWN rod tip: last vertex pair of the ProceduralRod ribbon brackets the
+# polyline's final point, so their average is the sprung tip the player sees.
+func _drawn_rod_tip(area: Node) -> Vector3:
+	var mi := area.get_node_or_null("ProceduralRod") as MeshInstance3D
+	if mi == null or not (mi.mesh is ImmediateMesh):
+		return Vector3.ZERO
+	var im := mi.mesh as ImmediateMesh
+	if im.get_surface_count() == 0:
+		return Vector3.ZERO
+	var verts: PackedVector3Array = (im.surface_get_arrays(im.get_surface_count() - 1) as Array)[Mesh.ARRAY_VERTEX]
+	if verts.size() < 2:
+		return Vector3.ZERO
+	return (verts[verts.size() - 1] + verts[verts.size() - 2]) * 0.5
+
+
 # Segment directions of the DRAWN rod ribbon (pairs of vertices per polyline point).
 func _drawn_rod_dirs(area: Node) -> Array[Vector3]:
 	var mi := area.get_node_or_null("ProceduralRod") as MeshInstance3D
@@ -512,10 +527,95 @@ func test_live_steer_left_fish_right_drawn_rod_arcs_back(t) -> void:
 		_cleanup(area, f)
 		return
 	var d_first: float = dirs[0].dot(cam_right)
-	var d_last: float = dirs[10].dot(cam_right)
-	print("ROD_LINE_R3 live steer-left/fish-right: first seg dot(cam_right) %.3f (want < -0.25), last %.3f (want > +0.15)" % [d_first, d_last])
+	# r3 fix-up (reviewer point 3): the bend target is now the ACTUAL tip-to-fish
+	# direction, and in the frozen stream2 fight the fly is hooked ~8 m downrange,
+	# so fish_x = +2 does NOT put the fish camera-right of the rod tip (the fish
+	# lands ~0.7 m camera-LEFT of it; see .crew-scratch probe). The old assert
+	# (last segment dot cam_right > +0.15) encoded the legacy single-side-vector
+	# bend (fish_dir = cam_right * fish_x) that the reviewer removed, so it is
+	# replaced with the intent it stood for -- the drawn arc curves at the fish:
+	# the LAST segment must align with the tip-to-fish direction far better than
+	# the first, while the butt still pushes camera-left with the hand.
+	var fly_p: Vector3 = f.get_fish_world_pos()
+	var to_fish := (fly_p - _drawn_rod_tip(area)).normalized()
+	var align_first: float = dirs[0].dot(to_fish)
+	var align_last: float = dirs[10].dot(to_fish)
+	print("ROD_LINE_R3 live steer-left/fish-right: first seg dot(cam_right) %.3f (want < -0.25), tip-to-fish alignment first %.3f last %.3f (want last > 0.8, last > first)" % [d_first, align_first, align_last])
 	t.assert_true(d_first < -0.25,
 			"live steer left: the drawn rod's first segment must point camera-left with the hand's push (dot %.3f, want < -0.25; printed as ROD_LINE_R3)" % d_first)
-	t.assert_true(d_last > 0.15,
-			"live steer left + fish right: the drawn arc must cross back so the last segment points camera-right at the fish (dot %.3f, want > +0.15; printed as ROD_LINE_R3)" % d_last)
+	t.assert_true(align_last > 0.8 and align_last > align_first + 0.1,
+			"live steer left + fish right: the drawn arc must curve at the fish -- the last segment must align with the tip-to-fish direction (last %.3f vs first %.3f, want last > 0.8 and last > first + 0.1; printed as ROD_LINE_R3)" % [align_last, align_first])
+	_cleanup(area, f)
+
+
+## r3 fix-up (reviewer): the live rod must be CONTINUOUS in steer and fish_x --
+## no snap when steering is released/reapplied (the old butt_dir only existed for
+## |steer| > 0) and none when fish_x crosses zero (the old 0.05 m fish_dir
+## threshold). Sweeps the frozen live fight and bounds every neighbour step.
+## Bound rationale: the sweeps take 101 samples, so the fish_x sweep steps
+## 0.6/100 = 0.006 m and the steer sweep steps 2/100 = 0.02. Worst linearised
+## per-step change: fish_x 0.006 m -> fish-share ramp (fish_share 0.92 over
+## fish_blend_m 0.5, tension 0.65) about 0.007 rad of end bend -> under 0.01 m
+## tip travel at the 1.3 m flex lever; steer 0.02 -> 40 deg * 0.02 = 0.014 rad
+## of butt yaw -> about 0.02 m at the tip, the larger of the two. Bounds carry
+## ~5x headroom over that worst linear step: TIP_MAX_JUMP 0.10 m, DIR_MAX_JUMP
+## 0.06 rad (~3.4 deg, ~4x the 0.014 rad steer step).
+const TIP_MAX_JUMP := 0.10
+const DIR_MAX_JUMP := 0.06
+
+var _sweep_prev_tip := Vector3.ZERO
+var _sweep_prev_dir := Vector3.ZERO
+
+
+func _sweep_live_rod(t, area: Node, f, steer_from: float, steer_to: float,
+		fix_steer: bool, steer_fixed: float, fish_from: float, fish_to: float,
+		fix_fish: bool, fish_fixed: float, label: String) -> void:
+	# Reset per sweep so the first neighbour comparison is inside this sweep
+	# (the sweep-to-sweep pose jump is not a continuity violation).
+	_sweep_prev_tip = Vector3.ZERO
+	_sweep_prev_dir = Vector3.ZERO
+	for i in 101:
+		var u := float(i) / 100.0
+		var steer := lerpf(steer_from, steer_to, u) if not fix_steer else steer_fixed
+		var fish_x := lerpf(fish_from, fish_to, u) if not fix_fish else fish_fixed
+		f.fight.rod_angle = steer
+		f.fight.fish_x = fish_x
+		area.call("_update_fishing_visuals", 0.016)
+		var tip := _drawn_rod_tip(area)
+		var dirs := _drawn_rod_dirs(area)
+		if dirs.is_empty() or tip == Vector3.ZERO:
+			t.assert_true(false, "%s: drawn rod missing at step %d" % [label, i])
+			return
+		if i > 0:
+			var dtip := tip.distance_to(_sweep_prev_tip)
+			var ddir := dirs[0].angle_to(_sweep_prev_dir)
+			t.assert_true(dtip <= TIP_MAX_JUMP,
+					"%s step %d (steer %.2f fish_x %.2f): drawn tip jumped %.4f m between neighbours (bound %.2f m; the live rod must be continuous)" % [label, i, steer, fish_x, dtip, TIP_MAX_JUMP])
+			t.assert_true(ddir <= DIR_MAX_JUMP,
+					"%s step %d (steer %.2f fish_x %.2f): butt direction jumped %.4f rad between neighbours (bound %.2f rad; the live rod must be continuous)" % [label, i, steer, fish_x, ddir, DIR_MAX_JUMP])
+		_sweep_prev_tip = tip
+		_sweep_prev_dir = dirs[0]
+
+
+func test_live_rod_continuous_in_steer_and_fish_x(t) -> void:
+	var f := _autoload("Fishing")
+	var area := _make_area(t)
+	if area == null:
+		_cleanup(area, f)
+		return
+	if _start_steer_left_fish_right(t) == null or f.get_state() != "FIGHTING":
+		t.assert_true(false, "must be FIGHTING for the live rod-continuity check (got %s)" % ("null" if f == null else f.get_state()))
+		_cleanup(area, f)
+		return
+	# Warm the tip spring at the sweep's centre pose first so its transient does
+	# not pollute the first measured step.
+	f.fight.rod_angle = 0.0
+	f.fight.fish_x = 0.0
+	for _i in 30:
+		area.call("_update_fishing_visuals", 0.016)
+	# Sweep 1: steer -1..1 (through the old snap point) with the fish held to the
+	# side; sweep 2: fish_x -0.3..0.3 (through the old 0.05 m threshold) with a
+	# small steer held.
+	_sweep_live_rod(t, area, f, -1.0, 1.0, false, 0.0, 0.2, 0.2, true, 0.2, "steer sweep")
+	_sweep_live_rod(t, area, f, 0.3, 0.3, true, 0.3, -0.3, 0.3, false, 0.0, "fish_x sweep")
 	_cleanup(area, f)
