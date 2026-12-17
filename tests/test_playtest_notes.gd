@@ -55,8 +55,8 @@ func _new_node(t, scr: Variant) -> Variant:
 	if scr == null or not scr.can_instantiate():
 		return null
 	var node: Variant = scr.new()
-	t.assert_true(node is Node, "dev_notes node is a Node (CanvasLayer)")
-	if node == null or not (node is Node):
+	t.assert_true(node is CanvasLayer, "dev_notes node is a CanvasLayer")
+	if node == null or not (node is CanvasLayer):
 		return null
 	for m: String in ["capture", "add_pin", "save_note", "cancel"]:
 		t.assert_true(node.has_method(m), "dev_notes instance defines %s()" % m)
@@ -112,9 +112,13 @@ func _dir_files() -> Array[String]:
 	return out
 
 
+# Non-uniform binary pattern: lets the save test pin that capture(img) stores the
+# PASSED frame (a stub writing a blank/recaptured image fails the pixel checks).
 func _image(w: int = 64, h: int = 64) -> Image:
 	var img := Image.create(w, h, false, Image.FORMAT_RGB8)
-	img.fill(Color.WHITE)
+	for y: int in range(h):
+		for x: int in range(w):
+			img.set_pixel(x, y, Color((x % 2) as float, (y % 2) as float, ((x + y) % 2) as float))
 	return img
 
 
@@ -165,9 +169,16 @@ func test_build_context_keys(t) -> void:
 	var ctx: Dictionary = scr.build_context()
 	for k: String in SPEC_KEYS:
 		t.assert_true(ctx.has(k), "build_context has key '%s'" % k)
-		if ctx.has(k) and ctx[k] is Dictionary:
-			for sub in (CLOCK_KEYS if k == "clock" else FISHING_KEYS if k == "fishing" else []):
-				t.assert_true(ctx[k].has(sub), "build_context['%s'] has sub-key '%s'" % [k, sub])
+	if ctx.has("clock"):
+		t.assert_true(ctx["clock"] is Dictionary, "build_context['clock'] is a Dictionary")
+		if ctx["clock"] is Dictionary:
+			for sub: String in CLOCK_KEYS:
+				t.assert_true((ctx["clock"] as Dictionary).has(sub), "build_context['clock'] has sub-key '%s'" % sub)
+	if ctx.has("fishing"):
+		t.assert_true(ctx["fishing"] is Dictionary, "build_context['fishing'] is a Dictionary")
+		if ctx["fishing"] is Dictionary:
+			for sub: String in FISHING_KEYS:
+				t.assert_true((ctx["fishing"] as Dictionary).has(sub), "build_context['fishing'] has sub-key '%s'" % sub)
 	t.assert_true(ctx.get("git_commit") is String, "git_commit is a String (may be \"\" in tests)")
 
 
@@ -179,7 +190,8 @@ func test_save_writes_files_and_json(t) -> void:
 	if node == null:
 		return
 	_reset_dir()
-	node.capture(_image())
+	var src := _image()
+	node.capture(src)
 	t.assert_eq(node.is_open, true, "is_open is true after capture()")
 	var id: Variant = node.save_note("the shimmer ticks", scr.build_context(), TMP_DIR)
 	t.assert_true(id is String and (id as String) != "", "save_note returns a non-empty id String")
@@ -189,6 +201,16 @@ func test_save_writes_files_and_json(t) -> void:
 	t.assert_true(FileAccess.file_exists("%s/%s.json" % [TMP_DIR, sid]), "<id>.json written")
 	t.assert_true(not FileAccess.file_exists("%s/%s-marked.png" % [TMP_DIR, sid]),
 			"no -marked.png when there are no pins")
+	var plain := Image.load_from_file("%s/%s.png" % [TMP_DIR, sid])
+	if plain != null and plain.get_size() == src.get_size():
+		t.assert_eq(plain.get_pixelv(Vector2(0, 0)), src.get_pixelv(Vector2(0, 0)),
+				"<id>.png pixel (0,0) matches the frame passed to capture()")
+		t.assert_eq(plain.get_pixelv(Vector2(1, 0)), src.get_pixelv(Vector2(1, 0)),
+				"<id>.png pixel (1,0) matches the frame passed to capture()")
+		t.assert_eq(plain.get_pixelv(Vector2(17, 3)), src.get_pixelv(Vector2(17, 3)),
+				"<id>.png pixel (17,3) matches the frame passed to capture()")
+	else:
+		t.assert_true(false, "<id>.png loads and has the captured frame's size")
 	var j := _read_json(t, "%s/%s.json" % [TMP_DIR, sid])
 	if not j.is_empty():
 		for k: String in SPEC_KEYS:
@@ -199,10 +221,12 @@ func test_save_writes_files_and_json(t) -> void:
 		t.assert_true(j.get("pins") is Array and (j.get("pins") as Array).is_empty(),
 				"pins is an empty Array in the no-pin case")
 		var clk: Variant = j.get("clock")
+		t.assert_true(clk is Dictionary, "saved clock is a Dictionary")
 		if clk is Dictionary:
 			for sub: String in CLOCK_KEYS:
 				t.assert_true(clk.has(sub), "clock sub-key '%s'" % sub)
 		var fish: Variant = j.get("fishing")
+		t.assert_true(fish is Dictionary, "saved fishing is a Dictionary")
 		if fish is Dictionary:
 			for sub: String in FISHING_KEYS:
 				t.assert_true(fish.has(sub), "fishing sub-key '%s'" % sub)
@@ -263,7 +287,16 @@ func test_fourth_pin_ignored(t) -> void:
 	var id: String = node.save_note("four pins", scr.build_context(), TMP_DIR)
 	var j := _read_json(t, "%s/%s.json" % [TMP_DIR, id])
 	if not j.is_empty():
-		t.assert_eq((j.get("pins") as Array).size(), 3, "a 4th pin is ignored: only 3 pins saved")
+		var pins: Variant = j.get("pins")
+		t.assert_true(pins is Array and (pins as Array).size() == 3, "exactly 3 pins saved")
+		var coords: Array = []
+		if pins is Array:
+			for p: Variant in pins:
+				coords.append(str([p[0], p[1]]))
+		for first: Vector2 in [Vector2(1, 1), Vector2(2, 2), Vector2(3, 3)]:
+			t.assert_true(coords.has(str([first.x, first.y])),
+					"first three pins %s are the saved ones (no eviction/replacement)" % str(first))
+		t.assert_true(not coords.has(str([4, 4])), "the 4th pin (4,4) is absent from the saved pins")
 	_drop_node(node)
 	_cleanup()
 
@@ -325,6 +358,9 @@ func test_input_blocked_while_open(t) -> void:
 		node._input(ev)
 	t.assert_true(vp.is_input_handled(),
 			"while is_open the panel marks key input handled (blocks game movement)")
+	# Close the panel first so an implementation that pauses the SceneTree on capture()
+	# cannot leak paused state into later tests.
+	node.cancel()
 	_drop_node(node)
 
 
