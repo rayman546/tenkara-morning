@@ -1,0 +1,24 @@
+{
+ "id": "dark-line",
+ "title": "Identify the thin dark vertical line from water to bank in fight frames",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [
+  "arc-place-2"
+ ],
+ "vision": true,
+ "owns": [
+  "docs/art/look-notes/fight-cues-dark-line.md"
+ ],
+ "context": [
+  "game/scripts/area_base.gd",
+  "game/scripts/fishing/fishing.gd",
+  "tests/scenarios/fight_cues.json"
+ ],
+ "brief": "In /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-fight-cues/01_fight_sweetspot.png, 02 and 03 (and the -2 re-shoot) a thin dark near-vertical line runs from the water surface (~x 720-800, y 470) down to the bank (~y 650), left of the angler, not attached to the rod or line. It is absent from the 2026-12-16-rod-line-v2 frames. Read the frames, then find what draws it (grep area_base.gd / fishing visuals / the scenario's evals for ImmediateMesh, debug draws, drag wake, fly marker, line_out, a lane or bounds gizmo; compare positions with Fishing.fight lateral bounds / `_water_lateral_bounds`). Do NOT change code. Write `docs/art/look-notes/fight-cues-dark-line.md`: what it is (file:line), whether it is intended, and a one-line proposed fix. If you cannot identify it, say so and list what you ruled out. End with a newline.",
+ "checks": [
+  "test -s docs/art/look-notes/fight-cues-dark-line.md"
+ ],
+ "review": true,
+ "max_attempts": 2
+}
