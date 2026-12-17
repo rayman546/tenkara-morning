@@ -1,0 +1,31 @@
+{
+ "id": "notes-tool-fix",
+ "title": "Fix-up: tools/playtest-notes: list/show/mark/scenario for the orchestrator",
+ "size": "S",
+ "worker": "msi",
+ "owns": [
+  "tools/playtest-notes",
+  "tools/tests/test_playtest_notes_tool.py",
+  "tools/tests/fixtures/playtest-notes/2026-12-16_140512.json",
+  "tools/tests/fixtures/playtest-notes/2026-12-16_140512.png",
+  "tools/tests/fixtures/playtest-notes/2026-12-16_141003.json",
+  "tools/tests/fixtures/playtest-notes/2026-12-16_141003.png"
+ ],
+ "context": [
+  "docs/design/2026-12-16-playtest-notes.md",
+  "tools/gshot",
+  "tests/scenarios/fight_cues.json",
+  "tools/gshot_driver.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- `scenario` does not actually reproduce the note's camera: `Camera3D.global_position` is overwritten every frame by `AreaBase._process` (lerps back to the angler-derived target), and the `camera_yaw_rad` eval is a no-op in areas without camera zones because `AreaBase` uses a local `yaw_rad = 0` there. Set the camera after the wait (immediately before the shot) and freeze/disable the area camera update or rotate the camera explicitly so the frame matches the note.\n- `Clock.set('season_id', ...)` never emits `season_changed`, so `AreaBase.apply_season_palette()` does not run; an autumn/other-season note reproduces with the default spring bank/foliage palette. Emit the signal or call the palette refresh after setting the clock.\n- `facing` is applied before `camera_yaw_rad` is set and is not refreshed with the new yaw, so the sprite facing can be computed from the wrong yaw when no camera zones exist; apply the yaw first (or call `refresh_facing_for_camera()` afterwards).\n- `cmd_mark` has an unreachable `elif status == \"wontfix\": pass` branch (already handled by the first `if`); remove it, fix the reversed usage message (`mark queued <id>` -> `mark <id> queued <job>`), and reject extra trailing args for `queued`/`dup`.\n- Tests only string-match the camera/clock evals, which is why the ineffective camera steps pass; after fixing the scenario, assert the camera step is ordered after the wait / that the clock season change triggers the palette path (or a semantic check on the generated steps). Also add trailing newlines to the new files.\n\nOrchestrator: all points stand.\n\nThe original brief:\nWrite `tools/playtest-notes` (Python 3, stdlib only, executable) per `docs/design/2026-12-16-playtest-notes.md` 'Orchestrator side': list / show / mark / scenario, notes dir from env TENKARA_NOTES_DIR else `<repo>/../tenkara-reference/playtest-notes`. `scenario <id>` writes a gshot scenario JSON (format: copy tests/scenarios/fight_cues.json and what tools/gshot_driver.gd supports) that loads the note's scene, sets Clock day/hour and pauses it, teleports the player to position/facing, and takes one shot `note_<id>`; print its path. Write fixture notes (2 JSON + tiny 8x8 PNGs) under tools/tests/fixtures/playtest-notes/ and `tools/tests/test_playtest_notes_tool.py` (unittest, runs the CLI via subprocess with TENKARA_NOTES_DIR=a temp copy of the fixtures): list shows only status new; mark changes status and is idempotent; scenario output parses and contains the teleport and clock steps. Fixture file names are fixed: 2026-12-16_140512 and 2026-12-16_141003 (.json + .png each).",
+ "checks": [
+  "python3 -m unittest discover -s tools/tests -p 'test_playtest_notes_tool.py' -q 2>&1 | tail -3 | grep -q '^OK'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "r2-audio",
+  "r2-audio-fix"
+ ],
+ "base_branch": "crew/fight-cues/notes-tool"
+}
