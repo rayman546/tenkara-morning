@@ -7,7 +7,7 @@
     "side_gain": 0.6,
     "pull_gain": 1.4,
     "tremor_freq": 34.0,
-    "tremor_gain": 0.006,
+    "tremor_gain": 0.02,
     "tremor_over": 0.76,
     "tremor_span": 0.44,
     "load_default": 0.12,
