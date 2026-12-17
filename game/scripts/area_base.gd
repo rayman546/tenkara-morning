@@ -2728,9 +2728,11 @@ func get_occlusion_screen_fraction() -> float:
 
 ## Terrain-model areas (m8): load the baked glb at runtime exactly like
 ## tools/gshot_driver.gd _place_model does, and turn every 'waters' entry into
-## a water box whose TOP sits at its level. The riffle (level_x) is one box at
-## the middle level, rotated around z so its top falls from level_x[0] at
-## min_x to level_x[1] at max_x. Areas without 'terrain'/'waters' build as before.
+## a water box whose TOP sits at its level. The riffle (level_x) is a wedge
+## (_add_wedge) whose top falls from level_x[0] at min_x to level_x[1] at
+## max_x, with vertical end faces flush to its axis-aligned neighbours (an old
+## rotated box left a slit the camera saw into: look-notes/fight-cues-dark-line).
+## Areas without 'terrain'/'waters' build as before.
 func _build_terrain_model(terrain: Dictionary) -> void:
 	var path := str(terrain.get("model", ""))
 	if path == "":
@@ -2872,25 +2874,100 @@ func _build_waters(data: Dictionary) -> void:
 		var max_x := float(w.get("max_x", 0.0))
 		var min_z := float(w.get("min_z", 0.0))
 		var max_z := float(w.get("max_z", 0.0))
-		var mid_level: float
-		var level_x: Variant = w.get("level_x", null)
-		if level_x is Array and (level_x as Array).size() >= 2:
-			var l0 := float((level_x as Array)[0])
-			var l1 := float((level_x as Array)[1])
-			mid_level = (l0 + l1) * 0.5
-		else:
-			mid_level = float(w.get("level", 0.0))
-		var pos := Vector3((min_x + max_x) * 0.5, mid_level - thick * 0.5, (min_z + max_z) * 0.5)
 		var box_name := "Water_" + str(w.get("id", ""))
-		_add_box(box_name, pos, Vector3(max_x - min_x, thick, max_z - min_z), SceneLook.water_material(color, "stream"))
+		var mat := SceneLook.water_material(color, "stream")
+		var level_x: Variant = w.get("level_x", null)
 		if level_x is Array and (level_x as Array).size() >= 2:
 			var l0 := float((level_x as Array)[0])
 			var l1 := float((level_x as Array)[1])
 			var span := max_x - min_x
 			if not is_equal_approx(span, 0.0) and not is_equal_approx(l0, l1):
-				var mi := get_node_or_null(box_name) as Node3D
-				if mi != null:
-					mi.rotation_degrees.z = -rad_to_deg(atan((l0 - l1) / span))
+				_add_wedge(box_name, min_x, max_x, min_z, max_z, l0, l1, thick, mat)
+				continue
+			# Flat level_x: one plain box at the middle level, as before.
+			_add_box(box_name, _water_box_pos(min_x, max_x, (l0 + l1) * 0.5, min_z, max_z, thick),
+					Vector3(span, thick, max_z - min_z), mat)
+			continue
+		var level := float(w.get("level", 0.0))
+		_add_box(box_name, _water_box_pos(min_x, max_x, level, min_z, max_z, thick),
+				Vector3(max_x - min_x, thick, max_z - min_z), mat)
+
+
+func _water_box_pos(min_x: float, max_x: float, level: float, min_z: float, max_z: float, thick: float) -> Vector3:
+	return Vector3((min_x + max_x) * 0.5, level - thick * 0.5, (min_z + max_z) * 0.5)
+
+
+## A water box with a sloped top (the riffle): the top runs from level l0 at
+## min_x down/up to l1 at max_x over a flat base at min(l0, l1), so both
+## vertical end faces stay flush with the axis-aligned neighbour boxes and no
+## slit can open along x (a rotated box corner pulled ~1 cm clear --
+## docs/art/look-notes/fight-cues-dark-line.md). Built as a closed solid from
+## flat-shaded quads; zero-area end faces (where the top meets the base) are
+## skipped.
+func _add_wedge(node_name: String, min_x: float, max_x: float, min_z: float, max_z: float,
+		l0: float, l1: float, thick: float, mat: Material) -> void:
+	var y_bot := minf(l0, l1)
+	var t00 := Vector3(min_x, l0, min_z)
+	var t10 := Vector3(max_x, l1, min_z)
+	var t01 := Vector3(min_x, l0, max_z)
+	var t11 := Vector3(max_x, l1, max_z)
+	var b00 := Vector3(min_x, y_bot, min_z)
+	var b10 := Vector3(max_x, y_bot, min_z)
+	var b01 := Vector3(min_x, y_bot, max_z)
+	var b11 := Vector3(max_x, y_bot, max_z)
+	var span := max_x - min_x
+	var vs := PackedVector3Array()
+	var ns := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var ix := PackedInt32Array()
+	var n_top := Vector3(-(l1 - l0), span, 0.0).normalized()
+	_wedge_face(vs, ns, uvs, ix, [t00, t10, t11, t01], n_top,
+			[Vector2(min_x, min_z), Vector2(max_x, min_z), Vector2(max_x, max_z), Vector2(min_x, max_z)])
+	_wedge_face(vs, ns, uvs, ix, [b00, b10, b11, b01], Vector3(0.0, -1.0, 0.0),
+			[Vector2(min_x, min_z), Vector2(max_x, min_z), Vector2(max_x, max_z), Vector2(min_x, max_z)])
+	_wedge_face(vs, ns, uvs, ix, [t00, t10, b10, b00], Vector3(0.0, 0.0, -1.0),
+			[Vector2(min_x, l0), Vector2(max_x, l1), Vector2(max_x, y_bot), Vector2(min_x, y_bot)])
+	_wedge_face(vs, ns, uvs, ix, [t01, t11, b11, b01], Vector3(0.0, 0.0, 1.0),
+			[Vector2(min_x, l0), Vector2(max_x, l1), Vector2(max_x, y_bot), Vector2(min_x, y_bot)])
+	if not is_equal_approx(l0, y_bot):
+		_wedge_face(vs, ns, uvs, ix, [t00, t01, b01, b00], Vector3(-1.0, 0.0, 0.0),
+				[Vector2(min_z, l0), Vector2(max_z, l0), Vector2(max_z, y_bot), Vector2(min_z, y_bot)])
+	if not is_equal_approx(l1, y_bot):
+		_wedge_face(vs, ns, uvs, ix, [t10, t11, b11, b10], Vector3(1.0, 0.0, 0.0),
+				[Vector2(min_z, l1), Vector2(max_z, l1), Vector2(max_z, y_bot), Vector2(min_z, y_bot)])
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vs
+	arrays[Mesh.ARRAY_NORMAL] = ns
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = ix
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = am
+	mi.material_override = mat
+	add_child(mi)
+
+
+## One quad as two triangles, flipped to wind counter-clockwise against the
+## outward normal n. uq carries one UV per corner.
+func _wedge_face(vs: PackedVector3Array, ns: PackedVector3Array, uvs: PackedVector2Array,
+		ix: PackedInt32Array, q: Array[Vector3], n: Vector3, uq: Array[Vector2]) -> void:
+	var order: Array[int] = [0, 1, 2, 3]
+	if (q[1] - q[0]).cross(q[2] - q[0]).dot(n) < 0.0:
+		order = [0, 3, 2, 1]
+	var base := vs.size()
+	for i in order:
+		vs.append(q[i])
+		ns.append(n)
+		uvs.append(uq[i])
+	ix.push_back(base)
+	ix.push_back(base + 1)
+	ix.push_back(base + 2)
+	ix.push_back(base)
+	ix.push_back(base + 2)
+	ix.push_back(base + 3)
 
 
 func _build_terrain(data: Dictionary) -> void:
