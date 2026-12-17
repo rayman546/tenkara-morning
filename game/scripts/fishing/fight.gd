@@ -52,6 +52,8 @@ var _slip_base_s: float = 2.6
 var _slip_grace_s: float = 0.8
 var _slip_decay_mul: float = 2.0
 var _slip_weak_mul: float = 0.6
+var _oppose_load_slope: float = 0.50
+var _follow_base_load: float = 0.16
 var _slack_time: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -81,6 +83,8 @@ func start(p_fish_id: String, p_fish_tier: int, p_gear_max_tier: int, p_tuning: 
 	_slip_grace_s = float(p_tuning.get("fight_slip_grace_s", 0.8))
 	_slip_decay_mul = float(p_tuning.get("fight_slip_decay_mul", 2.0))
 	_slip_weak_mul = float(p_tuning.get("fight_weak_hook_slip_limit_mul", 0.6))
+	_oppose_load_slope = float(p_tuning.get("fight_oppose_load_slope", 0.50))
+	_follow_base_load = float(p_tuning.get("fight_follow_base_load", 0.16))
 	_run_min_s = float(p_tuning.get("fight_run_min_s", 1.5))
 	_run_max_s = float(p_tuning.get("fight_run_max_s", 4.0))
 	_base_speed = float(p_tuning.get("fight_fish_base_speed", 1.1))
@@ -159,7 +163,15 @@ func step(dt: float, rod_input: float) -> bool:
 	var tier_mul := 1.0 if tier_diff <= 0 else (_over_tier_1_mul if tier_diff == 1 else _over_tier_2_mul)
 	var water_mul := _fast_water_mul if current_speed >= 1.1 else 1.0
 	var surge_mul := _surge_load_mul if is_surging else 1.0
-	var base_load := 0.50 * clampf(opposition, 0.0, 1.0) + 0.16 + (0.28 if tier_diff >= 2 else 0.0)
+	# Following the fish gives slack (round 2 item 1): opposition < 0 lowers the
+	# load toward 0 (base = follow_floor * (1 + opposition)); opposition >= 0 keeps
+	# the old slope + floor, so centred stays 0.16 and full oppose 0.66 (tier 1).
+	var base_load: float
+	if opposition < 0.0:
+		base_load = _follow_base_load * (1.0 + clampf(opposition, -1.0, 0.0))
+	else:
+		base_load = _oppose_load_slope * clampf(opposition, 0.0, 1.0) + _follow_base_load
+	base_load += 0.28 if tier_diff >= 2 else 0.0
 	var target_load := base_load * tier_mul * water_mul * surge_mul
 	tension = lerpf(tension, target_load, minf(1.0, dt * 8.0))
 
