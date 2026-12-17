@@ -14,6 +14,14 @@ var surging: bool = false
 var _pulse: float = 0.0
 
 
+## The centre _draw() actually draws around, in the same space as
+## Camera3D.unproject_position() output (viewport/canvas pixels): _draw() uses
+## `size * 0.5` in local space, so the drawn centre is the global transform of
+## that local point. Tests assert this sits next to the angler.
+func drawn_center_global() -> Vector2:
+	return get_global_transform() * (size * 0.5)
+
+
 func set_values(p_tension: float, p_line_out: float, p_accruing: bool, p_surging: bool) -> void:
 	tension = clampf(p_tension, 0.0, 1.2)
 	line_out = clampf(p_line_out, 0.0, 1.0)

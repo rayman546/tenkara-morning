@@ -553,8 +553,15 @@ func test_tension_arc_follows_the_angler_on_screen(t) -> void:
 	g.assists["show_tension_meter"] = true
 	hud_node.call("refresh")
 	var arc: CanvasItem = hud_node.find_child("TensionArc", true, false) as CanvasItem
-	var cam: Camera3D = area.get("_camera") as Camera3D
-	var angler: Node3D = area.get("_angler") as Node3D
+	# Use exactly the nodes _place_tension_arc() resolves: the viewport camera
+	# and the first "Angler" under root (an earlier test's stream2 may still be
+	# queued for free, so area._angler is not necessarily the tracked one).
+	var cam: Camera3D = root.get_viewport().get_camera_3d()
+	if cam == null:
+		cam = area.get("_camera") as Camera3D
+	var angler: Node3D = root.find_child("Angler", true, false) as Node3D
+	if angler == null:
+		angler = area.get("_angler") as Node3D
 	if arc == null or cam == null or angler == null:
 		t.assert_true(false, "HUD TensionArc, area camera and angler must all exist for the placement check")
 	else:
@@ -564,6 +571,48 @@ func test_tension_arc_follows_the_angler_on_screen(t) -> void:
 		var d: float = arc_center.distance_to(player_screen)
 		t.assert_true(d <= 180.0,
 				"the tension arc must sit next to the angler: centre %.1f px from the projected player position at %s (arc at %s)" % [d, str(player_screen), str(arc_center)])
+		# The DRAWN centre (what _draw paints around), exposed by tension_arc.gd
+		# and returned in viewport/unproject space, must track the player: two
+		# positions >= 300 px apart on screen, drawn centre within 180 px each.
+		if not (arc as Node).has_method("drawn_center_global"):
+			t.assert_true(false, "tension_arc.gd must expose drawn_center_global() -> Vector2 (the drawn centre in unproject space)")
+		else:
+			# The headless unit viewport is 64x64 px: too small for a 300 px
+			# screen separation, so run the drawn-centre half at 1600x900.
+			var win := root as Window
+			var old_size: Vector2i = win.size
+			win.size = Vector2i(1600, 900)
+			var vp_size: Vector2 = root.get_viewport().get_visible_rect().size
+			var base_p: Vector3 = angler.global_position
+			# Position 1 at the real viewport size: refresh, then check.
+			hud_node.call("refresh")
+			var s1: Vector2 = cam.unproject_position(base_p + Vector3(0.0, 1.9, 0.0))
+			var drawn1: Vector2 = (arc as Node).call("drawn_center_global")
+			t.assert_true(drawn1.distance_to(s1) <= 180.0,
+					"the drawn arc centre must sit next to the angler: %.1f px from the projected head at %s (drawn at %s)" % [drawn1.distance_to(s1), str(s1), str(drawn1)])
+			var second_ok := false
+			var found := false
+			for off in [1.0, 2.0, 3.0, 5.0, 8.0]:
+				for sgn in [1.0, -1.0]:
+					var p2: Vector3 = base_p + cam.global_transform.basis.x * off * sgn
+					var s2: Vector2 = cam.unproject_position(p2 + Vector3(0.0, 1.9, 0.0))
+					# Keep the head well inside the frame so the 24 px placement
+					# margin clamp cannot push the arc more than 180 px away.
+					if s2.distance_to(s1) < 300.0 or s2.x < 120.0 or s2.x > vp_size.x - 120.0 \
+							or s2.y < 120.0 or s2.y > vp_size.y - 120.0:
+						continue
+					angler.global_position = p2
+					hud_node.call("refresh")
+					var drawn2: Vector2 = (arc as Node).call("drawn_center_global")
+					t.assert_true(drawn2.distance_to(s2) <= 180.0,
+							"the drawn arc centre must follow the angler to a second position %.1f px away on screen: %.1f px from the projected head at %s (drawn at %s)" % [s2.distance_to(s1), drawn2.distance_to(s2), str(s2), str(drawn2)])
+					second_ok = true
+					found = true
+					break
+				if found:
+					break
+			t.assert_true(second_ok, "the check needs a second player position >= 300 px apart on screen (no camera-right offset produced one)")
+			win.size = old_size
 	hud_node.queue_free()
 	_cleanup_fight(f)
 	area.queue_free()
