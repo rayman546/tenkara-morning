@@ -59,7 +59,7 @@ Builds on 3a rod/line v2 (`docs/design/2026-12-16-rod-line-v2.md`). Research:
 - Pure mapping funcs (tested): `audio_for(tension) -> {hum_pitch, hum_db, creak_pitch, creak_db}`
   (pitch 0.75→1.85 clamped ≥ 0.05; hum −40→−14 dB, creak silent < 0.5 then −30→−8 dB), and
   `rumble_for(tension, over_time, surging) -> Vector2(weak, strong)` (weak 0.10–0.35 in 0.3–0.75; strong
-  0.40–0.85 above 0.75; pulse while over-tension accrues).
+  0.40–0.85 above 0.75; pulse while over-tension accrues; while surging, strong motor +0.15 (clamped 1.0) at tension ≥ 0.3).
 - A node that owns two looping `AudioStreamPlayer`s (`line_hum.wav`, `line_creak.wav`), smoothed (no
   steps), started on `hooked`, stopped on every exit (landed/escaped/state change/pause), and calls
   `Input.start_joy_vibration` only when `Input.get_connected_joypads()` is non-empty; **always**
