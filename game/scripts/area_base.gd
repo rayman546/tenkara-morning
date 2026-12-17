@@ -1,6 +1,12 @@
 class_name AreaBase
 extends Node3D
 
+# Rod + line v2 (docs/design/2026-12-16-rod-line-v2.md): pure-maths helpers +
+# tunables in data/rod_line.json. Gameplay never reads the sprung tip.
+const _RodVisualScript := preload("res://game/scripts/fishing/rod_visual.gd")
+const _LineChainScript := preload("res://game/scripts/fishing/line_chain.gd")
+const _ROD_LINE_CFG_PATH := "res://data/rod_line.json"
+
 
 ## Camera-facing ribbon mesh. This engine build does NOT bind
 ## ImmediateMesh.surface_get_primitive_type() to GDScript (verified at
@@ -32,6 +38,10 @@ var _line_node: MeshInstance3D = null
 var _drag_wake_mesh: ImmediateMesh = null
 var _drag_wake_node: MeshInstance3D = null
 var _last_rod_tip_world: Vector3 = Vector3.ZERO
+## Drawn-tip spring (visual only; get_rod_tip_world_pos() stays unsprung).
+var _rod_spring: RefCounted = _RodVisualScript.new()
+var _line_chain: RefCounted = null
+var _rod_line_cfg: Dictionary = {}
 var _sasoi_bob: float = 0.0
 var _mouse_prev_y: float = 360.0
 var _fly_marker: MeshInstance3D = null
@@ -185,6 +195,9 @@ func _ready() -> void:
 	if get_tree().root.has_node("Fishing"):
 		var f := get_tree().root.get_node("Fishing")
 		f.state_changed.connect(_on_fishing_state_changed)
+		# Rod tip spring kicks (3a): hookset whip + surge kick; reset when not fighting.
+		f.hooked.connect(_on_rod_spring_hooked)
+		f.surge_started.connect(_on_rod_spring_surge)
 
 
 func _input(event: InputEvent) -> void:
@@ -1732,6 +1745,12 @@ func _spawn_npcs(data: Dictionary) -> void:
 
 
 func _build_fishing_visuals() -> void:
+	if _line_chain == null:
+		_line_chain = _LineChainScript.new()
+	if _rod_line_cfg.is_empty() and FileAccess.file_exists(_ROD_LINE_CFG_PATH):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(_ROD_LINE_CFG_PATH))
+		if parsed is Dictionary:
+			_rod_line_cfg = parsed
 	# Tapered camera-facing ribbon rod (R3): unshaded, double-sided, vertex colors.
 	_rod_mesh = RibbonMesh.new()
 	_rod_node = MeshInstance3D.new()
@@ -2067,6 +2086,7 @@ func _update_fishing_visuals(delta: float) -> void:
 		var horiz := Vector3(to_fly.x, 0.0, to_fly.z)
 		var fwd := horiz.normalized() if horiz.length() > 0.05 else Vector3(0.0, 0.0, -1.0)
 		var tension: float = clampf(f.get_tension() if st == "FIGHTING" else 0.12, 0.0, 1.2)
+
 		# Side pressure runs along the camera's flattened right axis, so "steer
 		# right" matches the screen whatever the camera yaw.
 		var side_vec := Vector3.ZERO
@@ -2080,35 +2100,121 @@ func _update_fishing_visuals(delta: float) -> void:
 		# While DRIFTING the tip height follows rod_tip_height and drag_tension
 		# noses the tip down (R3, Topher's decision).
 		var rod_tip: Vector3
-		var rod_ctrl: Vector3
 		if st == "DRIFTING":
 			var tip_height: float = clampf(float(f.get_rod_tip_height()), 0.0, 1.0)
 			var tip_y: float = lerpf(0.30, 1.55, tip_height) - float(f.drift.drag_tension) * 0.28
 			rod_tip = hand + fwd * (0.95 + tension * 0.45) + side_vec + Vector3(0.0, tip_y, 0.0)
-			rod_ctrl = hand + fwd * 0.4 + side_vec * 0.45 + Vector3(0.0, lerpf(0.55, 1.35, tip_height) - tension * 0.15, 0.0)
 		else:
 			rod_tip = hand + fwd * (0.95 + tension * 0.45) + side_vec + Vector3(0.0, 0.95 - tension * 0.55, 0.0)
-			rod_ctrl = hand + fwd * 0.4 + side_vec * 0.45 + Vector3(0.0, 1.1 - tension * 0.15, 0.0)
+		# Gameplay reads the UNSprung tip (never spring-lag logic); only the
+		# drawn rod/line below use the sprung polyline.
 		_last_rod_tip_world = rod_tip
 
-		# Tapered bamboo ribbon: ~3 cm half-width at the grip, ~1 cm at the tip.
-		_draw_bezier_ribbon(_rod_mesh, hand, rod_ctrl, rod_tip, 0.030, 0.010, Color(0.55, 0.36, 0.16), Color(0.76, 0.56, 0.30), 10)
+		# Rod v2: load-driven bend from the same hand/side inputs, oriented along
+		# the existing rod_tip pose (reach, tip height and drag drop all baked
+		# into rod_tip - hand) plus the sprung tip offset. Load = tension
+		# fighting, drag_tension drifting, load_default otherwise (data/rod_line.json).
+		var rod_load := _rod_cfg_f("load_default", 0.12)
+		if st == "FIGHTING":
+			rod_load = tension
+		elif st == "DRIFTING":
+			rod_load = float(f.drift.drag_tension)
+		rod_load = clampf(rod_load, 0.0, _rod_cfg_f("load_max", 1.2))
+		if st != "FIGHTING":
+			_rod_spring.call("reset")
+		var rod_reach := rod_tip - hand
+		var rod_pts: PackedVector3Array = _rod_spring.call(
+				"bend_points", hand, rod_reach.normalized(), Vector3.UP, side_vec, rod_load,
+				rod_reach.length(), _rod_line_cfg)
+		var tip_off: Vector3 = _rod_spring.call("step", delta, rod_load, _rod_line_cfg)
+		if tip_off != Vector3.ZERO:
+			var tip_w := rod_pts.size() - 1
+			for i in rod_pts.size():
+				rod_pts[i] += tip_off * (float(i) / float(tip_w))
+		_draw_polyline_ribbon(_rod_mesh, rod_pts, 0.030, 0.010,
+				Color(0.55, 0.36, 0.16), Color(0.76, 0.56, 0.30))
 
 		# Hi-vis blaze-orange ribbon line, relaxed catenary sag on a clean drift,
 		# taut and darkened toward the fly while dragging (R3).
 		var fly_draw: Vector3 = fly_p + fly_bob
 		var drag_amt: float = 0.0
-		var sag: float = 0.28 * (1.0 - minf(1.0, tension * 1.1))
 		var line_col_end := Color(1.0, 0.42, 0.08)
 		if st == "DRIFTING":
 			drag_amt = clampf(float(f.drift.drag_amount), 0.0, 1.0)
-			sag = 0.22 * (1.0 - drag_amt)
 			if drag_amt > 0.15:
 				line_col_end = Color(1.0, 0.42, 0.08).lerp(Color(0.65, 0.24, 0.08), minf(1.0, (drag_amt - 0.15) * 2.0))
-		var line_mid: Vector3 = (rod_tip + fly_draw) * 0.5 + Vector3(0.0, -sag, 0.0)
-		_draw_bezier_ribbon(_line_mesh, rod_tip, line_mid, fly_draw, 0.016, 0.008, Color(1.0, 0.42, 0.08), line_col_end, 10)
+		# Line v2: 16-node pinned chain stepped from the drawn (sprung) rod tip
+		# to the fly/fish point at the ACTUAL local water surface; same colours
+		# and drag darkening as the old bezier.
+		var line_tip: Vector3 = rod_pts[rod_pts.size() - 1] if rod_pts.size() > 0 else rod_tip
+		var line_water_y := float(f.water_y_at(fly_draw.x, fly_draw.z)) if f.has_method("water_y_at") else -0.04
+		_line_chain.call("step", delta, line_tip, fly_draw, rod_load, line_water_y)
+		_draw_polyline_ribbon(_line_mesh, _line_chain.call("points"), 0.016, 0.008,
+				Color(1.0, 0.42, 0.08), line_col_end)
 
 	_update_drag_wake(f, st)
+
+
+func _rod_cfg_f(key: String, dflt: float) -> float:
+	var rod: Variant = _rod_line_cfg.get("rod", {})
+	return float(rod.get(key, dflt)) if rod is Dictionary else dflt
+
+
+func _cam_axis_flat(basis_axis: Vector3, dflt: Vector3) -> Vector3:
+	var v := basis_axis
+	v.y = 0.0
+	return v.normalized() if v.length_squared() > 0.0001 else dflt
+
+
+func _on_rod_spring_hooked(_fish_id: String) -> void:
+	if _rod_spring == null:
+		return
+	# Hookset whip: tip springs up and away from the camera, oriented by the
+	# camera axes (never a fixed world direction); magnitude in data/rod_line.json.
+	var mag: float = _rod_cfg_f("kick_hooked", 0.5)
+	var fwd := _cam_axis_flat(-(_camera.global_transform.basis.z if _camera != null else Vector3.FORWARD), Vector3.FORWARD)
+	_rod_spring.call("kick", (Vector3.UP * 0.65 + fwd * 0.45) * mag)
+
+
+func _on_rod_spring_surge(_fish_id: String) -> void:
+	if _rod_spring == null:
+		return
+	# Surge kick: the fish drives the tip forward and down, again camera-oriented.
+	var mag: float = _rod_cfg_f("kick_surge", 0.35)
+	var fwd := _cam_axis_flat(-(_camera.global_transform.basis.z if _camera != null else Vector3.FORWARD), Vector3.FORWARD)
+	_rod_spring.call("kick", (fwd * 0.55 - Vector3.UP * 0.45) * mag)
+
+
+## Camera-facing tapered triangle-strip ribbon along a polyline (rod v2 draws
+## bend/chain points instead of one bezier; same widths and colours).
+func _draw_polyline_ribbon(im: RibbonMesh, pts: PackedVector3Array, hw0: float, hw1: float, col0: Color, col1: Color) -> void:
+	if im == null or pts.size() < 2:
+		return
+	var cam_pos: Vector3 = _camera.global_position if _camera != null else Vector3.ZERO
+	var last := pts.size() - 1
+	im.begin_strip()
+	for i in pts.size():
+		var u := float(i) / float(last)
+		var pt := pts[i]
+		var tan := pts[mini(i + 1, last)] - pts[ maxi(i - 1, 0)]
+		if tan.length_squared() < 0.0001:
+			tan = pts[last] - pts[0]
+		var view_dir := cam_pos - pt
+		if view_dir.length_squared() < 0.0001:
+			view_dir = Vector3(0.0, 0.0, -1.0)
+		var side := tan.cross(view_dir)
+		if side.length_squared() < 0.0001:
+			side = tan.cross(Vector3.UP)
+		if side.length_squared() < 0.0001:
+			side = Vector3.RIGHT
+		side = side.normalized()
+		var hw := lerpf(hw0, hw1, u)
+		var col := col0.lerp(col1, u)
+		im.surface_set_color(col)
+		im.surface_add_vertex(pt - side * hw)
+		im.surface_set_color(col)
+		im.surface_add_vertex(pt + side * hw)
+	im.surface_end()
 
 
 func get_rod_tip_world_pos() -> Vector3:
