@@ -6,7 +6,8 @@
   "deps": [
     "r3-night-tests",
     "r3-rod",
-    "r3-rod-fix"
+    "r3-rod-fix",
+    "r3-rod-fix-fix"
   ],
   "owns": [
     "game/scripts/area_base.gd",
