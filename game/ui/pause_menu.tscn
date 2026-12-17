@@ -44,6 +44,11 @@ layout_mode = 2
 tooltip_text = "Off: captured mouse swing (relative). On: absolute cursor position across the screen."
 text = "Mouse Steering: Relative"
 
+[node name="FightGaugeButton" type="Button" parent="PauseBox/VBox"]
+layout_mode = 2
+tooltip_text = "Fight tension gauge: minimal Arc (default), the Full bars, or Off."
+text = "Fight Gauge: Arc"
+
 [node name="TitleButton" type="Button" parent="PauseBox/VBox"]
 layout_mode = 2
 text = "Title Screen"

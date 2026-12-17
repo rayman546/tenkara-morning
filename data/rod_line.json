@@ -5,6 +5,7 @@
     "spring_omega": 28.0,
     "spring_zeta": 0.45,
     "side_gain": 0.6,
+    "pull_gain": 1.4,
     "tremor_freq": 34.0,
     "tremor_gain": 0.006,
     "tremor_over": 0.76,

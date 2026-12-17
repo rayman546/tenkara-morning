@@ -5,6 +5,7 @@ extends Node3D
 # tunables in data/rod_line.json. Gameplay never reads the sprung tip.
 const _RodVisualScript := preload("res://game/scripts/fishing/rod_visual.gd")
 const _LineChainScript := preload("res://game/scripts/fishing/line_chain.gd")
+const _FightCuesScript := preload("res://game/scripts/fishing/fight_cues.gd")
 const _ROD_LINE_CFG_PATH := "res://data/rod_line.json"
 
 
@@ -189,6 +190,7 @@ func _ready() -> void:
 		_build_fishing_visuals()
 	_area_data_cache = data
 	_mount_hud(data)
+	_ensure_fight_cues()
 	_lanes = data.get("lanes", [])
 	apply_season_palette()
 	if get_tree().root.has_node("Clock"):
@@ -941,6 +943,17 @@ func _on_fishing_state_changed(st: String) -> void:
 		_angler.play("net")
 	elif st == "IDLE":
 		_angler.play("idle")
+
+
+## One FightCues node per session (root-scoped, survives area travel): the two
+## tension loops + gamepad rumble for every fight (spec 3b "Cues").
+func _ensure_fight_cues() -> void:
+	var r := get_tree().root
+	if r == null or r.has_node("FightCues"):
+		return
+	var cues: Node = _FightCuesScript.new()
+	cues.name = "FightCues"
+	r.add_child(cues)
 
 
 ## Mount the per-area HUD layers. The ShopPanel rides along in any area that
@@ -2096,6 +2109,15 @@ func _update_fishing_visuals(delta: float) -> void:
 			cam_right.y = 0.0
 			cam_right = cam_right.normalized() if cam_right.length_squared() > 0.0001 else Vector3.RIGHT
 			side_vec = cam_right * (f.get_rod_angle() * 0.85)
+			# Rod bends toward the running fish (spec 3b / Topher B): the fish's
+			# lateral offset from the line's origin steers the drawn bend toward
+			# the fish, on top of the steering side pressure (rod.pull_gain in
+			# data/rod_line.json).
+			var fight_node: Variant = f.get("fight")
+			var lat_off: float = float(fight_node.fish_x) if fight_node != null else (f.get_fish_world_pos() - hand).dot(cam_right)
+			var pull_gain: float = _rod_cfg_f("pull_gain", 0.9)
+			var pull_side := clampf(lat_off / 2.0, -1.0, 1.0) * tension * pull_gain
+			side_vec += cam_right * pull_side
 
 		# Rod tip: stays inside viewport, bends toward the fly + side pressure.
 		# While DRIFTING the tip height follows rod_tip_height and drag_tension
