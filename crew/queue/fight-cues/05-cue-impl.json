@@ -6,7 +6,8 @@
   "deps": [
     "cue-tests",
     "cue-sfx",
-    "cue-sfx-fix"
+    "cue-sfx-fix",
+    "cue-tests-fix"
   ],
   "owns": [
     "game/scripts/fishing/fight_cues.gd",
