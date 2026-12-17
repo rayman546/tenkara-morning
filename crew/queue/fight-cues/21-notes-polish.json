@@ -1,0 +1,34 @@
+{
+ "id": "notes-polish",
+ "title": "F1 panel: thumbnail scaled to fit with correct pin mapping, bold pins, camera fields match the tool",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "notes-impl-fix-fix"
+ ],
+ "owns": [
+  "game/ui/dev_notes.gd",
+  "game/ui/dev_notes.tscn",
+  "tools/playtest-notes",
+  "tests/test_playtest_notes.gd",
+  "tools/tests/test_playtest_notes_tool.py",
+  "tools/tests/fixtures/playtest-notes/2026-12-16_140512.json",
+  "tools/tests/fixtures/playtest-notes/2026-12-16_141003.json"
+ ],
+ "context": [
+  "docs/design/2026-12-16-playtest-notes.md",
+  "game/ui/dev_notes.gd",
+  "game/ui/dev_notes.tscn",
+  "tools/playtest-notes",
+  "tests/test_playtest_notes.gd",
+  "tools/tests/test_playtest_notes_tool.py"
+ ],
+ "vision": true,
+ "brief": "Orchestrator read the frames in /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-playtest-notes/ (read 02_panel_open.png and notes/2026-12-17_011418-marked.png yourself). Fix three bugs: (1) The panel thumbnail shows only the TOP-LEFT CORNER of the screenshot at full scale (HUD box + one tree) instead of the whole frame scaled to fit: use a TextureRect with expand + keep-aspect-centered (or equivalent) so the entire 16:9 frame is visible; clicks on the thumbnail must map to FULL-IMAGE pixel coordinates (account for scale and letterbox offset; ignore clicks in the letterbox), and the on-thumbnail pin markers must sit where clicked. (2) Pins on <id>-marked.png are tiny dots: draw each pin as a bold red ring (radius ~22 px, 4 px thick) with its number in a filled red disc next to it, readable at 1600x900. (3) Field-name mismatch: DevNotes saves `camera_position`/`camera_yaw` (top-level) but `tools/playtest-notes scenario` reads `doc[\"camera\"]`/`yaw_deg`, so repro scenarios skip the camera. Make the tool read the saved schema (keep reading the old shape too) and update the tool fixtures to the real schema. Tests (add, don't weaken): thumbnail click at its centre maps to the image centre (\u00b12 px) and a letterbox click adds no pin; marked image has red pixels at radius ~22 around a pin; tool scenario for a fixture with camera_position includes a camera step. Full suite green and the tool tests pass.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+  "python3 -m unittest discover -s tools/tests -p 'test_playtest_notes_tool.py' -q 2>&1 | tail -3 | grep -q '^OK'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
