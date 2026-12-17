@@ -2,6 +2,7 @@ extends CanvasLayer
 
 @onready var _box: PanelContainer = $PauseBox
 @onready var _status_label: Label = $PauseBox/VBox/StatusLabel
+@onready var _notes_label: Label = $PauseBox/VBox/NotesLabel
 
 var is_open: bool = false
 
@@ -49,6 +50,13 @@ func open() -> void:
 		_box.visible = true
 	if _status_label != null:
 		_status_label.text = ""
+	if _notes_label != null:
+		if DevNotes.enabled(OS.is_debug_build()):
+			_notes_label.visible = true
+			_notes_label.text = "Playtest notes: %d" % DevNotes.count_new_notes(DevNotes.notes_dir())
+		else:
+			# Dev-only feature: release builds never touch the notes dir.
+			_notes_label.visible = false
 	var relax_btn := get_node_or_null("PauseBox/VBox/RelaxedCastToggle") as CheckButton
 	if relax_btn != null and get_tree() != null and get_tree().root.has_node("Game"):
 		relax_btn.button_pressed = bool(get_tree().root.get_node("Game").assists.get("relaxed_cast", false))

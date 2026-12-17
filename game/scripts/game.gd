@@ -46,6 +46,11 @@ func _ready() -> void:
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade_layer.add_child(_fade_rect)
 	add_child(_fade_layer)
+	# F1 playtest notes (dev builds only): capture frame, pin spots, save JSON + png.
+	if DevNotes.enabled(OS.is_debug_build()):
+		var notes_scene: PackedScene = load("res://game/ui/dev_notes.tscn")
+		if notes_scene != null:
+			add_child(notes_scene.instantiate())
 
 
 ## Writes the current state to save slot 0. Pure side effect on disk: does not

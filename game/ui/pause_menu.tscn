@@ -49,6 +49,12 @@ layout_mode = 2
 tooltip_text = "Fight tension gauge: minimal Arc (default), the Full bars, or Off."
 text = "Fight Gauge: Arc"
 
+[node name="NotesLabel" type="Label" parent="PauseBox/VBox"]
+visible = false
+layout_mode = 2
+text = "Playtest notes: 0"
+horizontal_alignment = 1
+
 [node name="TitleButton" type="Button" parent="PauseBox/VBox"]
 layout_mode = 2
 text = "Title Screen"
