@@ -96,27 +96,103 @@ static func resolve_notes_dir(project: String, create_missing: bool = true) -> S
 ## git commit hash for the worktree the game runs from ("gitdir: ..." file
 ## support for worktrees); "" when unavailable. Best effort.
 static func git_commit() -> String:
-	var git_dir := project_dir().path_join(".git")
+	return git_commit_in(project_dir())
+
+
+## Testable core of git_commit(): resolve the commit for a project directory
+## that may be a linked worktree. Order: <project>/.git (dir, or "gitdir:"
+## file) -> HEAD in that gitdir -> loose ref in the gitdir, then in the common
+## dir named by `commondir` -> packed-refs in both. Detached HEAD returns the
+## hash line itself.
+static func git_commit_in(project: String) -> String:
+	var git_dir := project.path_join(".git")
+	if FileAccess.file_exists(git_dir):
+		var txt := FileAccess.get_file_as_string(git_dir).strip_edges()
+		if txt.begins_with("gitdir:"):
+			var rel := txt.substr(8).strip_edges()
+			git_dir = rel if rel.begins_with("/") else project.path_join(rel)
+	if not DirAccess.dir_exists_absolute(git_dir):
+		return ""
 	var head := git_dir.path_join("HEAD")
 	if not FileAccess.file_exists(head):
 		return ""
 	var txt := FileAccess.get_file_as_string(head).strip_edges()
-	if txt.begins_with("gitdir:"):
-		var rel := txt.substr(8).strip_edges()
-		git_dir = rel if rel.begins_with("/") else project_dir().path_join(rel)
-		head = git_dir.path_join("HEAD")
-		if not FileAccess.file_exists(head):
-			return ""
-		txt = FileAccess.get_file_as_string(head).strip_edges()
 	for line: String in txt.split("\n"):
 		var l := line.strip_edges()
 		if l.begins_with("ref:"):
-			var ref_path := git_dir.path_join(l.substr(4).strip_edges())
-			if FileAccess.file_exists(ref_path):
-				return FileAccess.get_file_as_string(ref_path).strip_edges()
-			return ""
+			return _resolve_ref(git_dir, l.substr(4).strip_edges())
 		return l  # detached HEAD: the line is the hash
 	return ""
+
+
+## Loose ref then packed-refs, searched in the worktree gitdir first and the
+## common dir second (linked worktrees keep refs only in the common dir).
+static func _resolve_ref(git_dir: String, ref_name: String) -> String:
+	var bases: Array[String] = [git_dir]
+	var common := _common_dir(git_dir)
+	if common != "" and not bases.has(common):
+		bases.append(common)
+	for base: String in bases:
+		var p := base.path_join(ref_name)
+		if FileAccess.file_exists(p):
+			return FileAccess.get_file_as_string(p).strip_edges()
+	for base: String in bases:
+		var p := base.path_join("packed-refs")
+		if not FileAccess.file_exists(p):
+			continue
+		for line: String in FileAccess.get_file_as_string(p).split("\n"):
+			var l := line.strip_edges()
+			if l.begins_with("#") or l.begins_with("^"):
+				continue
+			var parts := l.split(" ")
+			if parts.size() >= 2 and parts[1] == ref_name:
+				return parts[0]
+	return ""
+
+
+## Directory holding shared refs/objects for a linked worktree gitdir; falls
+## back to git_dir itself for a plain checkout (no `commondir` file).
+static func _common_dir(git_dir: String) -> String:
+	var p := git_dir.path_join("commondir")
+	if not FileAccess.file_exists(p):
+		return git_dir
+	var rel := FileAccess.get_file_as_string(p).strip_edges()
+	if rel == "":
+		return git_dir
+	return _normalize_path(rel if rel.begins_with("/") else git_dir.path_join(rel))
+
+
+## Collapse "."/".." segments (Godot has no normalize helper for absolute
+## paths, and commondir/gitdir entries are routinely like "../.."). URI
+## schemes ("user://", "res://") pass through untouched — only the path
+## after the "//" is normalized.
+static func _normalize_path(path: String) -> String:
+	var prefix := ""
+	var body := path
+	var sep := path.find("://")
+	if sep > 0 and _is_scheme(path.substr(0, sep)):
+		prefix = path.substr(0, sep + 3)  # keeps the trailing "//"
+		body = path.substr(sep + 3)
+	var out: Array[String] = []
+	for part: String in body.split("/", false):
+		if part == "" or part == ".":
+			continue
+		elif part == "..":
+			if not out.is_empty():
+				out.remove_at(out.size() - 1)
+		else:
+			out.append(part)
+	return prefix + ("/" if body.begins_with("/") else "") + "/".join(out)
+
+
+## True for bare scheme names like "user"/"res" (letters only, no digits or
+## punctuation), so "user://x" keeps its scheme while odd paths do not.
+static func _is_scheme(s: String) -> bool:
+	for c: String in s.split("", false):
+		var ch := c.unicode_at(0)
+		if not ((ch >= 97 and ch <= 122) or (ch >= 65 and ch <= 90)):
+			return false
+	return s != ""
 
 
 ## Last 30 lines of the Godot log ("") when absent.
@@ -488,9 +564,10 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
-## While closed, F1 captures the last drawn frame immediately (the frame F1
-## was pressed on — no extra frame_post_draw wait, which would save the NEXT
-## frame). While open the panel eats every key so no game input fires.
+## While closed, F1 grabs the previously presented frame directly via
+## Viewport.get_texture().get_image() — capture is immediate; there is no
+## RenderingServer.frame_post_draw path in this code. While open the panel
+## eats every key so no game input fires.
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_open:
 		if event.is_action_pressed("dev_note"):
