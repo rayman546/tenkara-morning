@@ -1,28 +1,29 @@
 {
- "id": "notes-tests",
- "title": "Failing test: F1 playtest note capture, save, pins, input block, dev-only",
- "size": "M",
- "worker": "tomato",
- "deps": [
-  "r2-frames"
- ],
- "expect_red": true,
- "owns": [
-  "tests/test_playtest_notes.gd"
- ],
- "context": [
-  "DESIGN.md",
-  "docs/design/2026-12-16-playtest-notes.md",
-  "project.godot",
-  "game/scripts/game.gd",
-  "game/ui/pause_menu.gd",
-  "game/scripts/keybot.gd",
-  "tests/run_tests.gd"
- ],
- "brief": "Write failing `tests/test_playtest_notes.gd` from `docs/design/2026-12-16-playtest-notes.md` section 'Tests' (NO await; dynamic calls). Pin the API: autoload-free scene script `res://game/ui/dev_notes.gd` (CanvasLayer) with `func capture(img: Image) -> void` (stores the frame; panel opens after), `func add_pin(p: Vector2) -> void` (max 3), `func save_note(text: String, ctx: Dictionary, dir: String) -> String` (returns id; writes <id>.png, <id>-marked.png only if pins, <id>.json), `func cancel() -> void`, `var is_open: bool`, static `func enabled(is_debug: bool) -> bool` (test seam for dev-only), static `func build_context() -> Dictionary` (reads Game/Clock/Fishing; keys per spec 'Saved per note'). Use a temp dir under `user://` and clean it. Assert: JSON has every spec key incl. status \"new\" and git_commit (string, may be \"\" in tests); pins drawn only in -marked.png (pixel at a pin differs from the plain copy); a 4th pin ignored; cancel writes nothing; enabled(false) == false; while is_open, `Input.is_action_pressed`-driven movement does not happen (or the node consumes input: assert via the documented approach you choose, say which); a `dev_note` action exists in InputMap bound to F1. Confirm red.",
- "checks": [
-  "out=$(TEST_ONLY=test_playtest_notes.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_playtest_notes.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
- ],
- "review": true,
- "max_attempts": 3
+  "id": "notes-tests",
+  "title": "Failing test: F1 playtest note capture, save, pins, input block, dev-only",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "r2-frames",
+    "r2-frames-fix"
+  ],
+  "expect_red": true,
+  "owns": [
+    "tests/test_playtest_notes.gd"
+  ],
+  "context": [
+    "DESIGN.md",
+    "docs/design/2026-12-16-playtest-notes.md",
+    "project.godot",
+    "game/scripts/game.gd",
+    "game/ui/pause_menu.gd",
+    "game/scripts/keybot.gd",
+    "tests/run_tests.gd"
+  ],
+  "brief": "Write failing `tests/test_playtest_notes.gd` from `docs/design/2026-12-16-playtest-notes.md` section 'Tests' (NO await; dynamic calls). Pin the API: autoload-free scene script `res://game/ui/dev_notes.gd` (CanvasLayer) with `func capture(img: Image) -> void` (stores the frame; panel opens after), `func add_pin(p: Vector2) -> void` (max 3), `func save_note(text: String, ctx: Dictionary, dir: String) -> String` (returns id; writes <id>.png, <id>-marked.png only if pins, <id>.json), `func cancel() -> void`, `var is_open: bool`, static `func enabled(is_debug: bool) -> bool` (test seam for dev-only), static `func build_context() -> Dictionary` (reads Game/Clock/Fishing; keys per spec 'Saved per note'). Use a temp dir under `user://` and clean it. Assert: JSON has every spec key incl. status \"new\" and git_commit (string, may be \"\" in tests); pins drawn only in -marked.png (pixel at a pin differs from the plain copy); a 4th pin ignored; cancel writes nothing; enabled(false) == false; while is_open, `Input.is_action_pressed`-driven movement does not happen (or the node consumes input: assert via the documented approach you choose, say which); a `dev_note` action exists in InputMap bound to F1. Confirm red.",
+  "checks": [
+    "out=$(TEST_ONLY=test_playtest_notes.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_playtest_notes.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3
 }
