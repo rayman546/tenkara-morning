@@ -364,6 +364,116 @@ func test_input_blocked_while_open(t) -> void:
 	_drop_node(node)
 
 
+# --- git_commit_in fixtures (linked worktrees: tm-crew/_integration layout) ---
+# Fixture layout under user:// mimics a linked git worktree: <proj>/.git is a
+# "gitdir: ..." file pointing at <proj>/<main>.git/worktrees/<name> whose HEAD
+# resolves via `commondir` back to refs stored only in the common dir. Proves
+# DevNotes.git_commit_in() resolves refs in the common dir, packed-refs too,
+# and detached HEAD as the hash itself (the bug: refs were only sought inside
+# the worktree gitdir, so tm-crew worktrees returned "").
+
+const GITFX_HASH := "1111111111111111111111111111111111111111"
+const GITFX_HASH2 := "2222222222222222222222222222222222222222"
+
+
+func _gitfx_root() -> String:
+	return ProjectSettings.globalize_path("user://test_playtest_notes_gitfx")
+
+
+func _gitfx_write(path: String, s: String) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	t_note_file(f != null)
+	if f != null:
+		f.store_string(s)
+
+
+# Records failures from helpers (tests assert via t; helpers stay silent).
+var _gitfx_helper_fails: Array[String] = []
+
+
+func t_note_file(ok: bool) -> void:
+	if not ok:
+		_gitfx_helper_fails.append("fixture write failed")
+
+
+func _gitfx_rm(p: String) -> void:
+	var d := DirAccess.open(p)
+	if d == null:
+		return
+	d.list_dir_begin()
+	var f := d.get_next()
+	while f != "":
+		var full := p.path_join(f)
+		if d.current_is_dir():
+			_gitfx_rm(full)
+		else:
+			d.remove(full)
+		f = d.get_next()
+	d.list_dir_end()
+	d.remove(p)
+
+
+func _gitfx_cleanup() -> void:
+	_gitfx_rm(_gitfx_root())
+
+
+func test_git_commit_in_linked_worktree_loose_ref(t) -> void:
+	var scr: Variant = _load_script(t)
+	if scr == null:
+		return
+	var root := _gitfx_root()
+	_gitfx_rm(root)
+	var wt := root.path_join("wt_loose")
+	# Real linked-worktree layout: worktree gitdir lives inside the common dir.
+	var gd := wt.path_join("main.git/worktrees/linked")
+	_gitfx_write(gd.path_join("HEAD"), "ref: refs/heads/main\n")
+	_gitfx_write(gd.path_join("commondir"), "../..\n")  # relative to the worktree gitdir
+	_gitfx_write(wt.path_join("main.git/refs/heads/main"), GITFX_HASH + "\n")
+	_gitfx_write(wt.path_join(".git"), "gitdir: main.git/worktrees/linked\n")  # relative gitdir file
+	var got: Variant = scr.call("git_commit_in", wt)
+	t.assert_eq(got, GITFX_HASH,
+			"git_commit_in resolves the loose ref in the COMMON dir for a linked worktree (.git file -> gitdir -> commondir)")
+	t.assert_eq(_gitfx_helper_fails.size(), 0, "git fixture files were written (no helper failures)")
+	_gitfx_cleanup()
+
+
+func test_git_commit_in_linked_worktree_packed_refs(t) -> void:
+	var scr: Variant = _load_script(t)
+	if scr == null:
+		return
+	var root := _gitfx_root()
+	_gitfx_rm(root)
+	var wt := root.path_join("wt_packed")
+	var gd := wt.path_join("main.git/worktrees/linked")
+	_gitfx_write(gd.path_join("HEAD"), "ref: refs/heads/dev\n")
+	_gitfx_write(gd.path_join("commondir"), "../..\n")
+	_gitfx_write(wt.path_join("main.git/packed-refs"),
+			"# pack-refs file\n" + GITFX_HASH2 + " refs/heads/dev\n")
+	_gitfx_write(wt.path_join(".git"), "gitdir: " + gd + "\n")  # absolute gitdir file
+	var got: Variant = scr.call("git_commit_in", wt)
+	t.assert_eq(got, GITFX_HASH2,
+			"git_commit_in falls through to packed-refs in the COMMON dir (no loose ref exists)")
+	t.assert_eq(_gitfx_helper_fails.size(), 0, "git fixture files were written (no helper failures)")
+	_gitfx_cleanup()
+
+
+func test_git_commit_in_detached_head(t) -> void:
+	var scr: Variant = _load_script(t)
+	if scr == null:
+		return
+	var root := _gitfx_root()
+	_gitfx_rm(root)
+	var wt := root.path_join("wt_detached")
+	var gd := wt.path_join("wt.git")
+	_gitfx_write(gd.path_join("HEAD"), GITFX_HASH2 + "\n")  # detached: the hash itself
+	_gitfx_write(wt.path_join(".git"), "gitdir: " + gd + "\n")
+	var got: Variant = scr.call("git_commit_in", wt)
+	t.assert_eq(got, GITFX_HASH2, "git_commit_in returns the detached HEAD hash line itself")
+	t.assert_eq(_gitfx_helper_fails.size(), 0, "git fixture files were written (no helper failures)")
+	_gitfx_cleanup()
+
+
 func test_dev_note_action_bound_to_f1(t) -> void:
 	var scr: Variant = _load_script(t)
 	if scr == null:
