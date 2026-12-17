@@ -31,6 +31,10 @@ var _fade_rect: ColorRect = null
 
 func _ready() -> void:
 	tuning = DataLoader.load_tuning()
+	# Fight gauge default (spec 3b, Topher 12-16): the minimal tension Arc is
+	# ON by default; the pause menu cycles Arc / Full / Off in this same dict.
+	if not tuning.has("fight_gauge"):
+		tuning["fight_gauge"] = "arc"
 	if loadouts.is_empty():
 		loadouts.append(Loadout.new())
 	sync_loadout_modifiers()

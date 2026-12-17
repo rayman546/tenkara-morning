@@ -33,6 +33,7 @@ extends CanvasLayer
 @onready var _tip_gauge_track: Control = get_node_or_null("RodTipGauge/Track") as Control
 @onready var _tip_gauge_zone: ColorRect = get_node_or_null("RodTipGauge/Track/SweetZone") as ColorRect
 @onready var _tip_gauge_marker: ColorRect = get_node_or_null("RodTipGauge/Track/TipMarker") as ColorRect
+@onready var _tension_arc: Control = get_node_or_null("TensionArc") as Control
 
 # Cache counters for the hot-path caching in refresh() (observable by tests).
 var _status_writes: int = 0
@@ -271,7 +272,20 @@ func refresh() -> void:
 	_rise_banner.visible = ((st == "RISING") or (st == "FIGHTING" and f.is_fish_surging())) and not end_up
 	if _rise_banner.visible and _rise_banner.has_node("Label"):
 		(_rise_banner.get_node("Label") as Label).text = "SURGE! Ease rod to center!" if (st == "FIGHTING" and f.is_fish_surging()) else "Rise! Strike!"
-	_fight_panel.visible = (st == "FIGHTING") and show_meter and not end_up
+	# Fight gauge (spec 3b / Topher 12-16): "arc" (default) shows the minimal
+	# tension arc and hides the old FightPanel bars; "full" keeps the bars; "off"
+	# shows neither. FightPanel and its bars stay in the scene for Full mode.
+	var gauge_mode := "arc"
+	if get_tree().root.has_node("Game"):
+		gauge_mode = str(get_tree().root.get_node("Game").tuning.get("fight_gauge", "arc"))
+	var fight_up: bool = (st == "FIGHTING") and show_meter and not end_up
+	_fight_panel.visible = fight_up and gauge_mode != "arc"
+	if _tension_arc != null:
+		_tension_arc.visible = fight_up and gauge_mode == "arc"
+		if _tension_arc.visible and _tension_arc.has_method("set_values"):
+			var fight_node: Variant = f.get("fight")
+			var accruing: bool = fight_node != null and float(fight_node.over_tension_time) > 0.0
+			_tension_arc.call("set_values", f.get_tension(), f.get_line_out_ratio(), accruing, f.is_fish_surging())
 	_catch_panel.visible = (st == "CAUGHT") and not end_up
 	if _notice_panel != null and _notice_label != null:
 		var esc_msg: String = str(f.last_escape_message)
