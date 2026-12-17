@@ -261,9 +261,10 @@ func test_pins_drawn_on_marked_copy_only(t) -> void:
 		_cleanup()
 		return
 	for pin: Vector2 in [Vector2(10, 10), Vector2(40, 50)]:
-		t.assert_true(plain.get_pixelv(pin) != marked.get_pixelv(pin),
-				"pixel at pin %s differs between plain and -marked copy" % str(pin))
-	var off_pin := Vector2(4, 60)  # in-bounds, far from both pins (ring radius is a few px)
+		var ring_px := pin + Vector2(22, 0)  # bold ring sits at RING_RADIUS from the pin
+		t.assert_true(plain.get_pixelv(ring_px) != marked.get_pixelv(ring_px),
+				"ring pixel %s differs between plain and -marked copy (pin %s)" % [str(ring_px), str(pin)])
+	var off_pin := Vector2(4, 60)  # in-bounds, far from both pins (ring radius is 22 px)
 	t.assert_eq(plain.get_pixelv(off_pin), marked.get_pixelv(off_pin),
 			"pixel away from pins is identical in both copies")
 	var j := _read_json(t, "%s/%s.json" % [TMP_DIR, id])
@@ -297,6 +298,105 @@ func test_fourth_pin_ignored(t) -> void:
 			t.assert_true(coords.has(str([first.x, first.y])),
 					"first three pins %s are the saved ones (no eviction/replacement)" % str(first))
 		t.assert_true(not coords.has(str([4, 4])), "the 4th pin (4,4) is absent from the saved pins")
+	_drop_node(node)
+	_cleanup()
+
+
+func test_thumbnail_scales_to_fit_wrap_not_native_texture_size(t) -> void:
+	var scr: Variant = _load_script(t)
+	if scr == null:
+		return
+	var node: Variant = _new_node(t, scr)
+	if node == null:
+		return
+	node.capture(_image(1600, 900))  # a real 16:9 screenshot
+	var wrap: Control = node.get("_thumb_wrap")
+	var thumb: TextureRect = node.get("_thumb")
+	if not (wrap is Control) or thumb == null:
+		t.assert_true(false, "thumbnail wrap + TextureRect exist after capture()")
+		_drop_node(node)
+		_cleanup()
+		return
+	var wrap_size := Vector2(wrap.custom_minimum_size)
+	wrap.size = wrap_size
+	# The display fix: the TextureRect must not demand the native 1600x900 texture
+	# size (EXPAND_KEEP_SIZE), or the wrap shows only its clipped top-left corner.
+	t.assert_eq(thumb.expand_mode, TextureRect.EXPAND_IGNORE_SIZE,
+			"thumbnail uses EXPAND_IGNORE_SIZE (never keeps native texture size)")
+	var min_size := thumb.get_combined_minimum_size()
+	t.assert_true(min_size.x <= wrap_size.x and min_size.y <= wrap_size.y,
+			"thumbnail minimum size fits the wrap, not the 1600x900 texture (got %s)" % str(min_size))
+	# Real display rect: the whole frame is fitted inside the wrap (cover its full
+	# height at 16:9), so display and click mapping cannot diverge.
+	var rect: Rect2 = node.call("_image_fit_rect")
+	t.assert_true(rect.position.y >= 0.0 and rect.size.y <= wrap_size.y + 0.5 \
+			and absf(rect.size.y - wrap_size.y) <= 0.5,
+			"displayed image spans the wrap height when scaled (got %s)" % str(rect))
+	t.assert_true(rect.size.x > 0.0 and rect.size.x <= wrap_size.x,
+			"displayed image stays inside the wrap (got %s)" % str(rect))
+	_drop_node(node)
+	_cleanup()
+
+
+func test_thumbnail_center_click_maps_to_image_center_and_letterbox_ignored(t) -> void:
+	var scr: Variant = _load_script(t)
+	if scr == null:
+		return
+	var node: Variant = _new_node(t, scr)
+	if node == null:
+		return
+	node.capture(_image(160, 90))  # 16:9 frame
+	var wrap: Control = node.get("_thumb_wrap")
+	if not (wrap is Control):
+		t.assert_true(false, "thumbnail wrap Control exists after capture()")
+		_drop_node(node)
+		_cleanup()
+		return
+	wrap.custom_minimum_size = Vector2(200, 200)  # size below the minimum is clamped
+	wrap.size = Vector2(200, 200)  # letterbox above/below (fitted height = 200 * 90/160 = 112.5)
+	# Centre click maps to the image centre (80, 45) within 2 px.
+	var img_p: Variant = node.call("_thumb_position_to_image", Vector2(100, 100))
+	t.assert_true(img_p is Vector2 and ((img_p as Vector2) - Vector2(80, 45)).length() <= 2.0,
+			"thumbnail centre maps to image centre within 2 px (got %s)" % str(img_p))
+	# Letterbox click adds no pin.
+	node.call("_add_pin_at_thumb", Vector2(100, 10))
+	var pins: Variant = node.get("_pins")
+	t.assert_true(pins is Array and (pins as Array).is_empty(), "letterbox click adds no pin")
+	# A centre click adds a pin at the image centre.
+	node.call("_add_pin_at_thumb", Vector2(100, 100))
+	pins = node.get("_pins")
+	if pins is Array and (pins as Array).size() == 1:
+		t.assert_true(((pins as Array)[0] as Vector2).distance_to(Vector2(80, 45)) <= 2.0,
+				"centre click pins the image centre within 2 px")
+	else:
+		t.assert_true(false, "centre click added exactly one pin (got %s)" % str(pins))
+	_drop_node(node)
+	_cleanup()
+
+
+func test_marked_image_has_bold_red_ring_at_pin(t) -> void:
+	var scr: Variant = _load_script(t)
+	if scr == null:
+		return
+	var node: Variant = _new_node(t, scr)
+	if node == null:
+		return
+	_reset_dir()
+	node.capture(_image(160, 90))
+	node.add_pin(Vector2(80, 45))
+	var id: String = node.save_note("ring", scr.build_context(), TMP_DIR)
+	var marked := Image.load_from_file("%s/%s-marked.png" % [TMP_DIR, id])
+	if marked == null:
+		t.assert_true(false, "-marked.png loads")
+		_drop_node(node)
+		_cleanup()
+		return
+	var red := Color(1.0, 25.0 / 255.0, 25.0 / 255.0)  # PIN_COLOR as stored in an RGB8 png
+	for off: Vector2 in [Vector2(22, 0), Vector2(-22, 0), Vector2(0, 22), Vector2(0, -22)]:
+		t.assert_eq(marked.get_pixelv(Vector2(80, 45) + off), red,
+				"red ring pixel at radius 22 around the pin (offset %s)" % str(off))
+	t.assert_true(marked.get_pixelv(Vector2(95, 45)) != red,
+			"15 px from the pin is inside the ring hole, not ring")
 	_drop_node(node)
 	_cleanup()
 
