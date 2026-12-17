@@ -36,6 +36,7 @@ var _last_cast_result: Dictionary = {}
 var _sasoi_times: Array[float] = []
 var _geo: AreaGeo
 var _geo_key := ""
+var _slip_spook_until: Dictionary = {}
 var rod_tip_height: float = 0.70
 var fight_log_path: String = "user://fight_log.jsonl"
 var fight_log_force: bool = false
@@ -103,6 +104,7 @@ func reset() -> void:
 	current_catch = {}
 	aim_pos = Vector3.ZERO
 	cast_tracker.clear()
+	_slip_spook_until.clear()
 	bite.active = false
 	fight.outcome = ""
 	_cast_timer = 0.0
@@ -588,6 +590,11 @@ func _is_active_fly_matched(area_id: String) -> bool:
 	return false
 
 
+# True while a hook slip still spooks this lane (slip_spook_s after the slip).
+func lane_slip_spook_active(lane_id: String) -> bool:
+	return lane_id != "" and _clock_s < float(_slip_spook_until.get(lane_id, 0.0))
+
+
 func _schedule_natural_bite() -> void:
 	var area_id := "stream2"
 	if get_tree() != null and get_tree().root.has_node("Game"):
@@ -598,6 +605,8 @@ func _schedule_natural_bite() -> void:
 	var rate: float = maxf(0.2, float(t.get("active_bite_rate_per_min", 1.5)))
 	var base_wait: float = (60.0 / rate) * 0.12 # ~4.8 s base wait in live play
 	var spook_mul: float = cast_tracker.spook_multiplier(active_lane_id, _clock_s)
+	if lane_slip_spook_active(active_lane_id):
+		spook_mul *= float(t.get("spook_penalty_mul", 0.5))
 	var match_mul: float = 0.7 if _is_active_fly_matched(area_id) else 1.0
 	# Living world: the overall bite wait is INDEPENDENT of stock — stock only
 	# scales a species' share of bites (bite_weight), never the frequency.
@@ -771,6 +780,10 @@ func strike() -> bool:
 		_hook_origin = drift.fly_pos
 		var cur_spd := sample_current(_hook_origin).length()
 		fight.start(current_fish_id, fish_tier, _gear_max_tier(), _tuning(), cur_spd, _rng.randi())
+		# Weak hookset: a strike in the outer 25 % of the bite window (either edge)
+		# hooks lightly; the slip limit for that fight is scaled down (fight.gd).
+		var frac := bite.elapsed / maxf(0.05, bite.window_seconds)
+		fight.weak_hook = frac < 0.25 or frac > 0.75
 		var bounds := _water_lateral_bounds(_hook_origin, fight.max_lateral_x)
 		fight.set_lateral_bounds(bounds.x, bounds.y)
 		_set_state("FIGHTING")
@@ -809,6 +822,17 @@ func step_fight(dt: float, rod_input: float) -> void:
 			last_escape_message = "Your %s snapped under heavy load!" % _tippet_display_name()
 		_set_state("IDLE")
 		escaped.emit("snapped")
+	elif fight.outcome == "slipped":
+		_log_fight("slipped")
+		last_escape_message = "Light hookset — it shook loose." if fight.weak_hook else "The hook pulled free — keep the line tight."
+		# Fly and tippet are kept; the hooked lane stays spooked for the full
+		# slip_spook_s window (the wariness entry alone would recover in ~11 s).
+		var slip_s := float(_tuning().get("slip_spook_s", 90.0))
+		if active_lane_id != "":
+			cast_tracker.add_wariness(active_lane_id, 1.0, _clock_s, slip_s)
+			_slip_spook_until[active_lane_id] = _clock_s + slip_s
+		_set_state("IDLE")
+		escaped.emit("slipped")
 	elif fight.outcome == "landed":
 		_log_fight("landed")
 		_net_timer = 0.6
