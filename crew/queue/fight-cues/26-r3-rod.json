@@ -1,0 +1,28 @@
+{
+ "id": "r3-rod",
+ "title": "Rod arc: butt follows the hand, bend arcs to the fish, per-rod flex",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "r3-rod-tests"
+ ],
+ "owns": [
+  "game/scripts/fishing/rod_visual.gd",
+  "game/scripts/area_base.gd",
+  "data/rod_line.json",
+  "data/items.json",
+  "tests/test_rod_line_v2.gd",
+  "tests/test_rod_cue_px.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-17-playtest-r3.md",
+  "research/gear-stats-rod-action.md",
+  "tests/test_rod_arc_r3.gd"
+ ],
+ "brief": "Build docs/design/2026-12-17-playtest-r3.md section A so tests/test_rod_arc_r3.gd passes. Topher's screenshot: /home/tomato/Games/vibes/tenkara-reference/playtest-notes/2026-12-17_164106.png. You may change tests/test_rod_line_v2.gd and tests/test_rod_cue_px.gd only where they assert the OLD single-side-vector behaviour, keeping their intent (load visibly bends the rod, tip moves toward a side fish, tremor, unsprung gameplay tip) and saying which asserts you changed and why. No fight.gd tuning changes.",
+ "checks": [
+  "out=$(TEST_SKIP=test_night_pool_light.gd,test_futon_sleep.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

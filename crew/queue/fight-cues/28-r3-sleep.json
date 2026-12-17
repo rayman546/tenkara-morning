@@ -1,0 +1,26 @@
+{
+ "id": "r3-sleep",
+ "title": "Sleep in the futon from 18:00",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "r3-sleep-tests",
+  "r3-night"
+ ],
+ "owns": [
+  "game/scripts/area_base.gd",
+  "data/areas/player_house.json",
+  "game/scripts/clock.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-17-playtest-r3.md",
+  "tests/test_futon_sleep.gd",
+  "tests/test_lw_core_fix.gd"
+ ],
+ "brief": "Build docs/design/2026-12-17-playtest-r3.md section C so tests/test_futon_sleep.gd passes, reusing the 2 AM auto-sleep path (autosave, wake). Topher's screenshot: /home/tomato/Games/vibes/tenkara-reference/playtest-notes/2026-12-17_163847-marked.png.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

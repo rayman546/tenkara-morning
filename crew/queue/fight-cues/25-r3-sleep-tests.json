@@ -1,0 +1,26 @@
+{
+ "id": "r3-sleep-tests",
+ "title": "Failing tests: sleep in the futon from 18:00",
+ "size": "S",
+ "worker": "msi",
+ "deps": [
+  "r3-night-tests"
+ ],
+ "expect_red": true,
+ "owns": [
+  "tests/test_futon_sleep.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-17-playtest-r3.md",
+  "game/scripts/clock.gd",
+  "tests/test_living_world_clock.gd",
+  "tests/test_lw_core_fix.gd",
+  "data/areas/player_house.json"
+ ],
+ "brief": "Write failing `tests/test_futon_sleep.gd` from docs/design/2026-12-17-playtest-r3.md section C 'Tests'. Look at /home/tomato/Games/vibes/tenkara-reference/playtest-notes/2026-12-17_163847-marked.png. Drive the futon through the area's interact path (find how the shop/NPC interact prompt is triggered in game/scripts/area_base.gd and use the same call a key press makes, not a private helper). Cases: hour 20.2 -> next day, hour == Clock.wake_hour_for(20.2), one save; hour 12 -> nothing changes and the prompt says 'Not tired yet'; hour 1.0 -> day not rolled twice; prompt text 'Sleep until morning' at 18.0-05.0. Confirm red.",
+ "checks": [
+  "out=$(TEST_ONLY=test_futon_sleep.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_futon_sleep.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
