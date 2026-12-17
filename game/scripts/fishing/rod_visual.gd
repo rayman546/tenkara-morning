@@ -53,8 +53,21 @@ func tip_bend_deg(load: float, cfg: Dictionary = {}) -> float:
 	return float(table[table.size() - 1][1])
 
 
-## Bend weight along the rod: the top `action` fraction bends, the butt stays
-## nearly straight (6:4 default). 0 in the butt, 1 at the tip.
+## Fraction of the rod that bends: `rod.flex` (Japanese ratio = the BENDING
+## fraction, 5:5 -> 0.5, 6:4 -> 0.4, 7:3 -> 0.3) from the equipped rod in
+## data/items.json, falling back to `rod.action` in data/rod_line.json (which is
+## also a bending fraction: 0.6 is really 4:6, not 6:4) for scenes/rods that do
+## not carry one. Each rod's `flex` decides WHERE the same tip angle accumulates
+## (r3: "different rods, 6:4, 7:3 ... would have different arcs"); visual only.
+static func flex_fraction(rod: Dictionary) -> float:
+	var flex: float = float(rod.get("flex", 0.0))
+	if flex > 0.0:
+		return clampf(flex, 0.05, 0.95)
+	return clampf(float(rod.get("action", 0.6)), 0.05, 0.95)
+
+
+## Bend weight along the rod: the top `flex` fraction bends, the butt stays
+## nearly straight. 0 in the butt, 1 at the tip.
 static func _action_weight(s: float, action: float) -> float:
 	var butt := 1.0 - action
 	if s <= butt:
@@ -62,26 +75,42 @@ static func _action_weight(s: float, action: float) -> float:
 	return clampf((s - butt) / action, 0.0, 1.0)
 
 
-## 12-point bend polyline from the hand. `side` is today's camera-right pressure
-## offset (a world-space vector, magnitude scales the lateral bend); `length` is
-## the unloaded reach. Pure function: no spring state is added here.
+## 12-point bend polyline from the hand (r3: docs/design/2026-12-17-playtest-r3.md
+## section A). `side` is the legacy camera-right pressure offset; `butt_dir` is the
+## direction the hand pushes the UNBENT rod (steering: rod_angle * rod.butt_lean_deg)
+## and `fish_dir` points from the rod toward the fish (magnitude = metres), so the
+## blade arcs from the hand's side back across to the line instead of leaning as one
+## hump. `length` is the unloaded reach. Pure function: no spring state is added here.
 func bend_points(hand: Vector3, fwd: Vector3, up: Vector3, side: Vector3, load: float,
-		length: float, cfg: Dictionary = {}) -> PackedVector3Array:
+		length: float, cfg: Dictionary = {}, butt_dir: Vector3 = Vector3.ZERO,
+		fish_dir: Vector3 = Vector3.ZERO) -> PackedVector3Array:
 	var rod := _rod_section(cfg)
-	var action: float = float(rod.get("action", 0.6))
+	var action: float = flex_fraction(rod)
 	var side_gain: float = float(rod.get("side_gain", 0.03))
 	var total_rad := deg_to_rad(tip_bend_deg(load, cfg))
 	var segs := 11
 	var seg_len := length / float(segs)
 	var droop := -up if up.length_squared() > 1e-6 else Vector3.DOWN
+	# The butt follows the hand: steering replaces the base direction, and it no
+	# longer goes into the bend vector (r3 step 1).
 	var base_dir := fwd.normalized() if fwd.length_squared() > 1e-6 else Vector3.FORWARD
+	if butt_dir.length_squared() > 1e-8:
+		base_dir = butt_dir.normalized()
 	# Exact rotations (not vector adds) so the accumulated bend equals
 	# tip_bend_deg(load) even at 85 deg; normalised action weights only decide
-	# WHERE the angle accumulates (6:4 keeps the butt nearly straight).
-	var bend_axis := base_dir.cross(droop)
-	var have_bend_axis := bend_axis.length_squared() > 1e-8
-	if have_bend_axis:
-		bend_axis = bend_axis.normalized()
+	# WHERE the angle accumulates (a stiff 7:3 keeps most of the butt straight).
+	# The bend plane tilts from straight-down droop toward the fish (r3 step 2):
+	# rod.fish_share of the tip angle curves toward the fish, the rest is the
+	# existing downward droop. Both parts share the SAME total tip_bend_deg(load).
+	var fish_share := clampf(float(rod.get("fish_share", 0.92)), 0.0, 1.0)
+	var droop_axis := base_dir.cross(droop)
+	if droop_axis.length_squared() > 1e-8:
+		droop_axis = droop_axis.normalized()
+	var fish_axis := Vector3.ZERO
+	if fish_dir.length_squared() > 1e-8:
+		var fa := base_dir.cross(fish_dir)
+		if fa.length_squared() > 1e-8:
+			fish_axis = fa.normalized()
 	var side_axis := Vector3.ZERO
 	var side_scalar := 0.0
 	if side.length_squared() > 1e-8:
@@ -105,8 +134,12 @@ func bend_points(hand: Vector3, fwd: Vector3, up: Vector3, side: Vector3, load: 
 		ang_bend += total_rad * u
 		ang_side += side_scalar * u
 		var dir := base_dir
-		if have_bend_axis:
-			dir = Basis(bend_axis, ang_bend) * dir
+		if droop_axis != Vector3.ZERO:
+			# Only the droop part of the tip angle while a fish pull is present.
+			var a_droop := ang_bend if fish_axis == Vector3.ZERO else ang_bend * (1.0 - fish_share)
+			dir = Basis(droop_axis, a_droop) * dir
+		if fish_axis != Vector3.ZERO:
+			dir = Basis(fish_axis, ang_bend * fish_share) * dir
 		if side_axis != Vector3.ZERO:
 			dir = Basis(side_axis, ang_side) * dir
 		dir = dir.normalized()

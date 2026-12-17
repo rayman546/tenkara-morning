@@ -2,6 +2,8 @@
   "rod": {
     "bend_table": [[0.0, 0.0], [0.3, 25.0], [0.75, 65.0], [1.2, 90.0]],
     "action": 0.6,
+    "butt_lean_deg": 40.0,
+    "fish_share": 0.92,
     "spring_omega": 28.0,
     "spring_zeta": 0.45,
     "side_gain": 0.6,

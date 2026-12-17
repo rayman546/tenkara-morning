@@ -94,7 +94,10 @@ func test_rod_line_json_has_spec_starting_values(t) -> void:
 			if knot.size() == 2:
 				t.assert_near(float(knot[0]), float(expect[i][0]), 1e-6, "bend_table knot %d load" % i)
 				t.assert_near(float(knot[1]), float(expect[i][1]), 1e-6, "bend_table knot %d deg" % i)
-	t.assert_near(float(rod.get("action", 0.0)), 0.6, 1e-6, "rod.action: 6:4 default (top 60%% bends)")
+	# r3 correction: rod.action is the BENDING fraction, so 0.6 is really 4:6 (not
+	# the 6:4 its old comment claimed); the per-rod data/items.json "flex" is the
+	# value the drawn rod uses, action stays the fallback for rods without one.
+	t.assert_near(float(rod.get("action", 0.0)), 0.6, 1e-6, "rod.action: 0.6 fallback bending fraction (really 4:6, r3)")
 	t.assert_near(float(rod.get("spring_omega", 0.0)), 28.0, 1e-6, "rod.spring_omega: 28 rad/s")
 	t.assert_near(float(rod.get("spring_zeta", 0.0)), 0.45, 1e-6, "rod.spring_zeta: 0.45")
 	# Line: XPBD + slack + taut blend + drag constants.
@@ -140,6 +143,8 @@ func test_rod_bend_points_and_tip_angle_bands(t) -> void:
 			"sweet-spot band (load 0.31-0.75) must map to 15-55 deg +/-3, got %.2f" % sweet)
 
 
+# Name kept ("six_four"): the butt-share assert below is unchanged from rod v2;
+# r3 only corrected the LABEL of rod.action (0.6 = 4:6, see above).
 func test_rod_six_four_action_and_side_pressure(t) -> void:
 	var cfg := _load_cfg(t)
 	var inst: Variant = _rod(t)
@@ -162,7 +167,9 @@ func test_rod_six_four_action_and_side_pressure(t) -> void:
 		t.assert_true(total_deg > 0.01, "a loaded rod must actually bend (load 0.2 gave %.3f deg)" % total_deg)
 		t.assert_true(butt_deg < 0.10 * total_deg,
 				"6:4 action: at load 0.2 the butt 40%% bends < 10%% of the total (butt %.3f of %.3f deg)" % [butt_deg, total_deg])
-	# Side pressure bends laterally along the side vector (today's camera-right offset).
+	# Legacy `side` pressure still bends laterally along the side vector: r3 moved
+	# steering/fish-pull OFF that path (butt_dir + fish_dir instead), the helper
+	# argument itself stays for the pure rod maths.
 	var plain: PackedVector3Array = inst.call("bend_points", hand, fwd, up, Vector3.ZERO, 0.5, 3.0, cfg)
 	var pushed: PackedVector3Array = inst.call("bend_points", hand, fwd, up, Vector3.RIGHT, 0.5, 3.0, cfg)
 	if plain.size() == 12 and pushed.size() == 12:
@@ -422,4 +429,93 @@ func test_area_base_v2_rod_line_integration(t) -> void:
 	var tip_after: Vector3 = area.call("get_rod_tip_world_pos")
 	t.assert_true(tip_after.distance_to(tip_before) < 1e-6,
 			"get_rod_tip_world_pos() must return the unsprung tip: kick changed it by %.4f m" % tip_after.distance_to(tip_before))
+	_cleanup(area, f)
+
+# --- live drawn rod: r3 arc, butt with the hand / blade across to the fish -----
+
+
+# Real stream2 fight frozen exactly like tests/test_rod_cue_px.gd, with the
+# steer/fish pose r3 section A describes (steer LEFT, fish 2 m camera-RIGHT).
+func _start_steer_left_fish_right(t) -> Node:
+	var g := _autoload("Game")
+	var f := _autoload("Fishing")
+	if g == null or f == null:
+		t.assert_true(false, "Game/Fishing autoload missing")
+		return null
+	g.load_area("stream2")
+	f.set_seed(4)
+	f.reset()
+	f.natural_bites_enabled = false
+	f.cast_to(Vector3(0.0, -0.04, -2.7))
+	f.advance_time(0.4)
+	f.trigger_rise("fish_iwana_t1", true)
+	f.strike()
+	f.fight.run_dir = 1
+	f.fight.run_timer = 999.0
+	f.fight.surge_cooldown = 999.0
+	f.fight.is_surging = false
+	f.fight.surge_timer = 0.0
+	f.fight.rod_angle = -1.0
+	f.fight.fish_x = 2.0
+	f.fight.tension = 0.65
+	return f
+
+
+# Segment directions of the DRAWN rod ribbon (pairs of vertices per polyline point).
+func _drawn_rod_dirs(area: Node) -> Array[Vector3]:
+	var mi := area.get_node_or_null("ProceduralRod") as MeshInstance3D
+	var out: Array[Vector3] = []
+	if mi == null or not (mi.mesh is ImmediateMesh):
+		return out
+	var im := mi.mesh as ImmediateMesh
+	if im.get_surface_count() == 0:
+		return out
+	var arrays: Array = im.surface_get_arrays(im.get_surface_count() - 1)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var n := verts.size() / 2
+	for i in range(1, n):
+		var c0 := (verts[(i - 1) * 2] + verts[(i - 1) * 2 + 1]) * 0.5
+		var c1 := (verts[i * 2] + verts[i * 2 + 1]) * 0.5
+		var d := c1 - c0
+		out.append(d.normalized() if d.length_squared() > 1e-12 else Vector3.FORWARD)
+	return out
+
+
+## r3 regression guard on the LIVE scene: test_rod_arc_r3.gd feeds butt_dir to the
+## helper directly, so a reversed steering sign in area_base (butt leaning opposite
+## the steer, or leaning with a right-running fish) passes there. This measures the
+## drawn polyline itself: steer left + fish 2 m right must put the first segment
+## camera-LEFT and the last segment camera-RIGHT (the cross-back).
+func test_live_steer_left_fish_right_drawn_rod_arcs_back(t) -> void:
+	var f := _autoload("Fishing")
+	var area := _make_area(t)
+	if area == null:
+		_cleanup(area, f)
+		return
+	if _start_steer_left_fish_right(t) == null or f.get_state() != "FIGHTING":
+		t.assert_true(false, "must be FIGHTING for the live rod-arc check (got %s)" % ("null" if f == null else f.get_state()))
+		_cleanup(area, f)
+		return
+	var cam := area.get("_camera") as Camera3D
+	t.assert_true(cam != null, "stream2 area must own its gameplay camera (_camera)")
+	if cam == null:
+		_cleanup(area, f)
+		return
+	var cam_right := cam.global_transform.basis.x
+	cam_right.y = 0.0
+	cam_right = cam_right.normalized() if cam_right.length_squared() > 0.0001 else Vector3.RIGHT
+	for _i in 30:
+		area.call("_update_fishing_visuals", 0.016)
+	var dirs := _drawn_rod_dirs(area)
+	t.assert_eq(dirs.size(), 11, "the drawn rod ribbon must hold 11 segments")
+	if dirs.size() != 11:
+		_cleanup(area, f)
+		return
+	var d_first: float = dirs[0].dot(cam_right)
+	var d_last: float = dirs[10].dot(cam_right)
+	print("ROD_LINE_R3 live steer-left/fish-right: first seg dot(cam_right) %.3f (want < -0.25), last %.3f (want > +0.15)" % [d_first, d_last])
+	t.assert_true(d_first < -0.25,
+			"live steer left: the drawn rod's first segment must point camera-left with the hand's push (dot %.3f, want < -0.25; printed as ROD_LINE_R3)" % d_first)
+	t.assert_true(d_last > 0.15,
+			"live steer left + fish right: the drawn arc must cross back so the last segment points camera-right at the fish (dot %.3f, want > +0.15; printed as ROD_LINE_R3)" % d_last)
 	_cleanup(area, f)
