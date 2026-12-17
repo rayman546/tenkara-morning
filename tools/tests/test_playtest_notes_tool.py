@@ -91,6 +91,12 @@ class PlaytestNotesToolTest(unittest.TestCase):
             self.assertNotEqual(r2.returncode, 0)
             self.assertNotIn("IndexError", r2.stderr)
         self.assertEqual(self.read_note(ID_NEW)["status"], "new")
+        # queued/dup reject extra trailing arguments (and leave the note untouched).
+        for status, target in (("queued", "job-9"), ("dup", ID_OTHER)):
+            r3 = self.run_tool("mark", ID_NEW, status, target, "extra")
+            self.assertNotEqual(r3.returncode, 0)
+            self.assertNotIn("IndexError", r3.stderr)
+        self.assertEqual(self.read_note(ID_NEW)["status"], "new")
 
     def test_scenario_output_parses_and_contains_teleport_and_clock(self):
         r = self.run_tool("scenario", ID_NEW)
@@ -99,21 +105,61 @@ class PlaytestNotesToolTest(unittest.TestCase):
         self.assertTrue(path.is_file(), f"scenario not written: {r.stdout!r}")
         sc = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(sc["scene"], "res://game/scenes/stream2.tscn")
-        evals = [s["eval"] for s in sc["steps"] if "eval" in s]
+        steps = sc["steps"]
+        evals = [s["eval"] for s in steps if "eval" in s]
         self.assertTrue(any("Clock.set('hour'" in e for e in evals), evals)
         self.assertTrue(any("Clock.set('day'" in e for e in evals), evals)
         self.assertTrue(any("Clock.set('paused', true)" == e for e in evals), evals)
         self.assertTrue(any("Clock.set('season_index'" in e for e in evals), evals)
-        self.assertTrue(any('season_id' in e and "autumn" in e for e in evals), evals)
+        # Teleport present.
         self.assertTrue(
             any("global_position" in e and "Vector3(" in e for e in evals), evals)
+        # Semantic ordering checks (the old string-only checks let ineffective
+        # camera steps through): index of the first step matching a predicate.
+        def idx(pred: object) -> int:
+            hits = [i for i, s in enumerate(steps) if "eval" in s and pred(s["eval"])]
+            self.assertTrue(hits, f"no eval matches {pred}: {evals}")
+            return hits[0]
+
+        wait_idx = [i for i, s in enumerate(steps) if "wait" in s]
+        self.assertTrue(wait_idx)
+        last_wait = wait_idx[-1]
+
+        # The area camera must be frozen after the wait and before the camera
+        # is placed, or AreaBase._process lerps it back. Node has no 'paused'
+        # property (only SceneTree does), so the ONLY valid freeze call on the
+        # area root is set_process(false); a set('paused', ...) eval would
+        # silently do nothing and must not pass.
+        freeze_idx = idx(lambda e: e == "Stream2.set_process(false)")
+        self.assertGreater(freeze_idx, last_wait)
+        self.assertFalse(
+            any("set('paused'" in e and e.startswith("Stream2.") for e in evals),
+            evals)
+
         # Camera position + yaw from the note.
+        cam_idx = idx(lambda e: "Camera3D" in e and "global_position" in e)
+        self.assertGreater(cam_idx, freeze_idx, "camera placed before the area freeze")
+        yaw_idx = idx(lambda e: "camera_yaw_rad" in e and "deg_to_rad" in e)
+        self.assertGreater(yaw_idx, freeze_idx)
+        # The camera is aimed at the angler once (AreaBase does it per frame).
+        self.assertTrue(any("Camera3D" in e and "look_at" in e for e in evals), evals)
+
+        # Facing: yaw must be applied first (or the facing refreshed with the
+        # new yaw afterwards), because set_facing derives the sprite direction
+        # from camera_yaw_rad.
+        facing_idx = idx(lambda e: "set_facing(Vector2(" in e)
+        self.assertLess(yaw_idx, facing_idx)
         self.assertTrue(
-            any("Camera3D" in e and "global_position" in e for e in evals), evals)
-        self.assertTrue(
-            any("camera_yaw_rad" in e and "deg_to_rad" in e for e in evals), evals)
+            any("refresh_facing_for_camera" in e for e in evals), evals)
+
+        # The season must actually reach the palette: setting Clock.season_id
+        # alone never emits season_changed, so an explicit emit must follow it.
+        season_idx = idx(lambda e: "season_id" in e and "autumn" in e)
+        emit_idx = idx(lambda e: "season_changed" in e and "autumn" in e)
+        self.assertGreater(emit_idx, season_idx)
+
         # The shot is named note_<id> exactly once.
-        shots = [s["shot"] for s in sc["steps"] if "shot" in s]
+        shots = [s["shot"] for s in steps if "shot" in s]
         self.assertEqual(shots, [f"note_{ID_NEW}"])
 
     def test_show_prints_json_and_image_path(self):
