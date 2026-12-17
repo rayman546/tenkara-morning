@@ -8,7 +8,8 @@
     "notes-impl",
     "notes-tool",
     "notes-tool-fix",
-    "notes-impl-fix"
+    "notes-impl-fix",
+    "notes-impl-fix-fix"
   ],
   "owns": [
     "tests/scenarios/playtest_notes.json",
