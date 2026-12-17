@@ -1,0 +1,25 @@
+{
+ "title": "Review frames: F1 notes flow after notes-polish (re-shoot)",
+ "size": "S",
+ "worker": "tomato",
+ "owns": [
+  "tests/scenarios/playtest_notes.json",
+  "docs/art/look-notes/playtest-notes.md"
+ ],
+ "context": [
+  "docs/design/2026-12-16-playtest-notes.md",
+  "tests/scenarios/fight_cues.json",
+  "game/scripts/keybot.gd"
+ ],
+ "checks": [
+  "test -f docs/art/look-notes/playtest-notes.md && ls /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-playtest-notes-2/*.png >/dev/null 2>&1"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "id": "notes-frames-2",
+ "vision": true,
+ "deps": [
+  "notes-polish"
+ ],
+ "brief": "Fresh job on the current integration (includes notes-polish). Previous attempt's notes were wrong in two ways: do not claim a darkened/paused overlay unless pixels outside the panel actually differ from 01; describe pin markers exactly as drawn. Re-shoot ALL frames into /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-playtest-notes-2/ (fresh folder, notes in its notes/ subfolder). Read 02 and the new -marked.png: is the whole frame visible in the thumbnail, are pins readable? Run the repro scenario; does its camera match 01? Then rewrite docs/art/look-notes/playtest-notes.md from these frames. Base brief: \nScenario `tests/scenarios/playtest_notes.json` (stream2, Clock paused): shot 01 plain gameplay; press F1 (KeyBot or Input.parse_input_event of the dev_note action); add two pins via the panel API; shot 02 panel open; type a note via the API and save with TENKARA_NOTES_DIR pointing at /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-playtest-notes-2/notes/; shot 03 after close (toast). Run gshot into /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-playtest-notes-2/. READ all frames AND the saved <id>.png / -marked.png: confirm the panel is NOT in the saved screenshot and the pins are on the marked copy. Then run `tools/playtest-notes scenario <id>` on that note, run the produced scenario with gshot into the same folder, and say whether the repro frame matches shot 01. Look note: one line per image, only what is visible."
+}

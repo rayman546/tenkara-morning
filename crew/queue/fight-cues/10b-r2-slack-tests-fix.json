@@ -1,0 +1,25 @@
+{
+ "id": "r2-slack-tests-fix",
+ "title": "Fix-up: Failing test: following the fish gives slack and the hook slips (driven through step input only)",
+ "size": "S",
+ "worker": "tomato",
+ "owns": [
+  "tests/test_fight_slack_live.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-16-fight-cues-fish-loss.md",
+  "game/scripts/fishing/fight.gd",
+  "tests/test_fish_loss.gd",
+  "data/tuning.json"
+ ],
+ "brief": "The reviewer asked for these changes:\n- `test_opposing_before_limit_resets_no_slip` can pass vacuously: with its 2s + 1s + 2s schedule the fight actually ends in `line_out`, yet the assertion only requires `outcome != \"slipped\"` and `fail_reason != \"slack\"`. Assert the fight is still running (`outcome == \"\"`, `fail_reason == \"\"`) and shorten/adjust the cycles or opposition so `line_out` stays below 4.5 m.\n- Add a guard in that test that the first follow cycle really drove tension below `SLIP_TENSION` before opposing (so slack must be accrued and then cleared), otherwise it passes today without exercising the reset path.\n- Drop the `run_timer = 999.0` override: the brief only asks to seed the RNG and set `run_dir` explicitly; overriding `run_timer` bypasses seeded timer flips that `_follow_until_end` already handles by re-reading `f.run_dir`.\n- Add the missing trailing newline.\n\nOrchestrator: all four points stand.\n\nThe original brief:\nWrite failing `tests/test_fight_slack_live.gd` from `docs/design/2026-12-16-fight-cues-fish-loss.md` section 'Topher's play (2026-12-16 night) \u2192 round 2' item 1. Drive fight.gd ONLY through `start()` and `step(dt, rod_input)` \u2014 never assign tension/slack_time. Seed the RNG; set run_dir explicitly. Assert: centred rod (input 0) holds tension ~0.16 and never slips in 10 s; rod following the run (rod_input = run_dir, full follow) drives tension below 0.12 within 1 s and a tier 3 fish slips (outcome \"slipped\", reason \"slack\") within grace + 1.4 s + 1 s; tier 1 takes longer than tier 3; opposing again before the limit resets toward no slip; partial follow (0.5) gives load ~0.08. Confirm red (the 0.16 floor makes it fail today).",
+ "checks": [
+  "out=$(TEST_ONLY=test_fight_slack_live.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fight_slack_live.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "riffle-seam-fix"
+ ],
+ "base_branch": "crew/fight-cues/r2-slack-tests"
+}

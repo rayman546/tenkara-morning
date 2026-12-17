@@ -1,0 +1,30 @@
+{
+ "id": "notes-tool",
+ "title": "tools/playtest-notes: list/show/mark/scenario for the orchestrator",
+ "size": "S",
+ "worker": "msi",
+ "deps": [
+  "r2-audio",
+  "r2-audio-fix"
+ ],
+ "owns": [
+  "tools/playtest-notes",
+  "tools/tests/test_playtest_notes_tool.py",
+  "tools/tests/fixtures/playtest-notes/2026-12-16_140512.json",
+  "tools/tests/fixtures/playtest-notes/2026-12-16_140512.png",
+  "tools/tests/fixtures/playtest-notes/2026-12-16_141003.json",
+  "tools/tests/fixtures/playtest-notes/2026-12-16_141003.png"
+ ],
+ "context": [
+  "docs/design/2026-12-16-playtest-notes.md",
+  "tools/gshot",
+  "tests/scenarios/fight_cues.json",
+  "tools/gshot_driver.gd"
+ ],
+ "brief": "Write `tools/playtest-notes` (Python 3, stdlib only, executable) per `docs/design/2026-12-16-playtest-notes.md` 'Orchestrator side': list / show / mark / scenario, notes dir from env TENKARA_NOTES_DIR else `<repo>/../tenkara-reference/playtest-notes`. `scenario <id>` writes a gshot scenario JSON (format: copy tests/scenarios/fight_cues.json and what tools/gshot_driver.gd supports) that loads the note's scene, sets Clock day/hour and pauses it, teleports the player to position/facing, and takes one shot `note_<id>`; print its path. Write fixture notes (2 JSON + tiny 8x8 PNGs) under tools/tests/fixtures/playtest-notes/ and `tools/tests/test_playtest_notes_tool.py` (unittest, runs the CLI via subprocess with TENKARA_NOTES_DIR=a temp copy of the fixtures): list shows only status new; mark changes status and is idempotent; scenario output parses and contains the teleport and clock steps. Fixture file names are fixed: 2026-12-16_140512 and 2026-12-16_141003 (.json + .png each).",
+ "checks": [
+  "python3 -m unittest discover -s tools/tests -p 'test_playtest_notes_tool.py' -q 2>&1 | tail -3 | grep -q '^OK'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

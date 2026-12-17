@@ -1,0 +1,36 @@
+{
+ "id": "notes-impl-fix-fix",
+ "title": "Fix-up: Fix-up: F1 playtest notes panel (dev builds only)",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "game/ui/dev_notes.gd",
+  "game/ui/dev_notes.tscn",
+  "project.godot",
+  "game/scripts/game.gd",
+  "game/ui/pause_menu.gd",
+  "game/ui/pause_menu.tscn",
+  "tests/test_playtest_notes.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-playtest-notes.md",
+  "project.godot",
+  "game/scripts/game.gd",
+  "game/ui/pause_menu.gd",
+  "game/scripts/keybot.gd",
+  "tests/run_tests.gd",
+  "tests/test_playtest_notes.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\nafter review fixes: author needs files it does not own: tests/test_playtest_notes.gd: add the fixture test (temp `user://` layout: `.git` file \u2192 `worktrees/<name>` \u2192 `commondir` \u2192 loose ref; packed-refs case; detached HEAD) calling `DevNotes.git_commit_in()` \u2014 the logic is proven in `.crew-scratch/git_commit_probe.gd` but not in the shipped suite.\n\nOrchestrator: NEEDS granted. In tests/test_playtest_notes.gd you may only ADD new test functions (the three git_commit_in cases: linked worktree loose ref, packed-refs, detached HEAD); do not change or remove existing ones.\n\nThe original brief:\nThe reviewer asked for these changes:\n- `DevNotes.git_commit()` returns `\"\"` in every tm-crew worktree (including `_integration`): it looks for the ref file inside the worktree gitdir, but linked worktrees keep refs in the common dir referenced by `gitdir`/`commondir`. Resolve `commondir` and follow packed-refs too so notes captured from worktrees carry the real commit hash.\n- Minor: `_begin_capture()` relies on the previously presented frame with no `RenderingServer.frame_post_draw` path; acceptable per brief, but the comment stating awaiting would save \"the NEXT frame\" is inaccurate \u2014 verify F1 actually captures the frame just shown in a real gshot/manual run.\n\nOrchestrator: point 1 stands and matters (Topher plays from ~/Games/vibes/tm-crew/_integration, a linked worktree): resolve `.git` file -> gitdir -> `commondir`, read HEAD in the worktree gitdir, then the ref under the common dir, then packed-refs; detached HEAD = the hash itself. Add a test with a fixture directory layout mimicking a linked worktree (temp dir under user://) so it is proven, not assumed. Point 2: fix the comment to say what the code really does; the end-to-end capture check is done by the notes-frames job.\n\nThe original brief:\nImplement `docs/design/2026-12-16-playtest-notes.md` 'In game' + 'Saved per note' so tests/test_playtest_notes.gd passes and every other test stays green. Add the `dev_note` action (F1) to project.godot. Instance dev_notes.tscn from game.gd only when `DevNotes.enabled(OS.is_debug_build())`. Capture the frame BEFORE showing the panel (await one RenderingServer.frame_post_draw only if needed; capture first). Notes dir: env TENKARA_NOTES_DIR else `/home/tomato/Games/vibes/tenkara-reference/playtest-notes/` \u2014 better: resolve `<project>/../tenkara-reference/playtest-notes` from ProjectSettings.globalize_path(\"res://\"), falling back to the main repo's sibling when run from tm-crew/_integration (check both; create the dir). Pause-menu line 'Playtest notes: N' (count of status new). Never edit tests.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "notes-tests",
+  "notes-tests-fix"
+ ],
+ "base_branch": "crew/fight-cues/notes-impl-fix"
+}

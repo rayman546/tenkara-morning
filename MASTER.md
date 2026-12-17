@@ -271,7 +271,7 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
      stiff" → tuned 25/65/90°, slack 0.04, taut 0.2–0.6; hookset whip not refined now). Was: load-driven 3-state rod bend (6:4 action), springy tip (hookset whip,
      surge kick, overload tremor), 16-node XPBD line that sags slack and blends straight when taut;
      visuals only, fight maths untouched. Spec `docs/design/2026-12-16-rod-line-v2.md`.
-   - **3b. Fight cues + fish loss — BUILT on `crew/fight-cues/integration` (`316cebc`, 494/0) 2026-12-16, awaiting Topher's play.** Also fixed: the stream riffle water slit (rotated box → wedge). Topher: tension arc ON by
+   - **3b. Fight cues + fish loss — round 2 BUILT on `crew/fight-cues/integration` (`7fcf684`, 522/0) 2026-12-17, awaiting Topher's play (with F1 notes).** Also fixed: the stream riffle water slit (rotated box → wedge). Topher: tension arc ON by
      default; rod–line zone NOT now; rod must bend toward a running fish; slip spooks the lane (60–120 s ok);
      early game stays relaxed (tier-scaled timers). Spec `docs/design/2026-12-16-fight-cues-fish-loss.md`. Was: tension audio (two crossfaded loops), rumble, optional minimal
      tension arc (accessibility), hook slip, rod–line zone, weaker hookset; built on 3a. Research
@@ -305,8 +305,8 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
 - **NPC aliveness:** personal week stories, town gossip about other NPCs, richer personas — truthful
   world facts stay hard-grounded. Needs a design pass (what an NPC "did this week" is generated from;
   gossip graph between NPCs). Conversation UI pass separate. Research `research/npc-models.md`.
-- **Playtest notes (F1) — Topher 2026-12-16 (from an r/ClaudeAI workflow post), QUEUED `crew/queue/playtest-notes`,
-  runs after 3b merges (both touch the pause menu).** F1 in dev builds: screenshot (taken before the panel opens) +
+- **Playtest notes (F1) — Topher 2026-12-16 (from an r/ClaudeAI workflow post). BUILT 2026-12-17 inside the fight-cues run
+  (same integration branch, `7fcf684`); frames verified (whole-frame thumbnail, numbered ring pins, real commit from worktrees).** F1 in dev builds: screenshot (taken before the panel opens) +
   note (Superwhisper works) + up to 3 pins + game state JSON, saved to `tenkara-reference/playtest-notes/`.
   Notes are NOT auto-fixed by an agent: the orchestrator triages them into crew jobs after a playtest
   (`tools/playtest-notes`, with a gshot repro scenario per note). Spec `docs/design/2026-12-16-playtest-notes.md`.

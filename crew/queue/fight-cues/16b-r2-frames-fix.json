@@ -1,0 +1,27 @@
+{
+ "id": "r2-frames-fix",
+ "title": "Fix-up: Review frames round 2: rod at low/mid/high load, following the fish into a slip",
+ "size": "S",
+ "worker": "tomato",
+ "owns": [
+  "tests/scenarios/fight_cues_r2.json",
+  "docs/art/look-notes/fight-cues-r2.md"
+ ],
+ "context": [
+  "docs/design/2026-12-16-fight-cues-fish-loss.md",
+  "tests/scenarios/fight_cues.json"
+ ],
+ "brief": "The reviewer asked for these changes:\n- Fix 01 note: a green arc sliver is visible at the rod tip; \u201cno tension arc drawn\u201d is wrong.\n- Correct the final-line pixel claims: the tip drops about 40 px from 01\u219202 and about 75 px from 01\u219203 (1600\u00d7900), not roughly 60/95; reassess \u201cat a glance\u201d without invented numbers and without using the 05 line loop as a rod cue.\n- Fix 05 note: the pale arc sliver is to the right and slightly below the tip, not above/right.\n- Fix 06 note: a small white crescent/boil arc is still visible near the fish inside the aim circle, so \u201cno line or arc in the water\u201d is inaccurate.\n\nOrchestrator: all points stand. Do NOT re-shoot; only rewrite docs/art/look-notes/fight-cues-r2.md from the existing frames. Describe only what you see; give no pixel numbers unless you measured them in this attempt (say how). Orchestrator's own read for comparison: 01 rod nearly straight, line slightly bowed; 03 rod bent deep with the tip dropped toward the fish; 05 slack line in a big belly, rod upright; 06 slip message, idle reach ring.\n\nThe original brief:\nCopy tests/scenarios/fight_cues.json to tests/scenarios/fight_cues_r2.json. Shots: 01/02/03 the same fish at tension ~0.2 / ~0.55 / ~0.95 (drive it with rod input: center / oppose / oppose during a surge; do not assign tension), 04 fish running left 1.2 s unsteered, 05 rod FOLLOWING the run (hold the steer in the fish's direction) 1 s, 06 after the hook slips from following (message visible). gshot into /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-fight-cues-r2/ (mkdir -p). READ every frame; look note one line each, only what is visible; final line: does the rod alone (ignore the arc) tell low / mid / high load apart at a glance? End with a newline.",
+ "checks": [
+  "test -f docs/art/look-notes/fight-cues-r2.md && ls /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-fight-cues-r2/*.png >/dev/null 2>&1"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "r2-rod",
+  "r2-audio",
+  "r2-audio-fix"
+ ],
+ "vision": true,
+ "base_branch": "crew/fight-cues/r2-frames"
+}

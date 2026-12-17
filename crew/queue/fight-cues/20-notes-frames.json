@@ -1,0 +1,29 @@
+{
+  "id": "notes-frames",
+  "title": "Review frame: F1 note panel open over the stream",
+  "size": "S",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "notes-impl",
+    "notes-tool",
+    "notes-tool-fix",
+    "notes-impl-fix",
+    "notes-impl-fix-fix"
+  ],
+  "owns": [
+    "tests/scenarios/playtest_notes.json",
+    "docs/art/look-notes/playtest-notes.md"
+  ],
+  "context": [
+    "docs/design/2026-12-16-playtest-notes.md",
+    "tests/scenarios/fight_cues.json",
+    "game/scripts/keybot.gd"
+  ],
+  "brief": "Scenario `tests/scenarios/playtest_notes.json` (stream2, Clock paused): shot 01 plain gameplay; press F1 (KeyBot or Input.parse_input_event of the dev_note action); add two pins via the panel API; shot 02 panel open; type a note via the API and save with TENKARA_NOTES_DIR pointing at /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-playtest-notes/notes/; shot 03 after close (toast). Run gshot into /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-playtest-notes/. READ all frames AND the saved <id>.png / -marked.png: confirm the panel is NOT in the saved screenshot and the pins are on the marked copy. Then run `tools/playtest-notes scenario <id>` on that note, run the produced scenario with gshot into the same folder, and say whether the repro frame matches shot 01. Look note: one line per image, only what is visible.",
+  "checks": [
+    "test -f docs/art/look-notes/playtest-notes.md && ls /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-playtest-notes/*.png >/dev/null 2>&1"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

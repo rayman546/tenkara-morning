@@ -1,0 +1,29 @@
+{
+ "id": "r3-rod-tests",
+ "title": "Failing tests: rod butt follows the hand, bend arcs to the fish, per-rod flex",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "notes-frames-2"
+ ],
+ "expect_red": true,
+ "owns": [
+  "tests/test_rod_arc_r3.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-17-playtest-r3.md",
+  "research/gear-stats-rod-action.md",
+  "game/scripts/fishing/rod_visual.gd",
+  "game/scripts/area_base.gd",
+  "tests/test_rod_line_v2.gd",
+  "tests/test_rod_cue_px.gd",
+  "data/rod_line.json",
+  "data/items.json"
+ ],
+ "brief": "Write failing `tests/test_rod_arc_r3.gd` from docs/design/2026-12-17-playtest-r3.md section A 'Tests'. Read Topher's screenshot /home/tomato/Games/vibes/tenkara-reference/playtest-notes/2026-12-17_164106.png first (steering left, fish right, the whole rod swings right: that is the bug). Pure `bend_points` cases (steer left/fish right crossing arc; steer right/fish right; steer 0/fish right; flex 0.3 vs 0.5 bend location and equal total tip angle within 2 deg) and the live check that equipping rod_master_t3 makes the drawn rod use flex 0.3. The new `bend_points` signature is the impl's choice: write the tests against a small documented helper contract you define at the top of the test file (e.g. a `butt_dir` argument and a fish-direction argument), and keep it minimal. Print measured dots/angles. Confirm red.",
+ "checks": [
+  "out=$(TEST_ONLY=test_rod_arc_r3.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_rod_arc_r3.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

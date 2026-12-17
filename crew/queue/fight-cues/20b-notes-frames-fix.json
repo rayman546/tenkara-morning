@@ -1,0 +1,32 @@
+{
+ "id": "notes-frames-fix",
+ "title": "Fix-up: Review frame: F1 note panel open over the stream",
+ "size": "S",
+ "worker": "tomato",
+ "owns": [
+  "tests/scenarios/playtest_notes.json",
+  "docs/art/look-notes/playtest-notes.md"
+ ],
+ "context": [
+  "docs/design/2026-12-16-playtest-notes.md",
+  "tests/scenarios/fight_cues.json",
+  "game/scripts/keybot.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- `docs/art/look-notes/playtest-notes.md`: drop the \"darkened (paused) frame\" / \"bright again\" wording for 02 and 03 \u2014 pixels outside the panel in `02_panel_open.png` are identical to `01_plain.png` (no dim overlay is visible).\n- 02's thumbnail does not show \"red pin dots\": it shows red numeral labels `1` and `2` offset from the pin spots (the numbered red rings only exist on `-marked.png`); describe what is actually visible.\n- Separate tool issue (not owned by this job): `tools/playtest-notes scenario` reads `doc[\"camera\"]`/`yaw_deg`, but `DevNotes` saves top-level `camera_position`/`camera_yaw`, so the generated repro scenario omits camera placement and only matched `01_plain.png` here because the default camera happened to equal the saved one.\n\nOrchestrator: the two note-wording points stand; the tool issue is fixed by the new notes-polish job (this job runs after it). RE-SHOOT all frames into the same folder (clear the old notes/ subfolder files first is not allowed \u2014 use a fresh notes dir `notes2/`), read 02 and the new -marked.png and say whether the whole frame is visible in the thumbnail and the pins are readable; run the repro scenario and say whether its camera matches 01.\n\nThe original brief:\nScenario `tests/scenarios/playtest_notes.json` (stream2, Clock paused): shot 01 plain gameplay; press F1 (KeyBot or Input.parse_input_event of the dev_note action); add two pins via the panel API; shot 02 panel open; type a note via the API and save with TENKARA_NOTES_DIR pointing at /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-playtest-notes/notes/; shot 03 after close (toast). Run gshot into /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-playtest-notes/. READ all frames AND the saved <id>.png / -marked.png: confirm the panel is NOT in the saved screenshot and the pins are on the marked copy. Then run `tools/playtest-notes scenario <id>` on that note, run the produced scenario with gshot into the same folder, and say whether the repro frame matches shot 01. Look note: one line per image, only what is visible.",
+ "checks": [
+  "test -f docs/art/look-notes/playtest-notes.md && ls /home/tomato/Games/vibes/tenkara-reference/review/2026-12-16-playtest-notes/*.png >/dev/null 2>&1"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "notes-frames-2",
+  "notes-impl",
+  "notes-impl-fix",
+  "notes-impl-fix-fix",
+  "notes-polish",
+  "notes-tool",
+  "notes-tool-fix"
+ ],
+ "vision": true,
+ "base_branch": "crew/fight-cues/notes-frames"
+}

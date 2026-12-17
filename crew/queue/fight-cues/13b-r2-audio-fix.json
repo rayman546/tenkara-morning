@@ -1,0 +1,28 @@
+{
+ "id": "r2-audio-fix",
+ "title": "Fix-up: Fight audio audible: correct loop region + levels vs ambience, measured",
+ "size": "S",
+ "worker": "msi",
+ "owns": [
+  "game/scripts/fishing/fight_cues.gd",
+  "data/fight_cues.json",
+  "tests/test_fight_cues.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-16-fight-cues-fish-loss.md",
+  "game/scripts/fishing/fight_cues.gd",
+  "data/fight_cues.json",
+  "tests/test_fight_audio_live.gd",
+  "game/scripts/audio/sfx.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\nafter review fixes: author needs files it does not own: tests/test_fight_cues.gd: update `test_creak_silent_below_half_tension` \u2014 the silent-below contract is now \"silent below `creak_audible_onset` (0.35)\", not \"< 0.5\"; with `creak_muted` tied to the audible onset it fails at tensions 0.35/0.40/0.45 (creak_db \u221218.0/\u221217.4/\u221216.8, muted false) until the assertion matches round 2.\n\nOrchestrator: NEEDS granted (the round-2 spec moved the creak onset to 0.35). In tests/test_fight_cues.gd edit ONLY `test_creak_silent_below_half_tension`: change its threshold to the data value `creak_audible_onset` (read from data/fight_cues.json, not hard-coded) and rename the test to `test_creak_silent_below_onset`; keep the silent-below and audible-above checks. Touch nothing else in that file.\n\nThe original brief:\nImplement `docs/design/2026-12-16-fight-cues-fish-loss.md` section 'Topher's play (2026-12-16 night) \u2192 round 2' item 2 so tests/test_fight_audio_live.gd passes and all other tests stay green (tests/test_fight_slack_live.gd and tests/test_rod_cue_px.gd belong to parallel tracks and are skipped in your check). In your summary, report the measured levels if you can record the bus headless (AudioEffectRecord on Master, 1 s at tension 0.3 and 0.9); if headless audio is a dummy driver, say so plainly instead of guessing. Never edit tests.",
+ "checks": [
+  "out=$(TEST_SKIP=test_fight_slack_live.gd,test_rod_cue_px.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "r2-audio-tests"
+ ],
+ "base_branch": "crew/fight-cues/r2-audio"
+}

@@ -1,0 +1,29 @@
+{
+ "id": "r2-slack-fix",
+ "title": "Fix-up: Following the fish gives slack (negative opposition lowers load)",
+ "size": "S",
+ "worker": "tomato",
+ "owns": [
+  "game/scripts/fishing/fight.gd",
+  "data/tuning.json",
+  "tests/test_fight_visual_sync.gd",
+  "tests/test_r2_rhythm_cast.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-16-fight-cues-fish-loss.md",
+  "game/scripts/fishing/fight.gd",
+  "tests/test_fight_slack_live.gd",
+  "tests/test_fight_feel.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\nagent asked for changes outside its files\nThe agent asked for:\n- tests/test_fight_visual_sync.gd, tests/test_r2_rhythm_cast.gd: both drive full-follow fights that now (correctly per round-2 item 1) accrue slack and slip (`pond...` expects \u2265150 same-direction steps, `same_direction_runs_out_line` expects `line_out` before the weak-hookset slip); they must be updated on the test track \u2014 e.g. center/oppose the rod during the stretch \u2014 since no formula can satisfy them alongside tests/test_fight_slack_live.gd.\n\nOrchestrator: NEEDS granted. You may edit ONLY the two named tests in tests/test_fight_visual_sync.gd and tests/test_r2_rhythm_cast.gd, and each must keep testing its original intent: (a) the visual-sync test still drives >= 150 steps of the fish running while the rod follows its direction \u2014 use a partial follow (rod_input ~ \u00b10.2, load stays >= the slip threshold so no slack accrues) or briefly centre between follows; (b) the line-out test still proves a fish can run out the line: pick inputs where line_out comes first (partial follow that keeps load >= 0.12, or a faster/higher-tier fish) and keep asserting outcome == \"line_out\". Do not loosen any other assertion or tolerance; say exactly what inputs you changed. If either intent is impossible under the new rule, NEEDS with numbers.\n\nThe original brief:\nImplement `docs/design/2026-12-16-fight-cues-fish-loss.md` section 'Topher's play (2026-12-16 night) \u2192 round 2' item 1 in fight.gd so tests/test_fight_slack_live.gd passes and every other test stays green (tests/test_fight_audio_live.gd belongs to a parallel track and is skipped in your check). Only the base_load formula for opposition < 0 changes; constants in data/tuning.json. Never edit tests.",
+ "checks": [
+  "out=$(TEST_SKIP=test_fight_audio_live.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "r2-slack-tests",
+  "r2-slack-tests-fix"
+ ],
+ "base_branch": "crew/fight-cues/r2-slack"
+}
