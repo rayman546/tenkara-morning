@@ -215,7 +215,7 @@ func test_audio_pitches_monotonic_and_clamped_positive(t) -> void:
 					"audio_for pitch must stay >= 0.05 for tension %s (got %s %.4f)" % [str(extreme), k, p])
 
 
-func test_creak_silent_below_half_tension(t) -> void:
+func test_creak_silent_below_onset(t) -> void:
 	var script: Variant = _fc_script(t)
 	var cfg := _fc_cfg(t)
 	if script == null or cfg.is_empty():
@@ -223,16 +223,30 @@ func test_creak_silent_below_half_tension(t) -> void:
 	var fn := _static_fn(t, script, "audio_for")
 	if fn == null:
 		return
+	# Round 2 contract: the silent-below threshold is the DATA value
+	# audio.creak_audible_onset (0.35), never hard-coded here.
+	var aud_onset := float((cfg.get("audio", {}) as Dictionary).get("creak_audible_onset", 0.0))
+	t.assert_true(aud_onset > 0.0,
+			"data/fight_cues.json audio.creak_audible_onset must exist and be positive (got %.2f)" % aud_onset)
 	var tension := 0.0
-	while tension < 0.5 - 1e-9:
+	while tension < aud_onset - 1e-9:
 		var d := _audio_for(t, fn, tension, cfg)
 		if d.is_empty():
 			return
 		var creak_db: float = float(d["creak_db"])
 		var muted: bool = bool(d.get("creak_muted", false))
 		t.assert_true(creak_db <= -60.0 or muted,
-				"creak must be silent below tension 0.5 (tension %.2f: creak_db %.1f, muted %s)" % [tension, creak_db, str(muted)])
+				"creak must be silent below creak_audible_onset %.2f (tension %.2f: creak_db %.1f, muted %s)" % [aud_onset, tension, creak_db, str(muted)])
 		tension += 0.05
+	# Audible above the onset: not muted and genuinely loud enough to hear.
+	for t_above in [aud_onset, aud_onset + 0.15, 0.75, 1.0]:
+		var da := _audio_for(t, fn, t_above, cfg)
+		if da.is_empty():
+			return
+		var creak_db_a: float = float(da["creak_db"])
+		var muted_a: bool = bool(da.get("creak_muted", false))
+		t.assert_true(not muted_a and creak_db_a > -60.0,
+				"creak must be audible at/above creak_audible_onset %.2f (tension %.2f: creak_db %.1f, muted %s)" % [aud_onset, t_above, creak_db_a, str(muted_a)])
 
 
 func test_audio_no_db_steps_over_one_per_0_01_tension(t) -> void:
