@@ -1,33 +1,34 @@
 {
- "id": "loss-impl",
- "title": "Fish loss: hook slip, weak hookset, tier-scaled timers, lane spook",
- "size": "M",
- "worker": "tomato",
- "deps": [
-  "loss-tests"
- ],
- "owns": [
-  "game/scripts/fishing/fight.gd",
-  "game/scripts/fishing/fishing.gd",
-  "game/scripts/fishing/bite.gd",
-  "data/tuning.json"
- ],
- "context": [
-  "DESIGN.md",
-  "docs/design/2026-12-16-fight-cues-fish-loss.md",
-  "research/fight-cues-rod-line.md",
-  "game/scripts/fishing/fight.gd",
-  "game/scripts/fishing/fishing.gd",
-  "game/scripts/fishing/bite.gd",
-  "game/scripts/fishing/cast.gd",
-  "data/tuning.json",
-  "tests/run_tests.gd",
-  "tests/test_fish_loss.gd"
- ],
- "brief": "Implement `docs/design/2026-12-16-fight-cues-fish-loss.md` 'Fish loss' so tests/test_fish_loss.gd passes and every other test stays green. All numbers in data/tuning.json. Do not change snap/line_out maths beyond the tier-scaled snap_sustain_s. Never edit tests; NEEDS line if one disagrees with the spec.",
- "checks": [
-  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
- ],
- "review": true,
- "max_attempts": 3
+  "id": "loss-impl",
+  "title": "Fish loss: hook slip, weak hookset, tier-scaled timers, lane spook",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "loss-tests",
+    "loss-tests-fix"
+  ],
+  "owns": [
+    "game/scripts/fishing/fight.gd",
+    "game/scripts/fishing/fishing.gd",
+    "game/scripts/fishing/bite.gd",
+    "data/tuning.json"
+  ],
+  "context": [
+    "DESIGN.md",
+    "docs/design/2026-12-16-fight-cues-fish-loss.md",
+    "research/fight-cues-rod-line.md",
+    "game/scripts/fishing/fight.gd",
+    "game/scripts/fishing/fishing.gd",
+    "game/scripts/fishing/bite.gd",
+    "game/scripts/fishing/cast.gd",
+    "data/tuning.json",
+    "tests/run_tests.gd",
+    "tests/test_fish_loss.gd"
+  ],
+  "brief": "Implement `docs/design/2026-12-16-fight-cues-fish-loss.md` 'Fish loss' so tests/test_fish_loss.gd passes and every other test stays green. All numbers in data/tuning.json. Do not change snap/line_out maths beyond the tier-scaled snap_sustain_s. Never edit tests; NEEDS line if one disagrees with the spec.",
+  "checks": [
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3
 }
