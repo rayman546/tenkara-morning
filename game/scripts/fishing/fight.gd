@@ -13,6 +13,7 @@ var snap_sustain_s: float = 0.55
 var target_duration: float = 11.0
 var outcome: String = ""
 var fail_reason: String = ""
+var weak_hook: bool = false
 
 var fish_x: float = 0.0
 var min_lateral_x: float = -3.6
@@ -46,6 +47,12 @@ var _center_speed_mul: float = 0.85
 var _same_dir_speed_mul: float = 1.30
 var _surge_speed_mul: float = 1.5
 var _velocity_tau_s: float = 0.25
+var _slip_tension: float = 0.12
+var _slip_base_s: float = 2.6
+var _slip_grace_s: float = 0.8
+var _slip_decay_mul: float = 2.0
+var _slip_weak_mul: float = 0.6
+var _slack_time: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -58,7 +65,22 @@ func start(p_fish_id: String, p_fish_tier: int, p_gear_max_tier: int, p_tuning: 
 
 	var dur_arr: Array = p_tuning.get("fight_duration_by_tier_s", [6.0, 11.0, 18.0, 26.0, 34.0])
 	target_duration = float(dur_arr[clampi(fish_tier - 1, 0, dur_arr.size() - 1)]) if not dur_arr.is_empty() else 11.0
-	snap_sustain_s = maxf(0.05, float(p_tuning.get("snap_sustain_seconds", 0.55)))
+	if p_tuning.has("snap_sustain_seconds"):
+		snap_sustain_s = maxf(0.05, float(p_tuning["snap_sustain_seconds"]))
+	else:
+		# Tier-scaled sustain from data; without data the legacy 0.55 scalar stays.
+		var sustain_arr: Array = p_tuning.get("snap_sustain_s", [])
+		if sustain_arr.is_empty():
+			# Legacy scalar: no tier table in tuning.
+			snap_sustain_s = 0.55
+		else:
+			snap_sustain_s = maxf(0.05, float(sustain_arr[clampi(fish_tier - 1, 0, sustain_arr.size() - 1)]))
+	var slip_arr: Array = p_tuning.get("fight_slip_s", [2.6, 2.0, 1.4, 1.2, 1.0])
+	_slip_base_s = float(slip_arr[clampi(fish_tier - 1, 0, slip_arr.size() - 1)])
+	_slip_tension = float(p_tuning.get("fight_slip_tension", 0.12))
+	_slip_grace_s = float(p_tuning.get("fight_slip_grace_s", 0.8))
+	_slip_decay_mul = float(p_tuning.get("fight_slip_decay_mul", 2.0))
+	_slip_weak_mul = float(p_tuning.get("fight_weak_hook_slip_limit_mul", 0.6))
 	_run_min_s = float(p_tuning.get("fight_run_min_s", 1.5))
 	_run_max_s = float(p_tuning.get("fight_run_max_s", 4.0))
 	_base_speed = float(p_tuning.get("fight_fish_base_speed", 1.1))
@@ -84,6 +106,8 @@ func start(p_fish_id: String, p_fish_tier: int, p_gear_max_tier: int, p_tuning: 
 	over_tension_time = 0.0
 	outcome = ""
 	fail_reason = ""
+	weak_hook = false
+	_slack_time = 0.0
 	fish_x = 0.0
 	min_lateral_x = -3.6
 	max_lateral_x = 3.6
@@ -103,6 +127,18 @@ func step(dt: float, rod_input: float) -> bool:
 	if outcome != "" or dt <= 0.0:
 		return false
 	elapsed += dt
+	# Hook slip (barbless): slack below fight_slip_tension accrues slack_time, above it
+	# decays at 2x rate; past the (weak-hookset x0.6) tier limit the hook pulls free.
+	# Uses the tension set by the caller for this step, before the fight maths moves it.
+	if tension < _slip_tension:
+		_slack_time += dt
+	else:
+		_slack_time = maxf(0.0, _slack_time - dt * _slip_decay_mul)
+	var slip_limit := _slip_base_s * (_slip_weak_mul if weak_hook else 1.0)
+	if _slack_time > slip_limit and elapsed >= _slip_grace_s:
+		outcome = "slipped"
+		fail_reason = "weak_hookset" if weak_hook else "slack"
+		return false
 	rod_angle = clampf(rod_input, -1.0, 1.0)
 	var opposition := -rod_angle * float(run_dir)
 	var started_surge := false
