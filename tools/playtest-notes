@@ -6,6 +6,7 @@ and triages notes for crew jobs.
 
 Usage:
   tools/playtest-notes list                 unprocessed notes (status "new")
+  tools/playtest-notes notes-dir            print the resolved notes directory
   tools/playtest-notes show <id>            JSON pretty-print + image paths
   tools/playtest-notes mark <id> <status>   triaged | queued <job> | wontfix | dup <id>
   tools/playtest-notes scenario <id>        write a gshot scenario for the note, print its path
@@ -23,11 +24,47 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 
 
+def resolve_notes_dir(project: Path) -> Path:
+    """Same rule as game/ui/dev_notes.gd resolve_notes_dir(): the first existing
+    <ancestor>/tenkara-reference/playtest-notes walking up from `project` (4 levels);
+    a tm-crew worktree also maps to the main repo's sibling (one level above the
+    worktree root). When nothing exists yet, the first candidate that is neither
+    inside the repo nor under a tm-crew parent (the repo-sibling default)."""
+    proj = Path(project).resolve()
+    candidates: list[Path] = []
+    p = proj.parent
+    for _ in range(4):
+        if str(p) in ("", "/"):
+            break
+        cand = p / "tenkara-reference" / "playtest-notes"
+        if cand not in candidates:
+            candidates.append(cand)
+        if p.name == "tm-crew":
+            # Worktree under tm-crew/<name>: the notes dir belongs to the main
+            # repo's sibling, one level above the worktree root.
+            grand = p.parent
+            cand2 = grand / "tenkara-reference" / "playtest-notes"
+            if str(grand) not in ("", "/") and cand2 not in candidates:
+                candidates.append(cand2)
+        p = p.parent
+    for c in candidates:
+        if c.is_dir():
+            return c
+    for c in candidates:
+        if not c.is_relative_to(proj) and "/tm-crew/" not in str(c):
+            return c
+    return candidates[0] if candidates else REPO.parent / "tenkara-reference" / "playtest-notes"
+
+
 def notes_dir() -> Path:
     env = os.environ.get("TENKARA_NOTES_DIR")
     if env:
         return Path(env)
-    return REPO.parent / "tenkara-reference" / "playtest-notes"
+    return resolve_notes_dir(REPO)
+
+
+def cmd_notes_dir(_: list[str]) -> None:
+    print(notes_dir())
 
 
 def note_path(nid: str) -> Path:
@@ -244,7 +281,8 @@ def main() -> None:
     if not args:
         sys.exit(__doc__)
     cmd, rest = args[0], args[1:]
-    {"list": cmd_list, "show": cmd_show, "mark": cmd_mark, "scenario": cmd_scenario}.get(
+    {"list": cmd_list, "show": cmd_show, "mark": cmd_mark, "scenario": cmd_scenario,
+     "notes-dir": cmd_notes_dir}.get(
         cmd, lambda _: sys.exit(f"playtest-notes: unknown command '{cmd}' (list|show|mark|scenario)")
     )(rest)
 

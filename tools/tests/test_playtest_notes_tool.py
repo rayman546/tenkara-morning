@@ -199,5 +199,52 @@ class PlaytestNotesToolTest(unittest.TestCase):
         self.assertTrue(any("camera_yaw_rad" in e and "deg_to_rad(45.0)" in e for e in evals), evals)
 
 
+class PlaytestNotesResolveTest(unittest.TestCase):
+    """tools/playtest-notes must find the notes dir the way dev_notes.gd does,
+    from a tm-crew worktree: <tmp>/vibes/tm-crew/_integration -> the game's
+    <tmp>/vibes/tenkara-reference/playtest-notes, not tm-crew's own sibling."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="tenkara-resolve-"))
+        self.repo = self.tmp / "vibes" / "tm-crew" / "_integration"
+        (self.repo / "tools").mkdir(parents=True)
+        shutil.copy2(TOOL, self.repo / "tools" / "playtest-notes")
+        self.notes = self.tmp / "vibes" / "tenkara-reference" / "playtest-notes"
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def run_tool(self, *args: str) -> subprocess.CompletedProcess:
+        env = {k: v for k, v in os.environ.items() if k != "TENKARA_NOTES_DIR"}
+        return subprocess.run(
+            [sys.executable, str(self.repo / "tools" / "playtest-notes"), *args],
+            capture_output=True, text=True, env=env, timeout=60,
+        )
+
+    def test_worktree_resolves_sibling_notes_dir(self):
+        # The notes dir exists one level above the worktree root (the game's
+        # save location), while the repo-sibling default (tm-crew/tenkara-
+        # reference/playtest-notes) does not.
+        self.notes.mkdir(parents=True)
+        (self.notes / "2026-12-17_101112.json").write_text(
+            json.dumps({"note": "hi from the worktree", "status": "new", "area_id": "stream2"}),
+            encoding="utf-8",
+        )
+        r = self.run_tool("notes-dir")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(Path(r.stdout.strip()), self.notes)
+        # And the note actually shows up in list from the worktree.
+        r2 = self.run_tool("list")
+        self.assertEqual(r2.returncode, 0, r2.stderr)
+        self.assertIn("2026-12-17_101112", r2.stdout)
+
+    def test_missing_dir_falls_back_to_repo_sibling_default(self):
+        # Nothing exists anywhere: the default is the repo-sibling candidate
+        # (vibes/tenkara-reference/playtest-notes), never tm-crew's own path.
+        r = self.run_tool("notes-dir")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(Path(r.stdout.strip()), self.tmp / "vibes" / "tenkara-reference" / "playtest-notes")
+
+
 if __name__ == "__main__":
     unittest.main()
