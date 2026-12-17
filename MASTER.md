@@ -264,10 +264,13 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
    check: steady 0.13°/0.5 s). Later: dawn/dusk billboard sliver (narrow the azimuth swing first, data only).
 3. **Fight milestone, split by Topher 2026-12-16** ("we need the procedural rod before we can make the
    diegetic cues right"):
-   - **3a. Rod and line v2** — load-driven 3-state rod bend (6:4 action), springy tip (hookset whip,
+   - **3a. Rod and line v2 — MERGED `6d5d858` 2026-12-16** (Topher played it: "line too loose, rod too
+     stiff" → tuned 25/65/90°, slack 0.04, taut 0.2–0.6; hookset whip not refined now). Was: load-driven 3-state rod bend (6:4 action), springy tip (hookset whip,
      surge kick, overload tremor), 16-node XPBD line that sags slack and blends straight when taut;
      visuals only, fight maths untouched. Spec `docs/design/2026-12-16-rod-line-v2.md`.
-   - **3b. Fight cues + fish loss** — tension audio (two crossfaded loops), rumble, optional minimal
+   - **3b. Fight cues + fish loss — QUEUED `crew/queue/fight-cues` 2026-12-16.** Topher: tension arc ON by
+     default; rod–line zone NOT now; rod must bend toward a running fish; slip spooks the lane (60–120 s ok);
+     early game stays relaxed (tier-scaled timers). Spec `docs/design/2026-12-16-fight-cues-fish-loss.md`. Was: tension audio (two crossfaded loops), rumble, optional minimal
      tension arc (accessibility), hook slip, rod–line zone, weaker hookset; built on 3a. Research
      `research/fight-cues-rod-line.md`. Original item text:
      3. **Fish-loss trials + in-world fight cues + rod/line upgrade** (one milestone; absorbs only the
@@ -299,9 +302,9 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
 - **NPC aliveness:** personal week stories, town gossip about other NPCs, richer personas — truthful
   world facts stay hard-grounded. Needs a design pass (what an NPC "did this week" is generated from;
   gossip graph between NPCs). Conversation UI pass separate. Research `research/npc-models.md`.
-- **NPC model trials:** live gauntlet + truth suite + a new liveliness check for Raon thinking-ON,
+- **NPC model trials (next after 3b, Topher 2026-12-16):** live gauntlet + truth suite + a new liveliness check for Raon thinking-ON,
   Granite 4.2 3B, Qwen3.5-2B (upstream llama.cpp). Then pick.
-- **Stock labels:** Thriving / Steady / Sparse per caught species in the Journal (from ecology stock)
+- **Stock labels — MERGED `6d5d858` 2026-12-16 (built on msi):** Thriving / Steady / Sparse per caught species in the Journal (from ecology stock)
   + an NPC fact line. Small. `research/daily-briefs.md`.
 - Creel-full auto-release message mentions released fish boost the stock (polish).
 

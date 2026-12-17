@@ -1,4 +1,4 @@
-# 3b. Fight cues + fish loss (DRAFT 2026-12-16, needs Topher's calls before queueing)
+# 3b. Fight cues + fish loss (2026-12-16, Topher's calls in)
 
 Builds on 3a rod/line v2 (`docs/design/2026-12-16-rod-line-v2.md`). Research:
 `research/fight-cues-rod-line.md`, `research/fishing-feel.md`. DESIGN (D7) wins on conflict.
@@ -32,16 +32,44 @@ Builds on 3a rod/line v2 (`docs/design/2026-12-16-rod-line-v2.md`). Research:
   (~0.8 s) for that fight. Good timing = normal.
 - **Snap** stays for sustained redline (unchanged maths), the only loss that costs tippet/fly.
 
-## Questions for Topher
+## Topher 2026-12-16 (after playing 3a)
 
-A. **HUD default:** rod + sound + rumble only, with the minimal arc as an opt-in setting — or arc on by
-   default and opt-out? (Claude: arc ON by default until playtests prove the rod reads alone.)
-B. **Rod–line zone with our controls:** the fight has no rod-height input. Options:
-   1. *Steering = zone:* pointing the rod the same way the fish runs ("pointing at the fish") for too long
-      during a surge → slip/snap risk; holding full opposition too long → overload. No new input.
-   2. *Add rod height in fights* (the drift already has `rod_tip_height`): low tip = pointing, high = high-
-      sticking; the zone is a real 2-axis triangle. New input on mouse-Y / stick-Y.
-   (Claude: option 1 for 3b, option 2 later if fights feel one-dimensional.)
-C. **Spook length** after a slip: 60–120 s of that lane, or until the player moves to another lane?
-D. **Fish loss for tier 1–2:** generous (long slip timer, slow over-tension) so early game stays cozy?
-   (Claude: yes, tier-scaled timers.)
+- **A:** the minimal tension arc is **ON by default** (setting: Arc / Full bars / Off).
+- **B:** rod–line zone **not now** (dropped from 3b). Instead: **when the fish runs, the rod must bend toward
+  it** ("it didn't look like the pole bent a lot towards the fish").
+- **C:** a hook slip spooks the lane; 60–120 s is fine for now.
+- **D:** early game stays relaxed: tier-scaled loss timers.
+
+## Build spec
+
+### Fish loss (logic; `fight.gd`, `fishing.gd`, `data/tuning.json`)
+- `fight_slip_tension` 0.12, `fight_slip_s` by tier `[2.6, 2.0, 1.4, 1.2, 1.0]` (tier 1–5). Slack below the
+  threshold accrues `slack_time`; above it decays at 2× rate. Over the limit → `outcome = "slipped"`,
+  `fail_reason = "slack"` (weak hookset: `"weak_hookset"`).
+- No slip in the first 0.8 s after the hookset (grace).
+- **Weak hookset:** a strike in the outer 25 % of the bite window (either edge) hooks weakly →
+  that fight's slip limit × 0.6. `fight.weak_hook: bool`.
+- **Tier-scaled overload:** `snap_sustain_s` by tier `[0.95, 0.75, 0.55, 0.55, 0.55]` (today's 0.55 from tier 3 up).
+  Snap maths otherwise unchanged.
+- Fishing: `escaped("slipped")`; message "The hook pulled free — keep the line tight." (weak:
+  "Light hookset — it shook loose."); fly and tippet kept; the hooked lane spooked for `slip_spook_s` 90 s
+  (60–120 band, data) through the existing lane spook (`cast.spook_multiplier`).
+
+### Cues (presentation; new `game/scripts/fishing/fight_cues.gd` + `data/fight_cues.json`)
+- Pure mapping funcs (tested): `audio_for(tension) -> {hum_pitch, hum_db, creak_pitch, creak_db}`
+  (pitch 0.75→1.85 clamped ≥ 0.05; hum −40→−14 dB, creak silent < 0.5 then −30→−8 dB), and
+  `rumble_for(tension, over_time, surging) -> Vector2(weak, strong)` (weak 0.10–0.35 in 0.3–0.75; strong
+  0.40–0.85 above 0.75; pulse while over-tension accrues).
+- A node that owns two looping `AudioStreamPlayer`s (`line_hum.wav`, `line_creak.wav`), smoothed (no
+  steps), started on `hooked`, stopped on every exit (landed/escaped/state change/pause), and calls
+  `Input.start_joy_vibration` only when `Input.get_connected_joypads()` is non-empty; **always**
+  `Input.stop_joy_vibration` on exit and on pause.
+- **Rod bends toward the running fish** (area_base): in FIGHTING the rod's lateral bend follows the line's
+  pull: `pull_side` = camera-right × clamp((fish lateral offset from the rod) / 2 m, −1, 1) × load ×
+  `rod.pull_gain` (data, ~0.9), added to steering side pressure. A fish running hard left at load 0.6 must
+  visibly bend the tip left.
+- **HUD:** new minimal **tension arc** next to the angler (shape + colour: arc length = tension, a notch at
+  the redline, pulses red while over-tension accrues; a thin second arc for line out). Default **Arc**;
+  pause-menu setting "Fight Gauge: Arc / Full / Off" (Full = today's bars). Surge banner stays.
+- Placeholder loops from `tools/sfx-synth.py` (seamless 2 s loops): `line_hum.wav` (low tonal hum
+  ~110 Hz + noise), `line_creak.wav` (taut creak/squeal ~900 Hz band noise with slow wobble).

@@ -1,0 +1,35 @@
+{
+ "id": "cue-tests",
+ "title": "Failing test: fight audio/rumble mapping, stop-vibration on exit, rod bends toward running fish, tension arc default",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "loss-impl"
+ ],
+ "expect_red": true,
+ "owns": [
+  "tests/test_fight_cues.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-fight-cues-fish-loss.md",
+  "research/fight-cues-rod-line.md",
+  "game/scripts/fishing/fight.gd",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/fishing/bite.gd",
+  "game/scripts/fishing/cast.gd",
+  "data/tuning.json",
+  "tests/run_tests.gd",
+  "game/scripts/area_base.gd",
+  "game/scripts/fishing/rod_visual.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/pause_menu.gd",
+  "tests/test_rod_line_v2.gd"
+ ],
+ "brief": "Write failing `tests/test_fight_cues.gd` from `docs/design/2026-12-16-fight-cues-fish-loss.md` section 'Cues' (NO `await`; dynamic calls). Pin: `res://game/scripts/fishing/fight_cues.gd` static `audio_for(tension: float, cfg: Dictionary) -> Dictionary` and `rumble_for(tension: float, over_time: float, surging: bool, cfg: Dictionary) -> Vector2`; `res://data/fight_cues.json`. Assert: pitches monotonic, clamped >= 0.05 for any input incl. negative; creak silent (<= -60 dB or muted flag) below 0.5; no step > 1 dB between tension samples 0.01 apart; rumble zero at tension 0.1, weak-only in sweet spot, strong > 0.4 above 0.8. A FightCues node (`fight_cues.gd` instance) exposes `stop_all()` and a test seam `last_vibration_stopped: bool` that is true after a landed/escaped/pause signal. Rod: with the area's live rod (see tests/test_rod_line_v2.gd integration helper), a FIGHTING fish at lateral offset -2 m, load 0.6, NO steering input \u2192 the drawn rod tip's camera-right component is < the centred-fish case by >= 0.10 m (bends toward the fish). HUD: fishing_hud has a tension arc control (name `TensionArc`) visible by default while fighting and the old FightPanel bars hidden; `Game.settings` (or wherever mouse-steer mode persists; find it) key `fight_gauge` defaults to \"arc\"; pause_menu has `static func gauge_label(mode) -> String` returning \"Fight Gauge: Arc\"/\"Full\"/\"Off\". Confirm red.",
+ "checks": [
+  "out=$(TEST_ONLY=test_fight_cues.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fight_cues.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

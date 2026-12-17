@@ -1,0 +1,29 @@
+{
+ "id": "loss-tests",
+ "title": "Failing test: hook slip on slack, weak hookset, tier-scaled loss timers, lane spook",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "expect_red": true,
+ "owns": [
+  "tests/test_fish_loss.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-fight-cues-fish-loss.md",
+  "research/fight-cues-rod-line.md",
+  "game/scripts/fishing/fight.gd",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/fishing/bite.gd",
+  "game/scripts/fishing/cast.gd",
+  "data/tuning.json",
+  "tests/run_tests.gd",
+  "tests/test_fight_feel.gd"
+ ],
+ "brief": "Write failing `tests/test_fish_loss.gd` from `docs/design/2026-12-16-fight-cues-fish-loss.md` section 'Fish loss' (NO `await`; dynamic calls/`get()` so missing members FAIL, never SCRIPT ERROR). Drive `fight.gd` directly (copy how existing fight tests construct and step it; see tests/test_fight_feel.gd): slack below 0.12 for longer than the tier's fight_slip_s \u2192 outcome \"slipped\", fail_reason \"slack\"; not before (tier 1 at 2.5 s still hooked, tier 3 at 1.5 s slipped); no slip inside the 0.8 s grace; tension above threshold decays slack_time; weak_hook=true \u2192 limit \u00d7 0.6 and fail_reason \"weak_hookset\"; snap_sustain_s per tier [0.95,0.75,0.55,0.55,0.55]; tuning keys exist with spec values. Fishing level: a strike in the outer 25 % of the bite window sets fight.weak_hook, the middle does not; a slipped fight emits escaped(\"slipped\"), keeps the fly/tippet, sets last_escape_message to the spec text, and the hooked lane's spook multiplier is < 1 right after. Confirm red.",
+ "checks": [
+  "out=$(TEST_ONLY=test_fish_loss.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fish_loss.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

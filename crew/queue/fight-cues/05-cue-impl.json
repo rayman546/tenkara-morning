@@ -1,0 +1,44 @@
+{
+ "id": "cue-impl",
+ "title": "Fight cues: tension audio, rumble, rod bends toward the fish, tension arc HUD + setting",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [
+  "cue-tests",
+  "cue-sfx"
+ ],
+ "owns": [
+  "game/scripts/fishing/fight_cues.gd",
+  "data/fight_cues.json",
+  "data/rod_line.json",
+  "game/scripts/area_base.gd",
+  "game/scripts/fishing/rod_visual.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/fishing_hud.tscn",
+  "game/ui/pause_menu.gd",
+  "game/ui/pause_menu.tscn",
+  "game/ui/tension_arc.gd",
+  "game/scripts/game.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-fight-cues-fish-loss.md",
+  "research/fight-cues-rod-line.md",
+  "game/scripts/fishing/fight.gd",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/fishing/bite.gd",
+  "game/scripts/fishing/cast.gd",
+  "data/tuning.json",
+  "tests/run_tests.gd",
+  "tests/test_fight_cues.gd",
+  "game/scripts/area_base.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/pause_menu.gd"
+ ],
+ "brief": "Implement `docs/design/2026-12-16-fight-cues-fish-loss.md` 'Cues' so tests/test_fight_cues.gd passes and every other test stays green. Loops: game/assets/audio/line_hum.wav / line_creak.wav (loop them in code if the import is not looped). Smooth volume/pitch (no steps). Vibration only with a connected joypad; always stop on exit/pause. Rod pull toward the fish via `rod.pull_gain` in data/rod_line.json. Tension arc = new `game/ui/tension_arc.gd` Control drawn with draw_arc (no textures). Keep the surge banner. Never edit tests; NEEDS if one disagrees with the spec. If you need a file you do not own, NEEDS line.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

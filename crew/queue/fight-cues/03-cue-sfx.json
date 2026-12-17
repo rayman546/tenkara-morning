@@ -1,0 +1,22 @@
+{
+ "id": "cue-sfx",
+ "title": "Placeholder seamless loops line_hum.wav and line_creak.wav from sfx-synth",
+ "size": "S",
+ "worker": "msi",
+ "deps": [],
+ "owns": [
+  "tools/sfx-synth.py",
+  "game/assets/audio/line_hum.wav",
+  "game/assets/audio/line_creak.wav"
+ ],
+ "context": [
+  "docs/design/2026-12-16-fight-cues-fish-loss.md",
+  "tools/sfx-synth.py"
+ ],
+ "brief": "Add two generators to tools/sfx-synth.py per `docs/design/2026-12-16-fight-cues-fish-loss.md` (last bullet of 'Cues'): `line_hum.wav` and `line_creak.wav`, exactly 2.0 s, seamless loops (crossfade the tail into the head so sample 0 and the last sample meet without a click), peak <= 0.7. Generate ONLY these two files (add a CLI filter if needed; do not rewrite other WAVs: `git status` must show only your two new WAVs + the script). Then run `godot --headless --path . --import` and set loop on both in their .wav.import (edit/loop_mode=1 + loop_end = sample count) or report how the game should loop them. Print the JSON lines.",
+ "checks": [
+  "test -f game/assets/audio/line_hum.wav && test -f game/assets/audio/line_creak.wav && python3 -c \"import wave;[ (lambda w: (w.getnframes()==88200) or exit(1))(wave.open('game/assets/audio/'+n)) for n in ('line_hum.wav','line_creak.wav')]\""
+ ],
+ "review": true,
+ "max_attempts": 3
+}
