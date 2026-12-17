@@ -40,6 +40,7 @@ var _drag_wake_node: MeshInstance3D = null
 var _last_rod_tip_world: Vector3 = Vector3.ZERO
 ## Drawn-tip spring (visual only; get_rod_tip_world_pos() stays unsprung).
 var _rod_spring: RefCounted = _RodVisualScript.new()
+var _rod_spring_was_fighting: bool = false
 var _line_chain: RefCounted = null
 var _rod_line_cfg: Dictionary = {}
 var _sasoi_bob: float = 0.0
@@ -2111,8 +2112,9 @@ func _update_fishing_visuals(delta: float) -> void:
 		_last_rod_tip_world = rod_tip
 
 		# Rod v2: load-driven bend from the same hand/side inputs, oriented along
-		# the existing rod_tip pose (reach, tip height and drag drop all baked
-		# into rod_tip - hand) plus the sprung tip offset. Load = tension
+		# the existing rod_tip pose (reach and tip height kept) plus the sprung tip
+		# offset. side_vec is SUBTRACTED from the base direction so side pressure
+		# only drives the lateral bend, not a second rigid lean. Load = tension
 		# fighting, drag_tension drifting, load_default otherwise (data/rod_line.json).
 		var rod_load := _rod_cfg_f("load_default", 0.12)
 		if st == "FIGHTING":
@@ -2120,12 +2122,17 @@ func _update_fishing_visuals(delta: float) -> void:
 		elif st == "DRIFTING":
 			rod_load = float(f.drift.drag_tension)
 		rod_load = clampf(rod_load, 0.0, _rod_cfg_f("load_max", 1.2))
-		if st != "FIGHTING":
+		# Reset the spring ONCE on leaving FIGHTING: resetting every non-fighting
+		# frame keeps _t at 0 and freezes the over-load tremor into a constant
+		# offset instead of a wobble.
+		var fighting := st == "FIGHTING"
+		if _rod_spring_was_fighting and not fighting:
 			_rod_spring.call("reset")
-		var rod_reach := rod_tip - hand
+		_rod_spring_was_fighting = fighting
+		var base_reach := rod_tip - hand - side_vec
 		var rod_pts: PackedVector3Array = _rod_spring.call(
-				"bend_points", hand, rod_reach.normalized(), Vector3.UP, side_vec, rod_load,
-				rod_reach.length(), _rod_line_cfg)
+				"bend_points", hand, base_reach.normalized(), Vector3.UP, side_vec, rod_load,
+				base_reach.length(), _rod_line_cfg)
 		var tip_off: Vector3 = _rod_spring.call("step", delta, rod_load, _rod_line_cfg)
 		if tip_off != Vector3.ZERO:
 			var tip_w := rod_pts.size() - 1

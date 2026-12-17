@@ -65,6 +65,7 @@ func step(dt: float, a: Vector3, b: Vector3, load: float, water_y: float) -> voi
 	var drag_water: float = float(cfg.get("drag_water", 3.0))
 	var drag_base: float = float(cfg.get("drag_base", 4.0))
 	var gravity: float = float(cfg.get("gravity", 9.8))
+	var compliance: float = float(cfg.get("compliance", 1e-6))
 	if _n < 2:
 		return
 	if _p.size() != _n:
@@ -76,6 +77,10 @@ func step(dt: float, a: Vector3, b: Vector3, load: float, water_y: float) -> voi
 	var rest_seg: float = span * (1.0 + slack_eff) / float(_n - 1)
 	var taut: float = clampf((load - taut_from) / maxf(taut_to - taut_from, 1e-6), 0.0, 1.0)
 	var h: float = dt / float(substeps) if substeps > 0 else dt
+	# XPBD compliance (line.compliance): alpha~ = C / h^2; larger alpha~ softens
+	# each distance constraint. With alpha~ = 0 the solve reduces to the plain
+	# equal-weight split below.
+	var alpha_t: float = compliance / (h * h) if h > 1e-9 else 0.0
 	var damp_air := exp(-drag_base * drag_air * h)
 	var damp_water := exp(-drag_base * drag_water * h)
 	var g_step := gravity * h * h
@@ -96,13 +101,16 @@ func step(dt: float, a: Vector3, b: Vector3, load: float, water_y: float) -> voi
 				var i1_fixed := i + 1 == _n - 1
 				if i0_fixed and i1_fixed:
 					continue
-				elif i0_fixed:
-					_p[i + 1] -= d * diff
+				var w0 := 0.0 if i0_fixed else 1.0
+				var w1 := 0.0 if i1_fixed else 1.0
+				var wden := w0 + w1 + alpha_t
+				if i0_fixed:
+					_p[i + 1] -= d * (diff * (w1 / wden))
 				elif i1_fixed:
-					_p[i] += d * diff
+					_p[i] += d * (diff * (w0 / wden))
 				else:
-					_p[i] += d * (diff * 0.5)
-					_p[i + 1] -= d * (diff * 0.5)
+					_p[i] += d * (diff * (w0 / wden))
+					_p[i + 1] -= d * (diff * (w1 / wden))
 			for i in range(_n - 2):
 				if _p[i].y < water_y:
 					_p[i].y = water_y

@@ -130,26 +130,36 @@ func reset() -> void:
 ## underdamped integration: exact, so frame rate cannot change the result.
 ## Adds a small high-frequency tremor while the load is over-tensioned (> 0.76).
 func step(dt: float, load: float, cfg: Dictionary = {}) -> Vector3:
-	_t += dt
 	var rod := _rod_section(cfg)
 	var omega: float = float(rod.get("spring_omega", 28.0))
 	var zeta: float = float(rod.get("spring_zeta", 0.45))
-	if omega > 0.0 and zeta < 1.0:
-		var wd := omega * sqrt(1.0 - zeta * zeta)
-		var decay := exp(-zeta * omega * dt)
-		var co := cos(wd * dt)
-		var si := sin(wd * dt)
-		var c2 := (_v + zeta * omega * _x) / wd
-		var nx := decay * (_x * co + c2 * si)
-		var nv := decay * (-zeta * omega * (_x * co + c2 * si) + wd * (-_x * si + c2 * co))
-		_x = nx
-		_v = nv
-	elif omega > 0.0:
-		# Critically damped fallback.
-		var e := exp(-omega * dt)
-		var nx2 := (_x + (_v + omega * _x) * dt) * e
-		_v = (_v - omega * (_x + (_v + omega * _x) * dt)) * e
-		_x = nx2
+	# Sub-step at rod.substeps_hz (spec: internally >= 120 Hz, data/rod_line.json).
+	# The analytic integration is exact, so n_sub analytic sub-steps equal one
+	# step of dt; the loop is the frame-rate-independence guarantee and headroom
+	# for a future discrete integrator.
+	var substeps_hz: float = float(rod.get("substeps_hz", 240.0))
+	var n_sub: int = 1
+	if substeps_hz > 0.0:
+		n_sub = maxi(1, int(ceil(dt * substeps_hz)))
+	var h := dt / float(n_sub)
+	for _i in n_sub:
+		_t += h
+		if omega > 0.0 and zeta < 1.0:
+			var wd := omega * sqrt(1.0 - zeta * zeta)
+			var decay := exp(-zeta * omega * h)
+			var co := cos(wd * h)
+			var si := sin(wd * h)
+			var c2 := (_v + zeta * omega * _x) / wd
+			var nx := decay * (_x * co + c2 * si)
+			var nv := decay * (-zeta * omega * (_x * co + c2 * si) + wd * (-_x * si + c2 * co))
+			_x = nx
+			_v = nv
+		elif omega > 0.0:
+			# Critically damped fallback.
+			var e := exp(-omega * h)
+			var nx2 := (_x + (_v + omega * _x) * h) * e
+			_v = (_v - omega * (_x + (_v + omega * _x) * h)) * e
+			_x = nx2
 	var tremor := Vector3.ZERO
 	var tremor_freq: float = float(rod.get("tremor_freq", 34.0))
 	var tremor_gain: float = float(rod.get("tremor_gain", 0.006))

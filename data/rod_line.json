@@ -20,6 +20,7 @@
     "slack": 0.08,
     "substeps": 6,
     "iterations": 1,
+    "compliance": 1e-6,
     "taut_from": 0.5,
     "taut_to": 0.8,
     "drag_air": 1.0,
