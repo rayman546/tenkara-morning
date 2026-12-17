@@ -32,7 +32,7 @@
   "tests/test_npc_facts_v2.gd",
   "tests/run_tests.gd"
  ],
- "brief": "Implement `docs/design/2026-12-16-weather-core.md` 'NPC polish' so tests/test_npc_polish.gd passes and all other tests stay green (tests/test_weather_core.gd is a parallel track and is skipped in your check). If an existing test asserts an old \"Mirror Pond\" player string, update ONLY that expected string to \"Circumference Pond\" (that is the decided rename) and list each one in your summary; change nothing else in tests. Keep internal ids. If you need another file, NEEDS line.",
+ "brief": "Implement `docs/design/2026-12-16-weather-core.md` 'NPC polish' so tests/test_npc_polish.gd passes and all other tests stay green (tests/test_weather_core.gd is a parallel track and is skipped in your check). If an existing test asserts an old \"Mirror Pond\" player string, update ONLY that expected string to \"Circumference Pond\" (that is the decided rename) and list each one in your summary; change nothing else in tests. Keep internal ids. If you need another file, NEEDS line. Some files may say Mirror Pond about the SHELVED Mirror Pond area itself (e.g. tests/test_circumference_pond.gd): leave those.",
  "checks": [
   "out=$(TEST_SKIP=test_weather_core.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
  ],
