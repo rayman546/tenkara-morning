@@ -119,6 +119,7 @@ func _glb_base_emission() -> float:
 			var m: Material = mi.mesh.surface_get_material(si)
 			if m is StandardMaterial3D and "shoji" in m.resource_name:
 				base = (m as StandardMaterial3D).emission_energy_multiplier
+	scene.free()
 	return base
 
 
@@ -138,9 +139,11 @@ func _area_shoji_emission(area: Node3D) -> float:
 		if mi == null or mi.mesh == null:
 			continue
 		for si in mi.mesh.get_surface_count():
-			for m: Material in [mi.get_surface_override_material(si), mi.mesh.surface_get_material(si)]:
-				if m is StandardMaterial3D and "shoji" in m.resource_name:
-					value = (m as StandardMaterial3D).emission_energy_multiplier
+			var m: Material = mi.get_surface_override_material(si)
+			if m == null:
+				m = mi.mesh.surface_get_material(si)
+			if m is StandardMaterial3D and "shoji" in m.resource_name:
+				value = (m as StandardMaterial3D).emission_energy_multiplier
 	return value
 
 
@@ -177,12 +180,12 @@ func test_01_window_glow_keyframes(t) -> void:
 			"window_glow_at(06:00) is the 0.6 keyframe")
 	t.assert_near(_window_glow(7.0), 0.8, 0.0001,
 			"window_glow_at(07:00) blends linearly between the 6.0 (0.6) and 8.0 (1.0) frames")
-	t.assert_near(_window_glow(19.0), 1.0 + (0.4 - 1.0) * (0.5 / 1.5), 0.0001,
-			"window_glow_at(19:00) blends linearly between the 17.0 (1.0) and 18.5 (0.4) frames")
+	t.assert_near(_window_glow(19.0), 0.4 + (0.05 - 0.4) * (0.5 / 1.5), 0.0001,
+			"window_glow_at(19:00) blends linearly between the 18.5 (0.4) and 20.0 (0.05) frames")
 	t.assert_near(_window_glow(22.0), 0.05, 0.0001,
 			"window_glow_at(22:00) sits on the 20.0 (0.05) frame")
-	t.assert_near(_window_glow(25.0), 1.0, 0.0001,
-			"window_glow_at(25:00) wraps to 01:00 (day frame)")
+	t.assert_near(_window_glow(25.0), 0.05, 0.0001,
+			"window_glow_at(25:00) wraps to 01:00 (between the 20.0 and 4.5 night frames)")
 	t.assert_near(_window_glow(26.0), 0.05, 0.0001,
 			"window_glow_at(26:00) wraps to 02:00 (night frame)")
 
