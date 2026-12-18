@@ -75,46 +75,67 @@ def frame_name(anim: str, view: str, i: int) -> str:
     return "%s_%s_%d.png" % (anim, view, i)
 
 
-def _opaque_lumas(im: Image.Image) -> np.ndarray:
-    """Lumas (ITU-R BT.601 weights) of the opaque pixels of an RGBA image, flattened."""
+LUMA_W = (0.299, 0.587, 0.114)  # ITU-R BT.601
+
+
+def _opaque_pixels(im: Image.Image) -> np.ndarray:
+    """RGB of the opaque pixels of an RGBA image, flattened to (n, 3)."""
     arr = np.asarray(im).astype(float)
     opaque = arr[..., 3] > 0
     if not opaque.any():
-        return np.empty(0)
-    luma = 0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]
-    return luma[opaque]
+        return np.empty((0, 3))
+    return arr[opaque][:, :3]
 
 
-def _tone_ratio(cfg: dict, anim: str, view: str, frames: list) -> Optional[float]:
-    """Ratio (clamped 0.85..1.30) matching this anim+view's median luma to the ref anims'.
+def _lumas(px: np.ndarray) -> np.ndarray:
+    """BT.601 luma of (n, 3) RGB rows."""
+    return (px * np.array(LUMA_W)).sum(axis=1)
+
+
+def _clamp_ratio(r: float) -> float:
+    return min(1.30, max(0.85, r))
+
+
+def _tone_ratios(cfg: dict, anim: str, view: str, frames: list):
+    """Scale factor(s) matching this anim+view to the ref anims', clamped 0.85..1.30.
 
     Medians are over ALL pooled opaque pixels of the frames, not per-frame medians.
+    Mode "luma" (default) returns one float ratio; mode "rgb" returns one ratio per
+    colour channel (median R, G, B, ref anims vs this anim, same view) as a (3,) array.
     """
     tone = cfg.get("tone_match") or {}
     refs = list(tone.get("ref_anims") or [])
     if anim not in list(tone.get("anims") or []) or not refs:
         return None
+    mode = tone.get("mode", "luma")
     ref_vals, tgt_vals = [], []
     for ra in refs:
         if ra not in cfg["anims"]:
             die("normalize: tone_match.ref_anims names unknown anim %r" % ra)
         for j in range(cfg["anims"][ra]["frames"]):
-            ref_vals.append(_opaque_lumas(Image.open(cfg["src"] / frame_name(ra, view, j)).convert("RGBA")))
+            ref_vals.append(_opaque_pixels(Image.open(cfg["src"] / frame_name(ra, view, j)).convert("RGBA")))
     for im in frames:
-        tgt_vals.append(_opaque_lumas(im))
+        tgt_vals.append(_opaque_pixels(im))
     ref_all, tgt_all = np.concatenate(ref_vals), np.concatenate(tgt_vals)
     if not ref_all.size or not tgt_all.size:
         print("normalize: tone_match: no opaque pixels for %s_%s, ratio skipped"
               % (anim, view), file=sys.stderr)
         return None
-    ratio = min(1.30, max(0.85, float(np.median(ref_all)) / float(np.median(tgt_all))))
-    return ratio
+    if mode == "rgb":
+        ratios = np.ones(3)
+        for c in range(3):
+            ref_c, tgt_c = float(np.median(ref_all[:, c])), float(np.median(tgt_all[:, c]))
+            if tgt_c > 0:
+                ratios[c] = _clamp_ratio(ref_c / tgt_c)
+        return ratios
+    return _clamp_ratio(float(np.median(_lumas(ref_all))) / float(np.median(_lumas(tgt_all))))
 
 
-def _scale_rgb(im: Image.Image, ratio: float) -> Image.Image:
-    """Multiply RGB by ratio (clip 0..255), alpha untouched."""
+def _scale_rgb(im: Image.Image, ratio) -> Image.Image:
+    """Multiply RGB by a scalar or per-channel (3,) ratio (clip 0..255), alpha untouched."""
     arr = np.array(im)
-    arr[..., :3] = np.clip(np.round(arr[..., :3].astype(float) * ratio), 0, 255).astype(np.uint8)
+    arr[..., :3] = np.clip(np.round(arr[..., :3].astype(float) * np.asarray(ratio, dtype=float)),
+                           0, 255).astype(np.uint8)
     return Image.fromarray(arr, "RGBA")
 
 
@@ -136,10 +157,11 @@ def hard_alpha_bin(a: np.ndarray) -> np.ndarray:
 
 
 def clear_out(out: Path, src: Optional[Path] = None) -> None:
-    """Remove every pre-existing entry (files AND subdirectories) from the output dir.
+    """Remove every pre-existing entry (files AND subdirectories) from the output dir,
+    EXCEPT committed ``*.import`` sidecars (R2d: a rebuild wiped all 250 of them).
 
-    Stale build leftovers (preview/ dirs, spec.json, old sheets, *.png.import sidecars)
-    must not survive into a fresh build. Safety guard: refuse to clean if out resolves
+    Stale build leftovers (preview/ dirs, spec.json, old sheets, stale frames) must not
+    survive into a fresh build. Safety guard: refuse to clean if out resolves
     to "/", the home dir, the repo root (or an ancestor of it), is a parent of cwd/src,
     or is empty/"."/"/"/"~". Checks run on the resolved path so symlinks and odd
     literals cannot slip past.
@@ -162,6 +184,8 @@ def clear_out(out: Path, src: Optional[Path] = None) -> None:
         return  # fresh out path: nothing stale to remove
     n = 0
     for p in sorted(rp.iterdir()):
+        if p.name.endswith(".import"):
+            continue  # committed Godot import sidecars survive rebuilds (R2d)
         if p.is_dir() and not p.is_symlink():
             shutil.rmtree(p)
         else:
@@ -311,9 +335,9 @@ def cmd_normalize(cfg: dict) -> None:
         for view in cfg["views"]:
             frames = [Image.open(cfg["src"] / frame_name(anim, view, i)).convert("RGBA")
                       for i in range(a["frames"])]
-            ratio = _tone_ratio(cfg, anim, view, frames)
-            if ratio is not None:
-                frames = [_scale_rgb(im, ratio) for im in frames]
+            ratios = _tone_ratios(cfg, anim, view, frames)
+            if ratios is not None:
+                frames = [_scale_rgb(im, ratios) for im in frames]
             heights = [im.crop(im.getbbox()).height for im in frames]
             f = float(th) / max(heights)
             for i, im in enumerate(frames):
@@ -452,7 +476,8 @@ def cmd_hands(cfg: dict, write: bool) -> None:
     skin_rgb = [tuple(int(c) for c in s) for s in hands["skin_rgb"]]
     tol = int(hands.get("tol", 18))
     max_gap = float(hands.get("max_gap_px", 6))
-    head_frac = float(hands.get("head_frac", 0.30))
+    # R2b: blob-size floor (design doc default 12; configs may lower it).
+    min_blob_px = int(hands.get("min_blob_px", 12))
     ax, ay = cfg["anchor"]
     ppu = cfg["ppu"]
     off = checked = 0
@@ -470,9 +495,17 @@ def cmd_hands(cfg: dict, write: bool) -> None:
                     skin |= (np.abs(arr[..., :3].astype(int) - np.array(s)).max(axis=-1) <= tol)
                 skin &= opaque
                 ys, xs = np.nonzero(opaque)
-                head_cut = int(ys.min()) + head_frac * (int(ys.max()) - int(ys.min()) + 1)
-                blobs = [(cx, cy, n) for cx, cy, n in _blob_centroids(skin)
-                         if cy >= head_cut]  # drop face blobs (top of the figure)
+                x0o, x1o = int(xs.min()), int(xs.max())
+                w = x1o - x0o + 1
+                col_lo, col_hi = x0o + w * 0.25, x1o + 1 - w * 0.25  # middle 50% of the width
+                blobs = [(cx, cy, n) for cx, cy, n in _blob_centroids(skin) if n >= min_blob_px]
+                # R2c face-only cut: the face is the single blob whose centroid is
+                # topmost AND inside the head column; drop ONLY that blob, so a raised
+                # hand at head height beside the face survives as a candidate.
+                in_col = [b for b in blobs if col_lo <= b[0] <= col_hi]
+                if in_col:
+                    face = min(in_col, key=lambda b: b[1])
+                    blobs = [b for b in blobs if b is not face]
                 val = hand_r[anim][view][i]
                 vx, vy = ax + val[0] * ppu, ay - val[1] * ppu  # built frames are unflipped
                 if not blobs:
