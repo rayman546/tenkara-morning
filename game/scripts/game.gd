@@ -328,7 +328,8 @@ func apply_state(d: Dictionary) -> void:
 ## The one equip path (docs/design/2026-12-18-gear-equip.md): refuses items you
 ## do not own, non-equippable types, and anything while Fishing is not IDLE;
 ## sets the slot by item type, syncs the modifiers for EVERY slot change (rod,
-## line, tippet and fly) and emits loadout_changed.
+## line, tippet and fly) and emits loadout_changed only when the target slot
+## actually changes (re-equipping the already-equipped item is a no-op).
 func equip_item(item_id: String) -> Dictionary:
 	if get_tree() == null:
 		return {"ok": false, "message": "Reel in first."}
