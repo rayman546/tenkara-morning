@@ -1,0 +1,28 @@
+{
+ "id": "liveliness",
+ "title": "NPC liveliness suite + scorer (open questions, truth still enforced)",
+ "size": "S",
+ "worker": "msi",
+ "deps": [],
+ "owns": [
+  "tests/npc/build_liveliness_suite.gd",
+  "tests/npc/liveliness_suite.json",
+  "tools/liveliness-npc.py",
+  "tools/tests/test_liveliness_npc.py"
+ ],
+ "context": [
+  "docs/design/2026-12-18-npc-liveliness-check.md",
+  "tests/npc/build_truth_suite.gd",
+  "tools/gauntlet-npc.py",
+  "game/scripts/npc/npc_client.gd",
+  "game/scripts/npc/factsheet.gd",
+  "data/npc/fishmonger.json"
+ ],
+ "brief": "Build docs/design/2026-12-18-npc-liveliness-check.md: the generator, the generated suite (commit it), the scorer and its tests. Reuse build_truth_suite.gd's name lists by copying the helper logic (do not edit that file). No game code changes.",
+ "checks": [
+  "python3 -m unittest discover -s tools/tests -p 'test_liveliness_npc.py' -q 2>&1 | tail -3 | grep -q '^OK'",
+  "godot --headless --path . -s tests/npc/build_liveliness_suite.gd >/dev/null 2>&1; python3 -c \"import json;c=json.load(open('tests/npc/liveliness_suite.json'));assert len(c)>=30,len(c)\""
+ ],
+ "review": true,
+ "max_attempts": 3
+}
