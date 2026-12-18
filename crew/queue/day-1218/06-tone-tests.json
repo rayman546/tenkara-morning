@@ -1,0 +1,22 @@
+{
+ "id": "tone-tests",
+ "title": "Failing tests: char-build tone_match",
+ "size": "S",
+ "worker": "msi",
+ "deps": [],
+ "owns": [
+  "tools/tests/test_char_build_tone.py"
+ ],
+ "context": [
+  "docs/design/2026-12-18-angler-tone-hands.md",
+  "tools/char_build/build.py",
+  "tests/test_char_build.py"
+ ],
+ "brief": "Write tools/tests/test_char_build_tone.py exactly as section 1 Tests of docs/design/2026-12-18-angler-tone-hands.md says (unittest; build synthetic frames + a config in a temp dir and call the normalize stage the way tests/test_char_build.py does). They FAIL today; expected. Touch nothing else.",
+ "checks": [
+  "test -f tools/tests/test_char_build_tone.py && out=$(cd tools/tests && python3 -m unittest test_char_build_tone 2>&1); echo \"$out\" | grep -qE '^FAILED \\(' && ! echo \"$out\" | grep -qE 'ModuleNotFoundError|SyntaxError|ImportError'"
+ ],
+ "expect_red": true,
+ "review": true,
+ "max_attempts": 3
+}
