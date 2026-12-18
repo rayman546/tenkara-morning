@@ -64,11 +64,11 @@ func _free(area: Node3D) -> void:
 
 
 func _arr_near(t, arr: Variant, expected: Array, tol: float, msg: String) -> void:
-	if not (typeof(arr) == TYPE_ARRAY and (arr as Array).size() == 3):
-		t.assert_true(false, "%s: expected a 3-element array, got %s" % [msg, str(arr)])
+	if not (typeof(arr) == TYPE_ARRAY and (arr as Array).size() == expected.size()):
+		t.assert_true(false, "%s: expected a %d-element array, got %s" % [msg, expected.size(), str(arr)])
 		return
 	var a := arr as Array
-	for i in range(3):
+	for i in range(expected.size()):
 		t.assert_near(float(a[i]), float(expected[i]), tol, "%s element %d" % [msg, i])
 
 
@@ -307,7 +307,11 @@ func test_ice_bed_layout(t) -> void:
 		var rot: Vector3 = e.get("rotation_deg", Vector3(INF, INF, INF))
 		t.assert_near(rot.x, -90.0, 0.001, "the card lies flat (rotation_deg.x == -90)")
 	# Six species -> six non-overlapping entries inside the bed.
-	var six := _call_ice_bed_layout(ICE_SPECIES.slice(0, 6), rect) as Array
+	var six_ids: Array = [
+		"fish_iwana_t1", "fish_ayu_t1", "fish_kajika_t1",
+		"fish_minnow_t1", "fish_crucian_t1", "fish_yamame_t2",
+	]
+	var six := _call_ice_bed_layout(six_ids, rect) as Array
 	t.assert_true(six != null and six.size() == 6,
 			"ice_bed_layout with 6 species must return 6 entries (got %s)" % str(six))
 	if six != null and six.size() == 6:
@@ -358,8 +362,10 @@ func test_ice_bed_sprites(t) -> void:
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(AREA_JSON))
 		if parsed is Dictionary and (parsed as Dictionary).get("ice_bed", null) is Dictionary:
 			rect = (parsed as Dictionary)["ice_bed"] as Dictionary
-	# Empty yesterday: bare ice bed.
-	e.set("yesterday_sold", [])
+	# Empty yesterday: bare ice bed. Economy.yesterday_sold is typed Array[String],
+	# so only typed arrays (or from_dict) can be set without an engine error.
+	var empty_sold: Array[String] = []
+	e.set("yesterday_sold", empty_sold)
 	g.load_area(AREA_ID)
 	var bare := _instantiate_area(t, AREA_SCENE)
 	if bare == null:
@@ -373,7 +379,9 @@ func test_ice_bed_sprites(t) -> void:
 				"an empty yesterday_sold leaves the ice bed bare")
 	_free(bare)
 	# Three species: three Sprite3D cards inside the bed bounds.
-	e.set("yesterday_sold", ICE_SPECIES)
+	var species_sold: Array[String] = []
+	species_sold.assign(ICE_SPECIES)
+	e.set("yesterday_sold", species_sold)
 	g.load_area(AREA_ID)
 	var stocked := _instantiate_area(t, AREA_SCENE)
 	if stocked == null:
