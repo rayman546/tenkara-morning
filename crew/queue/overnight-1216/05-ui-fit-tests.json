@@ -1,0 +1,25 @@
+{
+ "id": "ui-fit-tests",
+ "title": "Failing tests: modal panels stay inside small/narrow windows",
+ "size": "S",
+ "worker": "msi",
+ "deps": [
+  "polish"
+ ],
+ "expect_red": true,
+ "owns": [
+  "tests/test_ui_fit.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-18-ui-fit.md",
+  "game/ui/notebook_panel.gd",
+  "game/ui/shop_panel.gd",
+  "game/ui/pause_menu.gd"
+ ],
+ "brief": "Write failing tests/test_ui_fit.gd from docs/design/2026-12-18-ui-fit.md 'Tests' (all six panels, three window sizes). Set the size via the root Window/viewport the way other UI tests do (find one). Print each panel's rect vs the viewport. Confirm red (the notebook must fail at 936x1020).",
+ "checks": [
+  "out=$(TEST_ONLY=test_ui_fit.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_ui_fit.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

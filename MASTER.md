@@ -306,11 +306,16 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
   world facts stay hard-grounded. Needs a design pass (what an NPC "did this week" is generated from;
   gossip graph between NPCs). Conversation UI pass separate. Research `research/npc-models.md`.
 - **Playtest round 3 — Topher 2026-12-17 (first F1 notes on `7fcf684`): "audio is definitely better, refine later";
-  one more fix round on `crew/fight-cues/integration` BEFORE weather starts. BUILT 2026-12-17 `c82ab64` 537/0, awaiting Topher's play.** Orchestrator frame read: steer-right arc reads well; steer-left arc is short/foreshortened behind the angler; per-rod flex near-invisible; night spotlight gone; futon works (shoji window still glows like day at night, pre-existing). (A) rod arc: butt follows the hand,
+  one more fix round on `crew/fight-cues/integration` BEFORE weather starts. BUILT 2026-12-17 `c82ab64` 537/0; Topher played 2026-12-18: "steer arc reads better… a good place to settle and move on". MERGED to main `c4f6523` with all of fight-cues (3b + F1 notes), 537/0.** Orchestrator frame read: steer-right arc reads well; steer-left arc is short/foreshortened behind the angler; per-rod flex near-invisible; night spotlight gone; futon works (shoji window still glows like day at night, pre-existing). (A) rod arc: butt follows the hand,
   the bend arcs back to the fish, per-rod flex (5:5 / 6:4 / 7:3, visual only); (B) night: dawn pool lights fade to 0,
   moon + ambient light the scene evenly (Topher: "looks like a spotlight"); (C) sleep in the futon from 18:00.
   Spec `docs/design/2026-12-17-playtest-r3.md`; queue `crew/queue/fight-cues/23-29`. Gemini dossier 12-17 (gear
   stats) ingested: `research/gear-stats-rod-action.md`, feeds the gear workshop (#4).
+- **Gear equip/swap — Topher 2026-12-18:** there is no way to equip owned gear (buying a rod auto-equips it; you can't
+  swap back), so per-rod flex is untestable in play. Goes into the gear-stats workshop (#4) with an equip UI in the
+  Notebook Gear tab; a dev-only "grant all gear" toggle for playtests is worth considering. **UI fit (F1 note
+  2026-12-18_000923):** panels overflow narrow windows; queued `crew/queue/overnight-1216` ui-fit
+  (`docs/design/2026-12-18-ui-fit.md`). **Gemini runs a daily Deep Research on what we push**; check Drive before each milestone.
 - **Playtest notes (F1) — Topher 2026-12-16 (from an r/ClaudeAI workflow post). BUILT 2026-12-17 inside the fight-cues run
   (same integration branch, `7fcf684`); frames verified (whole-frame thumbnail, numbered ring pins, real commit from worktrees).** F1 in dev builds: screenshot (taken before the panel opens) +
   note (Superwhisper works) + up to 3 pins + game state JSON, saved to `tenkara-reference/playtest-notes/`.

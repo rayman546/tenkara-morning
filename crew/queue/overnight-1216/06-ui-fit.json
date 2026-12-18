@@ -1,0 +1,28 @@
+{
+ "id": "ui-fit",
+ "title": "Panels wrap/scroll to fit the window",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "ui-fit-tests",
+  "weather"
+ ],
+ "owns": [
+  "game/ui/notebook_panel.gd",
+  "game/ui/shop_panel.gd",
+  "game/ui/pause_menu.gd",
+  "game/ui/ask_panel.gd",
+  "game/ui/dev_notes.gd",
+  "game/ui/end_screen.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-18-ui-fit.md",
+  "tests/test_ui_fit.gd"
+ ],
+ "brief": "Build docs/design/2026-12-18-ui-fit.md so tests/test_ui_fit.gd passes. Topher's screenshot: /home/tomato/Games/vibes/tenkara-reference/playtest-notes/2026-12-18_000923-marked.png. Prefer HFlowContainer / ScrollContainer over shrinking text. No look change at 1600x900 beyond fixing overflow.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
