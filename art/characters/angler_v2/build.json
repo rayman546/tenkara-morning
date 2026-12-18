@@ -22,12 +22,13 @@
  "hand_r": "art/characters/angler_v2/hand_r.json",
  "tone_match": {
   "ref_anims": ["idle", "walk", "run", "wade"],
-  "anims": ["cast", "hookset", "net"]
+  "anims": ["cast", "hookset", "net"],
+  "mode": "rgb"
  },
  "hands": {
-  "skin_rgb": [[247, 180, 133], [216, 136, 89]],
+  "skin_rgb": [[255, 175, 134], [216, 136, 89]],
   "tol": 18,
   "max_gap_px": 6,
-  "head_frac": 0.30
+  "min_blob_px": 12
  }
 }
