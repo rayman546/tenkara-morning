@@ -22,6 +22,9 @@ occlusion bubble has to keep cutting through them (tests/test_player_house.gd gu
     alpha unchanged). Its material stays the occlusion ShaderMaterial.
   - other lights (irori, lamps, lanterns) unchanged: they are what lights the room at night.
 - Exterior areas: untouched. At g = 1 (daytime) every value equals today's.
+- Supersedes `tests/test_living_world_look.gd::test_05_interior_keeps_flat_environment` (a 2026-12-15 crew guard, no
+  design source): an interior still builds no sun and never follows the EXTERIOR daylight curve, but its window
+  lights, ambient and shoji now follow `window_glow`. Update test_05 to assert exactly that; nothing else in that file.
 
 ## Tests (GDScript, `tests/test_shoji_night.gd`)
 - `window_glow_at`: 12 -> 1.0, 2 -> 0.05, 6 -> 0.6, 19 -> 0.4 + (0.05 - 0.4) * (0.5 / 1.5), 25 (wraps to 1) -> 0.05.
