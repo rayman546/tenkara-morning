@@ -305,6 +305,12 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
 - **NPC aliveness:** personal week stories, town gossip about other NPCs, richer personas — truthful
   world facts stay hard-grounded. Needs a design pass (what an NPC "did this week" is generated from;
   gossip graph between NPCs). Conversation UI pass separate. Research `research/npc-models.md`.
+- **Playtest round 3 — Topher 2026-12-17 (first F1 notes on `7fcf684`): "audio is definitely better, refine later";
+  one more fix round on `crew/fight-cues/integration` BEFORE weather starts.** (A) rod arc: butt follows the hand,
+  the bend arcs back to the fish, per-rod flex (5:5 / 6:4 / 7:3, visual only); (B) night: dawn pool lights fade to 0,
+  moon + ambient light the scene evenly (Topher: "looks like a spotlight"); (C) sleep in the futon from 18:00.
+  Spec `docs/design/2026-12-17-playtest-r3.md`; queue `crew/queue/fight-cues/23-29`. Gemini dossier 12-17 (gear
+  stats) ingested: `research/gear-stats-rod-action.md`, feeds the gear workshop (#4).
 - **Playtest notes (F1) — Topher 2026-12-16 (from an r/ClaudeAI workflow post). BUILT 2026-12-17 inside the fight-cues run
   (same integration branch, `7fcf684`); frames verified (whole-frame thumbnail, numbered ring pins, real commit from worktrees).** F1 in dev builds: screenshot (taken before the panel opens) +
   note (Superwhisper works) + up to 3 pins + game state JSON, saved to `tenkara-reference/playtest-notes/`.

@@ -1,0 +1,30 @@
+{
+ "id": "r3-rod-fix",
+ "title": "Fix-up: Rod arc: butt follows the hand, bend arcs to the fish, per-rod flex",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "game/scripts/fishing/rod_visual.gd",
+  "game/scripts/area_base.gd",
+  "data/rod_line.json",
+  "data/items.json",
+  "tests/test_rod_line_v2.gd",
+  "tests/test_rod_cue_px.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-17-playtest-r3.md",
+  "research/gear-stats-rod-action.md",
+  "tests/test_rod_arc_r3.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- Live rod butt has a snap at `rod_angle == 0`: `butt_dir` is only set when `|steer| > 1e-6`, so at zero it falls back to the tilted `base_reach` (which points at the fish), then any tiny steer replaces it with flat neutral `cam_fwd`. This jumps both elevation and yaw when steering is released/reapplied. Build the butt direction consistently for all steer values (including 0) and preserve the unflexed rod elevation.\n- The bend toward the fish is binary, not continuous: `area_base.gd` only sets `fish_dir` when `absf(lat_off) > 0.05`, and `rod_visual.gd` switches from 100% droop to a fixed `fish_share` (0.92) as soon as any `fish_dir` is present. As `fish_x` crosses ~0.05 m the tip snaps from droop-only to 92% lateral at full load. Make the fish/droop blend smoothly follow lateral offset (and tension) from 0 upward instead of a hard threshold.\n- Derive the fish bend target from the actual tip-to-fish direction (projected perpendicular to the butt direction, per section A step 2), rather than only `cam_right * fish_x`, so fish forward/vertical offsets are not ignored; combine this with the continuous blend above.\n- The added live test in `tests/test_rod_line_v2.gd` only covers steer \u22121 / fish +2; the live path needs to stay continuous at steer 0 and small `fish_x` (fix implementation rather than relying on the current threshold tests).\n\nOrchestrator: all four points stand. Add continuity asserts in tests/test_rod_line_v2.gd: sweep steer -1..1 and fish_x -0.3..0.3 in small steps; the drawn tip and the butt direction must never jump more than a small bound between neighbouring steps (pick the bound from the step size and say it).\n\nThe original brief:\nBuild docs/design/2026-12-17-playtest-r3.md section A so tests/test_rod_arc_r3.gd passes. Topher's screenshot: /home/tomato/Games/vibes/tenkara-reference/playtest-notes/2026-12-17_164106.png. You may change tests/test_rod_line_v2.gd and tests/test_rod_cue_px.gd only where they assert the OLD single-side-vector behaviour, keeping their intent (load visibly bends the rod, tip moves toward a side fish, tremor, unsprung gameplay tip) and saying which asserts you changed and why. No fight.gd tuning changes.",
+ "checks": [
+  "out=$(TEST_SKIP=test_night_pool_light.gd,test_futon_sleep.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "r3-rod-tests",
+  "r3-rod-tests-fix"
+ ],
+ "base_branch": "crew/fight-cues/r3-rod"
+}

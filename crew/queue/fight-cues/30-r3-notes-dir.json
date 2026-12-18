@@ -1,0 +1,24 @@
+{
+ "id": "r3-notes-dir",
+ "title": "playtest-notes tool finds notes the way the game does (worktrees)",
+ "size": "S",
+ "worker": "msi",
+ "deps": [
+  "notes-frames-2"
+ ],
+ "owns": [
+  "tools/playtest-notes",
+  "tools/tests/test_playtest_notes_tool.py"
+ ],
+ "context": [
+  "game/ui/dev_notes.gd",
+  "tools/playtest-notes",
+  "tools/tests/test_playtest_notes_tool.py"
+ ],
+ "brief": "Bug found by the orchestrator: run from the integration worktree (~/Games/vibes/tm-crew/_integration), `tools/playtest-notes list/mark` looks in ~/Games/vibes/tm-crew/tenkara-reference/playtest-notes and finds nothing, while the game (game/ui/dev_notes.gd resolve_notes_dir) walks up the ancestors and saves to ~/Games/vibes/tenkara-reference/playtest-notes. Make the tool resolve the directory with the same rule as dev_notes.gd (env TENKARA_NOTES_DIR first, then the first ancestor that has an existing tenkara-reference/playtest-notes, then the repo-sibling default). Add a test that builds a temp tree <tmp>/vibes/tenkara-reference/playtest-notes + <tmp>/vibes/tm-crew/_integration and checks the tool resolves to the former from the latter (pass the repo path in; do not depend on the real home dir).",
+ "checks": [
+  "python3 -m unittest discover -s tools/tests -p 'test_playtest_notes_tool.py' -q 2>&1 | tail -3 | grep -q '^OK'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

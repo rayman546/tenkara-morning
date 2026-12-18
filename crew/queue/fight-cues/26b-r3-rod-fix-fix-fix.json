@@ -1,0 +1,31 @@
+{
+ "id": "r3-rod-fix-fix-fix",
+ "title": "Fix-up: Fix-up: Fix-up: Rod arc: butt follows the hand, bend arcs to the fish, per-rod flex",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "game/scripts/fishing/rod_visual.gd",
+  "game/scripts/area_base.gd",
+  "data/rod_line.json",
+  "data/items.json",
+  "tests/test_rod_line_v2.gd",
+  "tests/test_rod_cue_px.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-17-playtest-r3.md",
+  "research/gear-stats-rod-action.md",
+  "tests/test_fight_cues.gd",
+  "tests/test_rod_arc_r3.gd"
+ ],
+ "brief": "Continue your r3 rod work (keep the exact geometry from your previous brief: butt_dir first segment, no rigid lean, s = fish_share * clamp(|h|/lateral_full_m), bend = droop*(1-s)+side_axis*s). Your NEEDS was right, and the fix is in the SPEC, not the test: docs/design/2026-12-17-playtest-r3.md section A step 1 is corrected. During FIGHTING the butt's neutral azimuth is the horizontal direction to the fly captured ONCE at the hookset (store it when the state enters FIGHTING; clear it after), not the live fly direction. Steering rotates from that. Elevation unchanged. Outside FIGHTING keep today's live fwd. With that, a fish that runs to fish_x -2 is off the butt line, h != 0, and tests/test_fight_cues.gd::test_rod_bends_toward_running_fish passes UNCHANGED (do not edit it). Add one test in tests/test_rod_line_v2.gd: hook straight ahead, then the fish runs right with steer 0: the butt stays ahead and the last segment points right. Full suite green.",
+ "checks": [
+  "out=$(TEST_SKIP=test_night_pool_light.gd,test_futon_sleep.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "r3-rod-tests",
+  "r3-rod-tests-fix"
+ ],
+ "base_branch": "crew/fight-cues/r3-rod-fix-fix"
+}
