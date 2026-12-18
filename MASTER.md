@@ -262,7 +262,8 @@ Play `crew/overnight-1216/integration` (weather, NPC polish, ui-fit, gear equip)
    tone). Round 1 evened brightness and fixed net_side's rod hand; round 2 warms the hue per channel. Regenerate
    those Nano Banana sheets to match the outfit, or live with it? (`docs/art/look-notes/angler-v2-fix.md`)
 9. Player house at night (shoji): dark paper now, room lit by the fire/lamps. Right mood?
-10. NPC model verdict: keep Raon thinking OFF (`research/npc-models.md`). Next lever is NPC "life" content (week
+10. Weather (`research/weather.md`, after you play overnight-1216): measured ~1 season in 5 has a 7-day dry spell under the built model. Queue streak caps (max 4 dry / 2 wet days)? And how should tomorrow's forecast show up: Hana's line, a radio in the house, or both?
+11. NPC model verdict: keep Raon thinking OFF (`research/npc-models.md`). Next lever is NPC "life" content (week
    events, views of each other, a story or two). Want it drafted?
 
 ## Day 2026-12-18 (Topher at work; orchestrator working without him)
