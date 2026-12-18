@@ -1,20 +1,20 @@
 {
  "name": "circumference_pond_terrain",
  "size": [
-  30.0,
-  28.0,
-  4.667107880838561
+  40.0,
+  35.0,
+  6.299999999830859
  ],
  "aabb": {
   "lo": [
-   -15.0,
-   -12.0,
+   -20.0,
+   -14.0,
    -1.8
   ],
   "hi": [
-   15.0,
-   16.0,
-   2.867
+   20.0,
+   21.0,
+   4.5
   ]
  },
  "cell": null,
@@ -154,12 +154,14 @@
  },
  "colliders": [],
  "tags": [
-  "terrain",
+  "adaptive_shore",
   "circumference_pond",
   "hd2d_diorama",
-  "water_ready",
-  "ring_trail"
+  "hill_rim",
+  "ring_trail",
+  "terrain",
+  "water_ready"
  ],
- "tris": 28270,
+ "tris": 81608,
  "mats": 4
 }
