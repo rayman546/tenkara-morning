@@ -268,8 +268,15 @@ Play `crew/overnight-1216/integration` (weather, NPC polish, ui-fit, gear equip)
 
 ## Day 2026-12-18 (Topher at work; orchestrator working without him)
 - **Shoji BUILT 10:45 on `crew/day-1218/integration`** (orchestrator opened all 4 frames, `tenkara-reference/review/2026-12-18-shoji-night/`): window paper dark at 02, cream at 06, bright at 12, dim at 19; lantern/fire still light the room. Spec was revised mid-run (cause = interiors had no clock-driven light at all; first version blamed emission).
-- Crew `day-1218`: shoji windows follow the clock (`docs/design/2026-12-18-shoji-night.md`, look change -> stays on
-  integration) + `tools/run-tests` (suite with a private data dir; the save-safety follow-up).
+- **Angler v2 fix BUILT on `crew/day-1218/integration`** (two rounds; frames `tenkara-reference/review/2026-12-18-angler-r2/`,
+  orchestrator opened them): dark-anim brightness spread 11.3 -> 4.5; rod butts now on the drawn hands incl. net_side f2
+  and cast_front f4 (re-aimed by hand where the detector failed). Green overalls in cast/hookset/net remain: question 8.
+- **On main (logic, verified):** `tools/run-tests` (`dc37bcf`), char-build round 2 (per-channel tone, blob floor,
+  face-only cut, keeps `.import`; `a49b648`), `crew/bin/godot` private data home, `crew drop`.
+- **Save safety:** the real save was rewritten twice more today (09:55 agent suite via `crew/bin/godot`; 10:51 crew
+  deep lint). Both paths fixed; every Godot route the crew uses is now isolated. Nothing further lost (the save
+  was already a fresh game from the morning incident).
+- Research: `research/weather.md` (Gemini 12-18 dossier, checked; streak risk measured), question 10.
 - Orchestrator (Claude asset): fish market room shell + furniture placement (#8), modeled on the player-house
   handoff; delivered as an ASSET-REQUESTS handoff, installed by the crew only after Topher sees frames.
   **DELIVERED 09:10:** `tenkara-reference/ASSET-REQUESTS/20261218-fish-market-interior.md`, frames
