@@ -1,0 +1,25 @@
+{
+ "id": "shoji-tests-v2",
+ "title": "Failing tests: interiors follow the clock (window lights, ambient, shoji albedo)",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [
+  "shoji-tests-fix"
+ ],
+ "owns": [
+  "tests/test_shoji_night.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-18-shoji-night.md",
+  "tests/test_interiors.gd",
+  "tests/test_player_house.gd",
+  "game/scripts/world/scene_look.gd"
+ ],
+ "brief": "The shoji spec was REVISED (read docs/design/2026-12-18-shoji-night.md again: the cause is lighting in interiors, not emission). Rewrite tests/test_shoji_night.gd to the revised Tests section, replacing the emission-based tests. Free every scene you instantiate. They FAIL today; expected. Touch nothing else.",
+ "checks": [
+  "out=$(TEST_ONLY=test_shoji_night.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_shoji_night.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "expect_red": true,
+ "review": true,
+ "max_attempts": 3
+}
