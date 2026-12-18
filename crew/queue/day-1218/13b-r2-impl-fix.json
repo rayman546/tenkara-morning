@@ -1,0 +1,28 @@
+{
+ "id": "r2-impl-fix",
+ "title": "Fix-up: char-build round 2: rgb tone mode, blob floor, face-only cut, keep .import",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "tools/char_build/build.py",
+  "tools/char-build",
+  "tools/tests/test_char_build_hands.py"
+ ],
+ "context": [
+  "docs/design/2026-12-18-angler-tone-hands.md",
+  "tools/tests/test_char_build_tone.py",
+  "tools/tests/test_char_build_hands.py",
+  "tests/test_char_build.py"
+ ],
+ "brief": "The reviewer asked for these changes:\nafter review fixes: author needs files it does not own: tools/tests/test_char_build_hands.py: update the round-1 `TestCharBuildHands` fixture (9 px `HAND_RECT` hand blob must grow to >= 12 px, e.g. `min_blob_px` default 12 now applies; centroids/`WANT_VALUE`/`ON_VALUE` and off-counts re-derived to match) \u2014 outside this job's owns.\n\nOrchestrator: granted. You also own tools/tests/test_char_build_hands.py, ONLY to grow the round-1 fixture's hand blob to >= 12 px and re-derive its expected values; do not weaken or remove any assertion, and keep the round-2 tests as written.\n\nThe original brief:\nImplement R2a-R2d of docs/design/2026-12-18-angler-tone-hands.md so all three test files pass. Do not rebuild any game asset.",
+ "checks": [
+  "cd tools/tests && python3 -m unittest test_char_build_tone test_char_build_hands",
+  "python3 tests/test_char_build.py 2>&1 | tail -1 | grep -q OK"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "r2-tests"
+ ],
+ "base_branch": "crew/day-1218/r2-impl"
+}

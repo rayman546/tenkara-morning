@@ -261,10 +261,12 @@ Play `crew/overnight-1216/integration` (weather, NPC polish, ui-fit, gear equip)
 8. Angler cast/hookset/net art: he wears GREEN overalls there vs tan trousers + vest elsewhere (source paint, not
    tone). Round 1 evened brightness and fixed net_side's rod hand; round 2 warms the hue per channel. Regenerate
    those Nano Banana sheets to match the outfit, or live with it? (`docs/art/look-notes/angler-v2-fix.md`)
-9. NPC model verdict: keep Raon thinking OFF (`research/npc-models.md`). Next lever is NPC "life" content (week
+9. Player house at night (shoji): dark paper now, room lit by the fire/lamps. Right mood?
+10. NPC model verdict: keep Raon thinking OFF (`research/npc-models.md`). Next lever is NPC "life" content (week
    events, views of each other, a story or two). Want it drafted?
 
 ## Day 2026-12-18 (Topher at work; orchestrator working without him)
+- **Shoji BUILT 10:45 on `crew/day-1218/integration`** (orchestrator opened all 4 frames, `tenkara-reference/review/2026-12-18-shoji-night/`): window paper dark at 02, cream at 06, bright at 12, dim at 19; lantern/fire still light the room. Spec was revised mid-run (cause = interiors had no clock-driven light at all; first version blamed emission).
 - Crew `day-1218`: shoji windows follow the clock (`docs/design/2026-12-18-shoji-night.md`, look change -> stays on
   integration) + `tools/run-tests` (suite with a private data dir; the save-safety follow-up).
 - Orchestrator (Claude asset): fish market room shell + furniture placement (#8), modeled on the player-house
