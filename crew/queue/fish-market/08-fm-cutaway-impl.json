@@ -1,0 +1,34 @@
+{
+  "id": "fm-cutaway-impl",
+  "title": "Clip interior overhead beams at cutaway_y, hide roof_shingles, disable interior near-DOF, raise ice_bed.y",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "fm-cutaway-tests"
+  ],
+  "owns": [
+    "game/shaders/occlusion_cutout.gdshader",
+    "game/shaders/occlusion_cutout_double.gdshader",
+    "game/scripts/area_base.gd",
+    "data/areas/fish_market.json",
+    "data/areas/player_house.json"
+  ],
+  "context": [
+    "tests/test_interior_cutaway.gd",
+    "game/shaders/occlusion_cutout.gdshader",
+    "game/shaders/occlusion_cutout_double.gdshader",
+    "game/scripts/area_base.gd",
+    "data/areas/fish_market.json",
+    "data/areas/player_house.json"
+  ],
+  "brief": "Implement clean interior cutaway (Option A, Topher 2026-12-18) and raise the fish market ice bed:\n1. In both `game/shaders/occlusion_cutout.gdshader` and `game/shaders/occlusion_cutout_double.gdshader`:\n   - Add `uniform float cutaway_y = 0.0;` (default `0.0` = off, outdoor areas untouched).\n   - Inside the perspective-pass branch (`if (occlusion_active > 0.5 && PROJECTION_MATRIX[3][3] < 0.5)` — actually check `PROJECTION_MATRIX[3][3] < 0.5` independently so `cutaway_y` still clips even if `occlusion_active` is 0!), when `cutaway_y > 0.0`, compute `float world_y = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;` and `if (world_y > cutaway_y) { discard; }`.\n2. In `game/scripts/area_base.gd`:\n   - In `_build_interior_geometry(data)`: after loading `RoomShell` and calling `_apply_occlusion_to_subtree(holder)`, hide any descendant `Node3D` whose name contains `\"roof_shingles\"` (`n.visible = false`).\n   - Add `_apply_cutaway_y(holder, cutaway_y)` called from `_build_interior_geometry(data)` when `float(data.get(\"interior_cutaway_y\", 0.0)) > 0.0`: for every `MeshInstance3D` under `holder` (skipping hidden `roof_shingles`), duplicate any `ShaderMaterial` (`material_override` and per-surface overrides) so cached materials are never mutated globally, and call `set_shader_parameter(\"cutaway_y\", cutaway_y)`. Keep `player_world_pos` / occlusion bubble working identically below `cutaway_y`.\n   - In `_build_camera(data)`: when `_is_interior(data)` and `_camera.attributes is CameraAttributesPractical`, set `(_camera.attributes as CameraAttributesPractical).dof_blur_near_enabled = false`.\n3. In `data/areas/fish_market.json`: add `\"interior_cutaway_y\": 2.72` and raise `ice_bed.y` from `0.92` to `0.96` (so flat fish cards sit cleanly above the bumpy ice chunks).\n4. In `data/areas/player_house.json`: add `\"interior_cutaway_y\": 2.55`.\nMake `tests/test_interior_cutaway.gd`, `tests/test_fish_market.gd`, `tests/test_player_house.gd`, `tests/test_interiors.gd`, and the full `suite` pass.",
+  "checks": [
+    "test:tests/test_interior_cutaway.gd",
+    "test:tests/test_fish_market.gd",
+    "test:tests/test_player_house.gd",
+    "test:tests/test_interiors.gd",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

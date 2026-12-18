@@ -1,0 +1,23 @@
+{
+  "id": "fm-cutaway-tests",
+  "title": "Failing test: Interior roof cutaway, near-DOF off, and raised ice_bed.y",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [],
+  "owns": [
+    "tests/test_interior_cutaway.gd"
+  ],
+  "context": [
+    "game/shaders/occlusion_cutout.gdshader",
+    "game/shaders/occlusion_cutout_double.gdshader",
+    "game/scripts/area_base.gd",
+    "data/areas/fish_market.json",
+    "data/areas/player_house.json"
+  ],
+  "brief": "Write `tests/test_interior_cutaway.gd` (synchronous `extends RefCounted` test style like `tests/test_fish_market.gd`, restore `Game` area state after each test, never call `await`).\nTest:\n1. Both `res://game/shaders/occlusion_cutout.gdshader` and `res://game/shaders/occlusion_cutout_double.gdshader` text declare `uniform float cutaway_y` and discard fragments above `cutaway_y` in world Y (perspective pass).\n2. `data/areas/fish_market.json` sets `interior_cutaway_y` around `2.72` (> 2.5 and < 2.95) and `ice_bed.y >= 0.95`.\n3. `data/areas/player_house.json` sets `interior_cutaway_y` around `2.55` (> 2.3 and < 2.75).\n4. Instantiating `res://game/scenes/fish_market.tscn` and `res://game/scenes/player_house.tscn` hides any `RoomShell` child mesh named `roof_shingles` (`visible == false`), sets shader parameter `cutaway_y` on every `RoomShell` `ShaderMaterial` (excluding `roof_shingles`) to the area's `interior_cutaway_y`, and sets `Camera3D.attributes.dof_blur_near_enabled == false`.\nThis test is EXPECTED to fail red until `fm-cutaway-impl` lands. Do NOT emit any `NEEDS:` lines. Verify the check exits 0 (prints `FAIL test_interior_cutaway.gd::` with zero `SCRIPT ERROR`).",
+  "checks": [
+    "out=$(TEST_ONLY=test_interior_cutaway.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_interior_cutaway.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
