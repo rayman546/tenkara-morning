@@ -2,11 +2,13 @@ extends CanvasLayer
 
 @onready var _box: PanelContainer = $NotebookBox
 @onready var _tabs: TabContainer = $NotebookBox/VBox/Tabs
-@onready var _net_decor: TextureRect = $NotebookBox/VBox/Tabs/Gear/VBox/TopRow/NetDecor
-@onready var _gear_label: Label = $NotebookBox/VBox/Tabs/Gear/VBox/TopRow/GearLabel
-@onready var _gear_icons: Container = $NotebookBox/VBox/Tabs/Gear/VBox/GearIcons
-@onready var _flybox_decor: TextureRect = $NotebookBox/VBox/Tabs/Gear/VBox/FlyBoxRow/FlyBoxDecor
-@onready var _flybox_label: Label = $NotebookBox/VBox/Tabs/Gear/VBox/FlyBoxRow/FlyBoxLabel
+@onready var _net_decor: TextureRect = $NotebookBox/VBox/Tabs/Gear/GearScroll/VBox/TopRow/NetDecor
+@onready var _gear_label: Label = $NotebookBox/VBox/Tabs/Gear/GearScroll/VBox/TopRow/GearLabel
+@onready var _gear_icons: Container = $NotebookBox/VBox/Tabs/Gear/GearScroll/VBox/GearIcons
+@onready var _equip_rows: VBoxContainer = $NotebookBox/VBox/Tabs/Gear/GearScroll/VBox/EquipRows
+@onready var _equip_msg: Label = $NotebookBox/VBox/Tabs/Gear/GearScroll/VBox/EquipRows/EquipMsg
+@onready var _flybox_decor: TextureRect = $NotebookBox/VBox/Tabs/Gear/GearScroll/VBox/FlyBoxRow/FlyBoxDecor
+@onready var _flybox_label: Label = $NotebookBox/VBox/Tabs/Gear/GearScroll/VBox/FlyBoxRow/FlyBoxLabel
 @onready var _stream_label: Label = $NotebookBox/VBox/Tabs/Stream/VBox/StreamLabel
 @onready var _hatch_icons: Container = $NotebookBox/VBox/Tabs/Stream/VBox/HatchIcons
 @onready var _creel_decor: TextureRect = $NotebookBox/VBox/Tabs/Creel/VBox/HeaderRow/CreelDecor
@@ -28,6 +30,7 @@ func _ready() -> void:
 	_hatch_icons = _row_to_flow(_hatch_icons)
 	for page_name in ["Gear", "Stream", "Creel", "Catalog"]:
 		_scroll_tab_page(_tabs.get_node_or_null(page_name))
+	_tabs.tab_changed.connect(_on_tab_changed)
 	if get_viewport() != null:
 		get_viewport().size_changed.connect(_fit_box)
 	_fit_box()
@@ -48,6 +51,8 @@ func open_tab(idx: int) -> void:
 		refresh()
 	if _tabs != null:
 		_tabs.current_tab = clampi(idx, 0, _tabs.get_tab_count() - 1)
+		if _is_gear_tab(_tabs.current_tab):
+			_focus_first_equip_button()
 
 
 func open() -> void:
@@ -57,6 +62,8 @@ func open() -> void:
 	if get_tree() != null and get_tree().root.has_node("Clock"):
 		get_tree().root.get_node("Clock").paused = true
 	refresh()
+	if _tabs != null and _is_gear_tab(_tabs.current_tab):
+		_focus_first_equip_button()
 
 
 func close() -> void:
@@ -150,6 +157,7 @@ func _fit_box() -> void:
 	_box.offset_bottom = h * 0.5
 	_fit_w = w
 	_apply_catalog_card_width()
+	_sort_current_page()
 
 
 ## Catalog inner width: panel width minus the panel stylebox margins, the width
@@ -210,7 +218,7 @@ func refresh() -> void:
 		if _flybox_label != null:
 			_flybox_label.text = "Fly Box — Active Fly: %s\n%s" % [
 				str(fly_item.get("name", "Sakasa Kebari")),
-				str(fly_item.get("description", ""))
+				str(fly_item.get("description", "")),
 			]
 		if _gear_icons != null:
 			_clear_children(_gear_icons)
@@ -222,13 +230,16 @@ func refresh() -> void:
 			]
 			for s in slots:
 				var card := VBoxContainer.new()
-				card.custom_minimum_size = Vector2(210, 0)
+				card.custom_minimum_size = Vector2(190, 0)
 				var tex: Texture2D = g.get_item_texture(str(s[1]))
 				var icon := TextureRect.new()
 				icon.name = "Icon"
 				icon.texture = tex
 				if tex != null:
-					icon.custom_minimum_size = tex.get_size()
+					# Icons may scale down to fit (docs/design/2026-12-18-ui-fit.md):
+					# nearest filtering keeps pixel art crisp at the smaller size.
+					var iscale := minf(1.0, 64.0 / maxf(tex.get_size().x, tex.get_size().y))
+					icon.custom_minimum_size = tex.get_size() * iscale
 				icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 				icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -241,6 +252,7 @@ func refresh() -> void:
 				lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				card.add_child(lbl)
 				_gear_icons.add_child(card)
+		_build_equip_rows(g, reg, lo)
 
 	if _stream_label != null and clk != null and g != null:
 		var area_id: String = g.current_area_id if g.current_area_id != "" else "stream2"
@@ -353,3 +365,141 @@ func refresh() -> void:
 					lbl.text = "???"
 				card.add_child(lbl)
 				_catalog_grid.add_child(card)
+
+	if _equip_msg != null and _equip_msg.text == "":
+		_equip_msg.text = "Equip owned gear by tapping one below."
+
+
+## One row per slot (Rod/Line/Tippet/Fly, docs/design/2026-12-18-gear-equip.md):
+## every owned item of that type is a button; the equipped one is marked
+## "Equipped" and disabled. Rows are HFlowContainers so they wrap inside narrow
+## windows (docs/design/2026-12-18-ui-fit.md).
+func _build_equip_rows(g: Node, reg: Node, lo: Loadout) -> void:
+	if _equip_rows == null or g == null or reg == null:
+		return
+	for ch in _equip_rows.get_children():
+		if ch == _equip_msg:
+			continue
+		_equip_rows.remove_child(ch)
+		ch.queue_free()
+	var slot_ids: Array = ["rod", "line", "tippet", "fly"]
+	var slot_titles: Array = ["Rod", "Line", "Tippet", "Fly"]
+	var equipped_ids: Array = [lo.rod_id, lo.line_id, lo.tippet_id, lo.fly_or_bait_id]
+	for i in slot_ids.size():
+		var row := HFlowContainer.new()
+		row.name = "Row_%s" % str(slot_ids[i])
+		row.add_theme_constant_override("h_separation", 8)
+		row.add_theme_constant_override("v_separation", 4)
+		var title := Label.new()
+		title.theme_type_variation = &"DarkLabel"
+		title.text = "%s:" % str(slot_titles[i])
+		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(title)
+		var any_owned := false
+		for raw in reg.items_of_type(str(slot_ids[i])):
+			var item := raw as Dictionary
+			var iid := str(item.get("id", ""))
+			if not (g.owned_items as Array).has(iid):
+				continue
+			any_owned = true
+			var btn := Button.new()
+			var equipped := iid == str(equipped_ids[i])
+			btn.text = "%s (Equipped)" % str(item.get("name", iid)) if equipped else str(item.get("name", iid))
+			btn.disabled = equipped
+			btn.set_meta("item_id", iid)
+			btn.pressed.connect(_on_equip_pressed.bind(iid))
+			row.add_child(btn)
+		if not any_owned:
+			var none_lbl := Label.new()
+			none_lbl.theme_type_variation = &"DarkLabel"
+			none_lbl.text = "none owned"
+			none_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			row.add_child(none_lbl)
+		# Rows append after the message line (the tscn child, index 0).
+		_equip_rows.add_child(row)
+
+
+func _on_equip_pressed(item_id: String) -> void:
+	if get_tree() == null or not get_tree().root.has_node("Game"):
+		return
+	# Keyboard/gamepad focus must survive the rebuild: remember which equip
+	# button had focus and re-focus the matching new one.
+	var focus_id := ""
+	var focus_owner := get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+	if focus_owner is Button and (focus_owner as Button).has_meta("item_id"):
+		focus_id = str((focus_owner as Button).get_meta("item_id"))
+	var res: Dictionary = get_tree().root.get_node("Game").call("equip_item", item_id)
+	if _equip_msg != null:
+		_equip_msg.text = str(res.get("message", ""))
+	refresh()
+	if focus_id != "":
+		_refocus_equip_button(focus_id)
+
+
+## Keyboard/gamepad focus for the equip rows: the world layer swallows UI
+## input, so nothing else acquires focus on the Gear tab. Focus the first
+## enabled equip button when the tab opens or becomes current (rebuilds after
+## a press keep focus via _refocus_equip_button).
+func _is_gear_tab(idx: int) -> bool:
+	return _tabs != null and _tabs.get_tab_title(idx) == "Gear"
+
+
+func _focus_first_equip_button() -> void:
+	if _equip_rows != null:
+		for b in _equip_rows.find_children("*", "Button", true, false):
+			var btn := b as Button
+			if not btn.disabled:
+				btn.grab_focus()
+				return
+	# Default Gear-tab state (one owned item per slot, all equipped/disabled):
+	# fall back to the Close button so keyboard/gamepad users can still act.
+	var close_btn := get_node_or_null("NotebookBox/VBox/Header/CloseButton") as Button
+	if close_btn != null:
+		close_btn.grab_focus()
+
+
+func _on_tab_changed(_idx: int) -> void:
+	if _tabs != null and _is_gear_tab(_tabs.current_tab):
+		_focus_first_equip_button()
+
+
+## Re-focus the equip button for `item_id` after a rebuild; when that button
+## is now the equipped (disabled) one, fall back to an enabled button in the
+## same row so keyboard/gamepad navigation is not dropped.
+func _refocus_equip_button(item_id: String) -> void:
+	var buttons := _equip_rows.find_children("*", "Button", true, false)
+	var equipped_btn: Button = null
+	for b in buttons:
+		var btn := b as Button
+		if str(btn.get_meta("item_id")) != item_id:
+			continue
+		if not btn.disabled:
+			btn.grab_focus()
+			return
+		equipped_btn = btn
+		break
+	if equipped_btn == null:
+		return
+	for b in buttons:
+		var btn := b as Button
+		if btn.get_parent() == equipped_btn.get_parent() and not btn.disabled:
+			btn.grab_focus()
+			return
+
+
+## The TabContainer page rect is only written by its own _change_tab, which a
+## propagate-only layout settle never triggers; size the current page under
+## the tab bar explicitly (same rect TabContainer would give it).
+func _sort_current_page() -> void:
+	if _tabs == null:
+		return
+	var page := _tabs.get_current_tab_control()
+	if page == null:
+		return
+	var tab_size := _tabs.get_size()
+	var bar_h := 0.0
+	var bar := _tabs.get_tab_bar()
+	if bar != null:
+		bar_h = bar.get_size().y if bar.get_size().y > 0.0 else bar.get_combined_minimum_size().y
+	page.set_position(Vector2(0.0, bar_h))
+	page.set_size(Vector2(tab_size.x, maxf(0.0, tab_size.y - bar_h)))
