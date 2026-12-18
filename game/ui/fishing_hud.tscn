@@ -16,10 +16,13 @@
 script = ExtResource("1")
 
 [node name="TopLeftPanel" type="PanelContainer" parent="."]
+anchors_preset = 10
+anchor_right = 1.0
 offset_left = 12.0
 offset_top = 10.0
-offset_right = 460.0
+offset_right = -532.0
 offset_bottom = 60.0
+grow_horizontal = 0
 theme_type_variation = &"HudStripPanel"
 
 [node name="HBox" type="HBoxContainer" parent="TopLeftPanel"]
@@ -34,8 +37,12 @@ stretch_mode = 3
 
 [node name="StatusLabel" type="Label" parent="TopLeftPanel/HBox"]
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Idle · - · Sakasa Kebari"
 vertical_alignment = 1
+autowrap_mode = 0
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="CoinIcon" type="TextureRect" parent="TopLeftPanel/HBox"]
 texture_filter = 1
