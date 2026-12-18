@@ -1,0 +1,30 @@
+{
+ "id": "r2-rebuild-fix",
+ "title": "Fix-up: Rebuild angler v2 round 2 + review frames",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "art/characters/angler_v2/build.json",
+  "art/characters/angler_v2/hand_r.json",
+  "art/characters/angler_v2/palette.gpl",
+  "game/assets/characters/angler/**",
+  "docs/art/look-notes/angler-v2-fix.md"
+ ],
+ "context": [
+  "docs/design/2026-12-18-angler-tone-hands.md",
+  "docs/art/look-notes/angler-v2-fix.md"
+ ],
+ "brief": "The reviewer asked for these changes:\n- `cast_back34_0..3,5..10`: `hand_r` is still not on a hand. Reverting `cast_back34` 0/5 restored round-1 values that sit on the face/neck blob too (e.g. `cast_back34_0` [-0.0939,1.5229] = pixel (58,30), on the 28 px cheek/neck blob), while the visible hanging hand is at ~(49,73) \u2248 [-0.23,0.86]. Re-aim all arm-down `cast_back34` frames to the drawn hand; the supplied `cast_back34_*` sprites themselves look clean and warm, but the rod anchor for these frames points at the head.\n- `net_back34_1..4`: kept round-2 moves land on chin/neck blobs, not the extended net hand (e.g. `net_back34_1` (78.8,39.2) and `net_back34_4` (86.2,37.0) are on the neck/chin; the extended hand is at screen-left). Only 0/5 were reverted; 1\u20134 were missed. Revert/re-aim them and fix the note's claim that all net moves were kept \"except the neck-blob frames\".\n- `cast_front_0` and `cast_front_5`: still anchor at y\u22481.38 m on a 14 px collar/neck blob at (58,41), not the hanging hands at (72,73) where frames 1\u20134 and 6\u201311 moved. The note says \"cast front frames 1-11 all moved\", which is false; 0 and 5 are unchanged and still mismatched.\n- Audit remaining kept moves for surviving neck/chin blobs: `hookset_front_1..3` also sit at y\u22481.32\u20131.40 m on the neck/collar blob rather than the visible hands. Update the Round 2 \"HANDS / moves\" and \"every landing onto a hand\" claims after fixing.\n\nOrchestrator: all review points stand. Re-aim each named frame (net_back34_1..4, cast_front_0/5, hookset_front_1..3) at the visible hand blob by editing hand_r.json directly (it is data you own); do not touch build.py. Then re-run manifest + gshot and re-describe those frames. Correct every claim in the Round 2 note to match.\n\nThe original brief:\nDo the 'Rebuild round 2' bullet of docs/design/2026-12-18-angler-tone-hands.md. Append a '## Round 2' section to docs/art/look-notes/angler-v2-fix.md: before/after mean RGB per anim, the HANDS line, which moves you kept/reverted and why, and what the 17 frames show (cast_front f4, net_side f2, run_side f2, the fight set and cast_side f0 explicitly). Frames stay in .crew-scratch/angler-fix2/.",
+ "checks": [
+  "grep -q '## Round 2' docs/art/look-notes/angler-v2-fix.md && ls .crew-scratch/angler-fix2/*.png >/dev/null 2>&1",
+  "out=$(TEST_SKIP=test_shoji_night.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "r2-impl",
+  "r2-impl-fix"
+ ],
+ "vision": true,
+ "base_branch": "crew/day-1218/r2-rebuild"
+}
