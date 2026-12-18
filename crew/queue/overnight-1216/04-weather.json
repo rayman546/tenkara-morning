@@ -6,7 +6,8 @@
   "deps": [
     "weather-tests",
     "polish",
-    "weather-tests-fix"
+    "weather-tests-fix",
+    "polish-fix"
   ],
   "owns": [
     "game/scripts/world/weather.gd",
