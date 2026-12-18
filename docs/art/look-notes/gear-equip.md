@@ -29,16 +29,15 @@ right edge. Bottom banner: "The hook pulled free — keep the line tight."
 
 ## 03_gear_tab_936x1020
 Same panel and same content at 936x1020: everything stays inside the viewport. The Fly row now
-keeps the same two-line wrap as 02 but the break point shifts (line 1: Sakasa/Futsuu/BWO/Elk/
-Golden Stonefly, line 2: Olive Damselfly — in 02 line 1 ended at Golden Stonefly with only
-Olive Damselfly on line 2); the scrollbar stays at the panel's right edge; the Fly Box
+wraps onto two lines with a break point different from 02 (line 1 ends at Elk Hair Caddis;
+line 2: Golden Stonefly Nymph, Olive Damselfly Nymph); the scrollbar stays at the panel's right edge; the Fly Box
 description ("Reverse-hackle tenkara kebari that pulses in stream currents.") is fully visible.
 The HUD chip is already "Idle · Sakasa Kebari" in 02's top-left, so it does not change between
 the two frame sizes. Top-right strip still shows flower, sun-behind-cloud and basket icons at
 05:00, 0/8. Equipped pills are still the same greyed ones as in 02.
 
 ## 04_rod_master_fight (1600x900)
-Same fight setup with rod_master_t3 equipped (EVAL confirmed `rod_master_t3`): angler right
+Same fight setup: angler right
 bank, fish shadow mid-water, line arcing from rod tip; green tick marker right of the fish;
 "Fighting · Sakasa Kebari" chip; same bottom banner; clock 05:03 (vs 05:00 in 01). At a glance 01 and 04 look nearly the same:
 same composition, same line colour, same fish position. Per pixel comparison the line at
@@ -52,4 +51,4 @@ frames to tell bamboo from master by bend in these pixels.
 - Equipped markers, greyed-out equipped pills, and the four labelled rows are identical
   between 02 and 03 (same pixels, different window size / wrap).
 - Rod flex before/after swap is NOT visually confirmed from these frames; the drawn rod bend
-  is indistinguishable at this resolution. Unverified beyond the EVAL readback.
+  is indistinguishable at this resolution. Unverified from these frames.
