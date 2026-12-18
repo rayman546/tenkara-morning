@@ -5,7 +5,7 @@
  "worker": "tomato",
  "vision": true,
  "deps": [
-  "shoji"
+  "shoji-v2"
  ],
  "owns": [
   "tests/scenarios/shoji_night.json",
