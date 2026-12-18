@@ -243,6 +243,15 @@ func test_buy_item_equips_and_refuses_second_purchase(t) -> void:
 		t.assert_true(false, "Game/Economy/Registry autoloads missing")
 		return
 	var saved := _save_gear(g)
+	# The rod must NOT already be owned: the refusal below must be about ownership.
+	(g.get("owned_items") as Array).erase("rod_carbon_t2")
+	t.assert_eq((g.get("owned_items") as Array).has("rod_carbon_t2"), false,
+			"setup: rod_carbon_t2 must not be owned before the buy")
+	# The rod slot must also start UNEQUIPPED with Carbon, so the "buy_item must
+	# equip" assertion is not vacuous after a leak/prior state.
+	(g.get("active_loadout") as Loadout).rod_id = "rod_bamboo_t1"
+	t.assert_eq((g.get("active_loadout") as Loadout).rod_id, "rod_bamboo_t1",
+			"setup: rod slot must not already be rod_carbon_t2 before the buy")
 	var carbon: Dictionary = reg.get_item("rod_carbon_t2")
 	var price := int(carbon.get("price", 0))
 	g.set("money", price + 50)
@@ -251,9 +260,13 @@ func test_buy_item_equips_and_refuses_second_purchase(t) -> void:
 	t.assert_eq(int(g.get("money")), 50, "first buy must charge the price once")
 	t.assert_true((g.get("owned_items") as Array).has("rod_carbon_t2"), "bought rod must be owned")
 	t.assert_eq((g.get("active_loadout") as Loadout).rod_id, "rod_carbon_t2", "buy_item must equip what it sold")
+	# Top money back above the price so the second buy CAN be charged and the
+	# refusal is due to ownership, not insufficient funds (otherwise the
+	# "must not charge" assertion below is vacuous).
+	g.set("money", price + 50)
 	var r2: Dictionary = econ.call("buy_item", "rod_carbon_t2")
 	t.assert_eq(bool(r2.get("ok", false)), false, "second buy of an owned item must be refused")
-	t.assert_eq(int(g.get("money")), 50, "refused second purchase must not charge")
+	t.assert_eq(int(g.get("money")), price + 50, "refused second purchase must not charge")
 	t.assert_true(str(r2.get("message", "")).to_lower().contains("own"),
 			"refusal must mention already owning the item (got '%s')" % str(r2.get("message", "")))
 	t.assert_eq((g.get("active_loadout") as Loadout).rod_id, "rod_carbon_t2", "refused buy must not change the loadout")
@@ -277,8 +290,15 @@ func test_save_load_keeps_equipped_set(t) -> void:
 	lo.fly_or_bait_id = "fly_caddis_t2"
 	g.set("money", 777)
 	var state: Dictionary = g.call("serialize_state")
-	# Wipe, then round-trip through apply_state.
+	# Wipe EVERYTHING the load must restore before round-tripping through
+	# apply_state, so each restore assertion proves something: all four loadout
+	# slots (sentinel t1 items), owned_items and money.
 	lo.rod_id = "rod_bamboo_t1"
+	lo.line_id = "line_level_t1"
+	lo.tippet_id = "tippet_4x_t1"
+	lo.fly_or_bait_id = "fly_kebari_t1"
+	(g.get("owned_items") as Array).clear()
+	g.set("money", 0)
 	g.call("apply_state", state)
 	t.assert_eq((g.get("active_loadout") as Loadout).rod_id, "rod_carbon_t2", "load must restore the equipped rod")
 	t.assert_eq((g.get("active_loadout") as Loadout).line_id, "line_braided_t2", "load must restore the equipped line")
@@ -323,8 +343,9 @@ func test_notebook_gear_tab_swaps_rod_button(t) -> void:
 	var bamboo_btn := _find_button_containing(nb, "Bamboo")
 	t.assert_true(carbon_btn2 != null and bamboo_btn != null, "Gear tab must show both owned rods after refresh")
 	if carbon_btn2 != null:
-		t.assert_true(carbon_btn2.disabled or carbon_btn2.text.contains("Equipped"),
-				"the equipped rod's button must be marked/disabled (got disabled=%s text='%s')" % [carbon_btn2.disabled, carbon_btn2.text])
+		# Design: "the equipped one is marked ('Equipped') and disabled" - both.
+		t.assert_true(carbon_btn2.disabled and carbon_btn2.text.contains("Equipped"),
+				"the equipped rod's button must be marked 'Equipped' AND disabled (got disabled=%s text='%s')" % [carbon_btn2.disabled, carbon_btn2.text])
 	if bamboo_btn != null:
 		t.assert_true(not bamboo_btn.disabled, "the unequipped rod's button stays enabled")
 	# Rows stay inside the viewport at 936x1020: settle the engine layout first
@@ -354,25 +375,21 @@ func test_dev_grant_all_gear_debug_only(t) -> void:
 		return
 	var saved := _save_gear(g)
 	var is_debug := OS.is_debug_build()
-	# The seam itself (same as F1 notes): false in release, true only in debug.
+	# The seam: the pause menu gates its dev-only entries through
+	# DevNotes.enabled(OS.is_debug_build()) - the SAME way the F1 notes entry is
+	# gated (pause_menu.gd open()). The static seam is the release-vs-debug
+	# lever the notes tests already use; no new pause-menu method is required.
 	t.assert_eq(DevNotes.enabled(false), false, "DevNotes.enabled(false) must be false (release seam)")
-	t.assert_eq(DevNotes.enabled(true), is_debug, "DevNotes.enabled(true) must equal OS.is_debug_build() in this build")
+	# Mirrors tests/test_playtest_notes.gd::test_enabled_seam exactly (an
+	# ==OS.is_debug_build() assert would fail in a release build even with a
+	# correct seam).
+	t.assert_eq(DevNotes.enabled(true), true, "DevNotes.enabled(true) must be true")
 	var pause := pause_scene.instantiate()
 	_root().add_child(pause)
-	# Testable seam: the pause menu must gate the grant through a helper that
-	# takes the build flag, so the release path (button absent/inert) is
-	# testable here even though this process runs as a debug build.
-	t.assert_true(pause.has_method("dev_grant_enabled"),
-			"pause menu must expose dev_grant_enabled(is_debug) gating on DevNotes.enabled (testable release path)")
-	if pause.has_method("dev_grant_enabled"):
-		t.assert_eq(bool(pause.call("dev_grant_enabled", false)), false, "dev_grant_enabled(false) must be false (release)")
-		t.assert_eq(bool(pause.call("dev_grant_enabled", true)), DevNotes.enabled(true), "dev_grant_enabled(true) must equal DevNotes.enabled(true)")
-	else:
-		t.assert_true(false, "cannot check the release path without the seam; skipping runtime check")
 	pause.call("open")
 	var grant_btn := _find_button_containing(pause, "own all gear")
-	var seam_says := bool(pause.call("dev_grant_enabled", is_debug)) if pause.has_method("dev_grant_enabled") else is_debug
-	if seam_says:
+	if DevNotes.enabled(is_debug):
+		# This process runs as a debug build, so the grant entry must be present.
 		t.assert_true(grant_btn != null, "a debug build must show a 'Dev: own all gear' button")
 		if grant_btn != null:
 			t.assert_true(grant_btn.visible, "the dev grant button must be visible in a debug build")
@@ -385,7 +402,8 @@ func test_dev_grant_all_gear_debug_only(t) -> void:
 							"dev grant must own every %s item" % itype)
 			t.assert_eq(int(g.get("money")), money_before, "dev grant must not touch money")
 	else:
-		t.assert_true(grant_btn == null, "when dev_grant_enabled is false the grant button must be absent")
+		# Release build: the seam is false, so the grant entry must be absent.
+		t.assert_true(grant_btn == null, "when the dev seam is false the grant button must be absent")
 	pause.call("close")
 	pause.queue_free()
 	_restore_gear(g, saved)
