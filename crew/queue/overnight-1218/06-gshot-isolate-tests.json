@@ -1,0 +1,21 @@
+{
+ "id": "gshot-isolate-tests",
+ "title": "Failing test: gshot never touches the real save",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "tools/tests/test_gshot_isolation.py"
+ ],
+ "context": [
+  "tools/gshot",
+  "tools/tests/test_playtest_notes_tool.py"
+ ],
+ "brief": "tools/gshot runs Godot with the user's real app data, so a scenario that presses Space/Continue on the title and then travels autosaves over the player's real save (~/.local/share/godot/app_userdata/Tenkara Morning/save_0.json); this happened on 2026-12-18. Rule: gshot (both the scenario and --autoplay paths) runs Godot with XDG_DATA_HOME set to a gshot-only data dir, by default $ROOT/.gshot-data (add `.gshot-data/` to .gitignore), and deletes every save_*.json under it before launching, so each run starts with no save (New Game) while the shader cache survives between runs. GSHOT_DATA_HOME=<dir> overrides the dir. There is NO opt-out to the real data dir.\n\nWrite tools/tests/test_gshot_isolation.py (unittest, same style as tools/tests/test_playtest_notes_tool.py): put a fake `godot` script first on PATH that records $XDG_DATA_HOME and its argv to a file and exits 0; run tools/gshot on a tiny scenario json; assert XDG_DATA_HOME was set, is not the real ~/.local/share, equals GSHOT_DATA_HOME when that is given, defaults to <repo>/.gshot-data, and that a save_0.json planted in the gshot data dir before the run is gone when the fake godot starts. Also cover --autoplay. Never touch the real user data dir in the test. These tests FAIL today; that is expected. Touch nothing else.",
+ "checks": [
+  "out=$(cd tools/tests && python3 -m unittest test_gshot_isolation 2>&1); echo \"$out\" | grep -qE 'FAILED|Error' && ! echo \"$out\" | grep -q 'SyntaxError'"
+ ],
+ "expect_red": true,
+ "review": true,
+ "max_attempts": 3
+}
