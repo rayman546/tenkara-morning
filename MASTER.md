@@ -257,7 +257,8 @@ Play `crew/overnight-1216/integration` (weather, NPC polish, ui-fit, gear equip)
 5. Circumference Pond: shore band smooth; hills on the W/E/N edges, no cut edge. Hills are bare: want rock
    outcrops/trees on the rim?
 6. Hana now has her own voice (af_bella); Dot keeps af_heart. Keep it?
-7. NPC model verdict: keep Raon thinking OFF (`research/npc-models.md`). Next lever is NPC "life" content (week
+7. Fish market interior frames (`tenkara-reference/review/2026-12-18-fish-market-room/`): OK to install?
+8. NPC model verdict: keep Raon thinking OFF (`research/npc-models.md`). Next lever is NPC "life" content (week
    events, views of each other, a story or two). Want it drafted?
 
 ## Day 2026-12-18 (Topher at work; orchestrator working without him)
@@ -265,6 +266,9 @@ Play `crew/overnight-1216/integration` (weather, NPC polish, ui-fit, gear equip)
   integration) + `tools/run-tests` (suite with a private data dir; the save-safety follow-up).
 - Orchestrator (Claude asset): fish market room shell + furniture placement (#8), modeled on the player-house
   handoff; delivered as an ASSET-REQUESTS handoff, installed by the crew only after Topher sees frames.
+  **DELIVERED 09:10:** `tenkara-reference/ASSET-REQUESTS/20261218-fish-market-interior.md`, frames
+  `tenkara-reference/review/2026-12-18-fish-market-room/` (8 x 6.5 m hall, counter + ice bed, Hana behind it, live tank,
+  13 props; walk check 9/9). Topher: look at 01-03; install job queued only after you OK it.
 
 ## Planned queue (in order — Topher-approved order lives here, nowhere else)
 
