@@ -1,0 +1,27 @@
+{
+  "id": "fm-economy-impl",
+  "title": "Track daily fish sales in Economy and serialize in Game state",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "fm-economy-tests"
+  ],
+  "owns": [
+    "game/scripts/world/economy.gd",
+    "game/scripts/game.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-18-fish-market-install.md",
+    "tests/test_fish_market_economy.gd",
+    "game/scripts/world/economy.gd",
+    "game/scripts/game.gd"
+  ],
+  "brief": "Per `docs/design/2026-12-18-fish-market-install.md` section 3:\n1. In `game/scripts/world/economy.gd`: add `sold_today: Array[String] = []` and `yesterday_sold: Array[String] = []`. In `_ready()`, connect `Clock.day_changed` to `on_day_changed` if `Clock` exists in root. Implement `on_day_changed(_day: int)` (`yesterday_sold = sold_today.duplicate(); sold_today.clear()`). In `sell_all_creel()`, append each sold fish's `species_id` to `sold_today` before clearing the creel. Add `to_dict() -> Dictionary` and `from_dict(d: Dictionary) -> void` (defaulting missing keys to `[]`).\n2. In `game/scripts/game.gd`: in `serialize_state()` store `state[\"economy\"] = Economy.to_dict()` (if `Economy` autoload exists); in `apply_state()` call `Economy.from_dict(m.get(\"economy\", {}))` (defaulting to empty dict when absent). Keep `Save.CURRENT_VERSION` at `3`.\nMake `tests/test_fish_market_economy.gd`, `tests/test_living_world_economy.gd`, and `tests/test_save_slot.gd` pass.",
+  "checks": [
+    "test:tests/test_fish_market_economy.gd",
+    "test:tests/test_living_world_economy.gd",
+    "test:tests/test_save_slot.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

@@ -1,0 +1,20 @@
+{
+  "id": "fm-assets",
+  "title": "Install fish-market shell and 13 furniture GLBs into game/assets/models",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [],
+  "owns": [
+    "game/assets/models/fish_market_interior*",
+    "game/assets/models/fm_*"
+  ],
+  "context": [
+    "docs/design/2026-12-18-fish-market-install.md"
+  ],
+  "brief": "Install the delivered fish-market interior assets from `/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/fish_market_room/` using `tools/model-install --external` (do NOT edit tools/ and do NOT hand-copy around the tool).\n1. Shell: `tools/model-install --external /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/fish_market_room/fish_market_interior.glb --name fish_market_interior --kind prop --source \"Claude Blender fish market shell 2026-12-18\"`\n2. All 13 furniture GLBs from `.../fish_market_room/furniture/<name>.glb`, each `--name fm_<name> --kind prop --source \"Claude TRELLIS + pixelify fish market furniture 2026-12-18\"`: display_tray, scale_stand, gyotaku_board, price_board, live_tank, barrel_a, barrel_b, crates, fish_bucket_floor, fish_bucket_back, ice_chest, drying_rack, chopping_block.\n3. Run `godot --headless --path . --import` and make sure it exits cleanly without errors.\nIf any glb fails a model-install check, stop and emit a NEEDS line with the exact failure.",
+  "checks": [
+    "for f in fish_market_interior fm_display_tray fm_scale_stand fm_gyotaku_board fm_price_board fm_live_tank fm_barrel_a fm_barrel_b fm_crates fm_fish_bucket_floor fm_fish_bucket_back fm_ice_chest fm_drying_rack fm_chopping_block; do test -f game/assets/models/$f.glb && test -f game/assets/models/$f.glb.import && test -f game/assets/models/$f.source.json || { echo missing $f; exit 1; }; done"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

@@ -1,0 +1,40 @@
+{
+  "id": "fm-area-impl",
+  "title": "Wire fish market interior, town L12 door, Hana override, and ice bed sprites",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "fm-assets",
+    "fm-economy-impl",
+    "fm-area-tests"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "data/areas/fish_market.json",
+    "data/areas/town.json",
+    "game/scenes/fish_market.tscn",
+    "tests/test_area_reachability.gd",
+    "tests/test_main_flow_town.gd",
+    "tests/test_town_fish_market.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-18-fish-market-install.md",
+    "data/areas/player_house.json",
+    "game/scenes/player_house.tscn",
+    "tests/test_fish_market.gd",
+    "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/fish_market_room/fish_market_layout.json",
+    "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/fish_market_room/furniture_layout.json"
+  ],
+  "brief": "Implement the Fish Market interior and ice bed per `docs/design/2026-12-18-fish-market-install.md`:\n1. In `game/scripts/area_base.gd`:\n   - In `_spawn_npcs(data)`: support optional `data.get(\"npc_overrides\", {})[npc_id]` for `pos` and `facing`.\n   - Add static helper `ice_bed_layout(species_ids: Array, rect: Dictionary) -> Array[Dictionary]` returning flat card transforms (`{species_id, pos, rotation_deg: Vector3(-90, 0, 0), pixel_size}`) inside `[min_x, max_x]`/`[min_z, max_z]` capped at `max_cards` (8), sized so 160x80 sprites fit cleanly inside the bed depth and slot width.\n   - Add `_build_ice_bed(data)`: when `data` has a non-empty `ice_bed` dict, create/rebuild `IceBedFish` Node3D with unbillboarded nearest-filter `Sprite3D` children using `Game.get_species_texture(species_id)` for each entry from `Economy.yesterday_sold`. Connect `Clock.day_changed` to rebuild (cleanly disconnecting or guarding on exit).\n2. Add `data/areas/fish_market.json` converting `fish_market_layout.json` and `furniture_layout.json` (Blender `(x, y, z)` -> Godot `(x, z, -y)`, `yaw` -> `rot_y`, `fm_<name>.glb`, `snap_ground: false`, no `target_height_m`, `solid: true` + small box `size` on customer-side items, `walk_only` doma + east aisle decks, `collider_only` behind-counter wall, `npc_overrides.fishmonger`, `ice_bed`, 4 lights, `exit_to_town`).\n3. Add `game/scenes/fish_market.tscn` (same structure as `game/scenes/player_house.tscn` with `area_id = \"fish_market\"`).\n4. In `data/areas/town.json`: wire lot `L12` with `\"interior\": \"fish_market\"`, `\"interior_scene\": \"res://game/scenes/fish_market.tscn\"`, `\"interior_spawn\": [1.1, 0.0, -0.6]`, `\"interior_label\": \"Fish Market\"`, and remove `\"fishmonger\"` from `town.json` `\"npcs\"`.\n5. Update `tests/test_area_reachability.gd` (add `\"fish_market\"` to `SHELVED`), `tests/test_main_flow_town.gd` (check `Npc_shopkeeper` in town instead of `Npc_fishmonger`), and `tests/test_town_fish_market.gd` (check `L12` door hint in town and Hana behind the counter inside `fish_market`).\nMake all targeted tests and the full `suite` pass.",
+  "checks": [
+    "test:tests/test_fish_market.gd",
+    "test:tests/test_area_reachability.gd",
+    "test:tests/test_main_flow_town.gd",
+    "test:tests/test_town_fish_market.gd",
+    "test:tests/test_town_buildings.gd",
+    "test:tests/test_interiors.gd",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
