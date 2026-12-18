@@ -3,6 +3,11 @@
 	"snow_build_per_hour": 0.08,
 	"snow_melt_half_life_days": 0.75,
 	"blend_minutes": 20.0,
+	"streaks": {
+		"max_dry_days": 4,
+		"max_wet_days": 2,
+		"wet_ids": ["rain"]
+	},
 	"season_weights": {
 		"spring": {"clear": 4.0, "overcast": 3.0, "rain": 3.0, "fog": 1.0},
 		"summer": {"clear": 6.0, "overcast": 2.0, "rain": 2.0, "fog": 0.5},
