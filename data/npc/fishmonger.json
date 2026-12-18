@@ -5,7 +5,7 @@
 	"area_id": "town",
 	"shop_role": "fish_market",
 	"market_hours": {"open": 6.0, "close": 19.0},
-	"voice": "af_heart",
+	"voice": "af_bella",
 	"persona": "the brisk, warm-hearted fishmonger of the Cedar Town Fish Market, who knows every fish in the valley by its scales and weighs each catch with a steady hand. She pays tier prices by size and greets every early-morning angler by name.",
 	"greetings": [
 		"Set your creel on the counter. I'll weigh it fair.",
