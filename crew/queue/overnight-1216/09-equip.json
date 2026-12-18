@@ -1,0 +1,28 @@
+{
+ "id": "equip",
+ "title": "Equip owned gear: Game.equip_item, Notebook Gear rows, dev grant",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "equip-tests"
+ ],
+ "owns": [
+  "game/scripts/game.gd",
+  "game/scripts/world/economy.gd",
+  "game/ui/notebook_panel.gd",
+  "game/ui/notebook_panel.tscn",
+  "game/ui/pause_menu.gd",
+  "game/ui/shop_panel.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-18-gear-equip.md",
+  "tests/test_gear_equip.gd",
+  "docs/design/2026-12-18-ui-fit.md"
+ ],
+ "brief": "Build docs/design/2026-12-18-gear-equip.md so tests/test_gear_equip.gd passes and tests/test_ui_fit.gd stays green. If an existing test asserts buying an owned item charges again, report it in NEEDS rather than editing it.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

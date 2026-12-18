@@ -312,8 +312,8 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
   Spec `docs/design/2026-12-17-playtest-r3.md`; queue `crew/queue/fight-cues/23-29`. Gemini dossier 12-17 (gear
   stats) ingested: `research/gear-stats-rod-action.md`, feeds the gear workshop (#4).
 - **Gear equip/swap — Topher 2026-12-18:** there is no way to equip owned gear (buying a rod auto-equips it; you can't
-  swap back), so per-rod flex is untestable in play. Goes into the gear-stats workshop (#4) with an equip UI in the
-  Notebook Gear tab; a dev-only "grant all gear" toggle for playtests is worth considering. **UI fit (F1 note
+  swap back), so per-rod flex is untestable in play. Equip/swap plumbing + Notebook Gear rows queued 2026-12-18 overnight (`docs/design/2026-12-18-gear-equip.md`,
+  overnight-1216 equip jobs; stats stay the #4 workshop); a dev-only "grant all gear" toggle for playtests is worth considering. **UI fit (F1 note
   2026-12-18_000923):** panels overflow narrow windows; queued `crew/queue/overnight-1216` ui-fit
   (`docs/design/2026-12-18-ui-fit.md`). **Gemini runs a daily Deep Research on what we push**; check Drive before each milestone.
 - **Playtest notes (F1) — Topher 2026-12-16 (from an r/ClaudeAI workflow post). BUILT 2026-12-17 inside the fight-cues run

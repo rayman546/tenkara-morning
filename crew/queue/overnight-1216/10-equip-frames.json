@@ -1,0 +1,23 @@
+{
+ "id": "equip-frames",
+ "title": "Review frames: gear equip tab + rod swap",
+ "size": "S",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "equip"
+ ],
+ "owns": [
+  "tests/scenarios/gear_equip.json",
+  "docs/art/look-notes/gear-equip.md"
+ ],
+ "context": [
+  "docs/design/2026-12-18-gear-equip.md"
+ ],
+ "brief": "Shoot the frame list in docs/design/2026-12-18-gear-equip.md into /home/tomato/Games/vibes/tenkara-reference/review/2026-12-18-gear-equip/ and write the look note describing ONLY what the pixels show (name colours and positions you can see; say when two frames look the same).",
+ "checks": [
+  "test -f docs/art/look-notes/gear-equip.md && ls /home/tomato/Games/vibes/tenkara-reference/review/2026-12-18-gear-equip/*.png >/dev/null 2>&1"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
