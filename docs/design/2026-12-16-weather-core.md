@@ -11,8 +11,10 @@ in data.
 - New autoload **`Weather`** (`game/scripts/world/weather.gd`), data `data/weather.json`.
 - Weathers: `clear`, `overcast`, `rain`, `fog`, `snow` (snow only where the season table allows it).
 - **Day plan:** each game day has 3 segments (dawn 5–11, day 11–17, evening 17–5). Each segment's weather
-  is drawn from a per-season table with a **persistence** bias (`stay_prob` 0.6: keep the previous
-  segment's weather). Deterministic: seeded from the save's world seed + day index, so the same save
+  is drawn from a per-season table with a **persistence** bias (`stay_prob` 0.6: with that probability keep the previous
+  segment's weather, otherwise draw from the FULL season table, which may repeat it; clarified 2026-12-18).
+  The season table is therefore the long-run frequency of each weather, and the observed stay rate is
+  `stay_prob + (1 - stay_prob) * Σ w_i²` (higher than 0.6), not 0.6 itself. Deterministic: seeded from the save's world seed + day index, so the same save
   replays the same weather and tests can pin it.
   - Starting tables (weights): spring clear 4 / overcast 3 / rain 3 / fog 1; summer clear 6 / overcast 2 /
     rain 2 / fog 0.5; autumn clear 3 / overcast 3 / rain 3 / fog 2; winter clear 3 / overcast 3 /
@@ -40,7 +42,7 @@ in data.
 
 ## Tests (crew, tests first)
 
-Deterministic forecast for a fixed seed; persistence statistically near `stay_prob` over 400 segments
+Deterministic forecast for a fixed seed; persistence statistically near `stay_prob + (1 - stay_prob) * Σ w_i²` (season weights normalised) over 400 segments
 (±0.08); no snow outside the seasons that allow it; season table frequencies within tolerance over 2000
 draws; snow cover builds while snowing, melts toward 0 with the half-life (±5 %), never < 0 or > 1;
 override wins and clears; save round-trip restores the same current weather and snow cover;

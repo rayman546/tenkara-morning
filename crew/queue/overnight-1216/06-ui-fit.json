@@ -6,7 +6,8 @@
   "deps": [
     "ui-fit-tests",
     "weather",
-    "weather-fix"
+    "weather-fix",
+    "weather-fix-fix"
   ],
   "owns": [
     "game/ui/notebook_panel.gd",

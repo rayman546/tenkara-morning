@@ -1,0 +1,45 @@
+{
+ "id": "weather-fix-fix",
+ "title": "Fix-up: Fix-up: Weather core backbone: autoload, data, snow cover, save, bite + FactSheet wiring",
+ "size": "L",
+ "worker": "tomato",
+ "owns": [
+  "data/tuning.json",
+  "data/weather.json",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/game.gd",
+  "game/scripts/npc/factsheet.gd",
+  "game/scripts/save.gd",
+  "game/scripts/world/weather.gd",
+  "project.godot",
+  "tests/test_weather_core.gd"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-weather-core.md",
+  "game/scripts/clock.gd",
+  "game/scripts/save.gd",
+  "game/scripts/game.gd",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/npc/factsheet.gd",
+  "data/seasons.json",
+  "data/tuning.json",
+  "project.godot",
+  "tests/run_tests.gd",
+  "tests/test_save_slot.gd",
+  "tests/test_weather_core.gd"
+ ],
+ "brief": "Continue your weather work. Orchestrator decision (spec docs/design/2026-12-16-weather-core.md, clarified 2026-12-18): the season table is the LONG-RUN frequency. Draw: with probability stay_prob (0.6, unchanged) keep the previous segment's weather; otherwise draw from the FULL season table (the previous weather may come again). Drop the exclude-and-renormalise draw. Keep your previous-day-evening helper fix for hours < 5. NEEDS granted for tests/test_weather_core.gd, ONLY the persistence assertion: expected stay rate = stay_prob + (1 - stay_prob) * sum(w_i^2) with the season's normalised weights (keep the same tolerance and sample size); test_season_table_frequencies stays unchanged and must pass. Full suite green.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "weather-tests",
+  "polish",
+  "weather-tests-fix",
+  "polish-fix"
+ ],
+ "base_branch": "crew/overnight-1216/weather-fix"
+}
