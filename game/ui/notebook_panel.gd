@@ -202,7 +202,7 @@ func refresh() -> void:
 		var big_pond: Dictionary = j.biggest("pond")
 		var s_txt := "%s (%.1f cm)" % [str(big_stream.get("name", "")), float(big_stream.get("length_cm", 0.0))] if not big_stream.is_empty() else "None yet"
 		var p_txt := "%s (%.1f cm)" % [str(big_pond.get("name", "")), float(big_pond.get("length_cm", 0.0))] if not big_pond.is_empty() else "None yet"
-		_catalog_label.text = "Record Catches — Cedar Brook: %s | Mirror Pond: %s" % [s_txt, p_txt]
+		_catalog_label.text = "Record Catches — Cedar Brook: %s | Circumference Pond: %s" % [s_txt, p_txt]
 		if _catalog_grid != null and g != null:
 			_clear_children(_catalog_grid)
 			for raw in g.get_species_list():

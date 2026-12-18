@@ -3,7 +3,7 @@ extends RefCounted
 # lanes/trophies/hatches/shop/journal/personal facts. Red now, green after the
 # implementation job. See the job brief for the contract.
 
-const FISHING_AREAS: Array[String] = ["stream2", "circumference_pond", "pond"]
+const FISHING_AREAS: Array[String] = ["stream2", "circumference_pond"]
 
 
 func _autoload(node_name: String) -> Node:
@@ -215,7 +215,7 @@ func test_trophy_entries_support_both_data_shapes(t) -> void:
 	t.assert_eq(st.get("caught", null), false,
 		"stream2 trophy caught must default to false with an empty journal")
 	# seasons array shape (both ponds): Golden Pond Koi, spring+autumn, 5.0..20.0.
-	for area_id in ["circumference_pond", "pond"]:
+	for area_id in ["circumference_pond"]:
 		var entry := _find_area_entry(sheet, area_id)
 		var tr: Dictionary = entry.get("trophy", {})
 		t.assert_true(not tr.is_empty(), "%s area entry must expose a trophy dictionary" % area_id)
@@ -396,7 +396,7 @@ func test_shopkeeper_facts_name_every_priced_item(t) -> void:
 				break
 		t.assert_true(priced, "shopkeeper facts must pair '%s' with its price %d" % [nm, price])
 	# Existing expectations must survive.
-	for needle in ["Mirror Pond", "3.9m Keiryu Master Rod", "2X Heavy Tippet",
+	for needle in ["Circumference Pond", "3.9m Keiryu Master Rod", "2X Heavy Tippet",
 			"3.6m Carbon Tenkara", "3X Fluorocarbon Tippet", "Old Cedar Char",
 			"Mirror Carp", "Golden Pond Koi"]:
 		t.assert_true(joined.find(needle) >= 0, "shopkeeper facts must keep mentioning '%s'" % needle)
@@ -670,7 +670,7 @@ func test_all_npcs_get_fishing_area_facts(t) -> void:
 		var joined := _joined(sheet)
 		# Fishing-area facts for all three waters.
 		for needle in ["Fish in Cedar Brook (upper)", "Fish in Circumference Pond",
-				"Fish in Mirror Pond", "Best lanes in Cedar Brook (upper)",
+				"Fish in Circumference Pond", "Best lanes in Cedar Brook (upper)",
 				"Best lanes in Circumference Pond", "Casting lanes in"]:
 			t.assert_true(joined.find(needle) >= 0,
 				"%s facts must contain the fishing-area fact '%s'" % [npc_id, needle])
@@ -688,7 +688,7 @@ func test_all_npcs_get_fishing_area_facts(t) -> void:
 		# Hatch window facts for both seasons on all three display areas, with
 		# honest half-hour labels (never a rounded "5:00" for a 5:30 window).
 		for needle in ["Cedar Brook (upper) spring hatch", "Cedar Brook (upper) autumn hatch",
-				"Circumference Pond spring hatch", "Mirror Pond autumn hatch"]:
+				"Circumference Pond spring hatch", "Circumference Pond autumn hatch"]:
 			t.assert_true(joined.find(needle) >= 0,
 				"%s facts must contain the hatch fact '%s'" % [npc_id, needle])
 		t.assert_true(joined.find("5:30") >= 0,

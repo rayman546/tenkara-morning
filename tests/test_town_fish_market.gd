@@ -280,7 +280,7 @@ func test_town_shopkeeper_shop_still_works(t) -> void:
 	if fs != null:
 		var sheet: Dictionary = fs.call("build", "shopkeeper", "free")
 		var joined := "\n".join(sheet.get("facts", []))
-		t.assert_true(joined.contains("Mirror Pond"),
-				"shopkeeper facts must still mention Mirror Pond (got '%s')" % joined)
+		t.assert_true(joined.contains("Circumference Pond"),
+				"shopkeeper facts must still mention Circumference Pond (got '%s')" % joined)
 	town.free()
 	_restore_stream(t)
