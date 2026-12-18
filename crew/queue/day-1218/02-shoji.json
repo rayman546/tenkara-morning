@@ -1,25 +1,26 @@
 {
- "id": "shoji",
- "title": "Shoji window glow follows the clock in interiors",
- "size": "M",
- "worker": "tomato",
- "deps": [
-  "shoji-tests"
- ],
- "owns": [
-  "data/daylight.json",
-  "game/scripts/world/scene_look.gd",
-  "game/scripts/area_base.gd"
- ],
- "context": [
-  "docs/design/2026-12-18-shoji-night.md",
-  "tests/test_shoji_night.gd"
- ],
- "brief": "Implement docs/design/2026-12-18-shoji-night.md so tests/test_shoji_night.gd passes. Exterior areas must not change. Touch nothing else.",
- "checks": [
-  "TEST_ONLY=test_shoji_night.gd godot --headless --path . -s tests/run_tests.gd 2>&1 | grep -qE '^[0-9]+ passed, 0 failed'",
-  "suite"
- ],
- "review": true,
- "max_attempts": 3
+  "id": "shoji",
+  "title": "Shoji window glow follows the clock in interiors",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "shoji-tests",
+    "shoji-tests-fix"
+  ],
+  "owns": [
+    "data/daylight.json",
+    "game/scripts/world/scene_look.gd",
+    "game/scripts/area_base.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-18-shoji-night.md",
+    "tests/test_shoji_night.gd"
+  ],
+  "brief": "Implement docs/design/2026-12-18-shoji-night.md so tests/test_shoji_night.gd passes. Exterior areas must not change. Touch nothing else.",
+  "checks": [
+    "TEST_ONLY=test_shoji_night.gd godot --headless --path . -s tests/run_tests.gd 2>&1 | grep -qE '^[0-9]+ passed, 0 failed'",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
 }
