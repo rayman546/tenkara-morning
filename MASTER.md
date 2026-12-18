@@ -292,6 +292,12 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 10. **Circumference Pond smoothing + rim install** (asset delivered, 86/86).
     **Queued 2026-12-18 overnight as `crew/queue/overnight-1218` (pond-rim + frames; look change, stays on integration).**
     Same run: #9's small item, Hana's own Kokoro voice (`af_bella`; Dot keeps `af_heart`), test-first.
+    **BUILT 2026-12-18 on `crew/overnight-1218/integration`, awaiting Topher's eye:** pond v2 installed (terrain-check
+    86/86); frames `tenkara-reference/review/2026-12-18-pond-rim/` (orchestrator opened 02/05/07): shore band is a smooth
+    curve, west/east/north show grass hills, no cut edge. Hills are BARE (a plain green camo bowl; frame 05 reads like a
+    wall): rock outcrops/trees on the rim are the asset note's offered next step, Topher's call. Worst view 365k prims
+    (estimate was ~270k; under the 1M cap). Hana voice merged (af_bella, test_npc_voices). Found: m26_new_game_pond_loop
+    no longer reaches the pond (town signpost moved) -> job pond-loop-scenario.
 11. **Angler-v2 tone/hand_r fixes** — direct Claude/orchestrator job (touches `tools/char-build`, crew
     can't); cosmetic.
 12. **TRELLIS prop dressing pass** — install the ~60 delivered-but-unused props

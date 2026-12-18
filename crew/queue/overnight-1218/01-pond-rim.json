@@ -1,25 +1,25 @@
 {
-  "id": "pond-rim",
-  "title": "Install Circumference Pond v2 terrain (smooth shore + hill rim), re-bake height grid",
-  "size": "M",
-  "worker": "tomato",
-  "deps": [],
-  "owns": [
-    "game/assets/models/circumference_pond_terrain.glb",
-    "game/assets/models/circumference_pond_terrain.glb.import",
-    "game/assets/models/circumference_pond_terrain.kit.json",
-    "game/assets/models/circumference_pond_terrain.source.json",
-    "game/assets/models/circumference_pond_terrain_*",
-    "data/areas/circumference_pond_height.json"
-  ],
-  "context": [],
-  "brief": "Replace the Circumference Pond terrain with the v2 asset (finer, smooth shore; hills on the east/west/north edge so the camera never sees a cut edge). Play area, bounds and every socket stay the same.\n1) tools/model-install --external /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pond_terrain/final/circumference_pond_terrain.glb --kind terrain --source \"blendkit heightfield + relief v2 (Claude)\"\n2) Copy /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pond_terrain/final/circumference_pond_terrain.kit.json over game/assets/models/circumference_pond_terrain.kit.json.\n3) tools/terrain-bake game/assets/models/circumference_pond_terrain.glb data/areas/circumference_pond_height.json\n4) godot --headless --path . --import, then tools/terrain-check game/assets/models/circumference_pond_terrain.glb /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pond_terrain/final/checks.json must say 86/86, and tools/terrain-bake --check must pass.\nDo not edit data/areas/circumference_pond.json or any scene: if a test fails because of a coordinate, stop and say which.",
-  "checks": [
-    "exists:game/assets/models/circumference_pond_terrain.glb",
-    "tools/terrain-check game/assets/models/circumference_pond_terrain.glb /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pond_terrain/final/checks.json 2>&1 | grep -q '86/86'",
-    "tools/terrain-bake --check data/areas/circumference_pond_height.json",
-    "suite"
-  ],
-  "review": true,
-  "max_attempts": 3
+ "id": "pond-rim",
+ "title": "Install Circumference Pond v2 terrain (smooth shore + hill rim), re-bake height grid",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "game/assets/models/circumference_pond_terrain.glb",
+  "game/assets/models/circumference_pond_terrain.glb.import",
+  "game/assets/models/circumference_pond_terrain.kit.json",
+  "game/assets/models/circumference_pond_terrain.source.json",
+  "game/assets/models/circumference_pond_terrain_*",
+  "data/areas/circumference_pond_height.json"
+ ],
+ "context": [],
+ "brief": "Replace the Circumference Pond terrain with the v2 asset (finer, smooth shore; hills on the east/west/north edge so the camera never sees a cut edge). Play area, bounds and every socket stay the same.\n1) tools/model-install --external /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pond_terrain/final/circumference_pond_terrain.glb --kind terrain --source \"blendkit heightfield + relief v2 (Claude)\"\n2) Copy /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pond_terrain/final/circumference_pond_terrain.kit.json over game/assets/models/circumference_pond_terrain.kit.json.\n3) tools/terrain-bake game/assets/models/circumference_pond_terrain.glb data/areas/circumference_pond_height.json\n4) godot --headless --path . --import, then tools/terrain-check game/assets/models/circumference_pond_terrain.glb /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pond_terrain/final/checks.json must say 86/86, and tools/terrain-bake --check must pass.\nDo not edit data/areas/circumference_pond.json or any scene: if a test fails because of a coordinate, stop and say which.",
+ "checks": [
+  "exists:game/assets/models/circumference_pond_terrain.glb",
+  "tools/terrain-check game/assets/models/circumference_pond_terrain.glb /home/tomato/Games/vibes/tenkara-reference/trellis-test/out/pond_terrain/final/checks.json 2>&1 | grep -q 'TERRAIN-CHECK {\"ok\": true, \"failed\": \\[\\], \"checked\": 86}'",
+  "tools/terrain-bake --check data/areas/circumference_pond_height.json",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
 }
