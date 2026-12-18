@@ -358,5 +358,57 @@ class TestCharBuildAll(CharBuildCase):
                         "all without --chop produced no manifest\n%s" % r.stdout)
 
 
+class TestCharBuildClearOut(CharBuildCase):
+    """Round 2 R2d (docs/design/2026-12-18-angler-tone-hands.md): clear_out()
+    must KEEP ``*.import`` sidecars inside ``out`` while removing every stale
+    build leftover. The round-1 rebuild wiped all 250 committed *.png.import
+    sidecars; they must survive a rebuild untouched, and everything else
+    (preview/ dirs, spec.json, old sheets, stale pngs) must still be cleaned.
+    """
+
+    def test_normalize_keeps_import_sidecars_and_cleans_the_rest(self):
+        self.make_config()
+        self.out.mkdir(parents=True, exist_ok=True)
+        # A committed Godot import sidecar next to an out frame, plus stale junk.
+        sidecar = self.out / (frame_name("idle", "front", 0) + ".import")
+        sidecar_bytes = b'[remap]\nimporter="texture2d"\nmipmaps=false\n'
+        sidecar.write_bytes(sidecar_bytes)
+        (self.out / "preview").mkdir()
+        (self.out / "preview" / "old.gif").write_bytes(b"GIF89a stale")
+        (self.out / "spec.json").write_text('{"stale": true}')
+        (self.out / "old_sheet.png").write_bytes(b"\x89PNG stale")
+        (self.out / "stale_frame.png").write_bytes(b"\x89PNG stale")
+        r = self.run_cli("normalize", str(self.config_path))
+        self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+        # sidecar survives, byte-identical
+        self.assertTrue(sidecar.exists(),
+                        "clear_out deleted a committed *.import sidecar")
+        self.assertEqual(sidecar.read_bytes(), sidecar_bytes)
+        # stale leftovers are gone; real frames rebuilt
+        for junk in ("preview", "spec.json", "old_sheet.png", "stale_frame.png"):
+            self.assertFalse((self.out / junk).exists(),
+                             "stale %s survived clear_out" % junk)
+        self.assertTrue((self.out / frame_name("idle", "front", 0)).exists(),
+                        "normalize did not rebuild the frames")
+
+    def test_all_with_chop_keeps_sidecars_and_cleans_the_rest(self):
+        """The `all --chop` stage also clears out before building; committed
+        *.import sidecars must survive there too (the `hands` stage reads built
+        frames and never clears out -- it is not a clear_out caller)."""
+        self.make_config()
+        self.out.mkdir(parents=True, exist_ok=True)
+        sidecar = self.out / (frame_name("idle", "front", 0) + ".import")
+        sidecar_bytes = b'[remap]\nimporter="texture2d"\n'
+        sidecar.write_bytes(sidecar_bytes)
+        (self.out / "stale_frame.png").write_bytes(b"\x89PNG stale")
+        r = self.run_cli("all", str(self.config_path), "--chop")
+        self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+        self.assertTrue(sidecar.exists(),
+                        "all --chop cleared a committed *.import sidecar")
+        self.assertEqual(sidecar.read_bytes(), sidecar_bytes)
+        self.assertFalse((self.out / "stale_frame.png").exists(),
+                         "stale png survived clear_out in the all --chop stage")
+
+
 if __name__ == "__main__":
     unittest.main()

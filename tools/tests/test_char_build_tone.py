@@ -71,6 +71,23 @@ def alpha_bytes(img):
     return bytes(p[3] for p in img.getdata())
 
 
+def color_figure(h, rgb, w=5, x0=4, bottom=30):
+    """Flat blocky figure of one solid RGB colour on a 32x32 cell, hard alpha."""
+    img = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(bottom - h + 1, bottom + 1):
+        for x in range(x0, x0 + w):
+            px[x, y] = (rgb[0], rgb[1], rgb[2], 255)
+    return img
+
+
+def opaque_rgb_medians(img):
+    """Median (R, G, B) over opaque pixels (BT.601 luma weights, per channel)."""
+    px = [p[:3] for p in img.getdata() if p[3] > 0]
+    assert px, "no opaque pixels"
+    return tuple(statistics.median(c[i] for c in px) for i in range(3))
+
+
 class ToneCase(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="charbuild_tone_"))
@@ -235,6 +252,100 @@ class TestToneMatch(ToneCase):
         for name, want in plain_alpha.items():
             self.assertEqual(alpha_bytes(self.open_out(name)), want,
                              "%s alpha changed under tone_match" % name)
+
+
+class TestToneMatchRgbMode(ToneCase):
+    """Round 2 R2a: tone_match "mode": "rgb" (docs/design/2026-12-18-angler-tone-hands.md).
+
+    One ratio per colour channel (median R, G, B of opaque pixels, ref anims vs this
+    anim, same view), each clamped 0.85..1.30. Fixes the residual hue: cast/hookset/net
+    measure olive (115, 115, 84) vs idle warm (148, 113, 81); a luma-only multiply
+    cannot warm them. Default stays "luma" (covered by TestToneMatch above).
+    """
+
+    # The measured pair from docs/art/look-notes/angler-v2-fix.md frame 08:
+    REF_RGB = (148, 113, 81)     # idle warm
+    TGT_RGB = (115, 115, 84)     # cast olive
+
+    def write_src_rgb(self, ref_rgb, tgt_rgb):
+        """src: ref anim at ref_rgb, target anim at tgt_rgb (one view)."""
+        for i in range(FRAMES):
+            color_figure(8, ref_rgb).save(self.src / frame_name("ref", "front", i))
+            color_figure(8, tgt_rgb).save(self.src / frame_name("target", "front", i))
+
+    def run_rgb(self, tone_extra=None):
+        tone = {"mode": "rgb", "ref_anims": ["ref"], "anims": ["target"]}
+        if tone_extra:
+            tone.update(tone_extra)
+        self.make_config(tone=tone)
+        self.run_normalize()
+
+    def test_rgb_mode_matches_each_channel(self):
+        """Olive target warmed to the ref's per-channel medians (each within 3%).
+
+        Per-channel ratios: R 148/115=1.2870, G 113/115=0.9826, B 81/84=0.9643 --
+        all inside the clamp. A luma-only multiply would leave R at ~124 (16% off).
+        """
+        self.write_src_rgb(self.REF_RGB, self.TGT_RGB)
+        self.run_rgb()
+        for i in range(FRAMES):
+            got = opaque_rgb_medians(self.open_out(frame_name("target", "front", i)))
+            for ch, want in enumerate(self.REF_RGB):
+                self.assertLessEqual(abs(got[ch] - want), 0.03 * want,
+                                     "target f%d channel %d %.1f, want ~%d (rgb mode)" % (i, ch, got[ch], want))
+        # and the ref anim itself is untouched
+        for i in range(FRAMES):
+            got = opaque_rgb_medians(self.open_out(frame_name("ref", "front", i)))
+            for ch, want in enumerate(self.REF_RGB):
+                self.assertAlmostEqual(got[ch], want, delta=0.03 * want,
+                                       msg="ref f%d channel %d changed" % (i, ch))
+
+    def test_rgb_mode_clamps_each_channel(self):
+        """Per-channel clamp: R ratio 2.0 -> 1.30 (60->78); G and B ratios 1.0 stay."""
+        ref = (120, 60, 100)
+        tgt = (60, 60, 100)
+        self.write_src_rgb(ref, tgt)
+        self.run_rgb()
+        want = (60 * CLAMP_HI, 60.0, 100.0)  # (78.0, 60.0, 100.0)
+        for i in range(FRAMES):
+            got = opaque_rgb_medians(self.open_out(frame_name("target", "front", i)))
+            for ch in range(3):
+                self.assertLessEqual(abs(got[ch] - want[ch]), 2.0,
+                                     "target f%d channel %d %.1f, want ~%.1f" % (i, ch, got[ch], want[ch]))
+            # unclamped R would have been 120: the clamp must hold
+            self.assertLess(got[0], 100.0,
+                            "target f%d R %.1f: ratio looks unclamped (want 78, not 120)" % (i, got[0]))
+
+    def test_rgb_mode_lower_clamp(self):
+        """Lower clamp: ref darker than target, R ratio 0.5 -> 0.85 (120->102).
+        An rgb path missing the 0.85 floor would return 60 here; we pin both sides
+        so a missing floor cannot pass."""
+        ref = (60, 120, 120)
+        tgt = (120, 120, 120)
+        self.write_src_rgb(ref, tgt)
+        self.run_rgb()
+        want = (120 * CLAMP_LO, 120.0, 120.0)  # (102.0, 120.0, 120.0)
+        for i in range(FRAMES):
+            got = opaque_rgb_medians(self.open_out(frame_name("target", "front", i)))
+            for ch in range(3):
+                self.assertLessEqual(abs(got[ch] - want[ch]), 2.0,
+                                     "target f%d channel %d %.1f, want ~%.1f" % (i, ch, got[ch], want[ch]))
+            # unclamped R would have been 60: the 0.85 floor must hold
+            self.assertGreater(got[0], 80.0,
+                               "target f%d R %.1f: ratio looks unclamped (want 102, not 60)" % (i, got[0]))
+
+    def test_explicit_luma_mode_matches_round1_tone(self):
+        """Default stays "luma": an explicit mode:luma config produces the same
+        bytes as the round-1 tone config without a "mode" key."""
+        self.make_config(tone=TONE)
+        self.run_normalize()
+        base = {p.name: p.read_bytes() for p in sorted(self.out.glob("*.png"))}
+        tone = {"mode": "luma", "ref_anims": ["ref"], "anims": ["target"]}
+        self.make_config(tone=tone)
+        self.run_normalize()
+        for p in sorted(self.out.glob("*.png")):
+            self.assertEqual(p.read_bytes(), base[p.name],
+                             "%s differs from the mode-less round-1 tone run" % p.name)
 
 
 if __name__ == "__main__":
