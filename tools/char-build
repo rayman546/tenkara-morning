@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""char-build: generic character build pipeline (chop / normalize / palette / manifest / all).
+"""char-build: generic character build pipeline (chop / normalize / palette / manifest / hands / all).
 
-  tools/char-build <stage> <config.json> [--chop]
+  tools/char-build <stage> <config.json> [--chop|--write]
 
 Stages: chop (sheet-chop strips -> src frames), normalize (one scale per sheet ->
-target_height_px on the cell), palette (mkpalette + Aseprite snap via sprite-kit),
-manifest (validate frames + write manifest.json). `all` = normalize -> palette ->
-manifest, plus chop when --chop is passed. Everything comes from the config JSON;
-no character-specific names or paths. Implementation: tools/char_build/build.py.
+target_height_px on the cell; optional `tone_match` key equalises median luma of
+listed anims to ref anims per view before placement), palette (mkpalette + Aseprite
+snap via sprite-kit), manifest (validate frames + write manifest.json), hands
+(checks built frames' hand_r against skin-coloured blobs, `--write` moves off frames
+to the nearest hand centroid). `all` = normalize -> palette -> manifest, plus chop
+when --chop is passed. Everything comes from the config JSON; no character-specific
+names or paths. Implementation: tools/char_build/build.py.
 """
 import sys
 from pathlib import Path

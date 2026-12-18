@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Generic character build pipeline: chop -> normalize -> palette -> manifest.
+"""Generic character build pipeline: chop -> normalize -> palette -> manifest, plus hands.
 
 Everything is configured by one JSON file; no character-specific names or paths.
-Run as ``tools/char-build <stage> <config.json> [--chop]``; see tools/anim-chop for
+Run as ``tools/char-build <stage> <config.json> [--chop|--write]``; see tools/anim-chop for
 the placement rule this reproduces generically (bottom opaque row = anchor_y - 1,
 upper-45% bbox centre x = anchor_x).
 """
@@ -73,6 +73,49 @@ def load_config(path: str) -> dict:
 
 def frame_name(anim: str, view: str, i: int) -> str:
     return "%s_%s_%d.png" % (anim, view, i)
+
+
+def _opaque_lumas(im: Image.Image) -> np.ndarray:
+    """Lumas (ITU-R BT.601 weights) of the opaque pixels of an RGBA image, flattened."""
+    arr = np.asarray(im).astype(float)
+    opaque = arr[..., 3] > 0
+    if not opaque.any():
+        return np.empty(0)
+    luma = 0.299 * arr[..., 0] + 0.587 * arr[..., 1] + 0.114 * arr[..., 2]
+    return luma[opaque]
+
+
+def _tone_ratio(cfg: dict, anim: str, view: str, frames: list) -> Optional[float]:
+    """Ratio (clamped 0.85..1.30) matching this anim+view's median luma to the ref anims'.
+
+    Medians are over ALL pooled opaque pixels of the frames, not per-frame medians.
+    """
+    tone = cfg.get("tone_match") or {}
+    refs = list(tone.get("ref_anims") or [])
+    if anim not in list(tone.get("anims") or []) or not refs:
+        return None
+    ref_vals, tgt_vals = [], []
+    for ra in refs:
+        if ra not in cfg["anims"]:
+            die("normalize: tone_match.ref_anims names unknown anim %r" % ra)
+        for j in range(cfg["anims"][ra]["frames"]):
+            ref_vals.append(_opaque_lumas(Image.open(cfg["src"] / frame_name(ra, view, j)).convert("RGBA")))
+    for im in frames:
+        tgt_vals.append(_opaque_lumas(im))
+    ref_all, tgt_all = np.concatenate(ref_vals), np.concatenate(tgt_vals)
+    if not ref_all.size or not tgt_all.size:
+        print("normalize: tone_match: no opaque pixels for %s_%s, ratio skipped"
+              % (anim, view), file=sys.stderr)
+        return None
+    ratio = min(1.30, max(0.85, float(np.median(ref_all)) / float(np.median(tgt_all))))
+    return ratio
+
+
+def _scale_rgb(im: Image.Image, ratio: float) -> Image.Image:
+    """Multiply RGB by ratio (clip 0..255), alpha untouched."""
+    arr = np.array(im)
+    arr[..., :3] = np.clip(np.round(arr[..., :3].astype(float) * ratio), 0, 255).astype(np.uint8)
+    return Image.fromarray(arr, "RGBA")
 
 
 def place(im: Image.Image, cell, anchor) -> Image.Image:
@@ -268,6 +311,9 @@ def cmd_normalize(cfg: dict) -> None:
         for view in cfg["views"]:
             frames = [Image.open(cfg["src"] / frame_name(anim, view, i)).convert("RGBA")
                       for i in range(a["frames"])]
+            ratio = _tone_ratio(cfg, anim, view, frames)
+            if ratio is not None:
+                frames = [_scale_rgb(im, ratio) for im in frames]
             heights = [im.crop(im.getbbox()).height for im in frames]
             f = float(th) / max(heights)
             for i, im in enumerate(frames):
@@ -366,6 +412,90 @@ def cmd_manifest(cfg: dict) -> None:
                                                           len(cfg["anims"]), len(cfg["views"])))
 
 
+def _blob_centroids(mask: np.ndarray):
+    """4-connected components of True pixels -> list of (cx, cy, area) pixel centroids."""
+    h, w = mask.shape
+    seen = np.zeros((h, w), bool)
+    out = []
+    for y0 in range(h):
+        for x0 in range(w):
+            if not mask[y0, x0] or seen[y0, x0]:
+                continue
+            q = deque([(y0, x0)])
+            seen[y0, x0] = True
+            sx, sy, n = 0.0, 0.0, 0
+            while q:
+                y, x = q.popleft()
+                n += 1
+                sx += x
+                sy += y
+                for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                    if 0 <= yy < h and 0 <= xx < w and mask[yy, xx] and not seen[yy, xx]:
+                        seen[yy, xx] = True
+                        q.append((yy, xx))
+            out.append((sx / n, sy / n, n))
+    return out
+
+
+def cmd_hands(cfg: dict, write: bool) -> None:
+    hands = cfg.get("hands")
+    if not isinstance(hands, dict) or not hands.get("skin_rgb"):
+        die("hands: config missing key 'hands.skin_rgb'")
+    if not cfg.get("hand_r"):
+        die("hands: config missing key 'hand_r'")
+    hr_path = Path(cfg["hand_r"]).expanduser()
+    _require(hr_path.is_file(), "hands: hand_r file not found: %s" % hr_path)
+    try:
+        hand_r = json.loads(hr_path.read_text())
+    except ValueError as e:
+        die("hands: hand_r is not valid JSON: %s" % e)
+    skin_rgb = [tuple(int(c) for c in s) for s in hands["skin_rgb"]]
+    tol = int(hands.get("tol", 18))
+    max_gap = float(hands.get("max_gap_px", 6))
+    head_frac = float(hands.get("head_frac", 0.30))
+    ax, ay = cfg["anchor"]
+    ppu = cfg["ppu"]
+    off = checked = 0
+    for anim in cfg["anims"]:
+        for view in cfg["views"]:
+            for i in range(cfg["anims"][anim]["frames"]):
+                p = cfg["out"] / frame_name(anim, view, i)
+                _require(p.is_file(), "hands: missing built frame %s (run normalize first)" % p.name)
+                arr = np.array(Image.open(p).convert("RGBA"))
+                opaque = arr[..., 3] > 0
+                if not opaque.any():
+                    die("hands: %s has no opaque pixels" % p.name)
+                skin = np.zeros(opaque.shape, bool)
+                for s in skin_rgb:
+                    skin |= (np.abs(arr[..., :3].astype(int) - np.array(s)).max(axis=-1) <= tol)
+                skin &= opaque
+                ys, xs = np.nonzero(opaque)
+                head_cut = int(ys.min()) + head_frac * (int(ys.max()) - int(ys.min()) + 1)
+                blobs = [(cx, cy, n) for cx, cy, n in _blob_centroids(skin)
+                         if cy >= head_cut]  # drop face blobs (top of the figure)
+                val = hand_r[anim][view][i]
+                vx, vy = ax + val[0] * ppu, ay - val[1] * ppu  # built frames are unflipped
+                if not blobs:
+                    checked += 1
+                    off += 1
+                    print("OFF %s %s %d from [%s, %s] to unchanged (no hand blob)" % (anim, view, i, val[0], val[1]))
+                    continue
+                nearest = min(blobs, key=lambda b: (b[0] - vx) ** 2 + (b[1] - vy) ** 2)
+                gap = float(np.hypot(nearest[0] - vx, nearest[1] - vy))
+                checked += 1
+                if gap <= max_gap:
+                    continue
+                off += 1
+                nx, ny = (nearest[0] - ax) / ppu, (ay - nearest[1]) / ppu
+                print("OFF %s %s %d from [%s, %s] to [%.4f, %.4f] gap %.1fpx"
+                      % (anim, view, i, val[0], val[1], nx, ny, gap))
+                if write:
+                    hand_r[anim][view][i] = [round(nx, 4), round(ny, 4)]
+    if write and off:
+        hr_path.write_text(json.dumps(hand_r, indent=2) + "\n")
+    print('HANDS {"off": %d, "checked": %d}' % (off, checked))
+
+
 def cmd_all(cfg: dict, do_chop: bool) -> None:
     if not do_chop:
         clear_out(cfg["out"], cfg.get("src"))  # stale frames must not masquerade as chop output
@@ -380,17 +510,20 @@ def cmd_all(cfg: dict, do_chop: bool) -> None:
 def main(argv) -> int:
     args = [a for a in argv if not a.startswith("--")]
     do_chop = "--chop" in argv
-    if not args or args[0] in ("chop", "normalize", "palette", "manifest", "all"):
+    do_write = "--write" in argv
+    if not args or args[0] in ("chop", "normalize", "palette", "manifest", "hands", "all"):
         if not args:
-            die("usage: char-build <chop|normalize|palette|manifest|all> <config.json> [--chop]")
+            die("usage: char-build <chop|normalize|palette|manifest|hands|all> <config.json> [--chop|--write]")
         stage, rest = args[0], args[1:]
         if not rest:
             die("%s: needs a config.json path" % stage)
     else:
-        die("unknown command %r (chop|normalize|palette|manifest|all)" % args[0])
+        die("unknown command %r (chop|normalize|palette|manifest|hands|all)" % args[0])
     cfg = load_config(rest[0])
     if stage == "chop":
         cmd_chop(cfg)
+    elif stage == "hands":
+        cmd_hands(cfg, do_write)
     elif stage == "normalize":
         cmd_normalize(cfg)
     elif stage == "palette":
