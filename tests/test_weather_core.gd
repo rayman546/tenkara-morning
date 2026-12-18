@@ -226,9 +226,8 @@ func test_season_table_frequencies(t) -> void:
 			_restore_clock(saved)
 		return
 	var clk := _autoload("Clock")
-	var draws := 2001
 	for season_id in ["spring", "summer", "autumn", "winter"]:
-		clk.set("season_id", str(season_id))
+		_set_season(clk, str(season_id))
 		w.call("set_seed", 7)
 		var segs := _segments(w, 1, 667)
 		var counts: Dictionary = {}
@@ -258,11 +257,11 @@ func test_no_snow_outside_winter(t) -> void:
 		return
 	var clk := _autoload("Clock")
 	for season_id in ["spring", "summer", "autumn"]:
-		clk.set("season_id", str(season_id))
+		_set_season(clk, str(season_id))
 		w.call("set_seed", 31)
 		var segs := _segments(w, 1, 60)
 		t.assert_true(not segs.has("snow"), "no snow segments allowed in %s" % season_id)
-	clk.set("season_id", "winter")
+	_set_season(clk, "winter")
 	w.call("set_seed", 31)
 	var winter_segs := _segments(w, 1, 60)
 	t.assert_true(winter_segs.has("snow"), "winter must produce snow segments (winter table allows snow)")
@@ -281,7 +280,8 @@ func test_snow_cover_builds_and_melts(t) -> void:
 			_restore_clock(saved)
 		return
 	var clk := _autoload("Clock")
-	clk.set("season_id", "winter")
+	_set_season(clk, "winter")
+	var saved_cover := float(w.get("snow_cover"))
 	var build := _snow_build_per_hour()
 	var melt_h := _snow_melt_half_life_hours()
 	# Build: 0.30 + 5 h * 0.08 = 0.70.
@@ -303,6 +303,7 @@ func test_snow_cover_builds_and_melts(t) -> void:
 	# Full melt: never below 0.
 	w.call("step_snow", 1000.0)
 	t.assert_near(float(w.get("snow_cover")), 0.0, 0.001, "snow cover melts to 0 and never goes below it")
+	w.set("snow_cover", saved_cover)
 	_restore_clock(saved)
 	_clear_override(w)
 
@@ -377,7 +378,9 @@ func test_bite_weight_uses_weather_weight(t) -> void:
 	var had_weather_flag: bool = tuning.has("weather_enabled")
 	var orig_flag: bool = bool(tuning.get("weather_enabled", false))
 	(sp["bite"] as Dictionary)["weather"] = {"rain": 3.0}
-	# weather_enabled false (the current data state): the weather id is ignored.
+	# weather_enabled explicitly false (do not rely on the key being absent):
+	# the weather id is ignored.
+	tuning["weather_enabled"] = false
 	var w_plain: float = float(fishing.call("bite_weight", "stream2", "fish_iwana_t1", "spring", 1.0, 8.0, ""))
 	var w_disabled: float = float(fishing.call("bite_weight", "stream2", "fish_iwana_t1", "spring", 1.0, 8.0, "rain"))
 	t.assert_true(w_plain > 0.0, "fixture setup: baseline bite_weight must be positive")
