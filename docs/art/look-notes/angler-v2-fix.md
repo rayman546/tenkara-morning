@@ -139,3 +139,120 @@ gshot verdict, and all 17 frames opened and described above); "source art is oli
 `test_fight_cues` regression, HEAD-restored suite comparison) **TESTED** by running the checks; the
 claim that the head-frac cut is what mis-selects the raised hands is **CHANGED**-grade reasoning backed
 by the printed blob lists, not a pipeline change. Look change stays on integration until Topher plays.
+
+## Round 2
+Config + rebuild against the R2 pipeline (`mode: "rgb"` tone, `min_blob_px: 12`, face-only cut, `.import`-safe
+`clear_out` — all in `tools/char_build/build.py` already; this job touched only `build.json`, `hand_r.json`,
+`palette.gpl`, the built frames and this note). `build.json`: `tone_match.mode = "rgb"` added, dead
+`hands.head_frac` removed, `hands.min_blob_px = 12` added. Re-run: `normalize -> palette -> manifest`,
+`hands` (dry), `hands --write`, `manifest` again. All 250 `*.png.import` sidecars survived the rebuild (R2d works).
+
+### Config
+- `tone_match`: ref idle/walk/run/wade vs cast/hookset/net, `mode: "rgb"` (one clamped 0.85..1.30 ratio per channel).
+- `hands`: `tol 18`, `max_gap_px 6`, `min_blob_px 12` (design default); `head_frac` gone (R2c replaced it in
+  code with the head-column/face-only cut). `skin_rgb` **re-measured after the palette re-snap** (reviewer
+  catch): the round-1 base (247,180,133) is no longer in `palette.gpl` — the mask only matched the new
+  entries by tolerance luck. The hand strip (y 60-85) of the 8 built idle front/side frames now measures
+  base **(255, 175, 134)** (749 px) and shade **(216, 136, 89)** (239 px), both real `palette.gpl` entries;
+  `skin_rgb` set to those two. With the re-measured mask the `hands` run produces **byte-identical moves**
+  to the tolerance-luck run (`diff` of all `to [...]` lines is empty, same `HANDS {"off": 175, "checked":
+  250}`), so no other entry depends on the change.
+
+### Mean RGB per anim (mean of opaque-pixel RGB over all frames x 5 views; before = round-1 build)
+| anim | before mean RGB | after mean RGB | before luma | after luma |
+|---|---|---|---|---|
+| idle | (148.2, 113.0, 80.7) | (148.8, 112.5, 82.0) | 119.8 | 119.9 |
+| walk | (148.7, 111.6, 79.6) | (149.3, 111.7, 81.5) | 119.1 | 119.5 |
+| run | (146.6, 109.3, 78.0) | (146.2, 109.1, 80.2) | 116.9 | 116.9 |
+| wade | (148.1, 111.8, 79.8) | (148.5, 111.4, 81.6) | 119.0 | 119.1 |
+| cast | (115.2, 115.5, 84.3) | (132.3, 104.5, 76.0) | 111.8 | 109.5 |
+| hookset | (114.4, 115.0, 83.8) | (131.1, 103.6, 75.2) | 111.3 | 108.6 |
+| fight | (146.8, 108.9, 77.7) | (146.0, 108.6, 79.7) | 116.7 | 116.5 |
+| net | (122.3, 113.1, 82.9) | (136.8, 105.2, 76.6) | 112.5 | 111.4 |
+
+The olive signature (R≈G, low B) is broken: cast went (115.2, 115.5, 84.3) -> (132.3, 104.5, 76.0), net
+(122.3, 113.1, 82.9) -> (136.8, 105.2, 76.6); idle/walk/run/wade/fight are untouched within palette noise.
+Cast/hookset/net still sit ~15 R below idle — the 0.85..1.30 clamp and the source paint, as the design doc
+predicted; the green overalls/shirt tint in frames is source art and stays a Topher call. Luma dips ~1-3
+everywhere because the palette re-snap runs over all frames.
+
+### HANDS line and the moves
+`HANDS {"off": 175, "checked": 250}` (dry and `--write` identical); 134 entries moved onto a blob (41 off
+frames had no candidate blob at all and were left unchanged), every landing measured at gap 0.0 px onto a
+blob >= 12 px. After review of the built frames, **112 moves kept, 21 reverted, 1 re-aimed** (`hand_r.json`
+is data I own):
+- Kept: all of idle/walk/run/wade/cast/hookset/net (except the neck-blob frames below) plus `fight`
+  front/front34/side. Notably cast front frames 1-11 all moved onto the **13 px hand blob at (72, 73)** —
+  the exact blob round 1 identified as the real drawn hand it could not reach past the 3 px sliver; the R2b
+  floor + R2c face-only cut did the job. Cast side 3/5/7 and hookset side 3 landed on 14-18 px raised-hand
+  blobs at 1.5 m that the old head-frac cut used to eat as "face".
+- Reverted (11) — `fight back34` 0-5 and `fight back` 0,2,3,4,5. Two reasons: (a) bisect — with the whole
+  round-2 fight set in, the full suite went 536/1 failing `test_fight_cues.gd::test_rod_bends_toward_running_fish`;
+  restoring only front, then +front34, then +side each stayed 537/0, so the back views are the culprits;
+  with back34/back back at round-1 values the full suite is green again. (b) Their blobs sit at 1.46-1.62 m
+  (y 23-39 px) in BACK views — head height seen from behind, where the drawn guard fists are hidden by the
+  body, so those blobs are face/neck/hat-brim skin peeking through, not hands. Same test, same verdict shape
+  as round 1's wholesale fight revert; this time only the two back views go back.
+- Reverted (10) — **reviewer-flagged neck/collar landings** (second pass): `cast back34` 0/5 (16 px blob at
+  (65,36) is the neck below the face; the opened `cast_back34_0` frame shows a standing back view with the
+  arm hanging at the side — there is no raised hand and no >= 12 px hand blob anywhere in the frame, so
+  revert, not re-aim), `net side` 0/4/5, `net back34` 0/5, `net back` 0/4 and `net front34` 4 (blobs at
+  y 27-33, i.e. 1.45-1.67 m: the opened `net_side_0` frame shows the arm/hand forward at about chest height
+  while the landed blob sits at head height; in `net front34 4` the face-cut even labelled the real chest-height
+  hand blob at (59,56) as "face" — the round-1 values ARE those hand centroids). Net effect: the first-pass
+  claim that cast back34 0/5 and the net back views landed on "raised-hand blobs at 1.4-1.6 m" was **wrong**
+  — they are face/neck blobs; corrected here.
+- Re-aimed (1): `run back34` 5 — the first pass landed on the 32 px head/neck blob at (64,34); the drawn hand
+  is extended left, and the 34 px blob at (42,72) is it: `hand_r` set to **[-0.3433, 0.8653]** (gap 0.0 px).
+- Net file effect: 113 entries differ from round 1; `fight` front/front34/side carry round-2 values.
+- `run side 2` and `net side 2` were NOT off this round (within the 6 px tolerance already), so their
+  round-1 corrections stand untouched.
+
+### What the 17 frames show (all 17 opened on the final build)
+- **01 idle_front34**: light warm art — hat, olive vest, tan trousers, brown boots; ribbon up-right from
+  behind the shoulder, tip in frame; grip hidden behind torso in this pose.
+- **02 idle_side**: net on the back, ribbon rising from behind the shoulder, base hidden by the body.
+- **03 / 04 walk_front34 f4 / f5 (mirrored)**: mid-stride beats, warm art, grip at the screen-right hand,
+  tip in frame both.
+- **05 walk_side**: deep stride, warm art; ribbon passes behind the shoulder, lower end just behind the
+  torso at chest height — reads behind the body, not clipped.
+- **06 run_side**: forward lean, net swinging; art now matches the warm idle family (was the odd dark set
+  in round 1); the ribbon's visible lower end sits just above and behind the drawn rear hand — `run side 2`
+  was within tolerance and unchanged, so this frame's butt-to-hand reading is the round-1 one (~5 px gap).
+- **07 wade_side**: upright wade, warm art, ribbon fully in frame behind the torso.
+- **08 cast_side f0**: **hue fixed, still not idle-warm** — mean RGB (132.3, 104.5, 76.0) vs idle
+  (148.8, 112.5, 82.0): the R≈G olive balance is gone but the shirt/trousers still read green-tan. The rod
+  butt sits at the extended arm's hand at hat-brim height, diagonal fully in frame.
+- **09 cast_side f4 / 10 cast_side f8**: arm extended forward, ribbon from the extended hand up-right, tip
+  in frame both; same warmer-but-still-olive art.
+- **11 hookset_side f1**: raised arm, ribbon from the raised hand up-right, in frame; warmer than round 1.
+- **12 fight_front34 f0**: boxing guard, both fists at chin height, warm light art, rod base at the raised
+  rod hand, diagonal up-right, tip in frame — the round-2 front34 blob move reads correctly here.
+- **13 fight_front34 f2**: guard holds with weight shifted, same placement, tip in frame.
+- **14 fight_side f2**: guard in profile, both arms raised; rod base at the front hand.
+- **15 net_side f2**: net held forward in both hands; **the rod butt still lands on the drawn hands** —
+  `net side 2` was not off, so round 1's [-0.2441, 1.0996] stands and the ribbon base overlaps the
+  forward-extended hands. Art still reads olive-green (net mean (136.8, 105.2, 76.6)).
+- **16 idle_back**: net hanging between the shoulder blades, ribbon rising from behind the right shoulder,
+  fully in frame, warm art.
+- **17 cast_front f4 (the round-1 flag, now fixed)**: front view, both drawn hands hang at the sides;
+  `hand_r` moved [-0.1496, 1.1917] -> [0.1310, 0.8365], gap 0.0 px onto the 13 px hand blob at (72, 73) —
+  the frame shows the ribbon's lower end anchored at the side hand at hip height instead of floating at
+  mid-torso. The 2026-12-14 mismatch on this frame is gone.
+
+### Suite
+`TEST_SKIP=test_shoji_night.gd godot --headless --path . -s tests/run_tests.gd` -> **537 passed, 0 failed**,
+no `SCRIPT ERROR` (the fight back-view revert above is what got it there; `test_shoji_night` is the
+pre-existing skip named by the job).
+
+The second-pass revert set touches no staged review frame (idle/walk/run/wade front-side frames, cast side
+0/4/8, cast front 4, hookset side 1, fight front34 0/2 + side 2, net side 2, idle back 0 are all unchanged
+by it), so the 17 shots above remain the final-build frames; no re-shoot needed.
+
+Labels: config + rebuild + `hands --write` + both revert passes + the `run back34 5` re-aim **TESTED** (HANDS
+line, per-move blob tables, suite runs for every bisect step — final **537 passed, 0 failed**, no `SCRIPT
+ERROR` — gshot verdict `{"frames":17,"review_ready":true}` with all 17 frames opened, and `cast_back34_0` /
+`net_side_0` opened on the built frames for the neck-blob verdicts); "the y 27-39 blobs in the remaining back
+views are face/neck, not hands" is reasoning from blob height + the test bisect (the bisect is TESTED, the
+pixel identity is not); the remaining olive-vs-warm source tint is **TESTED** from the mean-RGB table. Look
+change stays on integration until Topher plays.
