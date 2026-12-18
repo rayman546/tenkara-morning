@@ -87,7 +87,10 @@ func _chips_to_flow() -> void:
 	var idx := old.get_index()
 	var flow := HFlowContainer.new()
 	flow.name = "Chips"
-	flow.add_theme_constant_override("separation", 6)
+	# HFlowContainer spaces with h_separation/v_separation, not "separation"
+	# (a "separation" override on a FlowContainer is ignored).
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 6)
 	vbox.remove_child(old)
 	for k: Node in old.get_children():
 		old.remove_child(k)
@@ -114,7 +117,9 @@ func _fit_box() -> void:
 	if chips != null:
 		for c in chips.get_children():
 			natural += (c as Control).get_combined_minimum_size().x
-		natural += maxf(0.0, float(chips.get_child_count() - 1)) * chips.get_theme_constant("separation")
+		# The flow's real gaps are h_separation ("separation" reads 0 on a
+		# HFlowContainer); read the same constant the layout uses.
+		natural += maxf(0.0, float(chips.get_child_count() - 1)) * chips.get_theme_constant("h_separation")
 		var sb := _ask_box.get_theme_stylebox("panel")
 		if sb != null:
 			natural += sb.content_margin_left + sb.content_margin_right

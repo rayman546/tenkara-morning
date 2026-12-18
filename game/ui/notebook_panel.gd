@@ -88,7 +88,11 @@ func _row_to_flow(row: Container) -> HFlowContainer:
 	var sep := row.get_theme_constant("separation")
 	if sep <= 0:
 		sep = 18
-	flow.add_theme_constant_override("separation", sep)
+	# HFlowContainer spaces with h_separation/v_separation, not "separation"
+	# (a "separation" override on a FlowContainer is ignored), so wrapped rows
+	# keep the original 18 px card gaps (docs/design/2026-12-18-ui-fit.md).
+	flow.add_theme_constant_override("h_separation", sep)
+	flow.add_theme_constant_override("v_separation", sep)
 	var kids := row.get_children()
 	parent.remove_child(row)
 	for k in kids:
