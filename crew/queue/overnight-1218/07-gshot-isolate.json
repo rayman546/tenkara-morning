@@ -1,24 +1,25 @@
 {
- "id": "gshot-isolate",
- "title": "gshot runs Godot with its own data dir (never the player's save)",
- "size": "S",
- "worker": "tomato",
- "deps": [
-  "gshot-isolate-tests"
- ],
- "owns": [
-  "tools/gshot",
-  ".gitignore"
- ],
- "context": [
-  "tools/tests/test_gshot_isolation.py"
- ],
- "brief": "tools/gshot runs Godot with the user's real app data, so a scenario that presses Space/Continue on the title and then travels autosaves over the player's real save (~/.local/share/godot/app_userdata/Tenkara Morning/save_0.json); this happened on 2026-12-18. Rule: gshot (both the scenario and --autoplay paths) runs Godot with XDG_DATA_HOME set to a gshot-only data dir, by default $ROOT/.gshot-data (add `.gshot-data/` to .gitignore), and deletes every save_*.json under it before launching, so each run starts with no save (New Game) while the shader cache survives between runs. GSHOT_DATA_HOME=<dir> overrides the dir. There is NO opt-out to the real data dir.\n\nImplement it in tools/gshot so tools/tests/test_gshot_isolation.py passes. Touch nothing else.",
- "checks": [
-  "cd tools/tests && python3 -m unittest test_gshot_isolation",
-  "T=$(stat -c %Y \"$HOME/.local/share/godot/app_userdata/Tenkara Morning/save_0.json\" 2>/dev/null || echo none); tools/gshot tests/scenarios/m26_new_game_pond_loop.json .crew-scratch/iso >/dev/null 2>&1; [ \"$T\" = \"$(stat -c %Y \"$HOME/.local/share/godot/app_userdata/Tenkara Morning/save_0.json\" 2>/dev/null || echo none)\" ]",
-  "suite"
- ],
- "review": true,
- "max_attempts": 3
+  "id": "gshot-isolate",
+  "title": "gshot runs Godot with its own data dir (never the player's save)",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "gshot-isolate-tests",
+    "gshot-isolate-tests-fix"
+  ],
+  "owns": [
+    "tools/gshot",
+    ".gitignore"
+  ],
+  "context": [
+    "tools/tests/test_gshot_isolation.py"
+  ],
+  "brief": "tools/gshot runs Godot with the user's real app data, so a scenario that presses Space/Continue on the title and then travels autosaves over the player's real save (~/.local/share/godot/app_userdata/Tenkara Morning/save_0.json); this happened on 2026-12-18. Rule: gshot (both the scenario and --autoplay paths) runs Godot with XDG_DATA_HOME set to a gshot-only data dir, by default $ROOT/.gshot-data (add `.gshot-data/` to .gitignore), and deletes every save_*.json under it before launching, so each run starts with no save (New Game) while the shader cache survives between runs. GSHOT_DATA_HOME=<dir> overrides the dir. There is NO opt-out to the real data dir.\n\nImplement it in tools/gshot so tools/tests/test_gshot_isolation.py passes. Touch nothing else.",
+  "checks": [
+    "cd tools/tests && python3 -m unittest test_gshot_isolation",
+    "T=$(stat -c %Y \"$HOME/.local/share/godot/app_userdata/Tenkara Morning/save_0.json\" 2>/dev/null || echo none); tools/gshot tests/scenarios/m26_new_game_pond_loop.json .crew-scratch/iso >/dev/null 2>&1; [ \"$T\" = \"$(stat -c %Y \"$HOME/.local/share/godot/app_userdata/Tenkara Morning/save_0.json\" 2>/dev/null || echo none)\" ]",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
 }
