@@ -24,6 +24,7 @@ stage lands; that is the point of the job.
 Run: cd tools/tests && python3 -m unittest test_char_build_hands -q
 """
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -198,6 +199,176 @@ class TestCharBuildHands(unittest.TestCase):
             self.assertIn("front", ln, "OFF line missing the view: %r" % ln)
             self.assertTrue("cast" in ln or "idle" in ln,
                             "OFF line missing the anim: %r" % ln)
+
+
+def skin_block(px, x0, x1, y0, y1, colour=SKIN):
+    """Opaque block used to build the R2 synthetic figures."""
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            px[x, y] = (colour[0], colour[1], colour[2], 255)
+
+
+class HandsR2Case(unittest.TestCase):
+    """Shared plumbing for the round-2 hands tests (same CLI invocation as the
+    round-1 class above). Subclasses override R2_ANIMS/R2_FIGURE/R2_HAND_R."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="charbuild_hands_r2_"))
+        self.out = self.tmp / "out"
+        self.out.mkdir()
+        self.hand_r_path = self.tmp / "hand_r.json"
+        self.config_path = self.tmp / "config.json"
+        fig = self.r2_figure()
+        for anim, spec in self.R2_ANIMS.items():
+            for i in range(spec["frames"]):
+                fig.save(self.out / frame_name(anim, "front", i))
+        self.hand_r_path.write_text(json.dumps(self.r2_hand_r()))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    R2_ANIMS = {"cast": {"frames": 1, "fps": 6, "loop": False}}
+
+    def r2_figure(self):
+        raise NotImplementedError
+
+    def r2_hand_r(self):
+        raise NotImplementedError
+
+    def make_config(self, hands_cfg, hand_value):
+        cfg = {
+            "name": "hands-r2-toy",
+            "out": str(self.out),
+            "cell": [CELL, CELL],
+            "anchor": ANCHOR,
+            "ppu": PPU,
+            "views": VIEWS,
+            "anims": self.R2_ANIMS,
+            "hand_r": str(self.hand_r_path),
+            "hands": hands_cfg,
+        }
+        self.config_path.write_text(json.dumps(cfg))
+        # single-frame hand_r for the one off frame under test
+        self.hand_r_path.write_text(json.dumps(
+            {"cast": {"front": [list(hand_value)]}}))
+
+    def run_hands(self, write=True):
+        args = ["python3", str(CLI), "hands", str(self.config_path)]
+        if write:
+            args.append("--write")
+        return subprocess.run(args, cwd=str(REPO), capture_output=True, text=True, timeout=120)
+
+    def load_hand_r(self):
+        return json.loads(self.hand_r_path.read_text())
+
+    def verdict(self, r):
+        m = re.search(r"HANDS (\{.*\})", r.stdout)
+        self.assertIsNotNone(m, "missing HANDS verdict line in: %s" % r.stdout)
+        return json.loads(m.group(1))
+
+
+class TestHandsBlobFloor(HandsR2Case):
+    """Round 2 R2b (docs/design/2026-12-18-angler-tone-hands.md): hands config key
+    ``min_blob_px`` (default 12). Blobs smaller than the floor are NOT hand
+    candidates -- a stray 3px skin fragment must not capture an off frame.
+
+    Fixture (anchor 16,31, ppu 1): shirt torso x18..23 y13..30; face skin
+    x19..23 y9..12 (centroid 21,10.5); 3px skin fragment x21..23 y20 (centroid
+    22,20); real hand skin x24..27 y26..28 = 12px (centroid 25.5,27).
+    Old hand_r [6,11] -> px (22,20): ON the fragment; 7.8px from the real hand.
+    """
+
+    def r2_figure(self):
+        img = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
+        px = img.load()
+        skin_block(px, 18, 23, 13, 30, SHIRT)     # torso, never skin
+        skin_block(px, 19, 23, 9, 12)             # face (dropped: topmost, head column)
+        skin_block(px, 21, 23, 20, 20)            # 3px fragment (below default floor 12)
+        skin_block(px, 24, 27, 26, 28)            # 12px hand (exactly the default floor)
+        return img
+
+    def r2_hand_r(self):
+        return {"cast": {"front": [[6.0, 11.0]]}}
+
+    def test_default_floor_skips_small_fragment(self):
+        """No min_blob_px key -> default 12: the fragment is skipped, the frame is
+        off, and --write moves it to the 12px hand centroid (25.5,27) px =
+        (9.5, 4.0) m. Today the 3px fragment wins (gap 0) and nothing moves."""
+        self.make_config(HANDS, [6.0, 11.0])
+        r = self.run_hands()
+        self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+        self.assertEqual(self.verdict(r), {"off": 1, "checked": 1},
+                         "fragment counted as a hand: %s" % r.stdout)
+        got = self.load_hand_r()["cast"]["front"][0]
+        self.assertAlmostEqual(got[0], 9.5, places=3, msg="moved to %r, want (9.5, 4.0)" % (got,))
+        self.assertAlmostEqual(got[1], 4.0, places=3)
+
+    def test_low_floor_keeps_fragment(self):
+        """min_blob_px 2 <= 3px fragment: the fragment IS a candidate, gap 0,
+        the frame is not off and hand_r stays. (Green today too: guards that the
+        floor is a real config knob, not a hard-coded 12.)"""
+        cfg = dict(HANDS, min_blob_px=2)
+        self.make_config(cfg, [6.0, 11.0])
+        r = self.run_hands()
+        self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+        self.assertEqual(self.verdict(r), {"off": 0, "checked": 1})
+        got = self.load_hand_r()["cast"]["front"][0]
+        self.assertAlmostEqual(got[0], 6.0, places=4)
+        self.assertAlmostEqual(got[1], 11.0, places=4)
+
+
+class TestHandsFaceOnlyCut(HandsR2Case):
+    """Round 2 R2c: the head cut becomes a FACE-ONLY cut. Face = the single skin
+    blob whose centroid is topmost AND within the middle 50% of the figure width
+    (the head column); ONLY that blob is dropped. A raised hand at head height
+    beside the face (outside the head column) stays a candidate -- the old
+    head_frac cut dropped every blob above 30% of the bbox height.
+
+    Fixture (anchor 16,31, ppu 1): shirt torso x13..20 y13..30; face skin
+    x14..19 y9..12 (centroid 16.5,10.5); raised hand skin x22..25 y9..12
+    (centroid 23.5,10.5); lowered hand skin x10..13 y24..26 (centroid 11.5,25).
+    Opaque bbox x10..25 (w16) -> middle 50% = x [14,22]: face inside, both hands
+    outside. Old cut row 9+0.30*22=15.6 drops face AND raised hand.
+    """
+
+    def r2_figure(self):
+        img = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
+        px = img.load()
+        skin_block(px, 13, 20, 13, 30, SHIRT)     # torso, never skin
+        skin_block(px, 14, 19, 9, 12)             # face (topmost, head column)
+        skin_block(px, 22, 25, 9, 12)             # raised hand beside the face
+        skin_block(px, 10, 13, 24, 26)            # lowered hand
+        return img
+
+    def r2_hand_r(self):
+        return {"cast": {"front": [[1.0, 18.0]]}}
+
+    def test_raised_hand_next_to_face_is_kept(self):
+        """Old hand_r [1,18] -> px (17,13): 6.96px from the raised hand (23.5,10.5),
+        13.2px from the lowered hand (11.5,25) -> off, moved to the RAISED hand
+        centroid = (7.5, 20.5) m. Today the raised hand is cut away as "face" and
+        the move goes to the lowered hand (-4.5, 6.0) m."""
+        self.make_config(dict(HANDS, min_blob_px=4), [1.0, 18.0])
+        r = self.run_hands()
+        self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+        self.assertEqual(self.verdict(r), {"off": 1, "checked": 1})
+        got = self.load_hand_r()["cast"]["front"][0]
+        self.assertAlmostEqual(got[0], 7.5, places=3, msg="moved to %r, want raised hand (7.5, 20.5)" % (got,))
+        self.assertAlmostEqual(got[1], 20.5, places=3)
+
+    def test_face_blob_still_ignored(self):
+        """Old hand_r [0.5,20.5] -> px (16.5,10.5) = the face centroid: the face
+        blob must still be dropped, so the frame is off and moves to the nearest
+        surviving blob (raised hand, 7.0px) = (7.5, 20.5) m -- never the face
+        centroid (0.5, 20.5) m."""
+        self.make_config(dict(HANDS, min_blob_px=4), [0.5, 20.5])
+        r = self.run_hands()
+        self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+        got = self.load_hand_r()["cast"]["front"][0]
+        self.assertAlmostEqual(got[0], 7.5, places=3, msg="moved to %r, want raised hand (7.5, 20.5)" % (got,))
+        self.assertAlmostEqual(got[1], 20.5, places=3)
+        self.assertFalse(abs(got[0] - 0.5) < 1e-6 and abs(got[1] - 20.5) < 1e-6,
+                         "moved to the FACE centroid: face blob was not dropped")
 
 
 if __name__ == "__main__":
