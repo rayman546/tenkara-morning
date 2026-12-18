@@ -27,9 +27,39 @@ func _has_prop(obj: Object, prop: String) -> bool:
 	return false
 
 
+# Godot 4.7 rejects an untyped Array when assigning to a typed Array[String]
+# property, so every list we hand to Economy goes through this helper first.
+func _str_list(items: Variant) -> Array[String]:
+	var out: Array[String] = []
+	if typeof(items) == TYPE_ARRAY:
+		for raw in (items as Array):
+			out.append(str(raw))
+	return out
+
+
+# Element-by-element string comparison so a typed Array[String] actual never
+# fails against an untyped literal expected array (or vice versa).
+func _assert_eq_str_list(t, actual: Variant, expected: Array, msg: String) -> void:
+	if typeof(actual) != TYPE_ARRAY:
+		t.assert_true(false, "%s: expected an Array, got %s" % [msg, type_string(typeof(actual))])
+		return
+	var got := actual as Array
+	if got.size() != expected.size():
+		t.assert_true(false, "%s: expected %s (%d entries), got %s (%d entries)" % [msg, str(expected), expected.size(), str(got), got.size()])
+		return
+	for i in got.size():
+		if str(got[i]) != str(expected[i]):
+			t.assert_true(false, "%s: entry %d expected <%s>, got <%s> (full: expected %s, got %s)" % [msg, i, str(expected[i]), str(got[i]), str(expected), str(got)])
+			return
+	t.assert_true(true, "")
+
+
 func _set_lists(eco: Node, sold_today: Array, yesterday: Array) -> void:
-	eco.set("sold_today", sold_today)
-	eco.set("yesterday_sold", yesterday)
+	if eco.has_method("from_dict"):
+		eco.call("from_dict", {"sold_today": sold_today, "yesterday_sold": yesterday} as Dictionary)
+		return
+	eco.set("sold_today", _str_list(sold_today))
+	eco.set("yesterday_sold", _str_list(yesterday))
 
 
 # Backs up every autoload field a test below mutates; _restore_state puts it back.
@@ -72,9 +102,9 @@ func _restore_state(saved: Dictionary) -> void:
 		for raw in saved.get("creel", []):
 			cr.add(raw as Dictionary)
 	if eco != null and _has_prop(eco, "sold_today"):
-		eco.set("sold_today", saved.get("sold_today"))
+		eco.set("sold_today", _str_list(saved.get("sold_today")))
 	if eco != null and _has_prop(eco, "yesterday_sold"):
-		eco.set("yesterday_sold", saved.get("yesterday_sold"))
+		eco.set("yesterday_sold", _str_list(saved.get("yesterday_sold")))
 
 
 # A minimal Game state dict for apply_state(): no clock/weather/loadouts keys so
@@ -113,7 +143,7 @@ func test_sell_all_creel_records_sold_species(t) -> void:
 	t.assert_true(total > 0, "selling 3 fish must earn coins (total %d)" % total)
 	t.assert_eq(int(cr.count()), 0, "sell_all_creel must empty the creel")
 	var recorded: Variant = eco.get("sold_today")
-	t.assert_eq(recorded, ["iwana", "yamame", "iwana"],
+	_assert_eq_str_list(t, recorded, ["iwana", "yamame", "iwana"],
 			"sold_today must list each sold species_id in order, duplicates kept")
 	_restore_state(saved)
 
@@ -133,13 +163,13 @@ func test_on_day_changed_rotates_sold_lists(t) -> void:
 	var saved := _backup_state()
 	_set_lists(eco, ["iwana", "yamame"], ["ugui"])
 	eco.call("on_day_changed", 2)
-	t.assert_eq(eco.get("yesterday_sold"), ["iwana", "yamame"],
+	_assert_eq_str_list(t, eco.get("yesterday_sold"), ["iwana", "yamame"],
 			"day rollover must move sold_today into yesterday_sold")
-	t.assert_eq(eco.get("sold_today"), [], "day rollover must clear sold_today")
+	_assert_eq_str_list(t, eco.get("sold_today"), [], "day rollover must clear sold_today")
 	eco.call("on_day_changed", 3)
-	t.assert_eq(eco.get("yesterday_sold"), [],
+	_assert_eq_str_list(t, eco.get("yesterday_sold"), [],
 			"a rollover with no sales must leave yesterday_sold empty")
-	t.assert_eq(eco.get("sold_today"), [], "sold_today stays empty after a sales-free rollover")
+	_assert_eq_str_list(t, eco.get("sold_today"), [], "sold_today stays empty after a sales-free rollover")
 	_restore_state(saved)
 
 
@@ -157,9 +187,9 @@ func test_clock_day_changed_signal_rotates_sold_lists(t) -> void:
 	var saved := _backup_state()
 	_set_lists(eco, ["oyaka"], [])
 	clk.day_changed.emit(int(clk.day) + 1)
-	t.assert_eq(eco.get("yesterday_sold"), ["oyaka"],
+	_assert_eq_str_list(t, eco.get("yesterday_sold"), ["oyaka"],
 			"Clock.day_changed must rotate sold_today into yesterday_sold")
-	t.assert_eq(eco.get("sold_today"), [], "Clock.day_changed must clear sold_today")
+	_assert_eq_str_list(t, eco.get("sold_today"), [], "Clock.day_changed must clear sold_today")
 	_restore_state(saved)
 
 
@@ -179,15 +209,15 @@ func test_to_dict_from_dict_round_trip(t) -> void:
 	var d: Dictionary = eco.call("to_dict")
 	t.assert_true(d.has("sold_today"), "to_dict must include a sold_today key")
 	t.assert_true(d.has("yesterday_sold"), "to_dict must include a yesterday_sold key")
-	t.assert_eq(d.get("sold_today"), ["iwana", "iwana", "yamame"], "to_dict must carry sold_today verbatim")
-	t.assert_eq(d.get("yesterday_sold"), ["ugui"], "to_dict must carry yesterday_sold verbatim")
+	_assert_eq_str_list(t, d.get("sold_today"), ["iwana", "iwana", "yamame"], "to_dict must carry sold_today verbatim")
+	_assert_eq_str_list(t, d.get("yesterday_sold"), ["ugui"], "to_dict must carry yesterday_sold verbatim")
 	eco.call("from_dict", {"sold_today": ["ochai"], "yesterday_sold": ["kawa"]} as Dictionary)
-	t.assert_eq(eco.get("sold_today"), ["ochai"], "from_dict must restore sold_today")
-	t.assert_eq(eco.get("yesterday_sold"), ["kawa"], "from_dict must restore yesterday_sold")
+	_assert_eq_str_list(t, eco.get("sold_today"), ["ochai"], "from_dict must restore sold_today")
+	_assert_eq_str_list(t, eco.get("yesterday_sold"), ["kawa"], "from_dict must restore yesterday_sold")
 	# An older/partial save blob without the keys defaults both lists to [].
 	eco.call("from_dict", {} as Dictionary)
-	t.assert_eq(eco.get("sold_today"), [], "from_dict({}) must default sold_today to []")
-	t.assert_eq(eco.get("yesterday_sold"), [], "from_dict({}) must default yesterday_sold to []")
+	_assert_eq_str_list(t, eco.get("sold_today"), [], "from_dict({}) must default sold_today to []")
+	_assert_eq_str_list(t, eco.get("yesterday_sold"), [], "from_dict({}) must default yesterday_sold to []")
 	_restore_state(saved)
 
 
@@ -215,20 +245,20 @@ func test_game_serialize_round_trips_economy(t) -> void:
 	var blob: Variant = state.get("economy")
 	t.assert_true(typeof(blob) == TYPE_DICTIONARY, "the economy blob must be a Dictionary")
 	if typeof(blob) == TYPE_DICTIONARY:
-		t.assert_eq((blob as Dictionary).get("sold_today"), ["iwana", "yamame"],
+		_assert_eq_str_list(t, (blob as Dictionary).get("sold_today"), ["iwana", "yamame"],
 				"the economy blob must carry sold_today")
-		t.assert_eq((blob as Dictionary).get("yesterday_sold"), ["ugui"],
+		_assert_eq_str_list(t, (blob as Dictionary).get("yesterday_sold"), ["ugui"],
 				"the economy blob must carry yesterday_sold")
 	# Restore path: scramble the lists, then apply the saved state.
 	_set_lists(eco, [], [])
 	g.call("apply_state", _slim_state(blob))
-	t.assert_eq(eco.get("sold_today"), ["iwana", "yamame"],
+	_assert_eq_str_list(t, eco.get("sold_today"), ["iwana", "yamame"],
 			"Game.apply_state() must restore Economy.sold_today from the save")
-	t.assert_eq(eco.get("yesterday_sold"), ["ugui"],
+	_assert_eq_str_list(t, eco.get("yesterday_sold"), ["ugui"],
 			"Game.apply_state() must restore Economy.yesterday_sold from the save")
 	# Older save: no "economy" key at all -> both lists default to [].
 	_set_lists(eco, ["stale"], ["older"])
 	g.call("apply_state", _slim_state(null))
-	t.assert_eq(eco.get("sold_today"), [], "an older save without economy must default sold_today to []")
-	t.assert_eq(eco.get("yesterday_sold"), [], "an older save without economy must default yesterday_sold to []")
+	_assert_eq_str_list(t, eco.get("sold_today"), [], "an older save without economy must default sold_today to []")
+	_assert_eq_str_list(t, eco.get("yesterday_sold"), [], "an older save without economy must default yesterday_sold to []")
 	_restore_state(saved)
