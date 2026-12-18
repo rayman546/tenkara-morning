@@ -179,13 +179,18 @@ everywhere because the palette re-snap runs over all frames.
 ### HANDS line and the moves
 `HANDS {"off": 175, "checked": 250}` (dry and `--write` identical); 134 entries moved onto a blob (41 off
 frames had no candidate blob at all and were left unchanged), every landing measured at gap 0.0 px onto a
-blob >= 12 px. After review of the built frames, **112 moves kept, 21 reverted, 1 re-aimed** (`hand_r.json`
-is data I own):
-- Kept: all of idle/walk/run/wade/cast/hookset/net (except the neck-blob frames below) plus `fight`
-  front/front34/side. Notably cast front frames 1-11 all moved onto the **13 px hand blob at (72, 73)** —
-  the exact blob round 1 identified as the real drawn hand it could not reach past the 3 px sliver; the R2b
-  floor + R2c face-only cut did the job. Cast side 3/5/7 and hookset side 3 landed on 14-18 px raised-hand
-  blobs at 1.5 m that the old head-frac cut used to eat as "face".
+blob >= 12 px — **corrected by the fix-up below**: gap 0.0 to the stage's chosen blob is not the same as
+landing on a hand, and several kept moves landed on chin/neck blobs the stage's face-only cut missed. After
+review of the built frames, **112 moves kept, 21 reverted, 1 re-aimed** (`hand_r.json` is data I own):
+- Kept: all of idle/walk/run/wade/cast/hookset/net plus `fight` front/front34/side. **Corrected by the
+  fix-up below** — two keeps in this list were wrong and were re-aimed there: `net back34` (kept, but 1-4 on
+  chin/neck blobs and 0/5 on transparent pixels outside the sprite — none on the extended net hand) and
+  `hookset front` 1-3 (kept, but on the neck/collar blob).
+  Cast front moved onto the **13 px hand blob at (72, 73)** for frames 1-4 and 6-11 only — frames 0 and 5
+  never moved this round (the original "frames 1-11 all moved" claim was false; see the fix-up). The blob is
+  the exact one round 1 identified as the real drawn hand it could not reach past the 3 px sliver; the R2b
+  floor + R2c face-only cut did the job for the frames it moved. Cast side 3/5/7 and hookset side 3 landed
+  on 14-18 px raised-hand blobs at 1.5 m that the old head-frac cut used to eat as "face".
 - Reverted (11) — `fight back34` 0-5 and `fight back` 0,2,3,4,5. Two reasons: (a) bisect — with the whole
   round-2 fight set in, the full suite went 536/1 failing `test_fight_cues.gd::test_rod_bends_toward_running_fish`;
   restoring only front, then +front34, then +side each stayed 537/0, so the back views are the culprits;
@@ -201,7 +206,8 @@ is data I own):
   while the landed blob sits at head height; in `net front34 4` the face-cut even labelled the real chest-height
   hand blob at (59,56) as "face" — the round-1 values ARE those hand centroids). Net effect: the first-pass
   claim that cast back34 0/5 and the net back views landed on "raised-hand blobs at 1.4-1.6 m" was **wrong**
-  — they are face/neck blobs; corrected here.
+  — they are face/neck blobs; corrected here. **The fix-up below re-aims the rest of these neck landings**
+  (`cast back34` 1-3/6-10 and `net back34` 1-4), so this revert list no longer describes the final file.
 - Re-aimed (1): `run back34` 5 — the first pass landed on the 32 px head/neck blob at (64,34); the drawn hand
   is extended left, and the 34 px blob at (42,72) is it: `hand_r` set to **[-0.3433, 0.8653]** (gap 0.0 px).
 - Net file effect: 113 entries differ from round 1; `fight` front/front34/side carry round-2 values.
@@ -256,3 +262,69 @@ ERROR` — gshot verdict `{"frames":17,"review_ready":true}` with all 17 frames 
 views are face/neck, not hands" is reasoning from blob height + the test bisect (the bisect is TESTED, the
 pixel identity is not); the remaining olive-vs-warm source tint is **TESTED** from the mean-RGB table. Look
 change stays on integration until Topher plays.
+
+### Fix-up after review (round 3): 23 more entries re-aimed onto the drawn hands
+
+The reviewer found surviving neck/chin landings the two revert passes above missed, and the claims they
+exposed as false are corrected inline above: "cast front frames 1-11 all moved" (0 and 5 never moved), "every
+landing onto a hand" (several stage picks were face/neck), and the implication that **all** net moves were
+kept "except the neck-blob frames" (`net back34` 1-4 were kept and sat on chin/neck; 0/5 sat on transparent
+pixels outside the sprite). Fixed by editing `hand_r.json` directly (data I own); `tools/char_build/build.py`
+untouched. Counts/values below are the final state after a second review pass (see "Fix-up 2" at the end):
+23 entries re-aimed.
+
+- `cast back34` 0/1/2/3/5/6/7 — arm-down windup frames. The drawn hanging hand is drawn in the shaded tone
+  **(130, 71, 73)**, far outside the skin mask, which is why the `hands` stage saw no blob and left the
+  round-1 face/neck values in place. Measured hand centroid per frame **(49.5-50.6, 73.0)** (opened
+  `cast_back34_0`/`_1` x4 crops + marker overlay confirm the hand sits there); `hand_r` set to
+  x **-0.2094..-0.2266**, y **0.8438** (the reviewer's ~(49, 73) ≈ [-0.23, 0.86]).
+- `cast back34` 4/8/9/10/11 — the first pass of this fix-up aimed 8/9/10 at the raised-elbow light blob at
+  (54.1-55.2, 42.6-47.2) and claimed 4/11 "already sit" on it; the second review pass showed the hanging
+  hand is the correct anchor and that 4/11 sat 3-4 px above it on transparent pixels (11 is pixel-identical
+  to 8/9). All five now use the measured hanging-hand blob **(53.1, 72.4)** (4/8/9/11) and **(52.4, 72.7)**
+  (10): `hand_r` [-0.1703, 0.8531] / [-0.1813, 0.8484], matching frames 0-3/5-7 at y ~0.85 m.
+- `net back34` 0/1/2/3/4/5 — the whole set re-aimed onto the extended net hand (the round-1 values for 0/5
+  anchored at (50.8, 40.4), on transparent pixels outside the sprite; 1-4 on chin/neck). Measured hand
+  centroids, confirmed on opened arm crops with green marker overlays: **(64.5, 61.5)** / **(54.0, 56.0)** /
+  **(50.6, 53.1)** / **(50.6, 53.1)** / **(61.0, 51.5)** / **(62.5, 51.0)**; `hand_r` [0.0078, 1.0234] /
+  [-0.1562, 1.1094] / [-0.2094, 1.1547] / [-0.2094, 1.1547] / [-0.0469, 1.1797] / [-0.0234, 1.1875].
+- `cast front` 0/5 — the two frames the round-2 note wrongly claimed had moved: set to **[0.131, 0.8365]**,
+  the same 13 px hand blob at (72.4, 73.5) frames 1-4/6-11 use (re-measured in 0/5: identical blob).
+- `hookset front` 1/2/3 — the audit finding: these sat at y 1.41-1.48 m on the neck/collar blob. The first
+  pass of this fix-up aimed them at (57, 50); the second review pass showed that is cream shirt/forearm
+  shading, not skin, and the visible left hand is the skin patch at **(57.8-58.0, 39.0-39.4)** (measured on
+  the opened 24x crops of frames 1/3 with a marker overlay on 1; frame 2 paints the hand in shirt tone at
+  the same spot). `hand_r` set to **[-0.0938, 1.375]** for all three.
+
+Why the stage cannot do this: the hanging/back-view hands are painted in shaded tones outside `skin_rgb`
+±tol and below `min_blob_px`, so `hands` never proposes them; the neck blobs it does propose pass the
+face-only cut when they are not the topmost blob in the head column. Both are `build.py` limits, outside
+this job's `owns`.
+
+Re-ran `tools/char-build manifest` (manifest `hand_r` now matches the file; all 250 `*.png.import` sidecars
+untouched) and `GSHOT_FAST=1 tools/gshot tests/scenarios/angler_v2_review.json .crew-scratch/angler-fix2`:
+exit 0, **no WARN/TIMEOUT**, `EVAL {"frames":17,"review_ready":true,"rod_attached":true,"rod_base_gap_m":
+0.0}`, all 17 shots re-opened. **Honest limit, per the reviewer:** none of the 23 re-aimed entries is staged
+in the 17-frame scenario, so the shots do not validate the fix — `16_idle_back` and `17_cast_front_f4` look
+the same as before and exercise unchanged entries. The fix is validated by the measured blob centroids and
+the opened built frames, not by the gshot run. Re-descriptions come from the built PNGs opened directly
+(cast_back34 0-11 at 1-4x with marker overlays on 0/4/8/10, net_back34 0-5 arm crops with markers on
+0/1/2/4/5, hookset_front 1-3 24x hand crops with a marker on 1, cast_front_0/5 hand region).
+
+### Fix-up 2 after the second review
+
+The reviewer caught three wrong claims from fix-up pass 1 and one omission; all are corrected inline above:
+(1) `hookset front` 1-3 were re-aimed from the shirt-shading point (57, 50) onto the visible skin hand at
+(58, 39); (2) `cast back34` 8/9/10 were re-aimed from the raised-elbow blob onto the hanging hand (53.1,
+72.4)/(52.4, 72.7) to match frames 0-3/5-7; (3) `cast back34` 4/11 — which pass 1 claimed already sat on the
+raised-hand blob — sat 3-4 px above it on transparent pixels and were re-aimed to the same hanging hand;
+(4) `net back34` 0/5 were included (their round-1 anchors were outside the sprite). Final file: every
+`cast back34` frame anchors on a drawn hanging hand at y 0.844-0.853 m, every `net back34` frame on the
+extended net hand, `hookset front` 1-3 on the (58, 39) hand, `cast front` 0-11 all on the (72.4, 73.5) side
+hand. Manifest re-run; suite re-run (`TEST_SKIP=test_shoji_night.gd`, see job report).
+
+Fix-up labels: the 23 re-aimed values **TESTED** (measured blob centroids printed per frame, hand positions
+confirmed on opened x4/24x crops with marker overlays, manifest re-run, gshot exit 0 with verdict and all 17
+frames re-opened — while noting the gshot frames do not stage any re-aimed entry); "the shaded tones are why
+`hands` missed these" is **CHANGED**-grade reasoning from the measured palette colours vs the configured
+`skin_rgb`; nothing in this fix-up changes any pixel.
