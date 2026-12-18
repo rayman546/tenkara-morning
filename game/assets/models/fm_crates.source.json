@@ -1,0 +1,9 @@
+{
+ "name": "fm_crates",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/fish_market_room/furniture/crates.glb",
+ "sha256": "e763285f7b988d09a6815967eb19208cf42369f4acac436d186f448a33158054",
+ "tris": 2500,
+ "kind": "prop",
+ "source": "Claude TRELLIS + pixelify fish market furniture 2026-12-18",
+ "installed_by": "tools/model-install --external"
+}
