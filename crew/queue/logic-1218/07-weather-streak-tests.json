@@ -1,0 +1,14 @@
+{
+  "id": "weather-streak-tests",
+  "title": "Failing test: Weather streak caps",
+  "size": "S",
+  "worker": "tomato",
+  "deps": ["hud-scale-impl"],
+  "owns": ["tests/test_weather_streaks.gd"],
+  "context": ["docs/design/2026-12-18-weather-streak-caps.md", "game/scripts/world/weather.gd", "data/weather.json"],
+  "brief": "Write tests/test_weather_streaks.gd (failing red now) per docs/design/2026-12-18-weather-streak-caps.md: 1,000 seeds x each season with rain -> no dry run > 4, no wet run > 2; same seed -> identical plan (and after set_seed round trip); season with wet_ids weight 0 never gets forced wet day; fixture with max_dry_days 2 caps at 2.",
+  "checks": ["test:tests/test_weather_streaks.gd"],
+  "expect_red": true,
+  "review": true,
+  "max_attempts": 3
+}

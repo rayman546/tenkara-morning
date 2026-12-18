@@ -1,0 +1,13 @@
+{
+  "id": "hud-scale-impl",
+  "title": "Make HUD top bar scale with window size without overlap",
+  "size": "M",
+  "worker": "tomato",
+  "deps": ["hud-scale-tests"],
+  "owns": ["game/ui/fishing_hud.tscn", "game/ui/fishing_hud.gd"],
+  "context": ["docs/design/2026-12-18-hud-topbar-scale.md", "tests/test_hud_topbar_scale.gd"],
+  "brief": "Update game/ui/fishing_hud.tscn (and fishing_hud.gd if needed) so TopLeftPanel and TopRightPanel never overlap at any window width (1280x720, 1024x576, 800x600) and StatusLabel clips/ellipsizes gracefully instead of pushing CoinIcon and CoinLabel out of TopLeftPanel. Keep existing node path lookups working. Make tests/test_hud_topbar_scale.gd pass.",
+  "checks": ["test:tests/test_hud_topbar_scale.gd"],
+  "review": true,
+  "max_attempts": 3
+}

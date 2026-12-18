@@ -1,0 +1,14 @@
+{
+  "id": "hud-scale-tests",
+  "title": "Failing test: HUD top bar scaling and no coin overlap",
+  "size": "S",
+  "worker": "tomato",
+  "deps": ["dev-skip-impl"],
+  "owns": ["tests/test_hud_topbar_scale.gd"],
+  "context": ["docs/design/2026-12-18-hud-topbar-scale.md", "game/ui/fishing_hud.tscn", "game/ui/fishing_hud.gd"],
+  "brief": "Write tests/test_hud_topbar_scale.gd (failing red now): instantiate game/ui/fishing_hud.tscn and check at viewport sizes 1280x720, 1024x576, and 800x600 with a 60+ char StatusLabel string that TopLeftPanel global rect right edge <= TopRightPanel global rect left edge, and CoinIcon/CoinLabel global rects stay fully inside TopLeftPanel global rect.",
+  "checks": ["test:tests/test_hud_topbar_scale.gd"],
+  "expect_red": true,
+  "review": true,
+  "max_attempts": 3
+}
