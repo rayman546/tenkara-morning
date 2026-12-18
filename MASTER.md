@@ -306,7 +306,7 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
   world facts stay hard-grounded. Needs a design pass (what an NPC "did this week" is generated from;
   gossip graph between NPCs). Conversation UI pass separate. Research `research/npc-models.md`.
 - **Playtest round 3 — Topher 2026-12-17 (first F1 notes on `7fcf684`): "audio is definitely better, refine later";
-  one more fix round on `crew/fight-cues/integration` BEFORE weather starts.** (A) rod arc: butt follows the hand,
+  one more fix round on `crew/fight-cues/integration` BEFORE weather starts. BUILT 2026-12-17 `c82ab64` 537/0, awaiting Topher's play.** Orchestrator frame read: steer-right arc reads well; steer-left arc is short/foreshortened behind the angler; per-rod flex near-invisible; night spotlight gone; futon works (shoji window still glows like day at night, pre-existing). (A) rod arc: butt follows the hand,
   the bend arcs back to the fish, per-rod flex (5:5 / 6:4 / 7:3, visual only); (B) night: dawn pool lights fade to 0,
   moon + ambient light the scene evenly (Topher: "looks like a spotlight"); (C) sleep in the futon from 18:00.
   Spec `docs/design/2026-12-17-playtest-r3.md`; queue `crew/queue/fight-cues/23-29`. Gemini dossier 12-17 (gear
