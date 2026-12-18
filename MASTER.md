@@ -258,7 +258,10 @@ Play `crew/overnight-1216/integration` (weather, NPC polish, ui-fit, gear equip)
    outcrops/trees on the rim?
 6. Hana now has her own voice (af_bella); Dot keeps af_heart. Keep it?
 7. Fish market interior frames (`tenkara-reference/review/2026-12-18-fish-market-room/`): OK to install?
-8. NPC model verdict: keep Raon thinking OFF (`research/npc-models.md`). Next lever is NPC "life" content (week
+8. Angler cast/hookset/net art: he wears GREEN overalls there vs tan trousers + vest elsewhere (source paint, not
+   tone). Round 1 evened brightness and fixed net_side's rod hand; round 2 warms the hue per channel. Regenerate
+   those Nano Banana sheets to match the outfit, or live with it? (`docs/art/look-notes/angler-v2-fix.md`)
+9. NPC model verdict: keep Raon thinking OFF (`research/npc-models.md`). Next lever is NPC "life" content (week
    events, views of each other, a story or two). Want it drafted?
 
 ## Day 2026-12-18 (Topher at work; orchestrator working without him)

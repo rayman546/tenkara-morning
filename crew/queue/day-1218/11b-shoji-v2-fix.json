@@ -1,0 +1,27 @@
+{
+ "id": "shoji-v2-fix",
+ "title": "Fix-up: Shoji window glow follows the clock in interiors",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "data/daylight.json",
+  "game/scripts/world/scene_look.gd",
+  "game/scripts/area_base.gd",
+  "tests/test_living_world_look.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-18-shoji-night.md",
+  "tests/test_shoji_night.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\nagent asked for changes outside its files\nThe agent asked for:\n- tests/test_living_world_look.gd: update test_05_interior_keeps_flat_environment \u2014 it is the pre-revision guard (\"a live Clock.hour change must not darken the interior ambient\") that the REVISED docs/design/2026-12-18-shoji-night.md explicitly supersedes; it demands the opposite of tests/test_shoji_night.gd::test_03 on the same `_process` \u2192 `_tick_world_clock` path, so the two can never pass together.\n\nOrchestrator: granted. You now also own tests/test_living_world_look.gd, ONLY to update test_05_interior_keeps_flat_environment as the spec's new 'Supersedes' bullet says (no sun in interiors and no exterior daylight curve inside; window lights/ambient/shoji follow window_glow). Do not touch any other test in that file.\n\nThe original brief:\nImplement the REVISED docs/design/2026-12-18-shoji-night.md (interiors follow the clock: window lights, ambient, shoji albedo on the occlusion ShaderMaterial) so tests/test_shoji_night.gd passes. Do NOT replace the occlusion material on any wall_shell surface. Exterior areas must not change. Touch nothing else.",
+ "checks": [
+  "TEST_ONLY=test_shoji_night.gd godot --headless --path . -s tests/run_tests.gd 2>&1 | grep -qE '^[0-9]+ passed, 0 failed'",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "shoji-tests-v2"
+ ],
+ "base_branch": "crew/day-1218/shoji-v2"
+}
