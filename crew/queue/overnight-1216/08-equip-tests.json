@@ -1,27 +1,28 @@
 {
- "id": "equip-tests",
- "title": "Failing tests: equip owned gear (one path, notebook UI, dev grant)",
- "size": "M",
- "worker": "tomato",
- "deps": [
-  "ui-fit"
- ],
- "expect_red": true,
- "owns": [
-  "tests/test_gear_equip.gd"
- ],
- "context": [
-  "docs/design/2026-12-18-gear-equip.md",
-  "game/scripts/game.gd",
-  "game/scripts/world/economy.gd",
-  "game/ui/notebook_panel.gd",
-  "game/ui/pause_menu.gd",
-  "game/ui/dev_notes.gd"
- ],
- "brief": "Write failing tests/test_gear_equip.gd from docs/design/2026-12-18-gear-equip.md 'Tests' (not the frame part). Save and restore Game money/owned_items/active_loadout on every exit path (a leaked loadout broke the suite on 12-17). Confirm red.",
- "checks": [
-  "out=$(TEST_ONLY=test_gear_equip.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_gear_equip.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
- ],
- "review": true,
- "max_attempts": 3
+  "id": "equip-tests",
+  "title": "Failing tests: equip owned gear (one path, notebook UI, dev grant)",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "ui-fit",
+    "ui-fit-fix"
+  ],
+  "expect_red": true,
+  "owns": [
+    "tests/test_gear_equip.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-18-gear-equip.md",
+    "game/scripts/game.gd",
+    "game/scripts/world/economy.gd",
+    "game/ui/notebook_panel.gd",
+    "game/ui/pause_menu.gd",
+    "game/ui/dev_notes.gd"
+  ],
+  "brief": "Write failing tests/test_gear_equip.gd from docs/design/2026-12-18-gear-equip.md 'Tests' (not the frame part). Save and restore Game money/owned_items/active_loadout on every exit path (a leaked loadout broke the suite on 12-17). Confirm red.",
+  "checks": [
+    "out=$(TEST_ONLY=test_gear_equip.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_gear_equip.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3
 }
