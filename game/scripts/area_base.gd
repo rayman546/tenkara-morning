@@ -2177,28 +2177,34 @@ func _update_fishing_visuals(delta: float) -> void:
 		var butt_dir := Vector3.ZERO
 		var fish_dir := Vector3.ZERO
 		if st == "FIGHTING":
-			var cam_fwd := _cam_axis_flat(
-					-(_camera.global_transform.basis.z if _camera != null else Vector3.FORWARD), Vector3(0.0, 0.0, -1.0))
 			var steer: float = float(f.get_rod_angle())
+			var base_dir_n := base_reach.normalized() if base_reach.length_squared() > 1e-8 else Vector3.FORWARD
+			# r3 fix-up spec (1): the butt direction IS the unflexed rod direction
+			# (the base_reach tilt, unchanged), rotated about UP by
+			# rod_angle * rod.butt_lean_deg -- for EVERY steer value including 0
+			# (rot -> 0 smoothly), so releasing/re-applying steering cannot jump
+			# the rod, and the first drawn segment equals butt_dir.
+			var flat := Vector3(base_dir_n.x, 0.0, base_dir_n.z)
+			flat = flat.normalized() if flat.length_squared() > 1e-8 else Vector3.FORWARD
 			var lean_rad: float = deg_to_rad(_rod_cfg_f("butt_lean_deg", 40.0)) * absf(steer)
 			var rot := 0.0
 			if lean_rad > 1e-9:
+				# Empirical sign: pick the rotation that actually moves the butt
+				# toward the steer side (never assume a yaw handedness).
 				var toward := cam_right * signf(steer)
-				# Small-step direction of an UP rotation is UP x cam_fwd; pick the
-				# sign that turns the rod toward the steer side instead of assuming
-				# a yaw. lean_rad -> 0 with steer -> 0, so the sign choice cannot
-				# snap the drawn rod when steering crosses neutral.
-				rot = lean_rad if Vector3.UP.cross(cam_fwd).dot(toward) > 0.0 else -lean_rad
-			var butt_horiz := cam_fwd.rotated(Vector3.UP, rot)
-			var base_dir_n := base_reach.normalized() if base_reach.length_squared() > 1e-8 else Vector3.FORWARD
+				rot = lean_rad if flat.rotated(Vector3.UP, lean_rad).dot(toward) > flat.rotated(Vector3.UP, -lean_rad).dot(toward) else -lean_rad
+			var butt_horiz := flat.rotated(Vector3.UP, rot)
 			var cos_e := sqrt(maxf(0.0, 1.0 - base_dir_n.y * base_dir_n.y))
 			butt_dir = Vector3(butt_horiz.x * cos_e, base_dir_n.y, butt_horiz.z * cos_e)
-			# r3 fix: the bend target is the ACTUAL tip-to-fish direction (in
-			# metres, so the fish's forward/vertical offsets count), scaled by
-			# tension; rod_visual ramps the fish/droop share continuously over
-			# rod.fish_blend_m of perpendicular offset instead of a 0.05 m
-			# threshold, so fish_x crossing zero blends smoothly.
-			fish_dir = (fly_p - rod_tip) * tension
+			# r3 fix-up spec (2): h is the fish's horizontal lateral offset from
+			# the butt line, dot(fish - HAND, horizontal perpendicular of
+			# butt_dir) -- so pass the fish offset from the HAND (the rod tip
+			# already carries the legacy side pressure, which would otherwise
+			# subtract from h and flip the cue). Unscaled: tension already
+			# scales the total bend via tip_bend_deg; rod_visual derives the
+			# fish/droop share from the lateral offset only, so an edge-on fish
+			# bends with droop only.
+			fish_dir = fly_p - hand
 		var rod_pts: PackedVector3Array = _rod_spring.call(
 				"bend_points", hand, base_reach.normalized(), Vector3.UP, Vector3.ZERO, rod_load,
 				base_reach.length(), _rod_draw_cfg, butt_dir, fish_dir)
@@ -2207,17 +2213,12 @@ func _update_fishing_visuals(delta: float) -> void:
 			var tip_w := rod_pts.size() - 1
 			for i in rod_pts.size():
 				rod_pts[i] += tip_off * (float(i) / float(tip_w))
-		# r3 fix (reviewer point 3 side effect): the bend now aims at the ACTUAL
-		# tip-to-fish direction, so at long range the lateral bend alone no longer
-		# reads as a side-fish cue, and the drawn reach excludes side_vec by design.
-		# Let the drawn polyline lean with the line's pull like the tip spring
-		# does (hand pinned, tip fully follows), so the drawn tip tracks the
-		# gameplay tip's lateral shift; visual only, _last_rod_tip_world is
-		# untouched.
-		if side_vec != Vector3.ZERO:
-			var lean_w := rod_pts.size() - 1
-			for i in rod_pts.size():
-				rod_pts[i] += side_vec * (float(i) / float(lean_w))
+		# r3 fix-up spec (1): NO post-bend rigid lean/offset of any kind on
+		# rod_pts (only the spring tip_off above). The old linear side_vec lean
+		# reintroduced steering and fish pull as a whole-rod rigid lean: the
+		# first segment stopped equalling butt_dir and the unflexed elevation
+		# changed. The drawn rod reads the arc from bend_points alone; the
+		# gameplay tip (_last_rod_tip_world) keeps the legacy side pressure.
 		_draw_polyline_ribbon(_rod_mesh, rod_pts, 0.030, 0.010,
 				Color(0.55, 0.36, 0.16), Color(0.76, 0.56, 0.30))
 

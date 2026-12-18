@@ -4,7 +4,7 @@
     "action": 0.6,
     "butt_lean_deg": 40.0,
     "fish_share": 0.92,
-    "fish_blend_m": 0.5,
+    "lateral_full_m": 1.5,
     "spring_omega": 28.0,
     "spring_zeta": 0.45,
     "side_gain": 0.6,

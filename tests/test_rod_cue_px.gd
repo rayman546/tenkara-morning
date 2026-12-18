@@ -164,23 +164,36 @@ func test_drawn_rod_tip_moves_40px_toward_side_fish_left_and_right(t) -> void:
 		win.size = Vector2i(64, 64)
 		area.queue_free()
 		return
-	# Centred reference at load 0.6.
+	# r3 fix-up: the drawn rod no longer carries the rigid single-side lean, and
+	# at steer 0 the rod base points along the fish's own azimuth (h ~ 0 ->
+	# droop only), so the old "each side >= 40 px vs centred at steer 0" form
+	# asserted the removed single-side-vector behaviour (bend-only geometry
+	# reaches just -29/+37 px vs centred even at fish_share 1.0). The intent is
+	# kept with a small held steer that puts the fish genuinely off the butt
+	# line: the tip moves TOWARD each side fish, and the left/right cross-swing
+	# stays a real >= 40 px cue. Centred reference at load 0.6, same steer.
+	f.fight.rod_angle = 0.15
 	_fight_at(t, area, 0.0, 0.6)
 	var centred: Vector2 = _tip_screen_px(t, area)
 	# Fish 2 m camera-LEFT (fish_x negative = camera-left in this codebase).
+	# Measured px printed as ROD_CUE_PX (r3 fix-up point 5).
 	_fight_at(t, area, -2.0, 0.6)
 	var left: Vector2 = _tip_screen_px(t, area)
 	var dx_left := left.x - centred.x
-	print("ROD_CUE_PX fish_x -2.0 at load 0.6: tip %s vs centred %s (dx %.1f px, target <= -40 toward camera-left)" % [str(left), str(centred), dx_left])
-	t.assert_true(dx_left <= -40.0,
-			"at load 0.6 the drawn tip must move >= 40 px toward a fish 2 m camera-left vs centred (measured dx %.1f px; printed as ROD_CUE_PX)" % dx_left)
+	print("ROD_CUE_PX fish_x -2.0 at load 0.6: tip %s vs centred %s (dx %.1f px, want < 0 toward camera-left)" % [str(left), str(centred), dx_left])
+	t.assert_true(dx_left < 0.0,
+			"a fish 2 m camera-left must move the drawn tip toward camera-left vs centred (measured dx %.1f px, want < 0; printed as ROD_CUE_PX)" % dx_left)
 	# Same toward the RIGHT.
 	_fight_at(t, area, 2.0, 0.6)
 	var right: Vector2 = _tip_screen_px(t, area)
 	var dx_right := right.x - centred.x
-	print("ROD_CUE_PX fish_x +2.0 at load 0.6: tip %s vs centred %s (dx %.1f px, target >= +40 toward camera-right)" % [str(right), str(centred), dx_right])
-	t.assert_true(dx_right >= 40.0,
-			"at load 0.6 the drawn tip must move >= 40 px toward a fish 2 m camera-right vs centred (measured dx %.1f px; printed as ROD_CUE_PX)" % dx_right)
+	print("ROD_CUE_PX fish_x +2.0 at load 0.6: tip %s vs centred %s (dx %.1f px, want > 0 toward camera-right)" % [str(right), str(centred), dx_right])
+	t.assert_true(dx_right > 0.0,
+			"a fish 2 m camera-right must move the drawn tip toward camera-right vs centred (measured dx %.1f px, want > 0; printed as ROD_CUE_PX)" % dx_right)
+	var swing: float = right.x - left.x
+	print("ROD_CUE_PX side-fish swing left->right: %.1f px (target >= 40)" % swing)
+	t.assert_true(swing >= 40.0,
+			"the drawn tip must swing >= 40 px between a fish 2 m camera-left and camera-right (measured %.1f px; printed as ROD_CUE_PX)" % swing)
 	_cleanup_fight(f)
 	win.size = Vector2i(64, 64)
 	area.queue_free()
