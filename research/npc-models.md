@@ -39,3 +39,26 @@ own gauntlet scores them (`tools/gauntlet-npc.py`, truth suite `tests/npc/truth_
   (Steam-time decision.)
 - Academic caveat: 3B-class models flatten persona at low temperature; liveliness needs personal
   material in the prompt (stories, relationships), not just a bigger model.
+
+## Our trial, 2026-12-18 (orchestrator, overnight)
+
+All Q4_K_M, KRAFTON llama.cpp fork build already on Tomato (`~/npc/llama.cpp`), RX 6700 XT, ctx 4096,
+temp 0.1, the game's own fact sheets from `crew/overnight-1216/integration` (Circumference Pond text).
+Script: scratchpad `npctrial.sh`; tools `tools/gauntlet-npc.py`, `tests/npc/*.json`.
+
+| config | heldout | game_gauntlet | truth_suite (108) | gauntlet-20 | first sentence |
+|---|---|---|---|---|---|
+| Raon-1 Nano, thinking OFF (current) | 10/10 | 7/8 | **99** | 20/20 | 0.17-0.22 s |
+| Raon-1 Nano, thinking ON (temp 0.1, presence 1.5, 1024 max) | 10/10 | 7/8 | 95 | 19/20 | 0.32 s; 1.07 s on truth, 4 empty after ~9 s |
+| Granite 4.2 3B, thinking OFF | 10/10 | 6/8 | 76 | 17/20 | 0.13-0.16 s |
+| Qwen3.5-2B, thinking OFF | 10/10 | 5/8 | 81 | 16/20 | 0.23-0.27 s |
+
+- Granite 4.2 **thinks by default** (the dossier's "non-thinking mode" needs `--reasoning off`);
+  without it every reply was empty (all tokens in reasoning_content).
+- Raon thinking ON is not better on truth and is 5x slower on the truth suite; some replies time out
+  empty. Model-card advice does not pay off for one-to-two-sentence NPC lines.
+- Granite/Qwen3.5 failures are mostly FORM (too long, > 3 sentences) and wrong "I don't know"s,
+  not invention; prompt tuning could close some of that gap. Raon follows the length rule best.
+- Suite quirk: the truth suite still asks "What lives in Mirror Pond?" (the shelved area); echoing
+  the name is scored as forbidden for every model. Fix the question list, not the scoring.
+- Liveliness (open questions) scored separately: see below when run.
