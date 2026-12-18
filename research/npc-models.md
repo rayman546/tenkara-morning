@@ -85,3 +85,33 @@ Orchestrator read of every reply (reports in the scratchpad `lively-*.md`, not k
   facts: this week's small events, a view of each other NPC, one or two stories, season-keyed),
   then re-run this suite. A claim-level truth check (not just names) is needed before any livelier
   model can be trusted.
+
+## Topher's blind judging, 2026-12-18 afternoon
+
+Live side-by-side page (scratchpad harness, not kept): the same question went to all four models in a
+random order, and the answers came back in shuffled columns A-D. Topher scored each one 1-5 and picked a
+best, then the page revealed the models. The prompts and sampling were the game's own, with fact sheets
+rebuilt from `crew/overnight-1216/integration` (Circumference Pond, weather line). 14 rounds: 13 with Dot
+(spring), 1 with Old Wren. Raw votes are in `tenkara-reference/npc-judging/2026-12-18/votes.jsonl`.
+
+| model | avg score | picked best | median s | > 45 words |
+|---|---|---|---|---|
+| **Qwen3.5-2B** | **4.00** | **9 / 14** | 0.40 | 4 / 14 |
+| Raon-1 Nano thinking ON | 3.14 | 2 | 0.46 | 0 |
+| Raon-1 Nano thinking OFF (current) | 3.14 | 1 | 0.24 | 0 |
+| Granite 4.2 3B | 2.36 | 2 | 0.12 | 1 |
+
+Orchestrator read of the replies:
+- **Qwen3.5-2B won on liveliness.** It never answers a flat "I don't know"; it turns a dead end into
+  something it does know, e.g. Tokyo → "the Golden Pond Koi trophy hasn't been caught yet!" Facts I
+  checked were right (Keiryu Master Rod 200 coins; Old Cedar Char autumn 5:00-8:00).
+  **What it invented:** tomorrow's weather ("stay clear all day, just like today"; the sheet only has today,
+  and Topher scored that 5), "never lost a single sale", and "I don't know what you mean by Hana" while its
+  own sheet names Hana's market. It also runs long: 4 of 14 replies were over 45 words.
+- Raon thinking ON and OFF read almost the same: short, true and flat. Raon ON once said "I can't do that,
+  Dot!" (it called the player by the NPC's own name).
+- Granite answered "I don't know." to almost everything open-ended.
+- Small sample (one NPC, mostly one season). It agrees with the scripted liveliness run (Qwen3.5 42% alive,
+  the only one that tells stories) and the truth run (Qwen3.5 81/108 vs Raon 99/108).
+- Practical upside: Qwen3.5-2B is Apache 2.0 and runs on upstream llama.cpp (no KRAFTON fork), and at 1.3 GB
+  it is the smallest of the three.
