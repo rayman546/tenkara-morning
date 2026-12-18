@@ -6,11 +6,27 @@ func _autoload(node_name: String) -> Node:
 	return r.get_node(node_name) if r.has_node(node_name) else null
 
 
+# The bot drives Game.active_loadout (bamboo start + mid-run gear upgrades);
+# snapshot rod/line/tippet/fly before it runs and restore on every exit path so
+# later tests in the suite see the loadout they expect.
+func _save_loadout_ids(g: Node) -> Dictionary:
+	return (g.active_loadout as Loadout).to_dict()
+
+
+func _restore_loadout_ids(g: Node, saved: Dictionary) -> void:
+	var lo: Loadout = g.active_loadout
+	lo.rod_id = str(saved.get("rod_id", lo.rod_id))
+	lo.line_id = str(saved.get("line_id", lo.line_id))
+	lo.tippet_id = str(saved.get("tippet_id", lo.tippet_id))
+	lo.fly_or_bait_id = str(saved.get("fly_or_bait_id", lo.fly_or_bait_id))
+
+
 func test_natural_autoplay_3_seeds_differ(t) -> void:
 	var g := _autoload("Game")
 	t.assert_true(g != null, "Game autoload missing")
 	if g == null:
 		return
+	var saved := _save_loadout_ids(g)
 	var signatures: Array[String] = []
 	for s in [1, 42, 999]:
 		var verdict: Dictionary = g.autoplay("natural", s)
@@ -24,6 +40,7 @@ func test_natural_autoplay_3_seeds_differ(t) -> void:
 		if not signatures.has(sig):
 			signatures.append(sig)
 	t.assert_true(signatures.size() >= 2, "3 seeds should produce different natural runs, got %s" % str(signatures))
+	_restore_loadout_ids(g, saved)
 	g.load_area("stream2")
 	g.end_screen_reached = false
 	g.free_play = false
@@ -34,9 +51,12 @@ func test_scripted_autoplay_labeled_scripted(t) -> void:
 	t.assert_true(g != null, "Game autoload missing")
 	if g == null:
 		return
+	var saved := _save_loadout_ids(g)
 	var verdict: Dictionary = g.autoplay("campaign", 1)
+	_restore_loadout_ids(g, saved)
 	t.assert_true(bool(verdict.get("finished", false)), "scripted campaign must finish")
 	t.assert_eq(str(verdict.get("mode", "")), "scripted", "campaign verdict mode must be scripted")
+	_restore_loadout_ids(g, saved)
 	g.load_area("stream2")
 	g.end_screen_reached = false
 	g.free_play = false

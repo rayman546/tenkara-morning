@@ -42,8 +42,22 @@ var _last_rod_tip_world: Vector3 = Vector3.ZERO
 ## Drawn-tip spring (visual only; get_rod_tip_world_pos() stays unsprung).
 var _rod_spring: RefCounted = _RodVisualScript.new()
 var _rod_spring_was_fighting: bool = false
+## r3 fix-up (SPEC A step 1, corrected): during FIGHTING the butt's NEUTRAL
+## azimuth is the horizontal direction to the fly captured ONCE when the state
+## enters FIGHTING (the hookset), not the live fly direction; steering rotates
+## from it. Cleared after the fight ends. Zero = not fighting / not captured.
+var _fight_butt_neutral: Vector3 = Vector3.ZERO
 var _line_chain: RefCounted = null
 var _rod_line_cfg: Dictionary = {}
+## Per-rod flex (data/items.json "flex", the bending fraction: 5:5 -> 0.5,
+## 7:3 -> 0.3) the drawn rod uses; < 0 = the rod carries none, fall back to
+## rod_line.json "action". Visual only, no gameplay stat reads it (r3 #A).
+var _rod_flex: float = -1.0
+## rod_line.json with the equipped rod's flex injected, cached per rod id so the
+## draw path never allocates a Dictionary per frame.
+var _rod_draw_cfg: Dictionary = {}
+var _rod_draw_cfg_id: String = ""
+var _rod_draw_cfg_flex: float = INF
 var _sasoi_bob: float = 0.0
 var _mouse_prev_y: float = 360.0
 var _fly_marker: MeshInstance3D = null
@@ -1765,6 +1779,7 @@ func _build_fishing_visuals() -> void:
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(_ROD_LINE_CFG_PATH))
 		if parsed is Dictionary:
 			_rod_line_cfg = parsed
+	_refresh_rod_flex()
 	# Tapered camera-facing ribbon rod (R3): unshaded, double-sided, vertex colors.
 	_rod_mesh = RibbonMesh.new()
 	_rod_node = MeshInstance3D.new()
@@ -2104,20 +2119,27 @@ func _update_fishing_visuals(delta: float) -> void:
 		# Side pressure runs along the camera's flattened right axis, so "steer
 		# right" matches the screen whatever the camera yaw.
 		var side_vec := Vector3.ZERO
+		var cam_right := Vector3.ZERO
+		# r3 fix-up (SPEC A step 1, corrected): only the STEERING moves out of the
+		# drawn bend vector (it swings the butt instead -- r3 doc: "Steering no
+		# longer goes into the bend vector"); the fish pull stays as the drawn
+		# blade's side pressure. The gameplay tip keeps the full legacy vector.
+		var draw_side := Vector3.ZERO
 		if st == "FIGHTING":
-			var cam_right := _camera.global_transform.basis.x if _camera != null else Vector3.RIGHT
+			cam_right = _camera.global_transform.basis.x if _camera != null else Vector3.RIGHT
 			cam_right.y = 0.0
 			cam_right = cam_right.normalized() if cam_right.length_squared() > 0.0001 else Vector3.RIGHT
 			side_vec = cam_right * (f.get_rod_angle() * 0.85)
 			# Rod bends toward the running fish (spec 3b / Topher B): the fish's
 			# lateral offset from the line's origin steers the drawn bend toward
-			# the fish, on top of the steering side pressure (rod.pull_gain in
+			# the fish, on top of the fish-pull side pressure (rod.pull_gain in
 			# data/rod_line.json).
 			var fight_node: Variant = f.get("fight")
 			var lat_off: float = float(fight_node.fish_x) if fight_node != null else (f.get_fish_world_pos() - hand).dot(cam_right)
 			var pull_gain: float = _rod_cfg_f("pull_gain", 0.9)
 			var pull_side := clampf(lat_off / 2.0, -1.0, 1.0) * tension * pull_gain
 			side_vec += cam_right * pull_side
+			draw_side = cam_right * pull_side
 
 		# Rod tip: stays inside viewport, bends toward the fly + side pressure.
 		# While DRIFTING the tip height follows rod_tip_height and drag_tension
@@ -2150,16 +2172,74 @@ func _update_fishing_visuals(delta: float) -> void:
 		var fighting := st == "FIGHTING"
 		if _rod_spring_was_fighting and not fighting:
 			_rod_spring.call("reset")
+			# r3 fix-up: the hookset-neutral butt azimuth lives only for the fight.
+			_fight_butt_neutral = Vector3.ZERO
 		_rod_spring_was_fighting = fighting
+		_refresh_rod_flex()
 		var base_reach := rod_tip - hand - side_vec
+		# r3 fix (reviewer): the butt direction is built the SAME way for every
+		# steer value, including 0: the FIGHTING neutral azimuth (direction to the
+		# fly captured ONCE at the hookset -- see _fight_butt_neutral) yawed toward
+		# the steer side by abs(rod_angle) * rod.butt_lean_deg, then re-elevated to
+		# the unflexed base_reach tilt. There is no zero-steer fallback any more, so
+		# releasing or re-applying steering cannot jump the rod in yaw or elevation.
+		var butt_dir := Vector3.ZERO
+		var fish_dir := Vector3.ZERO
+		if st == "FIGHTING":
+			var steer: float = float(f.get_rod_angle())
+			var base_dir_n := base_reach.normalized() if base_reach.length_squared() > 1e-8 else Vector3.FORWARD
+			# r3 fix-up spec (1): the butt direction IS the unflexed rod direction
+			# (the base_reach tilt, unchanged), rotated about UP by
+			# rod_angle * rod.butt_lean_deg -- for EVERY steer value including 0
+			# (rot -> 0 smoothly), so releasing/re-applying steering cannot jump
+			# the rod, and the first drawn segment equals butt_dir.
+			# r3 fix-up (SPEC A step 1, corrected): the neutral azimuth is the
+			# horizontal direction to the FLY captured ONCE entering FIGHTING
+			# (hookset), NOT the live fish direction: drift.fly_pos is frozen while
+			# fighting, so a running fish leaves the butt line (h != 0) and the
+			# bend arcs back to it. Captured on the first fighting frame; cleared
+			# on leaving FIGHTING.
+			if _fight_butt_neutral.length_squared() < 1e-8:
+				var fly_cap: Vector3 = f.drift.fly_pos
+				var cap := Vector3(fly_cap.x - hand.x, 0.0, fly_cap.z - hand.z)
+				_fight_butt_neutral = cap.normalized() if cap.length_squared() > 1e-8 else Vector3.FORWARD
+			var flat := _fight_butt_neutral
+			if flat.length_squared() < 1e-8:
+				flat = Vector3(base_dir_n.x, 0.0, base_dir_n.z)
+				flat = flat.normalized() if flat.length_squared() > 1e-8 else Vector3.FORWARD
+			var lean_rad: float = deg_to_rad(_rod_cfg_f("butt_lean_deg", 40.0)) * absf(steer)
+			var rot := 0.0
+			if lean_rad > 1e-9:
+				# Empirical sign: pick the rotation that actually moves the butt
+				# toward the steer side (never assume a yaw handedness).
+				var toward := cam_right * signf(steer)
+				rot = lean_rad if flat.rotated(Vector3.UP, lean_rad).dot(toward) > flat.rotated(Vector3.UP, -lean_rad).dot(toward) else -lean_rad
+			var butt_horiz := flat.rotated(Vector3.UP, rot)
+			var cos_e := sqrt(maxf(0.0, 1.0 - base_dir_n.y * base_dir_n.y))
+			butt_dir = Vector3(butt_horiz.x * cos_e, base_dir_n.y, butt_horiz.z * cos_e)
+			# r3 fix-up spec (2): h is the fish's horizontal lateral offset from
+			# the butt line, dot(fish - HAND, horizontal perpendicular of
+			# butt_dir) -- so pass the fish offset from the HAND (the rod tip
+			# already carries the legacy side pressure, which would otherwise
+			# subtract from h and flip the cue). Unscaled: tension already
+			# scales the total bend via tip_bend_deg; rod_visual derives the
+			# fish/droop share from the lateral offset only, so an edge-on fish
+			# bends with droop only.
+			fish_dir = fly_p - hand
 		var rod_pts: PackedVector3Array = _rod_spring.call(
-				"bend_points", hand, base_reach.normalized(), Vector3.UP, side_vec, rod_load,
-				base_reach.length(), _rod_line_cfg)
-		var tip_off: Vector3 = _rod_spring.call("step", delta, rod_load, _rod_line_cfg)
+				"bend_points", hand, base_reach.normalized(), Vector3.UP, draw_side, rod_load,
+				base_reach.length(), _rod_draw_cfg, butt_dir, fish_dir)
+		var tip_off: Vector3 = _rod_spring.call("step", delta, rod_load, _rod_draw_cfg)
 		if tip_off != Vector3.ZERO:
 			var tip_w := rod_pts.size() - 1
 			for i in rod_pts.size():
 				rod_pts[i] += tip_off * (float(i) / float(tip_w))
+		# r3 fix-up spec (1): NO post-bend rigid lean/offset of any kind on
+		# rod_pts (only the spring tip_off above). The old linear side_vec lean
+		# reintroduced steering and fish pull as a whole-rod rigid lean: the
+		# first segment stopped equalling butt_dir and the unflexed elevation
+		# changed. The drawn rod reads the arc from bend_points alone; the
+		# gameplay tip (_last_rod_tip_world) keeps the legacy side pressure.
 		_draw_polyline_ribbon(_rod_mesh, rod_pts, 0.030, 0.010,
 				Color(0.55, 0.36, 0.16), Color(0.76, 0.56, 0.30))
 
@@ -2187,6 +2267,28 @@ func _update_fishing_visuals(delta: float) -> void:
 func _rod_cfg_f(key: String, dflt: float) -> float:
 	var rod: Variant = _rod_line_cfg.get("rod", {})
 	return float(rod.get(key, dflt)) if rod is Dictionary else dflt
+
+
+## Per-rod flex of the equipped rod (data/items.json "flex"), read back as the
+## `_rod_flex` property; the drawn rod + tip spring use `_rod_draw_cfg`. Rebuilds
+## the cached Dictionary only when the equipped rod (or its flex) changes.
+func _refresh_rod_flex() -> void:
+	var rod_id := ""
+	var root := get_tree().root if get_tree() != null else null
+	if root != null and root.has_node("Game") and root.has_node("Registry"):
+		var lo: Variant = root.get_node("Game").get("active_loadout")
+		if lo != null:
+			rod_id = str(lo.get("rod_id"))
+		var item: Dictionary = (root.get_node("Registry") as Node).call("get_item", rod_id)
+		_rod_flex = float(item.get("flex", -1.0))
+	if rod_id == _rod_draw_cfg_id and _rod_flex == _rod_draw_cfg_flex:
+		return
+	_rod_draw_cfg_id = rod_id
+	_rod_draw_cfg_flex = _rod_flex
+	_rod_draw_cfg = _rod_line_cfg.duplicate(true)
+	var rod_sec: Variant = _rod_draw_cfg.get("rod", {})
+	if rod_sec is Dictionary and _rod_flex > 0.0:
+		(rod_sec as Dictionary)["flex"] = _rod_flex
 
 
 func _cam_axis_flat(basis_axis: Vector3, dflt: Vector3) -> Vector3:
