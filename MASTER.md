@@ -242,6 +242,24 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 | **B1–B9** Phase 1 skeleton | 2026-12-08 | Foundations (Registry/Modifiers/Save/Loadout/Clock), fishing loop, ecology/economy/creel/journal/idle, NPC + Kokoro + subtitles + fact sheets, title/end screens, notebook, HUD, autoplay audit, playability passes. |
 | Toolchain (A0–A5) | 2026-12-08 | gshot, kokoro-say, npc-serve + Raon-1 Nano gauntlet, sprite-check, npc-sprite, launcher, docs. |
 
+## Morning check list for Topher (2026-12-18 overnight)
+
+**Your save was overwritten** (see the incident note under item 10): expect a fresh game. gshot is fixed on main
+(`3728f5d`); crew checks are isolated. Still open: a plain `godot -s tests/run_tests.gd` run from a shell writes
+user:// (tests back up/restore slot 0); run it with `XDG_DATA_HOME=$(mktemp -d)` until a wrapper exists.
+
+Play `crew/overnight-1216/integration` (weather, NPC polish, ui-fit, gear equip), then `crew/overnight-1218/integration`
+(pond v2 rim, Hana's voice):
+1. Weather: a few in-game days; does it change between segments without flicking every hour; is the forecast believable.
+2. NPCs: ask Old Wren and Dot about the pond (says Circumference Pond, never Mirror Pond); Dot on hot water.
+3. Narrow window (about 800x600): Notebook tabs and pause menu fit, Gear tab rows wrap without overlap.
+4. Pause menu dev "own all gear", then Notebook > Gear: equip each rod; per-rod flex visibly differs in a fight?
+5. Circumference Pond: shore band smooth; hills on the W/E/N edges, no cut edge. Hills are bare: want rock
+   outcrops/trees on the rim?
+6. Hana now has her own voice (af_bella); Dot keeps af_heart. Keep it?
+7. NPC model verdict: keep Raon thinking OFF (`research/npc-models.md`). Next lever is NPC "life" content (week
+   events, views of each other, a story or two). Want it drafted?
+
 ## Planned queue (in order — Topher-approved order lives here, nowhere else)
 
 **Approved order (Topher 2026-12-15 — after research ingest and the "what did we forget" audit):**
