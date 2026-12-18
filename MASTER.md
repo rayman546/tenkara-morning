@@ -245,8 +245,7 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 ## Morning check list for Topher (2026-12-18 overnight)
 
 **Your save was overwritten** (see the incident note under item 10): expect a fresh game. gshot is fixed on main
-(`3728f5d`); crew checks are isolated. Still open: a plain `godot -s tests/run_tests.gd` run from a shell writes
-user:// (tests back up/restore slot 0); run it with `XDG_DATA_HOME=$(mktemp -d)` until a wrapper exists.
+(`3728f5d`); crew checks are isolated. Since 12-18 noon every crew route is isolated; run the suite by hand with `tools/run-tests`.
 
 Play `crew/overnight-1216/integration` (weather, NPC polish, ui-fit, gear equip), then `crew/overnight-1218/integration`
 (pond v2 rim, Hana's voice):
@@ -265,6 +264,36 @@ Play `crew/overnight-1216/integration` (weather, NPC polish, ui-fit, gear equip)
 10. Weather (`research/weather.md`, after you play overnight-1216): measured ~1 season in 5 has a 7-day dry spell under the built model. Queue streak caps (max 4 dry / 2 wet days)? And how should tomorrow's forecast show up: Hana's line, a radio in the house, or both?
 11. NPC model verdict: keep Raon thinking OFF (`research/npc-models.md`). Next lever is NPC "life" content (week
    events, views of each other, a story or two). Want it drafted?
+
+## Topher playtest 2026-12-18 afternoon (decisions, dated; notes in `tenkara-reference/playtest-notes/2026-12-18_13*-14*`)
+Played overnight-1216 (`4ce1198`) and overnight-1218 (`a043b20`). NOT yet played: day-1218 (angler + shoji fixes),
+launcher `bash ~/Games/vibes/tm-play-day1218/tools/launch.sh`. Merging 1216/1218 integration to main: ask him.
+**Decided / approved:**
+- **Dev time skip (NEW, approved):** can't test weather because bed needs tiredness. Add a dev control to skip to
+  next morning / +N hours regardless of tiredness (dev-only, pause menu dev section).
+- **Weather streak caps: APPROVED** -> queue `docs/design/2026-12-18-weather-streak-caps.md` (needs 1216 weather core).
+- **Forecast: every NPC can tell today's AND tomorrow's weather, each with an in-character source** (listens to the
+  morning radio; heard it from Hana; etc.). Today they only know today's. Part of NPC life content.
+- **Radio in the player's house: APPROVED** (gives the forecast). **Back burner (finishing touch):** pocket radio
+  you can buy, with stations to listen to.
+- **Fish market: APPROVED, install it.** NEW: each day the ice bed shows the fish the player sold Hana yesterday.
+- **NPC life content: APPROVED, high priority** ("they still don't feel alive"). Draft it.
+- **NPC backend models: Topher wants to judge candidates himself** in a live side-by-side session (we only ran
+  scripted trials, `research/npc-models.md`).
+- Pond rim rocks/trees: later ("decoration once we get through the meat and bones").
+- Rods bend differently but not pronounced enough: tune later (gear stats pass, item 4).
+- Circumference Pond naming in NPC lines: OK. Pond edge: much better.
+**Bugs / look notes from the screenshots (all new):**
+- `133240` pond, HUD top bar: long text pushes the coin emblem into the next bar; HUD must scale with any window size.
+  Small-window fit generally "better, not perfect".
+- `133539` town, NPC chat: Enter doesn't submit the question (only the Ask button).
+- `143724` stream2 19:55: moonlight still looks like spotlight pools, and the angler is very dark at night.
+- `144019` pond by the bridge: make the outlet a channel cutting straight through the hill.
+- `144056` pond: idle-fishing chair faces away from the bank; must face the water.
+- `144153` pond: depth-of-field blur far too strong ("insane"); attack again properly.
+- `145143` house 20:37: window still bright at night. That build lacks the shoji fix (it is on day-1218);
+  re-check on day-1218 before acting.
+Not answered yet: Hana's voice (af_bella), angler green-overalls question (play day-1218 first).
 
 ## Day 2026-12-18 (Topher at work; orchestrator working without him)
 - **Shoji BUILT 10:45 on `crew/day-1218/integration`** (orchestrator opened all 4 frames, `tenkara-reference/review/2026-12-18-shoji-night/`): window paper dark at 02, cream at 06, bright at 12, dim at 19; lantern/fire still light the room. Spec was revised mid-run (cause = interiors had no clock-driven light at all; first version blamed emission).
