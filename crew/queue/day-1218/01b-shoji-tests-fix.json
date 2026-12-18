@@ -1,0 +1,23 @@
+{
+ "id": "shoji-tests-fix",
+ "title": "Fix-up: Failing tests: shoji windows follow the clock",
+ "size": "S",
+ "worker": "tomato",
+ "owns": [
+  "tests/test_shoji_night.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-18-shoji-night.md",
+  "tests/test_interiors.gd",
+  "tests/test_living_world_look.gd",
+  "game/scripts/world/scene_look.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- `test_01`: `window_glow_at(19.0)` is between the 18.5 (0.4) and 20.0 (0.05) keyframes, not 17.0/18.5; expected value should be `0.4 + (0.05 - 0.4) * (0.5 / 1.5)` (~0.28333), not 0.8.\n- `test_01`: `window_glow_at(25.0)` wraps to 01:00, which is between the 20.0 (0.05) and 4.5 (0.05) frames, so it must be 0.05, not 1.0.\n- `_glb_base_emission`: free the generated GLTF scene before returning (it currently leaks; running the test emits ~39 leaked ObjectDB instances / RID warnings).\n- `_area_shoji_emission`: pick the effective material (surface override if set, otherwise the mesh surface material) instead of iterating both and letting the base surface material overwrite an override value, which would false-fail a valid override-based implementation.\n\nOrchestrator: all four points stand (check every expected keyframe value against the spec's window_glow block by hand).\n\nThe original brief:\nWrite tests/test_shoji_night.gd exactly as the Tests section of docs/design/2026-12-18-shoji-night.md says (style: tests/test_interiors.gd builds an interior; tests/test_living_world_look.gd tests keyframe lookups). They FAIL today; that is expected. Touch nothing else.",
+ "checks": [
+  "out=$(TEST_ONLY=test_shoji_night.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_shoji_night.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/day-1218/shoji-tests"
+}
