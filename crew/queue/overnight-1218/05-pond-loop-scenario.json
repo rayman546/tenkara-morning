@@ -14,7 +14,7 @@
  ],
  "brief": "tests/scenarios/m26_new_game_pond_loop.json no longer reaches Circumference Pond: after move_right 26.5 s the angler stops near x 35.5 in town, but the pond signpost is at x 50 (travel radius 2 m), so its pond shots are town frames and its CircumferencePond/... evals error (see the Notes in docs/art/look-notes/pond-rim.md). Fix only the walk steps (longer or extra moves, using the real town layout) so the angler stands within 2 m of the pond signpost before the first E press. No teleports: the point of this scenario is the real new-game path. Run it and confirm the log shows the area change to the pond and no eval errors.",
  "checks": [
-  "out=$(tools/gshot tests/scenarios/m26_new_game_pond_loop.json .crew-scratch/pondloop 2>&1); echo \"$out\" | grep -qi 'circumference' && ! echo \"$out\" | grep -q 'ERROR'"
+  "d=$(mktemp -d); out=$(XDG_DATA_HOME=$d tools/gshot tests/scenarios/m26_new_game_pond_loop.json .crew-scratch/pondloop 2>&1); echo \"$out\" | grep -qi 'circumference' && ! echo \"$out\" | grep -q 'ERROR'"
  ],
  "review": true,
  "max_attempts": 3

@@ -298,6 +298,11 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
     wall): rock outcrops/trees on the rim are the asset note's offered next step, Topher's call. Worst view 365k prims
     (estimate was ~270k; under the 1M cap). Hana voice merged (af_bella, test_npc_voices). Found: m26_new_game_pond_loop
     no longer reaches the pond (town signpost moved) -> job pond-loop-scenario.
+    **INCIDENT 2026-12-18: Topher's real save was overwritten.** `tools/gshot` ran Godot with the real user data; a
+    scenario that presses Space on the title Continues the real save, and area travel autosaves over it. save_0.json
+    was rewritten 07:42 (fresh new-game state; no home snapshots, not recoverable). Likely recurring for days. Fixes:
+    crew tool checks now get a private XDG_DATA_HOME (crew `92f80dc`); jobs gshot-isolate(-tests) make gshot use
+    `.gshot-data/` and clear saves before each run. pond-loop-scenario fixed (walk 27.2 s), accepted.
 11. **Angler-v2 tone/hand_r fixes** — direct Claude/orchestrator job (touches `tools/char-build`, crew
     can't); cosmetic.
 12. **TRELLIS prop dressing pass** — install the ~60 delivered-but-unused props
