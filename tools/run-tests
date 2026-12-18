@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# run-tests   run the GDScript unit-test suite with save isolation (2026-12-18 save-clobber incident).
+# Runs `godot --headless --path <repo> -s tests/run_tests.gd` with XDG_DATA_HOME pointed at a
+# fresh EMPTY temp dir (removed afterwards), so tests can never read or write the player's real
+# save. TEST_ONLY / TEST_SKIP pass through via the environment; godot's stdout/stderr and exit
+# status are forwarded unchanged.
+set -u
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DATA_HOME="$(mktemp -d "${TMPDIR:-/tmp}/run-tests-data.XXXXXX")"
+cleanup(){ rm -rf "$DATA_HOME"; }
+trap cleanup EXIT
+XDG_DATA_HOME="$DATA_HOME" godot --headless --path "$ROOT" -s tests/run_tests.gd
+exit $?
