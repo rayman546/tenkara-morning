@@ -1,0 +1,44 @@
+{
+ "id": "weather-fix",
+ "title": "Fix-up: Weather core backbone: autoload, data, snow cover, save, bite + FactSheet wiring",
+ "size": "L",
+ "worker": "tomato",
+ "owns": [
+  "game/scripts/world/weather.gd",
+  "data/weather.json",
+  "project.godot",
+  "game/scripts/game.gd",
+  "game/scripts/save.gd",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/npc/factsheet.gd",
+  "data/tuning.json"
+ ],
+ "context": [
+  "DESIGN.md",
+  "docs/design/2026-12-16-weather-core.md",
+  "game/scripts/clock.gd",
+  "game/scripts/save.gd",
+  "game/scripts/game.gd",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/npc/factsheet.gd",
+  "data/seasons.json",
+  "data/tuning.json",
+  "project.godot",
+  "tests/run_tests.gd",
+  "tests/test_save_slot.gd",
+  "tests/test_weather_core.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- `data/weather.json` changes the spec\u2019s `stay_prob` starting value from `0.6` to `0.43` to make the statistical test pass. Restore `0.6` and implement the persistence draw so the observed stay rate is ~0.6 without retuning the spec\u2019s data constant.\n- The evening segment is specified as 17\u20135 across midnight, but `current_id()` and `_planned_id()` use the current `Clock.day` for hours 0\u20135. At midnight weather jumps to the new day\u2019s evening segment, and that same evening forecast is reused early next morning. Use the previous day\u2019s evening segment for hours <5 in both live lookup and snow integration.\n- Apply the same previous-day evening fix in `_integrate_snow`, which currently increments `day` at midnight and then evaluates the new day\u2019s evening plan for the 0\u20135 portion.\n\nOrchestrator: all points stand. stay_prob stays 0.6 (spec). Make the draw mean what the number says: with probability stay_prob keep the previous segment's weather; otherwise draw from the season table EXCLUDING the previous weather (renormalised), so the observed stay rate is ~stay_prob. One helper resolves (day, hour) -> (plan_day, segment) with hours < 5 belonging to the previous day's evening; use it in current_id, _planned_id, forecast and _integrate_snow.\n\nThe original brief:\nImplement `docs/design/2026-12-16-weather-core.md` 'Model' + 'Wiring' so tests/test_weather_core.gd passes and every other test stays green. Register the autoload after Clock. Game owns a persistent world seed (create one for new games, keep it in the save; old saves without one get a fixed default) and passes it to Weather.set_seed. Turn on `weather_enabled`. No visuals, no HUD. Never edit tests; NEEDS if one disagrees with the spec.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "weather-tests",
+  "polish",
+  "weather-tests-fix",
+  "polish-fix"
+ ],
+ "base_branch": "crew/overnight-1216/weather"
+}
