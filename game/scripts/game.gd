@@ -25,12 +25,25 @@ var is_traveling: bool = false
 ## Set by a signpost with a "target_spawn" field before travel_to(): the next
 ## area's _spawn_angler() consumes it (and clears it) to place the angler.
 var pending_spawn: Variant = null
+## Persistent world seed (docs/design/2026-12-16-weather-core.md): created for
+## new games, kept in the save; old saves without one get a fixed default
+## (Save.migrate). Handed to Weather so the same save replays the same weather.
+var world_seed: int = 0
+## Set by apply_state(): a save was loaded in this process, so the next travel
+## out of the title scene is a Continue (keep the save's seed), not a new game.
+var _save_applied: bool = false
 var _fade_layer: CanvasLayer = null
 var _fade_rect: ColorRect = null
 
 
 func _ready() -> void:
 	tuning = DataLoader.load_tuning()
+	# Weather core: a new game gets a fresh world seed; apply_state() replaces
+	# it with the save's seed on Continue.
+	if world_seed == 0:
+		_fresh_world_seed()
+	else:
+		_sync_weather_seed()
 	# Fight gauge default (spec 3b, Topher 12-16): the minimal tension Arc is
 	# ON by default; the pause menu cycles Arc / Full / Off in this same dict.
 	if not tuning.has("fight_gauge"):
@@ -51,6 +64,19 @@ func _ready() -> void:
 		var notes_scene: PackedScene = load("res://game/ui/dev_notes.tscn")
 		if notes_scene != null:
 			add_child(notes_scene.instantiate())
+
+
+func _sync_weather_seed() -> void:
+	if get_tree() != null and get_tree().root.has_node("Weather"):
+		get_tree().root.get_node("Weather").set_seed(world_seed)
+
+
+## New-game seed: randomize world_seed and hand it to Weather.
+func _fresh_world_seed() -> void:
+	var seed_rng := RandomNumberGenerator.new()
+	seed_rng.randomize()
+	world_seed = seed_rng.randi()
+	_sync_weather_seed()
 
 
 ## Writes the current state to save slot 0. Pure side effect on disk: does not
@@ -81,6 +107,13 @@ func travel_to(scene_path: String) -> void:
 	var prev_path := ""
 	if get_tree() != null and get_tree().current_scene != null:
 		prev_path = get_tree().current_scene.scene_file_path
+	# New game after a save was loaded earlier in this process: the title runs
+	# apply_state (Continue) before its own travel_to, so the flag is set for
+	# the Continue travel; a later title travel with the flag clear is a New
+	# Game and must get a fresh world seed instead of the old save's.
+	if prev_path.ends_with("title.tscn") and not _save_applied:
+		_fresh_world_seed()
+	_save_applied = false
 	if should_autosave_travel(prev_path, scene_path):
 		autosave()
 	is_traveling = true
@@ -216,8 +249,12 @@ func serialize_state() -> Dictionary:
 	var clk_dict := {}
 	if get_tree().root.has_node("Clock"):
 		clk_dict = get_tree().root.get_node("Clock").to_dict()
+	var version := 2
+	if get_tree() != null and get_tree().root.has_node("Save"):
+		version = int(get_tree().root.get_node("Save").CURRENT_VERSION)
 	var state := {
-		"version": 2,
+		"version": version,
+		"world_seed": world_seed,
 		"money": money,
 		"owned_items": owned_items.duplicate(),
 		"loadouts": lo_dicts,
@@ -230,6 +267,8 @@ func serialize_state() -> Dictionary:
 	}
 	if get_tree() != null and get_tree().root.has_node("Ecology"):
 		state["ecology"] = get_tree().root.get_node("Ecology").to_dict()
+	if get_tree() != null and get_tree().root.has_node("Weather"):
+		state["weather"] = get_tree().root.get_node("Weather").to_dict()
 	if get_tree() != null and get_tree().current_scene != null and get_tree().current_scene.has_node("Angler"):
 		var p: Vector3 = get_tree().current_scene.get_node("Angler").global_position
 		state["angler_pos"] = [p.x, p.y, p.z]
@@ -237,6 +276,7 @@ func serialize_state() -> Dictionary:
 
 
 func apply_state(d: Dictionary) -> void:
+	_save_applied = true
 	var m := d
 	if get_tree().root.has_node("Save"):
 		m = get_tree().root.get_node("Save").migrate(d)
@@ -247,6 +287,11 @@ func apply_state(d: Dictionary) -> void:
 		var ap: Array = m["angler_pos"]
 		pending_spawn = Vector3(float(ap[0]), float(ap[1]), float(ap[2]))
 	money = int(m.get("money", 0))
+	if m.has("world_seed"):
+		world_seed = int(m["world_seed"])
+	_sync_weather_seed()
+	if get_tree().root.has_node("Weather") and m.has("weather") and typeof(m["weather"]) == TYPE_DICTIONARY and not (m["weather"] as Dictionary).is_empty():
+		get_tree().root.get_node("Weather").from_dict(m["weather"] as Dictionary)
 	if m.has("owned_items"):
 		owned_items.clear()
 		for oid in m["owned_items"]:
@@ -381,6 +426,12 @@ func state_summary() -> Dictionary:
 		var clk := get_tree().root.get_node("Clock")
 		season = clk.season_id
 		hour = snappedf(clk.hour, 0.01)
+	var weather_id := ""
+	var snow_cover := 0.0
+	if get_tree().root.has_node("Weather"):
+		var wn := get_tree().root.get_node("Weather")
+		weather_id = str(wn.current_id())
+		snow_cover = snappedf(float(wn.get("snow_cover")), 0.01)
 	var fishing_state := ""
 	var tension := 0.0
 	if get_tree().root.has_node("Fishing"):
@@ -395,5 +446,7 @@ func state_summary() -> Dictionary:
 		"angler_pos": angler_pos,
 		"fishing_state": fishing_state,
 		"tension": tension,
+		"weather": weather_id,
+		"snow_cover": snow_cover,
 		"frame": Engine.get_frames_drawn(),
 	}

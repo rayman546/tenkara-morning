@@ -689,12 +689,17 @@ func _pick_natural_species(area_id: String) -> String:
 	var season_id := "spring"
 	var day_in_season := 1.0
 	var hour := 8.0
+	var weather_id := ""
 	if get_tree() != null and get_tree().root.has_node("Clock"):
 		var clk := get_tree().root.get_node("Clock")
 		season_id = str(clk.season_id)
 		var days_per_season := maxi(1, int(_tuning().get("days_per_season", 14)))
 		day_in_season = float(((int(clk.day) - 1) % days_per_season) + 1)
 		hour = float(clk.hour)
+	if get_tree() != null and get_tree().root.has_node("Weather"):
+		var weather_node := get_tree().root.get_node("Weather")
+		if weather_node.has_method("current_id"):
+			weather_id = str(weather_node.current_id())
 	var candidates: Array[String] = []
 	var weights: Array[float] = []
 	var total_w := 0.0
@@ -703,7 +708,7 @@ func _pick_natural_species(area_id: String) -> String:
 		var sp: Dictionary = _species_by_id.get(sp_id, {})
 		if bool(sp.get("trophy", false)):
 			continue
-		var w := bite_weight(area_id, sp_id, season_id, day_in_season, hour)
+		var w := bite_weight(area_id, sp_id, season_id, day_in_season, hour, weather_id)
 		if w <= 0.0:
 			continue
 		var pref_lanes: Array = sp.get("preferred_lanes", [])
