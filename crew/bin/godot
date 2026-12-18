@@ -10,6 +10,17 @@ case "$GSHOT_TIMEOUT" in
 esac
 export CREW_GODOT_LIMIT_S=$limit
 
+# Never the player's save: Godot's user:// is $XDG_DATA_HOME/godot/app_userdata/<game>, and with it unset that is
+# the real ~/.local/share, where a test's backup/restore or a Continue + autosave rewrites Topher's save_0.json
+# (2026-12-18). Give every agent run a private data home in its worktree's scratch, unless the caller already
+# chose a private one (tools/gshot, tools/run-tests). Kept between runs so the shader cache survives.
+case "${XDG_DATA_HOME:-}" in
+  ''|"$HOME/.local/share"|"$HOME/.local/share/")
+    XDG_DATA_HOME="$(pwd -P)/.crew-scratch/godot-data"
+    mkdir -p "$XDG_DATA_HOME"
+    export XDG_DATA_HOME ;;
+esac
+
 # the real godot: the first one on PATH that is not this script
 here=$(cd "$(dirname "$0")" && pwd -P)
 real=${CREW_REAL_GODOT:-}
