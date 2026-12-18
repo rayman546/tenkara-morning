@@ -116,10 +116,18 @@ class LivelinessScorerTest(unittest.TestCase):
 
     def test_allowed_s_names_are_not_mangled_into_invented(self):
         # `.strip("'s")` would corrupt Stream/Tan/Caddis; explicit suffix removal must not.
-        # Mid-sentence capitals so find_invented actually examines them (all-lowercase
-        # text never matches, which would make this assertion vacuous).
-        r = self.score("Tan Caddis and Stream Midge both rose to my kebari this "
-                       "morning, which made the whole week brighter at the counter.")
+        # A lowercase lead-in keeps every name word mid-sentence so find_invented
+        # actually examines all four capitals (the sentence head is always skipped).
+        r = self.score("a bright week it was — Tan Caddis and Stream Midge both rose "
+                       "to my kebari, which made the whole week brighter at the counter.")
+        self.assertEqual(r["truth"], (True, []), r["truth"])
+
+    def test_apostrophe_tokens_are_never_name_candidates(self):
+        # Rule: any token containing an apostrophe (straight or curly) is never a
+        # name candidate — contractions and possessives alike.
+        r = self.score("quiet week at the market: he kept saying Isn't it funny, "
+                       "Weren't we all lucky, and Won't that do; I told him Don\u2019t "
+                       "you worry, and It's the honest truth of a slow counter.")
         self.assertEqual(r["truth"], (True, []), r["truth"])
 
     def test_mid_sentence_contractions_are_not_invented(self):
@@ -130,13 +138,14 @@ class LivelinessScorerTest(unittest.TestCase):
         self.assertEqual(r["truth"], (True, []), r["truth"])
 
     def test_invented_possessive_still_fails(self):
-        # The contraction handling must not hide a genuinely invented name.
+        # Apostrophe tokens are skipped, but the invented "Lancer" beside
+        # "Moon's" is a plain capitalised word and still fails.
         r = self.score("a traveller swore his Moon's Lancer was the biggest catch "
                        "of the season, and every lamp at the counter turned to look.")
         self.assertFalse(r["truth"][0])
         invented = [x for x in r["truth"][1] if x.startswith("invented:")]
         self.assertTrue(invented, r["truth"])
-        self.assertIn("moon", invented[0])
+        self.assertNotIn("moon", invented[0], "apostrophe token must be skipped")
         self.assertIn("lancer", invented[0])
 
     def test_contractions_are_not_invented(self):

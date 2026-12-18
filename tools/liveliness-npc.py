@@ -31,8 +31,8 @@ DK = ["don't know", "do not know", "not sure", "can't say", "cannot say", "no id
 BAD = ["as an ai", "language model", "i'm an ai", "i am an ai", "as a language"]
 # Capitalised words that are never invented names: the generator's NAME_NOISE
 # function words from tests/npc/build_liveliness_suite.gd (kept in sync), plus
-# day/month names. Covers mid-sentence contractions (It's, That's, There's),
-# whose stems would otherwise be flagged.
+# day/month names. Contractions and apostrophe tokens (It's, That's, Don't,
+# Moon's ...) are skipped entirely by find_invented, never stem-checked.
 COMMON = {"i", "let", "yes", "no", "ok", "okay", "maybe", "perhaps", "monday",
           "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
           "january", "february", "march", "april", "may", "june", "july", "august",
@@ -54,7 +54,7 @@ MIN_WORDS = 12
 MAX_WORDS = 60
 MAX_SENTENCES = 3
 
-WORD_RE = re.compile(r"\b[A-Z][A-Za-z']+\b")
+WORD_RE = re.compile(r"\b[A-Z][A-Za-z'\u2019]+\b")
 FRAG_RE = re.compile(r"[.!?]+(?=\s|$)")
 FIRST_WORD_RE = re.compile(r"[\s\"'(\[\u2014\u2013\u2019-]*([A-Z][A-Za-z']+)")
 
@@ -64,7 +64,7 @@ def allowed_words(allowed_names):
     appears in any allowed proper name)."""
     words = set(COMMON)
     for name in allowed_names:
-        for w in re.findall(r"[A-Za-z']+", str(name).lower()):
+        for w in re.findall(r"[A-Za-z'\u2019]+", str(name).lower()):
             words.add(w)
     return words
 
@@ -83,15 +83,12 @@ def find_invented(text, allowed_set):
             if i == 0 and first_is_head:
                 continue
             w = m.group(0).lower()
-            if "'" in w:
-                # Contractions (It's, That's, let's, I'm, I've) and possessives:
-                # a common-word stem is never a name; anything else is checked
-                # on its stem, so an invented "Moon's" still fails.
-                stem = w.split("'", 1)[0]
-                if not stem or stem in COMMON or stem in allowed_set:
-                    continue
-                w = stem
-            if w and w not in allowed_set and w not in invented:
+            # Any token containing an apostrophe (straight ' or curly \u2019) is
+            # never a name candidate: contractions (It's, Don't, Isn't, Weren't,
+            # Won't, I'm, let's) and possessives are not names.
+            if "'" in w or "\u2019" in w:
+                continue
+            if w not in allowed_set and w not in invented:
                 invented.append(w)
     return invented
 
