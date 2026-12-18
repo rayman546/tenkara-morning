@@ -44,44 +44,59 @@ size_flags_vertical = 3
 [node name="Gear" type="MarginContainer" parent="NotebookBox/VBox/Tabs"]
 layout_mode = 2
 
-[node name="VBox" type="VBoxContainer" parent="NotebookBox/VBox/Tabs/Gear"]
+[node name="GearScroll" type="ScrollContainer" parent="NotebookBox/VBox/Tabs/Gear"]
 layout_mode = 2
+horizontal_scroll_mode = 0
+size_flags_vertical = 3
+
+[node name="VBox" type="VBoxContainer" parent="NotebookBox/VBox/Tabs/Gear/GearScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="TopRow" type="HBoxContainer" parent="NotebookBox/VBox/Tabs/Gear/VBox"]
+[node name="TopRow" type="HBoxContainer" parent="NotebookBox/VBox/Tabs/Gear/GearScroll/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="NetDecor" type="TextureRect" parent="NotebookBox/VBox/Tabs/Gear/VBox/TopRow"]
+[node name="NetDecor" type="TextureRect" parent="NotebookBox/VBox/Tabs/Gear/GearScroll/VBox/TopRow"]
 texture_filter = 1
-custom_minimum_size = Vector2(128, 128)
+custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="GearLabel" type="Label" parent="NotebookBox/VBox/Tabs/Gear/VBox/TopRow"]
+[node name="GearLabel" type="Label" parent="NotebookBox/VBox/Tabs/Gear/GearScroll/VBox/TopRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"DarkLabel"
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="GearIcons" type="HBoxContainer" parent="NotebookBox/VBox/Tabs/Gear/VBox"]
+[node name="GearIcons" type="HBoxContainer" parent="NotebookBox/VBox/Tabs/Gear/GearScroll/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="FlyBoxRow" type="HBoxContainer" parent="NotebookBox/VBox/Tabs/Gear/VBox"]
+[node name="EquipRows" type="VBoxContainer" parent="NotebookBox/VBox/Tabs/Gear/GearScroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="EquipMsg" type="Label" parent="NotebookBox/VBox/Tabs/Gear/GearScroll/VBox/EquipRows"]
+layout_mode = 2
+theme_type_variation = &"DarkLabel"
+text = "Equip owned gear by tapping one below."
+
+[node name="FlyBoxRow" type="HBoxContainer" parent="NotebookBox/VBox/Tabs/Gear/GearScroll/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="FlyBoxDecor" type="TextureRect" parent="NotebookBox/VBox/Tabs/Gear/VBox/FlyBoxRow"]
+[node name="FlyBoxDecor" type="TextureRect" parent="NotebookBox/VBox/Tabs/Gear/GearScroll/VBox/FlyBoxRow"]
 texture_filter = 1
-custom_minimum_size = Vector2(128, 128)
+custom_minimum_size = Vector2(64, 64)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="FlyBoxLabel" type="Label" parent="NotebookBox/VBox/Tabs/Gear/VBox/FlyBoxRow"]
+[node name="FlyBoxLabel" type="Label" parent="NotebookBox/VBox/Tabs/Gear/GearScroll/VBox/FlyBoxRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"DarkLabel"

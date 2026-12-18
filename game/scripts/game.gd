@@ -1,6 +1,10 @@
 extends Node
 # Global game singleton (autoload "Game"). Phase-1 foundations grow here.
 
+## Emitted whenever an equipped slot changes through equip_item() (docs/design/
+## 2026-12-18-gear-equip.md): the notebook, HUD and drawn rod all follow.
+signal loadout_changed()
+
 var tuning: Dictionary = {}
 var loadouts: Array[Loadout] = []
 var active_loadout_index: int = 0
@@ -319,6 +323,41 @@ func apply_state(d: Dictionary) -> void:
 	if get_tree().root.has_node("Clock") and m.has("clock"):
 		get_tree().root.get_node("Clock").from_dict(m["clock"] as Dictionary)
 	sync_loadout_modifiers()
+
+
+## The one equip path (docs/design/2026-12-18-gear-equip.md): refuses items you
+## do not own, non-equippable types, and anything while Fishing is not IDLE;
+## sets the slot by item type, syncs the modifiers for EVERY slot change (rod,
+## line, tippet and fly) and emits loadout_changed.
+func equip_item(item_id: String) -> Dictionary:
+	if get_tree() == null:
+		return {"ok": false, "message": "Reel in first."}
+	if get_tree().root.has_node("Fishing"):
+		var f_state := str(get_tree().root.get_node("Fishing").get("state"))
+		if f_state != "IDLE":
+			return {"ok": false, "message": "Reel in first."}
+	var reg := get_tree().root.get_node_or_null("Registry")
+	if reg == null:
+		return {"ok": false, "message": "Reel in first."}
+	if not owned_items.has(item_id):
+		return {"ok": false, "message": "You don't own that yet."}
+	var item: Dictionary = reg.get_item(item_id)
+	if item.is_empty():
+		return {"ok": false, "message": "Item not found."}
+	match str(item.get("type", "")):
+		"rod":
+			active_loadout.rod_id = item_id
+		"line":
+			active_loadout.line_id = item_id
+		"tippet":
+			active_loadout.tippet_id = item_id
+		"fly":
+			active_loadout.fly_or_bait_id = item_id
+		_:
+			return {"ok": false, "message": "That can't be equipped."}
+	sync_loadout_modifiers()
+	loadout_changed.emit()
+	return {"ok": true, "message": "Equipped %s." % str(item.get("name", item_id))}
 
 
 func sync_loadout_modifiers() -> void:

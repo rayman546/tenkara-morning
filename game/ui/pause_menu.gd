@@ -35,6 +35,16 @@ func _ready() -> void:
 	var gauge_btn := get_node_or_null("PauseBox/VBox/FightGaugeButton") as Button
 	if gauge_btn != null:
 		gauge_btn.pressed.connect(_on_fight_gauge_pressed)
+	# Dev-only grant (docs/design/2026-12-18-gear-equip.md): same seam as the F1
+	# notes entry, so release builds never get the button at all.
+	if DevNotes.enabled(OS.is_debug_build()):
+		var vbox := get_node_or_null("PauseBox/VBox") as VBoxContainer
+		if vbox != null:
+			var dev_btn := Button.new()
+			dev_btn.name = "DevGrantGearButton"
+			dev_btn.text = "Dev: Own All Gear"
+			dev_btn.pressed.connect(_on_dev_grant_gear)
+			vbox.add_child(dev_btn)
 
 
 func toggle() -> void:
@@ -122,6 +132,27 @@ func _on_fight_gauge_pressed() -> void:
 	var btn := get_node_or_null("PauseBox/VBox/FightGaugeButton") as Button
 	if btn != null:
 		btn.text = gauge_label(mode)
+
+
+## "Own all gear" (debug builds only): adds every rod/line/tippet/fly to
+## Game.owned_items without touching money, for playtesting per-rod flex.
+func _on_dev_grant_gear() -> void:
+	if get_tree() == null:
+		return
+	var g := get_tree().root.get_node_or_null("Game")
+	var reg := get_tree().root.get_node_or_null("Registry")
+	if g == null or reg == null:
+		return
+	var owned: Array = g.get("owned_items")
+	var granted := 0
+	for itype: String in ["rod", "line", "tippet", "fly"]:
+		for raw in reg.items_of_type(itype):
+			var iid := str((raw as Dictionary).get("id", ""))
+			if iid != "" and not owned.has(iid):
+				owned.append(iid)
+				granted += 1
+	if _status_label != null:
+		_status_label.text = "Dev: now own all gear (+%d)." % granted
 
 
 func _on_save() -> void:
