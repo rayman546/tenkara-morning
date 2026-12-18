@@ -62,3 +62,26 @@ Script: scratchpad `npctrial.sh`; tools `tools/gauntlet-npc.py`, `tests/npc/*.js
 - Suite quirk: the truth suite still asks "What lives in Mirror Pond?" (the shelved area); echoing
   the name is scored as forbidden for every model. Fix the question list, not the scoring.
 - Liveliness (open questions) scored separately: see below when run.
+
+### Liveliness (2026-12-18), `tools/liveliness-npc.py`, 36 open questions from the game's real prompts
+
+| config | alive | truth (name check) | form | first sentence |
+|---|---|---|---|---|
+| Raon thinking OFF | 28% | 100% | 100% | 0.17 s |
+| Raon thinking ON | 42% | 100% | 100% | 0.35 s |
+| Granite 4.2 3B OFF | 25% | 100% | 86% | 0.11 s |
+| Qwen3.5-2B OFF | 42% | 100% | 94% | 0.22 s |
+
+Orchestrator read of every reply (reports in the scratchpad `lively-*.md`, not kept):
+- Raon: in voice, true, terse ("Forty autumns on it, and the water is holding steady"); declines
+  gossip; "I don't know anything about Dot" (Dot is a townsperson, the sheet has no relationships).
+- Qwen3.5-2B: the only one that tells stories, but it invents CLAIMS the name check cannot see
+  (Old Wren "never been" to Hana's market; trophy window "five to eight" vs "only in the morning";
+  "Hana sells her catch") and runs long (cut off mid-sentence).
+- Granite: mostly "I don't know."
+- **Verdict: keep Raon-1 Nano, thinking OFF.** No candidate is both truthful and lively. The
+  bottleneck is MATERIAL: the fact sheets have no week events, opinions of other townsfolk, or
+  stories, so a truthful model has nothing alive to say. Next lever is content (per-NPC "life"
+  facts: this week's small events, a view of each other NPC, one or two stories, season-keyed),
+  then re-run this suite. A claim-level truth check (not just names) is needed before any livelier
+  model can be trusted.

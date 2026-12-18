@@ -327,8 +327,14 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
   note (Superwhisper works) + up to 3 pins + game state JSON, saved to `tenkara-reference/playtest-notes/`.
   Notes are NOT auto-fixed by an agent: the orchestrator triages them into crew jobs after a playtest
   (`tools/playtest-notes`, with a gshot repro scenario per note). Spec `docs/design/2026-12-16-playtest-notes.md`.
-- **NPC model trials (next after 3b, Topher 2026-12-16):** live gauntlet + truth suite + a new liveliness check for Raon thinking-ON,
-  Granite 4.2 3B, Qwen3.5-2B (upstream llama.cpp). Then pick.
+- **NPC model trials DONE 2026-12-18 (overnight):** verdict **keep Raon-1 Nano thinking OFF** (truth 99/108, best form,
+  0.2 s). Raon thinking ON: no truth gain, 2-5x slower, empty replies. Granite 4.2 3B (thinks by default; needs
+  `--reasoning off`) 76/108; Qwen3.5-2B 81/108, livelier but invents claims. New liveliness suite
+  (`tools/liveliness-npc.py`, built by the crew on `crew/npc-trials/integration`): all models 25-42% alive; the
+  bottleneck is NPC MATERIAL (no week events / opinions of other townsfolk / stories on the sheets). Proposed next:
+  per-NPC "life" content + a claim-level truth check, then re-run. Granite/Qwen3.5 GGUFs kept in ~/npc/models until
+  Topher decides. Details `research/npc-models.md`. (Was:  live gauntlet + truth suite + a new liveliness check for Raon thinking-ON,
+  Granite 4.2 3B, Qwen3.5-2B (upstream llama.cpp). Then pick.)
 - **Stock labels — MERGED `6d5d858` 2026-12-16 (built on msi):** Thriving / Steady / Sparse per caught species in the Journal (from ecology stock)
   + an NPC fact line. Small. `research/daily-briefs.md`.
 - Creel-full auto-release message mentions released fish boost the stock (polish).
