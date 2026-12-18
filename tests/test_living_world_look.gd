@@ -2,7 +2,9 @@ extends RefCounted
 # Living-world day/night look tests (failing-first pair with the clock job):
 # data/daylight.json hour-keyed keyframes, the real area path being darker at
 # night than midday, a dawn sun colour of its own, live Clock.hour updates
-# darkening an instantiated area, and interiors keeping their flat environment.
+# darkening an instantiated area, and interiors following the shoji-night spec
+# (docs/design/2026-12-18-shoji-night.md: no sun, no exterior curve, but
+# window lights / ambient / hm_shoji albedos follow SceneLook.window_glow_at).
 # Synchronous only (no `await`); missing data must surface as FAIL lines. The
 # Clock state is restored after every test.
 
@@ -252,8 +254,12 @@ func test_04_live_hour_change_darkens(t) -> void:
 	_restore_clock_state(st)
 
 
-# 5. Interiors keep their own flat environment: no sun, and the ambient energy
-# is the same at midnight as at midday (never darkened by the clock hour).
+# 5. Interiors follow the shoji-night spec (REVISED docs/design/
+# 2026-12-18-shoji-night.md; supersedes the 2026-12-15 flat-ambient guard):
+# the interior builds no sun and never follows the EXTERIOR daylight curve
+# (ambient colour untinted, sun stays absent), but its window lights, ambient
+# energy and hm_shoji albedos follow SceneLook.window_glow_at on a live clock
+# tick. Full per-value checks live in tests/test_shoji_night.gd.
 func test_05_interior_keeps_flat_environment(t) -> void:
 	var g := _autoload("Game")
 	if g == null:
@@ -267,38 +273,70 @@ func test_05_interior_keeps_flat_environment(t) -> void:
 		_restore_game_state(g_st)
 		return
 	g.call("load_area", "player_house")
-	var area_noon := _make_area(HOUSE_SCENE)
-	if area_noon == null:
+	c.set("hour", 12.0)
+	c.set("paused", true)
+	var area := _make_area(HOUSE_SCENE)
+	if area == null:
 		t.assert_true(false, "player_house.tscn must instantiate")
 		_restore_game_state(g_st)
 		_restore_clock_state(st)
 		return
-	var sun_noon: Variant = area_noon.get("_sun")
-	t.assert_true(sun_noon == null, "an interior must not build a sun")
-	var noon := _area_light(area_noon)
-	# Live update: ticking _process after Clock.hour 12 -> 0 must not touch the
-	# interior (no sun, ambient energy/colour unchanged) — an implementation
-	# that darkens interiors on live updates fails here, not just on capture.
+	t.assert_true(area.get("_sun") == null, "an interior must not build a sun")
+	var env: Environment = area.get("_env")
+	if env == null:
+		t.assert_true(false, "an interior must build its environment")
+		_free_area(area)
+		_restore_game_state(g_st)
+		_restore_clock_state(st)
+		return
+	var noon_ambient_energy := float(env.ambient_light_energy)
+	var noon_ambient_color: Color = env.ambient_light_color
+	var pool: Array = area.get("_pool_lights")
+	var ids: Array = area.get("_pool_light_ids")
+	var shoji: Array = area.get("_shoji_surfaces")
+	var base_energy: Dictionary = {}
+	for i in range(mini(pool.size(), ids.size())):
+		base_energy[str(ids[i])] = float((pool[i] as OmniLight3D).light_energy)
+	# Live update: with Clock.hour 12 -> 0 (g: 1.0 -> 0.05) the tick must scale
+	# the "window" lights, the ambient energy and the shoji albedos by
+	# window_glow — and must NOT tint the ambient colour or build a sun (the
+	# EXTERIOR daylight curve never runs inside).
 	c.set("hour", 0.0)
-	area_noon.call("_process", 0.016)
-	var live := _area_light(area_noon)
-	var le: float = float(live.get("env_energy", -1.0))
-	var ne: float = float(noon.get("env_energy", -1.0))
-	t.assert_true(ne > 0.0 and is_equal_approx(le, ne),
-			"a live Clock.hour 12 -> 0 tick must not darken the interior ambient energy (%s -> %s)" % [str(ne), str(le)])
-	var lc: Color = live.get("env_color", Color.BLACK)
-	var nc2: Color = noon.get("env_color", Color.BLACK)
-	t.assert_true(nc2 == lc,
-			"a live Clock.hour 12 -> 0 tick must not tint the interior ambient colour (%s -> %s)" % [str(nc2), str(lc)])
-	var ls: float = float(live.get("sun_energy", -1.0))
-	var ns2: float = float(noon.get("sun_energy", -1.0))
-	t.assert_true(is_equal_approx(ls, ns2),
-			"a live Clock.hour 12 -> 0 tick must not touch the interior sun energy (%s -> %s)" % [str(ns2), str(ls)])
-	_free_area(area_noon)
-	var midnight := _capture_area(t, HOUSE_SCENE, 0.0)
-	if not midnight.is_empty():
-		var me: float = float(midnight.get("env_energy", -1.0))
-		t.assert_true(me > 0.0 and is_equal_approx(me, ne),
-				"the interior keeps its flat ambient energy at every hour (noon %s vs night %s)" % [str(ne), str(me)])
+	area.call("_tick_world_clock", 0.0)
+	var g_day := SceneLook.window_glow_at(12.0)
+	var g_night := SceneLook.window_glow_at(0.0)
+	for i in range(mini(pool.size(), ids.size())):
+		var id := str(ids[i])
+		var energy_now := float((pool[i] as OmniLight3D).light_energy)
+		if id.begins_with("window"):
+			t.assert_near(energy_now, float(base_energy[id]) * g_night / g_day, 0.001,
+					"%s energy follows window_glow on the live hour change (%s vs %s)" % [id, str(energy_now), str(base_energy[id])])
+		else:
+			t.assert_true(is_equal_approx(energy_now, float(base_energy[id])),
+					"the non-window light %s keeps its energy across the hour change (%s -> %s)" % [id, str(base_energy[id]), str(energy_now)])
+	t.assert_near(float(env.ambient_light_energy),
+			noon_ambient_energy * (0.35 + 0.65 * g_night) / (0.35 + 0.65 * g_day), 0.001,
+			"the interior ambient energy follows window_glow on the live hour change (%s -> %s)" % [str(noon_ambient_energy), str(env.ambient_light_energy)])
+	t.assert_true(env.ambient_light_color == noon_ambient_color,
+			"a live hour change must not tint the interior ambient colour with the exterior curve (%s -> %s)" % [str(noon_ambient_color), str(env.ambient_light_color)])
+	t.assert_true(area.get("_sun") == null, "a live hour change must not give the interior a sun")
+	t.assert_true(not shoji.is_empty(), "the house must expose hm_shoji surfaces to the clock path")
+	var albedo_mul := (0.45 + 0.55 * g_night) / (0.45 + 0.55 * g_day)
+	for s in shoji:
+		var mat: Variant = s["material"]
+		t.assert_true(mat is ShaderMaterial, "the shoji surface keeps the occlusion ShaderMaterial")
+		if not (mat is ShaderMaterial):
+			continue
+		var v: Variant = (mat as ShaderMaterial).get_shader_parameter("albedo_color")
+		if not (v is Color):
+			t.assert_true(false, "the shoji twin must carry an albedo_color parameter")
+			continue
+		var albedo: Color = s["albedo"]
+		var live_albedo: Color = v
+		t.assert_near(live_albedo.r, albedo.r * albedo_mul, 0.001, "the shoji albedo r follows window_glow")
+		t.assert_near(live_albedo.g, albedo.g * albedo_mul, 0.001, "the shoji albedo g follows window_glow")
+		t.assert_near(live_albedo.b, albedo.b * albedo_mul, 0.001, "the shoji albedo b follows window_glow")
+		t.assert_near(live_albedo.a, albedo.a, 0.0001, "the shoji albedo alpha is unchanged")
+	_free_area(area)
 	_restore_game_state(g_st)
 	_restore_clock_state(st)
