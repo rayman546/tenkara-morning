@@ -117,6 +117,10 @@ var _sun: DirectionalLight3D = null
 ## the game hour of the last applied day/night look blend (-1 = never applied).
 var _sleep_applied: bool = false
 var _last_daylight_hour: float = -1.0
+## Futon sleep (r3-C, playtest 2026-12-17): the area prop carrying an
+## "interact" block is the sleep target; data-driven, never hard-coded.
+var _futon_interact: Dictionary = {}
+var _futon_pos: Vector3 = Vector3.INF
 var _bank_mat: ShaderMaterial = null
 var _far_bank_mat: ShaderMaterial = null
 var _leaf_mat: Material = null
@@ -184,6 +188,7 @@ func _ready() -> void:
 		_build_pond_details(data)
 		_build_water_mist(data)
 	_build_props(data)
+	_futon_interact = _find_interact_prop(data)
 	_build_bridges(data)
 	_build_lots(data)
 	_build_lights(data)
@@ -330,11 +335,89 @@ func _check_auto_sleep(clk: Node) -> void:
 	if hour < sleep_hour or hour >= wake_hour:
 		return
 	_sleep_applied = true
-	clk.call("apply_sleep", hour)
 	Game.current_area_id = "player_house"
 	Game.pending_spawn = Vector3(0.9, 0.0, -0.7)
-	Game.autosave()
+	_apply_sleep(clk)
 	Game.travel_to("res://game/scenes/player_house.tscn")
+
+
+## The shared sleep routine both paths use: apply Clock.apply_sleep for the
+## current hour (before/after midnight + wake hour live in Clock) and autosave
+## exactly once to slot 0. Callers set any state the save must carry (the 2 AM
+## path points Game at the player house first) and handle travel themselves:
+## the 2 AM path travels after, the futon path is already home.
+func _apply_sleep(clk: Node) -> void:
+	clk.call("apply_sleep", float(clk.get("hour")))
+	Game.autosave()
+
+
+## Futon sleep (r3-C, playtest note 163847): E on the futon between 18:00 and
+## 05:00 reuses the 2 AM auto-sleep path (Clock.apply_sleep + autosave) without
+## the home trip — the angler is already in the house — then fades the room out
+## and back in so the wake reads as morning, not a clock jump.
+func _sleep_in_futon() -> void:
+	if get_tree() == null or not get_tree().root.has_node("Clock"):
+		return
+	_apply_sleep(get_tree().root.get_node("Clock") as Node)
+	_futon_wake_fade()
+
+
+## Short fade-to-black and back (section C: "a short fade or the existing wake
+## message"): the overlay rides the HUD layer, is bound to its own tween (so
+## freeing the area mid-fade kills it), and never blocks the mouse.
+func _futon_wake_fade() -> void:
+	if _hud == null:
+		return
+	var fade := ColorRect.new()
+	fade.color = Color(0.0, 0.0, 0.0, 0.0)
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.add_child(fade)
+	var tw := fade.create_tween()
+	tw.tween_property(fade, "color:a", 1.0, 0.3)
+	tw.tween_interval(0.4)
+	tw.tween_property(fade, "color:a", 0.0, 0.5)
+	tw.tween_callback(fade.queue_free)
+
+
+## The area prop carrying an "interact" block (the futon); stores its position
+## and returns the interact dict, or {} when the area has none.
+func _find_interact_prop(data: Dictionary) -> Dictionary:
+	for raw in data.get("props", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var p := raw as Dictionary
+		var it: Variant = p.get("interact", null)
+		if it is Dictionary:
+			var pos: Variant = p.get("pos", null)
+			if typeof(pos) == TYPE_ARRAY and (pos as Array).size() == 3:
+				_futon_pos = _arr_vec3(pos as Array)
+			return it as Dictionary
+	return {}
+
+
+## Inside the futon's interact radius (data "radius_m", default 1.8 m).
+func _near_futon() -> bool:
+	if _futon_interact.is_empty() or _futon_pos == Vector3.INF or _angler == null:
+		return false
+	var radius := float(_futon_interact.get("radius_m", 1.8))
+	var d := Vector2(
+		_angler.global_position.x - _futon_pos.x,
+		_angler.global_position.z - _futon_pos.z)
+	return d.length() <= radius
+
+
+## Inside the sleep window [sleep_from_hour, sleep_to_hour), wrapping past
+## midnight by default (18:00 through 05:00, 05:00 excluded).
+func _futon_sleep_window() -> bool:
+	var from_hour := float(_futon_interact.get("sleep_from_hour", 18.0))
+	var to_hour := float(_futon_interact.get("sleep_to_hour", 5.0))
+	var hour := 12.0
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		hour = float(get_tree().root.get_node("Clock").get("hour"))
+	if to_hour > from_hour:
+		return hour >= from_hour and hour < to_hour
+	return hour >= from_hour or hour < to_hour
 
 
 ## Re-apply the day/night daylight blend when the game hour has drifted a full
@@ -653,6 +736,11 @@ func _update_context_hint(_delta: float) -> void:
 		var sitting: bool = idle != null and bool(idle.get("active"))
 		_hud.call("set_context_hint", "E stand up (idle fishing)" if sitting else "E sit & idle fish")
 		return
+	if _near_futon():
+		var sleep_label := str(_futon_interact.get("label", "Sleep until morning"))
+		var tired_label := str(_futon_interact.get("not_tired_text", "Not tired yet"))
+		_hud.call("set_context_hint", "E %s" % (sleep_label if _futon_sleep_window() else tired_label))
+		return
 	var sp := _nearest_signpost(2.0)
 	if not sp.is_empty():
 		if str(sp.get("status", "open")) == "closed":
@@ -721,6 +809,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("interact"):
+		if _near_futon():
+			if _futon_sleep_window():
+				_sleep_in_futon()
+			get_viewport().set_input_as_handled()
+			return
 		if _near_camp_chair():
 			var idle := _idle_node()
 			if idle != null:
