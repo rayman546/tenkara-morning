@@ -1,24 +1,25 @@
 {
- "id": "r3-frames",
- "title": "Review frames round 3: rod arc, night stream, futon prompt",
- "size": "S",
- "worker": "tomato",
- "vision": true,
- "deps": [
-  "r3-sleep"
- ],
- "owns": [
-  "tests/scenarios/playtest_r3.json",
-  "docs/art/look-notes/playtest-r3.md"
- ],
- "context": [
-  "docs/design/2026-12-17-playtest-r3.md",
-  "tests/scenarios/fight_cues_r2.json"
- ],
- "brief": "Shoot frames for docs/design/2026-12-17-playtest-r3.md into /home/tomato/Games/vibes/tenkara-reference/review/2026-12-17-playtest-r3/ (1600x900): (1) stream2 fighting, steer LEFT, fish 2 m RIGHT, load ~0.65, once per rod (bamboo_t1, carbon_t2, master_t3); (2) same with steer RIGHT; (3) stream2 22:00 from the angler start, plus the 05:30 dawn for comparison, and report the near-bank vs 10 m bank luminance ratio; (4) player_house 20:00 by the futon with the prompt, and the frame after waking. Compare each against Topher's notes in /home/tomato/Games/vibes/tenkara-reference/playtest-notes/ (open them). Write the look note describing ONLY what the pixels show; no claims you did not measure.",
- "checks": [
-  "test -f docs/art/look-notes/playtest-r3.md && ls /home/tomato/Games/vibes/tenkara-reference/review/2026-12-17-playtest-r3/*.png >/dev/null 2>&1"
- ],
- "review": true,
- "max_attempts": 3
+  "id": "r3-frames",
+  "title": "Review frames round 3: rod arc, night stream, futon prompt",
+  "size": "S",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "r3-sleep",
+    "r3-sleep-fix"
+  ],
+  "owns": [
+    "tests/scenarios/playtest_r3.json",
+    "docs/art/look-notes/playtest-r3.md"
+  ],
+  "context": [
+    "docs/design/2026-12-17-playtest-r3.md",
+    "tests/scenarios/fight_cues_r2.json"
+  ],
+  "brief": "Shoot frames for docs/design/2026-12-17-playtest-r3.md into /home/tomato/Games/vibes/tenkara-reference/review/2026-12-17-playtest-r3/ (1600x900): (1) stream2 fighting, steer LEFT, fish 2 m RIGHT, load ~0.65, once per rod (bamboo_t1, carbon_t2, master_t3); (2) same with steer RIGHT; (3) stream2 22:00 from the angler start, plus the 05:30 dawn for comparison, and report the near-bank vs 10 m bank luminance ratio; (4) player_house 20:00 by the futon with the prompt, and the frame after waking. Compare each against Topher's notes in /home/tomato/Games/vibes/tenkara-reference/playtest-notes/ (open them). Write the look note describing ONLY what the pixels show; no claims you did not measure.",
+  "checks": [
+    "test -f docs/art/look-notes/playtest-r3.md && ls /home/tomato/Games/vibes/tenkara-reference/review/2026-12-17-playtest-r3/*.png >/dev/null 2>&1"
+  ],
+  "review": true,
+  "max_attempts": 3
 }

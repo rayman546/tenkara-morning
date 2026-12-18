@@ -1,0 +1,28 @@
+{
+ "id": "r3-sleep-fix",
+ "title": "Fix-up: Sleep in the futon from 18:00",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "data/areas/player_house.json",
+  "game/scripts/area_base.gd",
+  "game/scripts/clock.gd",
+  "tests/test_playtest_notes.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-17-playtest-r3.md",
+  "tests/test_futon_sleep.gd",
+  "tests/test_lw_core_fix.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\nafter review fixes: author needs files it does not own: tests/test_playtest_notes.gd: `test_input_blocked_while_open` reads a stale `vp.is_input_handled()` because all tests share the runner's single frame and `test_futon_sleep.gd` now legitimately consumes the E key via `set_input_as_handled()` (like every other interact branch); clear the flag before the \"does not consume\" assertion (probed: `vp.push_input(InputEventKey.new())` resets it \u2014 there is no public un-set API).\n\nOrchestrator: NEEDS granted. In tests/test_playtest_notes.gd only reset the viewport's handled flag (your push_input probe) right before the 'does not consume' assertion in test_input_blocked_while_open, with a one-line comment why; change nothing else there.\n\nThe original brief:\nBuild docs/design/2026-12-17-playtest-r3.md section C so tests/test_futon_sleep.gd passes, reusing the 2 AM auto-sleep path (autosave, wake). Topher's screenshot: /home/tomato/Games/vibes/tenkara-reference/playtest-notes/2026-12-17_163847-marked.png.",
+ "checks": [
+  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "r3-sleep-tests",
+  "r3-night"
+ ],
+ "base_branch": "crew/fight-cues/r3-sleep"
+}
