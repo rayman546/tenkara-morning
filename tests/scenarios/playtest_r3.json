@@ -1,0 +1,489 @@
+{
+ "scene": "res://game/scenes/stream2.tscn",
+ "steps": [
+  {
+   "wait": 0.6
+  },
+  {
+   "eval": "Clock.set('paused', true)"
+  },
+  {
+   "eval": "Fishing.set('natural_bites_enabled', false)"
+  },
+  {
+   "eval": "Game.active_loadout.set('rod_id', 'rod_bamboo_t1')"
+  },
+  {
+   "eval": "Game.sync_loadout_modifiers()"
+  },
+  {
+   "eval": "Fishing.reset()"
+  },
+  {
+   "eval": "Fishing.cast_to(Vector3(7.0, 0.0, -0.5))"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "eval": "Fishing.trigger_rise('fish_iwana_t1', true)"
+  },
+  {
+   "wait": 0.45
+  },
+  {
+   "eval": "Fishing.strike()"
+  },
+  {
+   "eval": "Fishing.fight.set('surge_cooldown', 20.0)"
+  },
+  {
+   "eval": "KeyBot.hold_action('aim_left', true)"
+  },
+  {
+   "eval": "Fishing.fight.set('run_dir', 1)"
+  },
+  {
+   "eval": "Fishing.fight.set('run_timer', 30.0)"
+  },
+  {
+   "eval": "Fishing.fight.set('fish_x', 2.0)"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "eval": "Fishing.get_state()"
+  },
+  {
+   "eval": "Fishing.get_tension()"
+  },
+  {
+   "eval": "Fishing.fight.get('fish_x')"
+  },
+  {
+   "eval": "Fishing.get_rod_angle()"
+  },
+  {
+   "eval": "get_node('/root/Game').active_loadout.rod_id"
+  },
+  {
+   "eval": "Fishing.fight.set('fish_x', 2.0)"
+  },
+  {
+   "shot": "01_steerleft_rod_bamboo_t1"
+  },
+  {
+   "eval": "KeyBot.hold_action('aim_left', false)"
+  },
+  {
+   "eval": "Game.active_loadout.set('rod_id', 'rod_carbon_t2')"
+  },
+  {
+   "eval": "Game.sync_loadout_modifiers()"
+  },
+  {
+   "eval": "Fishing.reset()"
+  },
+  {
+   "eval": "Fishing.cast_to(Vector3(7.0, 0.0, -0.5))"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "eval": "Fishing.trigger_rise('fish_iwana_t1', true)"
+  },
+  {
+   "wait": 0.45
+  },
+  {
+   "eval": "Fishing.strike()"
+  },
+  {
+   "eval": "Fishing.fight.set('surge_cooldown', 20.0)"
+  },
+  {
+   "eval": "KeyBot.hold_action('aim_left', true)"
+  },
+  {
+   "eval": "Fishing.fight.set('run_dir', 1)"
+  },
+  {
+   "eval": "Fishing.fight.set('run_timer', 30.0)"
+  },
+  {
+   "eval": "Fishing.fight.set('fish_x', 2.0)"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "eval": "Fishing.get_state()"
+  },
+  {
+   "eval": "Fishing.get_tension()"
+  },
+  {
+   "eval": "Fishing.fight.get('fish_x')"
+  },
+  {
+   "eval": "Fishing.get_rod_angle()"
+  },
+  {
+   "eval": "get_node('/root/Game').active_loadout.rod_id"
+  },
+  {
+   "eval": "Fishing.fight.set('fish_x', 2.0)"
+  },
+  {
+   "shot": "02_steerleft_rod_carbon_t2"
+  },
+  {
+   "eval": "KeyBot.hold_action('aim_left', false)"
+  },
+  {
+   "eval": "Game.active_loadout.set('rod_id', 'rod_master_t3')"
+  },
+  {
+   "eval": "Game.sync_loadout_modifiers()"
+  },
+  {
+   "eval": "Fishing.reset()"
+  },
+  {
+   "eval": "Fishing.cast_to(Vector3(7.0, 0.0, -0.5))"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "eval": "Fishing.trigger_rise('fish_iwana_t1', true)"
+  },
+  {
+   "wait": 0.45
+  },
+  {
+   "eval": "Fishing.strike()"
+  },
+  {
+   "eval": "Fishing.fight.set('surge_cooldown', 20.0)"
+  },
+  {
+   "eval": "KeyBot.hold_action('aim_left', true)"
+  },
+  {
+   "eval": "Fishing.fight.set('run_dir', 1)"
+  },
+  {
+   "eval": "Fishing.fight.set('run_timer', 30.0)"
+  },
+  {
+   "eval": "Fishing.fight.set('fish_x', 2.0)"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "eval": "Fishing.get_state()"
+  },
+  {
+   "eval": "Fishing.get_tension()"
+  },
+  {
+   "eval": "Fishing.fight.get('fish_x')"
+  },
+  {
+   "eval": "Fishing.get_rod_angle()"
+  },
+  {
+   "eval": "get_node('/root/Game').active_loadout.rod_id"
+  },
+  {
+   "eval": "Fishing.fight.set('fish_x', 2.0)"
+  },
+  {
+   "shot": "03_steerleft_rod_master_t3"
+  },
+  {
+   "eval": "KeyBot.hold_action('aim_left', false)"
+  },
+  {
+   "eval": "Game.active_loadout.set('rod_id', 'rod_bamboo_t1')"
+  },
+  {
+   "eval": "Game.sync_loadout_modifiers()"
+  },
+  {
+   "eval": "Fishing.reset()"
+  },
+  {
+   "eval": "Fishing.cast_to(Vector3(7.0, 0.0, -0.5))"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "eval": "Fishing.trigger_rise('fish_iwana_t1', true)"
+  },
+  {
+   "wait": 0.45
+  },
+  {
+   "eval": "Fishing.strike()"
+  },
+  {
+   "eval": "Fishing.fight.set('surge_cooldown', 20.0)"
+  },
+  {
+   "eval": "KeyBot.hold_action('aim_right', true)"
+  },
+  {
+   "eval": "Fishing.fight.set('run_dir', -1)"
+  },
+  {
+   "eval": "Fishing.fight.set('run_timer', 30.0)"
+  },
+  {
+   "eval": "Fishing.fight.set('fish_x', 2.0)"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "eval": "Fishing.get_state()"
+  },
+  {
+   "eval": "Fishing.get_tension()"
+  },
+  {
+   "eval": "Fishing.fight.get('fish_x')"
+  },
+  {
+   "eval": "Fishing.get_rod_angle()"
+  },
+  {
+   "eval": "Fishing.fight.set('fish_x', 2.0)"
+  },
+  {
+   "shot": "04_steerright_rod_bamboo_t1"
+  },
+  {
+   "eval": "KeyBot.hold_action('aim_right', false)"
+  },
+  {
+   "eval": "Game.active_loadout.set('rod_id', 'rod_carbon_t2')"
+  },
+  {
+   "eval": "Game.sync_loadout_modifiers()"
+  },
+  {
+   "eval": "Fishing.reset()"
+  },
+  {
+   "eval": "Fishing.cast_to(Vector3(7.0, 0.0, -0.5))"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "eval": "Fishing.trigger_rise('fish_iwana_t1', true)"
+  },
+  {
+   "wait": 0.45
+  },
+  {
+   "eval": "Fishing.strike()"
+  },
+  {
+   "eval": "Fishing.fight.set('surge_cooldown', 20.0)"
+  },
+  {
+   "eval": "KeyBot.hold_action('aim_right', true)"
+  },
+  {
+   "eval": "Fishing.fight.set('run_dir', -1)"
+  },
+  {
+   "eval": "Fishing.fight.set('run_timer', 30.0)"
+  },
+  {
+   "eval": "Fishing.fight.set('fish_x', 2.0)"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "eval": "Fishing.get_state()"
+  },
+  {
+   "eval": "Fishing.get_tension()"
+  },
+  {
+   "eval": "Fishing.fight.get('fish_x')"
+  },
+  {
+   "eval": "Fishing.get_rod_angle()"
+  },
+  {
+   "eval": "Fishing.fight.set('fish_x', 2.0)"
+  },
+  {
+   "shot": "05_steerright_rod_carbon_t2"
+  },
+  {
+   "eval": "KeyBot.hold_action('aim_right', false)"
+  },
+  {
+   "eval": "Game.active_loadout.set('rod_id', 'rod_master_t3')"
+  },
+  {
+   "eval": "Game.sync_loadout_modifiers()"
+  },
+  {
+   "eval": "Fishing.reset()"
+  },
+  {
+   "eval": "Fishing.cast_to(Vector3(7.0, 0.0, -0.5))"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "eval": "Fishing.trigger_rise('fish_iwana_t1', true)"
+  },
+  {
+   "wait": 0.45
+  },
+  {
+   "eval": "Fishing.strike()"
+  },
+  {
+   "eval": "Fishing.fight.set('surge_cooldown', 20.0)"
+  },
+  {
+   "eval": "KeyBot.hold_action('aim_right', true)"
+  },
+  {
+   "eval": "Fishing.fight.set('run_dir', -1)"
+  },
+  {
+   "eval": "Fishing.fight.set('run_timer', 30.0)"
+  },
+  {
+   "eval": "Fishing.fight.set('fish_x', 2.0)"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "eval": "Fishing.get_state()"
+  },
+  {
+   "eval": "Fishing.get_tension()"
+  },
+  {
+   "eval": "Fishing.fight.get('fish_x')"
+  },
+  {
+   "eval": "Fishing.get_rod_angle()"
+  },
+  {
+   "eval": "Fishing.fight.set('fish_x', 2.0)"
+  },
+  {
+   "shot": "06_steerright_rod_master_t3"
+  },
+  {
+   "eval": "KeyBot.hold_action('aim_right', false)"
+  },
+  {
+   "eval": "Fishing.reset()"
+  },
+  {
+   "eval": "Clock.set('hour', 22.0)"
+  },
+  {
+   "wait": 0.8
+  },
+  {
+   "eval": "Clock.get('hour')"
+  },
+  {
+   "eval": "get_tree().current_scene.get_node('PoolLight_0').light_energy"
+  },
+  {
+   "eval": "get_tree().current_scene.get_node('PoolLight_1').light_energy"
+  },
+  {
+   "eval": "get_tree().current_scene.get_node('PoolLight_2').light_energy"
+  },
+  {
+   "eval": "get_tree().current_scene._angler.global_position"
+  },
+  {
+   "shot": "07_night_2200_angler_start"
+  },
+  {
+   "eval": "Clock.set('hour', 5.5)"
+  },
+  {
+   "wait": 0.8
+  },
+  {
+   "eval": "Clock.get('hour')"
+  },
+  {
+   "eval": "get_tree().current_scene.get_node('PoolLight_0').light_energy"
+  },
+  {
+   "eval": "get_tree().current_scene.get_node('PoolLight_1').light_energy"
+  },
+  {
+   "eval": "get_tree().current_scene.get_node('PoolLight_2').light_energy"
+  },
+  {
+   "shot": "08_dawn_0530_angler_start"
+  },
+  {
+   "scene": "res://game/scenes/player_house.tscn"
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "eval": "Clock.set('hour', 20.0)"
+  },
+  {
+   "eval": "get_tree().current_scene._angler.set_global_position(Vector3(2.42, 0.54, -9.14))"
+  },
+  {
+   "wait": 0.8
+  },
+  {
+   "eval": "Clock.get('hour')"
+  },
+  {
+   "eval": "get_tree().current_scene._near_futon()"
+  },
+  {
+   "eval": "get_tree().current_scene._futon_sleep_window()"
+  },
+  {
+   "shot": "09_futon_prompt_2000"
+  },
+  {
+   "key": "E",
+   "hold": 0.1
+  },
+  {
+   "eval": "Clock.to_dict()"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "shot": "10_futon_after_wake"
+  }
+ ]
+}
