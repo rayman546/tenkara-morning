@@ -1,0 +1,27 @@
+{
+ "id": "tone-hands",
+ "title": "char-build: tone_match in normalize + hands stage",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "tone-tests",
+  "hands-tests"
+ ],
+ "owns": [
+  "tools/char_build/build.py",
+  "tools/char-build"
+ ],
+ "context": [
+  "docs/design/2026-12-18-angler-tone-hands.md",
+  "tools/tests/test_char_build_tone.py",
+  "tools/tests/test_char_build_hands.py",
+  "tests/test_char_build.py"
+ ],
+ "brief": "Implement sections 1 and 2 of docs/design/2026-12-18-angler-tone-hands.md in tools/char_build/build.py (update the usage text in tools/char-build) so both test files pass. Existing char-build tests must keep passing. Do not rebuild any game asset in this job.",
+ "checks": [
+  "cd tools/tests && python3 -m unittest test_char_build_tone test_char_build_hands",
+  "python3 tests/test_char_build.py 2>&1 | tail -1 | grep -q OK"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
