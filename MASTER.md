@@ -290,6 +290,8 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
    naming, refreshed frames, Topher prose edit pass; plus small items: distinct Kokoro voice for Hana
    (`fishmonger` currently shares `af_heart` with Dot), gamepad playtest.
 10. **Circumference Pond smoothing + rim install** (asset delivered, 86/86).
+    **Queued 2026-12-18 overnight as `crew/queue/overnight-1218` (pond-rim + frames; look change, stays on integration).**
+    Same run: #9's small item, Hana's own Kokoro voice (`af_bella`; Dot keeps `af_heart`), test-first.
 11. **Angler-v2 tone/hand_r fixes** — direct Claude/orchestrator job (touches `tools/char-build`, crew
     can't); cosmetic.
 12. **TRELLIS prop dressing pass** — install the ~60 delivered-but-unused props

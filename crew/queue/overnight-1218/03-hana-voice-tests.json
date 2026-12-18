@@ -1,0 +1,22 @@
+{
+ "id": "hana-voice-tests",
+ "title": "Failing test: NPC voices are distinct",
+ "size": "S",
+ "worker": "msi",
+ "deps": [],
+ "owns": [
+  "tests/test_npc_voices.gd"
+ ],
+ "context": [
+  "data/npc/shopkeeper.json",
+  "data/npc/old_ranger.json",
+  "game/ui/ask_panel.gd"
+ ],
+ "brief": "Add tests/test_npc_voices.gd (follow the style of the other tests/test_*.gd files; tests/run_tests.gd discovers them): every data/npc/*.json has a non-empty \"voice\", and no two NPCs share one. It FAILS today (Hana and Dot both use af_heart); that is expected. Touch nothing else.",
+ "checks": [
+  "out=$(TEST_ONLY=test_npc_voices.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_npc_voices.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "expect_red": true
+}

@@ -1,0 +1,25 @@
+{
+ "id": "hana-voice",
+ "title": "Hana gets her own Kokoro voice (af_bella)",
+ "size": "S",
+ "worker": "msi",
+ "deps": [
+  "hana-voice-tests"
+ ],
+ "owns": [
+  "data/npc/fishmonger.json"
+ ],
+ "context": [
+  "data/npc/shopkeeper.json",
+  "data/npc/old_ranger.json",
+  "game/ui/ask_panel.gd",
+  "tests/test_npc_voices.gd"
+ ],
+ "brief": "Hana (data/npc/fishmonger.json) and Dot (data/npc/shopkeeper.json) both use the Kokoro voice af_heart. Change only Hana's \"voice\" to \"af_bella\" so tests/test_npc_voices.gd passes. Touch nothing else.",
+ "checks": [
+  "TEST_ONLY=test_npc_voices.gd godot --headless --path . -s tests/run_tests.gd 2>&1 | grep -qE '^[1-9][0-9]* passed, 0 failed'",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

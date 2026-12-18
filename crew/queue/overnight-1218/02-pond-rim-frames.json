@@ -1,0 +1,16 @@
+{
+  "id": "pond-rim-frames",
+  "title": "Review frames: Circumference Pond v2 shore and rim",
+  "size": "S",
+  "worker": "tomato",
+  "vision": true,
+  "deps": ["pond-rim"],
+  "owns": ["docs/art/look-notes/pond-rim.md"],
+  "context": ["tests/scenarios/m26_pond_ring_and_views.json"],
+  "brief": "Run the existing scenarios tests/scenarios/m26_pond_ring_and_views.json and tests/scenarios/m26_new_game_pond_loop.json with tiles ON, and copy their frames into /home/tomato/Games/vibes/tenkara-reference/review/2026-12-18-pond-rim/. Write docs/art/look-notes/pond-rim.md describing ONLY what the pixels show: is the shore mud band a smooth line or stair steps; on the west, east and north horizons do you see grass hills, sky, or a cut terrain edge; any holes, floating props or props sunk into the ground (name the frame). Report the worst-view primitive count if the scenario prints it (budget: about 270k).",
+  "checks": [
+    "test -f docs/art/look-notes/pond-rim.md && ls /home/tomato/Games/vibes/tenkara-reference/review/2026-12-18-pond-rim/*.png >/dev/null 2>&1"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
