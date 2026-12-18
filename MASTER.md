@@ -311,6 +311,12 @@ Research links point at vetted digests in `research/` (DESIGN wins on conflict).
   moon + ambient light the scene evenly (Topher: "looks like a spotlight"); (C) sleep in the futon from 18:00.
   Spec `docs/design/2026-12-17-playtest-r3.md`; queue `crew/queue/fight-cues/23-29`. Gemini dossier 12-17 (gear
   stats) ingested: `research/gear-stats-rod-action.md`, feeds the gear workshop (#4).
+- **overnight-1216 BUILT 2026-12-18 on `crew/overnight-1216/integration` (`4ce1198`, 568/0 + tool tests OK), awaiting
+  Topher's play:** weather core (Weather autoload, 3 segments/day, season tables = long-run frequency, stay_prob 0.6 forced
+  repeat, evening 17-5 owned by the previous day, snow cover, bite weight, save, FactSheet line); NPC polish (Circumference
+  Pond in player text incl. Hana's facts + gauntlet, Dot's hot-water fact); UI fit (panels wrap/scroll at 800x600 and
+  936x1020, spacing pinned); gear equip (Game.equip_item, Notebook Gear rows, no double purchase, dev "own all gear").
+  Frames read by orchestrator: `tenkara-reference/review/2026-12-18-gear-equip/`.
 - **Gear equip/swap — Topher 2026-12-18:** there is no way to equip owned gear (buying a rod auto-equips it; you can't
   swap back), so per-rod flex is untestable in play. Equip/swap plumbing + Notebook Gear rows queued 2026-12-18 overnight (`docs/design/2026-12-18-gear-equip.md`,
   overnight-1216 equip jobs; stats stay the #4 workshop); a dev-only "grant all gear" toggle for playtests is worth considering. **UI fit (F1 note
