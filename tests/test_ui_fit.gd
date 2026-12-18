@@ -264,6 +264,47 @@ func test_dev_notes_panel_fits_window(t) -> void:
 	_restore_root()
 
 
+func test_flow_containers_keep_original_row_separation(t) -> void:
+	_restore_root()
+	# Review fix-up (docs/design/2026-12-18-ui-fit.md): the wrapped rows are
+	# HFlowContainers, which space with h_separation/v_separation ("separation"
+	# reads 0 on a FlowContainer). Each flow must carry the ORIGINAL row's
+	# separation: notebook GearIcons/HatchIcons 18 px, ask Chips 6 px.
+	var nb_scene := load("res://game/ui/notebook_panel.tscn") as PackedScene
+	t.assert_true(nb_scene != null, "notebook_panel.tscn must load")
+	if nb_scene != null:
+		var nb := nb_scene.instantiate()
+		_root().add_child(nb)
+		nb.call("open")
+		# The tab pages gain a TabScroll wrapper, so locate the flows by name.
+		var gear := nb.find_child("GearIcons", true, false) as HFlowContainer
+		t.assert_true(gear != null, "notebook GearIcons must be an HFlowContainer")
+		if gear != null:
+			t.assert_true(gear.get_theme_constant("h_separation") == 18,
+					"notebook GearIcons flow h_separation must equal the original row separation (18), got %d" % gear.get_theme_constant("h_separation"))
+		var hatch := nb.find_child("HatchIcons", true, false) as HFlowContainer
+		t.assert_true(hatch != null, "notebook HatchIcons must be an HFlowContainer")
+		if hatch != null:
+			t.assert_true(hatch.get_theme_constant("h_separation") == 18,
+					"notebook HatchIcons flow h_separation must equal the original row separation (18), got %d" % hatch.get_theme_constant("h_separation"))
+		nb.call("close")
+		nb.queue_free()
+	var ask_scene := load("res://game/ui/ask_panel.tscn") as PackedScene
+	t.assert_true(ask_scene != null, "ask_panel.tscn must load")
+	if ask_scene != null:
+		var ask := ask_scene.instantiate()
+		_root().add_child(ask)
+		ask.call("open_for", "shopkeeper")
+		var chips := ask.get_node_or_null("AskBox/VBox/Chips") as HFlowContainer
+		t.assert_true(chips != null, "ask Chips must be an HFlowContainer")
+		if chips != null:
+			t.assert_true(chips.get_theme_constant("h_separation") == 6,
+					"ask Chips flow h_separation must equal the original row separation (6), got %d" % chips.get_theme_constant("h_separation"))
+		ask.call("close")
+		ask.queue_free()
+	_restore_root()
+
+
 func test_end_screen_fits_window(t) -> void:
 	_restore_root()
 	var end_scene := load("res://game/ui/end_screen.tscn") as PackedScene
