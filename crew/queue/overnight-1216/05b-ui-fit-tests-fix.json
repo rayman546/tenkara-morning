@@ -1,0 +1,26 @@
+{
+ "id": "ui-fit-tests-fix",
+ "title": "Fix-up: Failing tests: modal panels stay inside small/narrow windows",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "tests/test_ui_fit.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-18-ui-fit.md",
+  "game/ui/notebook_panel.gd",
+  "game/ui/shop_panel.gd",
+  "game/ui/pause_menu.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- The tab check never inspects real tab buttons: it fabricates equal-width rects from a hard-coded 48 px strip and only asserts those synthetic rects lie inside the already-checked strip, so it cannot detect clipped/truncated first/last tabs after a width fix. Godot 4.7 exposes the tab bar (`TabContainer.get_tab_bar()` / `TabBar.get_tab_rect(i)`); assert the actual first and last tab button global rects against the viewport.\n- Layout is read before Godot sorts the containers, so autowrap labels are measured at zero/stale width and panels report bogus heights (e.g. end screen and notebook overflow vertically even at 1600x900). Force a synchronous layout pass (or otherwise settle container sizes) before measuring `get_global_rect()`, then re-confirm the intended red failures and that panels that already fit at 1600x900 are not reported as overflowing.\n- Restore the root window size even if a test path aborts/returns early (wrap each test or use cleanup), and add the missing newline at EOF.\n\nOrchestrator: all three points stand. After forcing layout, a panel that genuinely fits at 1600x900 must pass there; the notebook at 936x1020 must still fail (Topher's screenshot /home/tomato/Games/vibes/tenkara-reference/playtest-notes/2026-12-18_000923-marked.png).\n\nThe original brief:\nWrite failing tests/test_ui_fit.gd from docs/design/2026-12-18-ui-fit.md 'Tests' (all six panels, three window sizes). Set the size via the root Window/viewport the way other UI tests do (find one). Print each panel's rect vs the viewport. Confirm red (the notebook must fail at 936x1020).",
+ "checks": [
+  "out=$(TEST_ONLY=test_ui_fit.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_ui_fit.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "polish",
+  "polish-fix"
+ ],
+ "base_branch": "crew/overnight-1216/ui-fit-tests"
+}
