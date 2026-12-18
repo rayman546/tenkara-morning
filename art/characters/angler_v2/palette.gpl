@@ -1,44 +1,44 @@
 GIMP Palette
 Name: character
 Columns: 8
-# k-means (Oklab, L weight 1.3) of 250 frames, 3674 source colours -> 40
- 39  24  31	character
- 55  34  44	character
+# k-means (Oklab, L weight 1.3) of 250 frames, 3796 source colours -> 40
+ 42  26  33	character
  69  37  31	character
- 45  53  46	character
  78  41  33	character
- 62  58  35	character
- 91  43  30	character
+ 48  56  49	character
  81  51  36	character
- 92  56  40	character
-110  43  40	character
- 63  74  64	character
-104  57  42	character
- 90  73  55	character
-119  62  45	character
-100  79  79	character
- 89  89  56	character
-123  72  48	character
-150  60  56	character
+ 98  52  38	character
+ 54  72  64	character
+100  61  43	character
+ 85  69  59	character
+112  60  45	character
+ 97  79  59	character
+122  71  49	character
+ 92  90  57	character
+106  84  84	character
 132  84  56	character
-101  99 105	character
- 86 110  64	character
+152  71  59	character
+140  89  58	character
 106 107  63	character
-126 102  77	character
-106 120  70	character
+109 107 114	character
+ 93 119  69	character
 173  90  61	character
-139 111 110	character
-154 119  81	character
-141 138 147	character
+113 128  75	character
+152 116  76	character
+120 136  79	character
+150 120 119	character
 177 133  88	character
 200 120  90	character
-184 152 105	character
+153 149 159	character
+184 151 106	character
 216 136  89	character
-210 166  90	character
+186 154 107	character
 223 162 102	character
 200 175 139	character
-232 180 140	character
+224 177  96	character
 247 180 133	character
 237 192 116	character
-236 224 196	character
+251 195 151	character
+255 203 158	character
 246 231 199	character
+255 242 212	character
