@@ -1,0 +1,9 @@
+{
+ "name": "fish_market_interior",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/fish_market_room/fish_market_interior.glb",
+ "sha256": "eda81292b3dd30baceb3d968f17391dcdcfa3900c9ff63265bbe690e197357b4",
+ "tris": 3008,
+ "kind": "prop",
+ "source": "Claude Blender fish market shell 2026-12-18",
+ "installed_by": "tools/model-install --external"
+}
