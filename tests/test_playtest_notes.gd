@@ -443,6 +443,9 @@ func test_input_blocked_while_open(t) -> void:
 	(ev as InputEventKey).pressed = true
 	# Closed panel: the event must NOT be consumed.
 	t.assert_eq(node.is_open, false, "panel starts closed")
+	# Reset the viewport handled flag: all tests share one runner frame and the futon sleep
+	# test may have consumed input this frame; pushing a key event clears the flag.
+	vp.push_input(InputEventKey.new())
 	if node.has_method("_unhandled_input"):
 		node._unhandled_input(ev)
 	else:
