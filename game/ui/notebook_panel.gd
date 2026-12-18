@@ -20,9 +20,6 @@ extends CanvasLayer
 var is_open: bool = false
 ## Last fitted panel width (px); 0 before the first _fit_box().
 var _fit_w := 0.0
-## Equip-row refresh guard: a pressed button refreshes the tab, which rebuilds
-## the rows; the rebuild must not re-enter the equip handler.
-
 
 
 func _ready() -> void:
@@ -33,6 +30,7 @@ func _ready() -> void:
 	_hatch_icons = _row_to_flow(_hatch_icons)
 	for page_name in ["Gear", "Stream", "Creel", "Catalog"]:
 		_scroll_tab_page(_tabs.get_node_or_null(page_name))
+	_tabs.tab_changed.connect(_on_tab_changed)
 	if get_viewport() != null:
 		get_viewport().size_changed.connect(_fit_box)
 	_fit_box()
@@ -53,6 +51,8 @@ func open_tab(idx: int) -> void:
 		refresh()
 	if _tabs != null:
 		_tabs.current_tab = clampi(idx, 0, _tabs.get_tab_count() - 1)
+		if _is_gear_tab(_tabs.current_tab):
+			_focus_first_equip_button()
 
 
 func open() -> void:
@@ -62,6 +62,8 @@ func open() -> void:
 	if get_tree() != null and get_tree().root.has_node("Clock"):
 		get_tree().root.get_node("Clock").paused = true
 	refresh()
+	if _tabs != null and _is_gear_tab(_tabs.current_tab):
+		_focus_first_equip_button()
 
 
 func close() -> void:
@@ -432,6 +434,33 @@ func _on_equip_pressed(item_id: String) -> void:
 	refresh()
 	if focus_id != "":
 		_refocus_equip_button(focus_id)
+
+
+## Keyboard/gamepad focus for the equip rows: the world layer swallows UI
+## input, so nothing else acquires focus on the Gear tab. Focus the first
+## enabled equip button when the tab opens or becomes current (rebuilds after
+## a press keep focus via _refocus_equip_button).
+func _is_gear_tab(idx: int) -> bool:
+	return _tabs != null and _tabs.get_tab_title(idx) == "Gear"
+
+
+func _focus_first_equip_button() -> void:
+	if _equip_rows != null:
+		for b in _equip_rows.find_children("*", "Button", true, false):
+			var btn := b as Button
+			if not btn.disabled:
+				btn.grab_focus()
+				return
+	# Default Gear-tab state (one owned item per slot, all equipped/disabled):
+	# fall back to the Close button so keyboard/gamepad users can still act.
+	var close_btn := get_node_or_null("NotebookBox/VBox/Header/CloseButton") as Button
+	if close_btn != null:
+		close_btn.grab_focus()
+
+
+func _on_tab_changed(_idx: int) -> void:
+	if _tabs != null and _is_gear_tab(_tabs.current_tab):
+		_focus_first_equip_button()
 
 
 ## Re-focus the equip button for `item_id` after a rebuild; when that button

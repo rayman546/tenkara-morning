@@ -344,19 +344,27 @@ func equip_item(item_id: String) -> Dictionary:
 	var item: Dictionary = reg.get_item(item_id)
 	if item.is_empty():
 		return {"ok": false, "message": "Item not found."}
+	var prev_id: String
 	match str(item.get("type", "")):
 		"rod":
+			prev_id = active_loadout.rod_id
 			active_loadout.rod_id = item_id
 		"line":
+			prev_id = active_loadout.line_id
 			active_loadout.line_id = item_id
 		"tippet":
+			prev_id = active_loadout.tippet_id
 			active_loadout.tippet_id = item_id
 		"fly":
+			prev_id = active_loadout.fly_or_bait_id
 			active_loadout.fly_or_bait_id = item_id
 		_:
 			return {"ok": false, "message": "That can't be equipped."}
 	sync_loadout_modifiers()
-	loadout_changed.emit()
+	# Only announce real changes: re-equipping the already-equipped item must
+	# not fire loadout_changed.
+	if prev_id != item_id:
+		loadout_changed.emit()
 	return {"ok": true, "message": "Equipped %s." % str(item.get("name", item_id))}
 
 
