@@ -48,8 +48,14 @@ FAKE_GODOT = """#!/usr/bin/env bash
       echo "DATA_DIR_EMPTY: missing"
     fi
     # Marker: proves the fake godot really wrote under its data dir; the
-    # wrapper must remove that dir after the run.
-    echo "written-by-fake-godot" > "$XDG_DATA_HOME/marker-from-fake-godot"
+    # wrapper must remove that dir after the run. MARKER_WRITTEN is logged
+    # only if the redirection actually succeeded, so the cleanup test can
+    # tell "written then removed" apart from "never written".
+    if echo "written-by-fake-godot" > "$XDG_DATA_HOME/marker-from-fake-godot" 2>/dev/null; then
+      echo "MARKER_WRITTEN: yes"
+    else
+      echo "MARKER_WRITTEN: no"
+    fi
   fi
   echo "TEST_ONLY=${TEST_ONLY:-}"
   echo "TEST_SKIP=${TEST_SKIP:-}"
@@ -137,15 +143,31 @@ class RunTestsToolTest(unittest.TestCase):
                       "run-tests must hand godot a FRESH EMPTY XDG_DATA_HOME, "
                       "so tests cannot read or write the player's real save")
         self.assertIn("--headless", text, "run-tests must run godot headless")
-        self.assertIn("tests/run_tests.gd", text,
-                      "run-tests must run the GDScript suite (tests/run_tests.gd)")
-        self.assertIn("--path", text, "run-tests must pass --path <repo> to godot")
+        argv_line = next((ln for ln in text.splitlines() if ln.startswith("ARGV: ")), None)
+        self.assertIsNotNone(argv_line, "fake godot logged no ARGV line")
+        argv = argv_line[len("ARGV: "):]
+        self.assertRegex(
+            argv,
+            rf"(?:^|\s)--path\s+{re.escape(str(REPO))}(?:\s|$)",
+            "run-tests must pass --path <repo> (the resolved repo root) to "
+            f"godot, not '.' or the caller's cwd; got argv: {argv!r}")
+        self.assertRegex(
+            argv,
+            r"(?:^|\s)-s\s+tests/run_tests\.gd(?:\s|$)",
+            "run-tests must run the GDScript suite via '-s tests/run_tests.gd'; "
+            f"got argv: {argv!r}")
 
     def test_data_dir_and_marker_are_removed_after_run(self):
         r = self.run_tool()
         self.assertEqual(r.returncode, 0, r.stderr)
         seen = self.recorded_xdg()
         self.assert_isolated(seen)
+        text = self.logged()
+        self.assertIsNotNone(text, "fake godot never ran / log missing")
+        self.assertIn("MARKER_WRITTEN: yes", text,
+                      "the fake godot must have actually written the marker "
+                      "file (data dir present and writable) before the "
+                      "cleanup assertions below are meaningful")
         marker = Path(seen) / "marker-from-fake-godot"
         self.assertFalse(marker.exists(),
                          "the marker file the fake godot wrote under its "
