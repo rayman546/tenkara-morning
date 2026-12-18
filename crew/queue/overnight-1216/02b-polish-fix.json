@@ -2,7 +2,7 @@
  "id": "polish-fix",
  "title": "Fix-up: Mirror Pond \u2192 Circumference Pond in player text; Dot's sheet gets the hot-water fact",
  "size": "S",
- "worker": "msi",
+ "worker": "tomato",
  "owns": [
   "data/npc/fishmonger.json",
   "data/npc/old_ranger.json",
