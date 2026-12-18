@@ -7,6 +7,9 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 global uniform vec3 player_world_pos;
 global uniform float occlusion_active;
+// Interior cutaway (Option A): world-Y clip plane for indoor shells; 0.0 = off
+// (outdoor areas keep every pixel).
+uniform float cutaway_y = 0.0;
 
 uniform vec4 albedo_color : source_color = vec4(1.0);
 uniform sampler2D albedo_texture : source_color, filter_nearest, repeat_enable;
@@ -59,6 +62,14 @@ void fragment() {
 	vec3 col = albedo_color.rgb * tex.rgb;
 	if (use_vertex_color) {
 		col *= COLOR.rgb;
+	}
+	// Cutaway clip, perspective pass only: checked independently of
+	// occlusion_active so indoor cutaway_y clips even with the bubble off.
+	if (cutaway_y > 0.0 && PROJECTION_MATRIX[3][3] < 0.5) {
+		float world_y = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
+		if (world_y > cutaway_y) {
+			discard;
+		}
 	}
 	// Cutout only in the perspective pass: PROJECTION_MATRIX[3][3] < 0.5, so
 	// the ortho sun-shadow pass keeps drawing every pixel (shadows intact).

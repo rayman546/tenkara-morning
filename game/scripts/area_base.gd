@@ -1187,6 +1187,13 @@ func _build_interior_geometry(data: Dictionary) -> void:
 			if bool(data.get("pixel_textures", false)):
 				_tune_model_materials(holder, 0.0, true)
 			_apply_occlusion_to_subtree(holder)
+			# Interior cutaway (Option A, Topher 2026-12-18): the RoomShell roof
+			# is hidden outright, and every other shell ShaderMaterial gets the
+			# data-driven "interior_cutaway_y" clip plane pushed into it.
+			_hide_roof_shingles(holder)
+			var cutaway_y := float(data.get("interior_cutaway_y", 0.0))
+			if cutaway_y > 0.0:
+				_apply_cutaway_y(holder, cutaway_y)
 			add_child(holder)
 	for key: String in ["floors", "decks"]:
 		for raw in data.get(key, []):
@@ -1220,6 +1227,55 @@ func _build_interior_geometry(data: Dictionary) -> void:
 				_wrap_occlusion_material(_mat(_arr_color(e.get("color", [0.50, 0.46, 0.42])), 0.95)),
 				float(e.get("rot_y", 0.0))
 			)
+
+
+## Hide every RoomShell descendant named "roof_shingles": the cutaway view
+## looks straight into the room, so the roof never renders.
+func _hide_roof_shingles(root: Node) -> void:
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n.name.contains("roof_shingles"):
+			n.visible = false
+		for c in n.get_children():
+			stack.append(c)
+
+
+## Push the cutaway clip plane into every non-roof ShaderMaterial under the
+## RoomShell (material_override + per-surface overrides). The occlusion
+## wrappers are cached and shared, so each material is duplicated first —
+## cached twins are never mutated globally. player_world_pos / occlusion
+## bubble stay untouched (the shader clips above cutaway_y only).
+func _apply_cutaway_y(root: Node, cutaway_y: float) -> void:
+	var stack: Array[Array] = [[root, "roof_shingles" in root.name]]
+	while not stack.is_empty():
+		var entry: Array = stack.pop_back()
+		var n: Node = entry[0]
+		var in_roof: bool = bool(entry[1])
+		for c: Node in n.get_children():
+			stack.append([c, in_roof or "roof_shingles" in c.name])
+		if in_roof:
+			continue
+		var mi := n as MeshInstance3D
+		if mi == null:
+			continue
+		if mi.material_override is ShaderMaterial:
+			mi.material_override = _cutaway_copy(mi.material_override as ShaderMaterial, cutaway_y)
+		if mi.mesh == null:
+			continue
+		for si: int in mi.mesh.get_surface_count():
+			var m := mi.get_surface_override_material(si)
+			if m == null:
+				m = mi.mesh.surface_get_material(si)
+			if m is ShaderMaterial:
+				mi.set_surface_override_material(si, _cutaway_copy(m as ShaderMaterial, cutaway_y))
+
+
+## One private duplicate of a shared wrapper carrying cutaway_y.
+func _cutaway_copy(mat: ShaderMaterial, cutaway_y: float) -> ShaderMaterial:
+	var sm := mat.duplicate() as ShaderMaterial
+	sm.set_shader_parameter("cutaway_y", cutaway_y)
+	return sm
 
 
 ## Per-material tweaks on a duplicated GLB applied BEFORE occlusion wrapping
@@ -3468,6 +3524,10 @@ func _build_camera(data: Dictionary) -> void:
 	_camera.name = "Camera3D"
 	_camera.fov = float(Game.tuning.get("cam_fov", 32.0))
 	_camera.attributes = _look.make_camera_attributes()
+	# Interior cutaway (Option A): no near DOF indoors — the close walls/ceiling
+	# must not smear the cutaway view.
+	if _is_interior(data) and _camera.attributes is CameraAttributesPractical:
+		(_camera.attributes as CameraAttributesPractical).dof_blur_near_enabled = false
 	add_child(_camera)
 	# Camera yaw zones: snap to the spawn, sync the angler, place the camera on
 	# the yaw-rotated offset (yaw 0 — areas without zones — is the old placement).
