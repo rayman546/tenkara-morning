@@ -88,7 +88,7 @@ func test_dot_factsheet_names_pond_gear(t) -> void:
 		return
 	var sheet: Dictionary = fs.build("shopkeeper", "free")
 	var joined: String = "\n".join(sheet.get("facts", []))
-	t.assert_true(joined.find("Mirror Pond") >= 0, "Dot fact sheet must mention Mirror Pond")
+	t.assert_true(joined.find("Circumference Pond") >= 0, "Dot fact sheet must mention Circumference Pond")
 	t.assert_true(joined.find("3.9m Keiryu Master Rod") >= 0, "Dot fact sheet must mention 3.9m Keiryu Master Rod")
 	t.assert_true(joined.find("2X Heavy Tippet") >= 0, "Dot fact sheet must mention 2X Heavy Tippet")
 

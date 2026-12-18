@@ -1,6 +1,8 @@
 extends Node
 
-const FISHING_AREAS: Array[String] = ["stream2", "circumference_pond", "pond"]
+# The shelved "pond" (Mirror Pond) area is deliberately NOT rendered here:
+# no player-facing string may say "Mirror Pond" (docs/design/2026-12-16-weather-core.md).
+const FISHING_AREAS: Array[String] = ["stream2", "circumference_pond"]
 const ECONOMY_SCRIPT: Script = preload("res://game/scripts/world/economy.gd")
 
 
@@ -51,6 +53,7 @@ func _insect_name(insect_id: String) -> String:
 
 
 func _pond_area() -> Dictionary:
+	var fallback := {}
 	var dir := DirAccess.open("res://data/areas")
 	if dir == null:
 		return {}
@@ -67,9 +70,17 @@ func _pond_area() -> Dictionary:
 			continue
 		if not (candidate.has("id") and candidate.has("spawn") and candidate.has("bounds") and candidate.has("lanes")):
 			continue
-		if str(candidate.get("water_shape", "")) == "pond":
+		# The live pond is a pond by water_shape or ecology_id; the shelved "pond"
+		# (Mirror Pond) area is only a fallback so no fact ever names a retired water.
+		var is_pond := str(candidate.get("water_shape", "")) == "pond" \
+				or str(candidate.get("ecology_id", "")) == "pond"
+		if not is_pond:
+			continue
+		if str(candidate.get("id", "")) != "pond":
 			return candidate
-	return {}
+		if fallback.is_empty():
+			fallback = candidate
+	return fallback
 
 
 # Honest rendering of an hour float: "H:00" only when the minutes are zero,
@@ -309,7 +320,7 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 			if not price_strs.is_empty():
 				facts.append("Shop prices: " + "; ".join(price_strs) + ".")
 		facts.append("Gear guide: 3.6m Carbon Tenkara (Tier 2, 120 coins) and 3X Fluorocarbon Tippet (Tier 2, 50 coins) handle Tier 3 fish like Old Cedar Char and Mirror Carp.")
-		facts.append("Best Mirror Pond setup: 3.9m Keiryu Master Rod (Tier 3, 200 coins) and 2X Heavy Tippet (Tier 3, 90 coins) can land Tier 4 fish like Golden Pond Koi.")
+		facts.append("Best Circumference Pond setup: 3.9m Keiryu Master Rod (Tier 3, 200 coins) and 2X Heavy Tippet (Tier 3, 90 coins) can land Tier 4 fish like Golden Pond Koi.")
 	# Active insects right now in the NPC's own area. Town NPCs stand on
 	# lane-less ground; the per-water "In <area> right now" facts below cover
 	# them, so they never get a lone "Active insects right now: none".

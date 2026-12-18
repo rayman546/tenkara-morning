@@ -14,7 +14,7 @@ func open_with(trophy_fish: Dictionary = {}) -> void:
 	if _details != null:
 		var nm := str(trophy_fish.get("name", "Golden Pond Koi"))
 		var cm := float(trophy_fish.get("length_cm", 55.0))
-		_details.text = "You landed %s (%.1f cm)!\nMirror Pond's finest catch is in the journal." % [nm, cm]
+		_details.text = "You landed %s (%.1f cm)!\nCircumference Pond's finest catch is in the journal." % [nm, cm]
 	if _box != null:
 		_box.visible = true
 
