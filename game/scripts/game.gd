@@ -271,6 +271,8 @@ func serialize_state() -> Dictionary:
 	}
 	if get_tree() != null and get_tree().root.has_node("Ecology"):
 		state["ecology"] = get_tree().root.get_node("Ecology").to_dict()
+	if get_tree() != null and get_tree().root.has_node("Economy"):
+		state["economy"] = get_tree().root.get_node("Economy").to_dict()
 	if get_tree() != null and get_tree().root.has_node("Weather"):
 		state["weather"] = get_tree().root.get_node("Weather").to_dict()
 	if get_tree() != null and get_tree().current_scene != null and get_tree().current_scene.has_node("Angler"):
@@ -316,6 +318,11 @@ func apply_state(d: Dictionary) -> void:
 		else:
 			# v1 saves carry no ecology blob: stocks fall back to the starting defaults.
 			eco.reset()
+	if get_tree().root.has_node("Economy"):
+		var eco_blob: Variant = m.get("economy", {})
+		if typeof(eco_blob) != TYPE_DICTIONARY:
+			eco_blob = {}
+		get_tree().root.get_node("Economy").from_dict(eco_blob)
 	assists = {"relaxed_cast": false, "show_tension_meter": true}
 	if m.has("assists") and typeof(m["assists"]) == TYPE_DICTIONARY:
 		for k in (m["assists"] as Dictionary).keys():
