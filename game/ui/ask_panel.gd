@@ -34,6 +34,10 @@ func _ready() -> void:
 	var ask_btn := get_node_or_null("AskBox/VBox/InputRow/AskButton") as Button
 	if ask_btn != null:
 		ask_btn.pressed.connect(func() -> void: submit_question(_input.text if _input != null else ""))
+	# Enter in the question line goes through the same route as the button
+	# (docs/design/2026-12-18-npc-chat-enter.md); blank lines are ignored.
+	if _input != null:
+		_input.text_submitted.connect(_on_input_text_submitted)
 	# Shop button: shown by open_for() only for NPCs with a shop_role.
 	_shop_btn = Button.new()
 	_shop_btn.name = "ShopButton"
@@ -198,6 +202,12 @@ func open_shop_from_talk() -> void:
 func close() -> void:
 	if _ask_box != null:
 		_ask_box.visible = false
+
+
+func _on_input_text_submitted(submitted: String) -> void:
+	if submitted.strip_edges() == "":
+		return
+	submit_question(submitted)
 
 
 func submit_question(text: String) -> void:
