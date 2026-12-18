@@ -60,6 +60,25 @@ func advance(dt: float) -> void:
 	hour_changed.emit(hour)
 
 
+## Dev time skip (docs/design/2026-12-18-dev-time-skip.md): jump forward by
+## `hours`, wrapping midnight and rolling day/season normally regardless of
+## `paused`. Multi-day skips roll whole days with one floor() division, so
+## large inputs cannot loop or drift. Non-positive input is rejected (no
+## state change, no signal). Emits hour_changed.
+func advance_hours(hours: float) -> void:
+	if hours <= 0.0:
+		return
+	var total := hour + hours
+	var extra_days := floori(total / 24.0)
+	for _i in extra_days:
+		_roll_day()
+	if extra_days > 0:
+		hour = total - 24.0 * float(extra_days)
+	else:
+		hour = total
+	hour_changed.emit(hour)
+
+
 ## One day forward: day + 1, then the season rolls once every
 ## _days_per_season days complete (day 14, 28, ...).
 func _roll_day() -> void:
