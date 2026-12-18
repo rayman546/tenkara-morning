@@ -771,6 +771,10 @@ func strike() -> bool:
 		_hook_origin = drift.fly_pos
 		var cur_spd := sample_current(_hook_origin).length()
 		fight.start(current_fish_id, fish_tier, _gear_max_tier(), _tuning(), cur_spd, _rng.randi())
+		# Weak hookset: a strike in the outer 25 % of the bite window (either edge)
+		# hooks lightly; the slip limit for that fight is scaled down (fight.gd).
+		var frac := bite.elapsed / maxf(0.05, bite.window_seconds)
+		fight.weak_hook = frac < 0.25 or frac > 0.75
 		var bounds := _water_lateral_bounds(_hook_origin, fight.max_lateral_x)
 		fight.set_lateral_bounds(bounds.x, bounds.y)
 		_set_state("FIGHTING")
@@ -809,6 +813,17 @@ func step_fight(dt: float, rod_input: float) -> void:
 			last_escape_message = "Your %s snapped under heavy load!" % _tippet_display_name()
 		_set_state("IDLE")
 		escaped.emit("snapped")
+	elif fight.outcome == "slipped":
+		_log_fight("slipped")
+		last_escape_message = "Light hookset — it shook loose." if fight.weak_hook else "The hook pulled free — keep the line tight."
+		# Fly and tippet are kept; the hooked lane goes through the existing lane
+		# spook: a full-strength wariness entry with the slip_spook_s window as its
+		# own recovery, so spook_multiplier reflects the whole 90 s (one penalty).
+		var slip_s := float(_tuning().get("slip_spook_s", 90.0))
+		if active_lane_id != "":
+			cast_tracker.add_wariness(active_lane_id, 1.0, _clock_s, slip_s)
+		_set_state("IDLE")
+		escaped.emit("slipped")
 	elif fight.outcome == "landed":
 		_log_fight("landed")
 		_net_timer = 0.6

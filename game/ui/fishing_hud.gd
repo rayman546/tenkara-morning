@@ -33,6 +33,7 @@ extends CanvasLayer
 @onready var _tip_gauge_track: Control = get_node_or_null("RodTipGauge/Track") as Control
 @onready var _tip_gauge_zone: ColorRect = get_node_or_null("RodTipGauge/Track/SweetZone") as ColorRect
 @onready var _tip_gauge_marker: ColorRect = get_node_or_null("RodTipGauge/Track/TipMarker") as ColorRect
+@onready var _tension_arc: Control = get_node_or_null("TensionArc") as Control
 
 # Cache counters for the hot-path caching in refresh() (observable by tests).
 var _status_writes: int = 0
@@ -271,7 +272,21 @@ func refresh() -> void:
 	_rise_banner.visible = ((st == "RISING") or (st == "FIGHTING" and f.is_fish_surging())) and not end_up
 	if _rise_banner.visible and _rise_banner.has_node("Label"):
 		(_rise_banner.get_node("Label") as Label).text = "SURGE! Ease rod to center!" if (st == "FIGHTING" and f.is_fish_surging()) else "Rise! Strike!"
-	_fight_panel.visible = (st == "FIGHTING") and show_meter and not end_up
+	# Fight gauge (spec 3b / Topher 12-16): "arc" (default) shows the minimal
+	# tension arc and hides the old FightPanel bars; "full" keeps the bars; "off"
+	# shows neither. FightPanel and its bars stay in the scene for Full mode.
+	var gauge_mode := "arc"
+	if get_tree().root.has_node("Game"):
+		gauge_mode = str(get_tree().root.get_node("Game").tuning.get("fight_gauge", "arc"))
+	var fight_up: bool = (st == "FIGHTING") and show_meter and not end_up
+	_fight_panel.visible = fight_up and gauge_mode != "arc"
+	if _tension_arc != null:
+		_tension_arc.visible = fight_up and gauge_mode == "arc"
+		if _tension_arc.visible and _tension_arc.has_method("set_values"):
+			var fight_node: Variant = f.get("fight")
+			var accruing: bool = fight_node != null and float(fight_node.over_tension_time) > 0.0
+			_tension_arc.call("set_values", f.get_tension(), f.get_line_out_ratio(), accruing, f.is_fish_surging())
+		_place_tension_arc()
 	_catch_panel.visible = (st == "CAUGHT") and not end_up
 	if _notice_panel != null and _notice_label != null:
 		var esc_msg: String = str(f.last_escape_message)
@@ -328,6 +343,40 @@ func refresh() -> void:
 		# Travel-journal note: what the counter would pay, no floating numbers.
 		if _catch_price_label != null and get_tree().root.has_node("Economy"):
 			_catch_price_label.text = "Sells for %d coins." % int(get_tree().root.get_node("Economy").sell_price(c))
+
+
+## The tension arc follows the angler (frame review 2026-12-16): project a
+## point just above the hat through the active camera and place the arc there,
+## offset to the screen-left (rod/line go up-right) and clamped inside the
+## viewport with a 24 px margin.
+const ARC_HEAD_Y_M: float = 1.9
+const ARC_MARGIN_PX: float = 24.0
+const ARC_LEFT_OFFSET_PX: float = 76.0
+
+func _place_tension_arc() -> void:
+	if _tension_arc == null or not _tension_arc.visible:
+		return
+	var angler: Node = get_tree().root.find_child("Angler", true, false)
+	if angler == null or not (angler is Node3D):
+		return
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		var area := angler.get_parent()
+		if area != null:
+			cam = area.get("_camera") as Camera3D
+	if cam == null:
+		return
+	var p3: Vector3 = (angler as Node3D).global_position + Vector3(0.0, ARC_HEAD_Y_M, 0.0)
+	if cam.is_position_behind(p3):
+		return
+	var sp: Vector2 = cam.unproject_position(p3)
+	var vp_size: Vector2 = get_viewport().get_visible_rect().size
+	var c: Vector2 = sp + Vector2(-ARC_LEFT_OFFSET_PX, 0.0)
+	var max_x: float = maxf(ARC_MARGIN_PX, vp_size.x - ARC_MARGIN_PX - _tension_arc.size.x)
+	var max_y: float = maxf(ARC_MARGIN_PX, vp_size.y - ARC_MARGIN_PX - _tension_arc.size.y)
+	_tension_arc.position = Vector2(
+			clampf(c.x - _tension_arc.size.x * 0.5, ARC_MARGIN_PX, max_x),
+			clampf(c.y - _tension_arc.size.y * 0.5, ARC_MARGIN_PX, max_y))
 
 
 func _place_track_marker(marker: Control, track_w: float, value: float) -> void:

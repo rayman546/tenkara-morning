@@ -5,6 +5,7 @@ extends Node3D
 # tunables in data/rod_line.json. Gameplay never reads the sprung tip.
 const _RodVisualScript := preload("res://game/scripts/fishing/rod_visual.gd")
 const _LineChainScript := preload("res://game/scripts/fishing/line_chain.gd")
+const _FightCuesScript := preload("res://game/scripts/fishing/fight_cues.gd")
 const _ROD_LINE_CFG_PATH := "res://data/rod_line.json"
 
 
@@ -41,8 +42,22 @@ var _last_rod_tip_world: Vector3 = Vector3.ZERO
 ## Drawn-tip spring (visual only; get_rod_tip_world_pos() stays unsprung).
 var _rod_spring: RefCounted = _RodVisualScript.new()
 var _rod_spring_was_fighting: bool = false
+## r3 fix-up (SPEC A step 1, corrected): during FIGHTING the butt's NEUTRAL
+## azimuth is the horizontal direction to the fly captured ONCE when the state
+## enters FIGHTING (the hookset), not the live fly direction; steering rotates
+## from it. Cleared after the fight ends. Zero = not fighting / not captured.
+var _fight_butt_neutral: Vector3 = Vector3.ZERO
 var _line_chain: RefCounted = null
 var _rod_line_cfg: Dictionary = {}
+## Per-rod flex (data/items.json "flex", the bending fraction: 5:5 -> 0.5,
+## 7:3 -> 0.3) the drawn rod uses; < 0 = the rod carries none, fall back to
+## rod_line.json "action". Visual only, no gameplay stat reads it (r3 #A).
+var _rod_flex: float = -1.0
+## rod_line.json with the equipped rod's flex injected, cached per rod id so the
+## draw path never allocates a Dictionary per frame.
+var _rod_draw_cfg: Dictionary = {}
+var _rod_draw_cfg_id: String = ""
+var _rod_draw_cfg_flex: float = INF
 var _sasoi_bob: float = 0.0
 var _mouse_prev_y: float = 360.0
 var _fly_marker: MeshInstance3D = null
@@ -102,6 +117,10 @@ var _sun: DirectionalLight3D = null
 ## the game hour of the last applied day/night look blend (-1 = never applied).
 var _sleep_applied: bool = false
 var _last_daylight_hour: float = -1.0
+## Futon sleep (r3-C, playtest 2026-12-17): the area prop carrying an
+## "interact" block is the sleep target; data-driven, never hard-coded.
+var _futon_interact: Dictionary = {}
+var _futon_pos: Vector3 = Vector3.INF
 var _bank_mat: ShaderMaterial = null
 var _far_bank_mat: ShaderMaterial = null
 var _leaf_mat: Material = null
@@ -169,6 +188,7 @@ func _ready() -> void:
 		_build_pond_details(data)
 		_build_water_mist(data)
 	_build_props(data)
+	_futon_interact = _find_interact_prop(data)
 	_build_bridges(data)
 	_build_lots(data)
 	_build_lights(data)
@@ -189,6 +209,7 @@ func _ready() -> void:
 		_build_fishing_visuals()
 	_area_data_cache = data
 	_mount_hud(data)
+	_ensure_fight_cues()
 	_lanes = data.get("lanes", [])
 	apply_season_palette()
 	if get_tree().root.has_node("Clock"):
@@ -314,11 +335,89 @@ func _check_auto_sleep(clk: Node) -> void:
 	if hour < sleep_hour or hour >= wake_hour:
 		return
 	_sleep_applied = true
-	clk.call("apply_sleep", hour)
 	Game.current_area_id = "player_house"
 	Game.pending_spawn = Vector3(0.9, 0.0, -0.7)
-	Game.autosave()
+	_apply_sleep(clk)
 	Game.travel_to("res://game/scenes/player_house.tscn")
+
+
+## The shared sleep routine both paths use: apply Clock.apply_sleep for the
+## current hour (before/after midnight + wake hour live in Clock) and autosave
+## exactly once to slot 0. Callers set any state the save must carry (the 2 AM
+## path points Game at the player house first) and handle travel themselves:
+## the 2 AM path travels after, the futon path is already home.
+func _apply_sleep(clk: Node) -> void:
+	clk.call("apply_sleep", float(clk.get("hour")))
+	Game.autosave()
+
+
+## Futon sleep (r3-C, playtest note 163847): E on the futon between 18:00 and
+## 05:00 reuses the 2 AM auto-sleep path (Clock.apply_sleep + autosave) without
+## the home trip — the angler is already in the house — then fades the room out
+## and back in so the wake reads as morning, not a clock jump.
+func _sleep_in_futon() -> void:
+	if get_tree() == null or not get_tree().root.has_node("Clock"):
+		return
+	_apply_sleep(get_tree().root.get_node("Clock") as Node)
+	_futon_wake_fade()
+
+
+## Short fade-to-black and back (section C: "a short fade or the existing wake
+## message"): the overlay rides the HUD layer, is bound to its own tween (so
+## freeing the area mid-fade kills it), and never blocks the mouse.
+func _futon_wake_fade() -> void:
+	if _hud == null:
+		return
+	var fade := ColorRect.new()
+	fade.color = Color(0.0, 0.0, 0.0, 0.0)
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.add_child(fade)
+	var tw := fade.create_tween()
+	tw.tween_property(fade, "color:a", 1.0, 0.3)
+	tw.tween_interval(0.4)
+	tw.tween_property(fade, "color:a", 0.0, 0.5)
+	tw.tween_callback(fade.queue_free)
+
+
+## The area prop carrying an "interact" block (the futon); stores its position
+## and returns the interact dict, or {} when the area has none.
+func _find_interact_prop(data: Dictionary) -> Dictionary:
+	for raw in data.get("props", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var p := raw as Dictionary
+		var it: Variant = p.get("interact", null)
+		if it is Dictionary:
+			var pos: Variant = p.get("pos", null)
+			if typeof(pos) == TYPE_ARRAY and (pos as Array).size() == 3:
+				_futon_pos = _arr_vec3(pos as Array)
+			return it as Dictionary
+	return {}
+
+
+## Inside the futon's interact radius (data "radius_m", default 1.8 m).
+func _near_futon() -> bool:
+	if _futon_interact.is_empty() or _futon_pos == Vector3.INF or _angler == null:
+		return false
+	var radius := float(_futon_interact.get("radius_m", 1.8))
+	var d := Vector2(
+		_angler.global_position.x - _futon_pos.x,
+		_angler.global_position.z - _futon_pos.z)
+	return d.length() <= radius
+
+
+## Inside the sleep window [sleep_from_hour, sleep_to_hour), wrapping past
+## midnight by default (18:00 through 05:00, 05:00 excluded).
+func _futon_sleep_window() -> bool:
+	var from_hour := float(_futon_interact.get("sleep_from_hour", 18.0))
+	var to_hour := float(_futon_interact.get("sleep_to_hour", 5.0))
+	var hour := 12.0
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		hour = float(get_tree().root.get_node("Clock").get("hour"))
+	if to_hour > from_hour:
+		return hour >= from_hour and hour < to_hour
+	return hour >= from_hour or hour < to_hour
 
 
 ## Re-apply the day/night daylight blend when the game hour has drifted a full
@@ -338,6 +437,7 @@ func _refresh_daylight(force: bool = false) -> void:
 		return
 	_last_daylight_hour = hour
 	_look.apply_daylight(hour)
+	_apply_pool_lights(hour)
 
 
 func _process_aim_and_cast(delta: float) -> void:
@@ -636,6 +736,11 @@ func _update_context_hint(_delta: float) -> void:
 		var sitting: bool = idle != null and bool(idle.get("active"))
 		_hud.call("set_context_hint", "E stand up (idle fishing)" if sitting else "E sit & idle fish")
 		return
+	if _near_futon():
+		var sleep_label := str(_futon_interact.get("label", "Sleep until morning"))
+		var tired_label := str(_futon_interact.get("not_tired_text", "Not tired yet"))
+		_hud.call("set_context_hint", "E %s" % (sleep_label if _futon_sleep_window() else tired_label))
+		return
 	var sp := _nearest_signpost(2.0)
 	if not sp.is_empty():
 		if str(sp.get("status", "open")) == "closed":
@@ -704,6 +809,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("interact"):
+		if _near_futon():
+			if _futon_sleep_window():
+				_sleep_in_futon()
+			get_viewport().set_input_as_handled()
+			return
 		if _near_camp_chair():
 			var idle := _idle_node()
 			if idle != null:
@@ -941,6 +1051,17 @@ func _on_fishing_state_changed(st: String) -> void:
 		_angler.play("net")
 	elif st == "IDLE":
 		_angler.play("idle")
+
+
+## One FightCues node per session (root-scoped, survives area travel): the two
+## tension loops + gamepad rumble for every fight (spec 3b "Cues").
+func _ensure_fight_cues() -> void:
+	var r := get_tree().root
+	if r == null or r.has_node("FightCues"):
+		return
+	var cues: Node = _FightCuesScript.new()
+	cues.name = "FightCues"
+	r.add_child(cues)
 
 
 ## Mount the per-area HUD layers. The ShopPanel rides along in any area that
@@ -1581,8 +1702,14 @@ func _model_local_aabb(root: Node) -> AABB:
 	return AABB(lo, hi - lo)
 
 
-## Warm dawn light pools (pillar 3): one shadowless OmniLight3D per "lights"
-## entry, so the gravel spit / cliff seam read as lit spots at dawn.
+## Warm dawn/dusk light pools (pillar 3): one shadowless OmniLight3D per "lights"
+## entry, so the gravel spit / cliff seam read as lit spots at dawn. r3 #B:
+## the pools follow the clock — energy = data energy x SceneLook.pool_light_at
+## (hour), applied in _refresh_daylight (0 at night: moon + ambient only).
+var _pool_lights: Array[OmniLight3D] = []
+var _pool_light_base_energy: Array[float] = []
+
+
 func _build_lights(data: Dictionary) -> void:
 	var lights: Variant = data.get("lights", [])
 	if not (lights is Array):
@@ -1596,11 +1723,23 @@ func _build_lights(data: Dictionary) -> void:
 		li.name = "PoolLight_%d" % i
 		li.position = _arr_vec3(ld.get("pos", [0.0, 2.0, 0.0]))
 		li.light_color = _arr_color(ld.get("color", [1.0, 0.85, 0.62]))
-		li.light_energy = float(ld.get("energy", 2.0))
+		var base_energy := float(ld.get("energy", 2.0))
+		li.light_energy = base_energy
 		li.omni_range = float(ld.get("range", 6.0))
 		li.omni_attenuation = float(ld.get("attenuation", 1.5))
 		li.shadow_enabled = false
 		add_child(li)
+		_pool_lights.append(li)
+		_pool_light_base_energy.append(base_energy)
+
+
+## Scale every pool light by the hour-keyed "pool_light" multiplier (r3 #B):
+## dawn/dusk keep their purpose, full day stays low, night is 0 (moon +
+## ambient only, so the night reads evenly lit instead of a spotlight).
+func _apply_pool_lights(hour: float) -> void:
+	var pool_mul := SceneLook.pool_light_at(hour)
+	for i in _pool_lights.size():
+		_pool_lights[i].light_energy = float(_pool_light_base_energy[i]) * pool_mul
 
 
 func _build_colliders(data: Dictionary) -> void:
@@ -1752,6 +1891,7 @@ func _build_fishing_visuals() -> void:
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(_ROD_LINE_CFG_PATH))
 		if parsed is Dictionary:
 			_rod_line_cfg = parsed
+	_refresh_rod_flex()
 	# Tapered camera-facing ribbon rod (R3): unshaded, double-sided, vertex colors.
 	_rod_mesh = RibbonMesh.new()
 	_rod_node = MeshInstance3D.new()
@@ -2091,11 +2231,27 @@ func _update_fishing_visuals(delta: float) -> void:
 		# Side pressure runs along the camera's flattened right axis, so "steer
 		# right" matches the screen whatever the camera yaw.
 		var side_vec := Vector3.ZERO
+		var cam_right := Vector3.ZERO
+		# r3 fix-up (SPEC A step 1, corrected): only the STEERING moves out of the
+		# drawn bend vector (it swings the butt instead -- r3 doc: "Steering no
+		# longer goes into the bend vector"); the fish pull stays as the drawn
+		# blade's side pressure. The gameplay tip keeps the full legacy vector.
+		var draw_side := Vector3.ZERO
 		if st == "FIGHTING":
-			var cam_right := _camera.global_transform.basis.x if _camera != null else Vector3.RIGHT
+			cam_right = _camera.global_transform.basis.x if _camera != null else Vector3.RIGHT
 			cam_right.y = 0.0
 			cam_right = cam_right.normalized() if cam_right.length_squared() > 0.0001 else Vector3.RIGHT
 			side_vec = cam_right * (f.get_rod_angle() * 0.85)
+			# Rod bends toward the running fish (spec 3b / Topher B): the fish's
+			# lateral offset from the line's origin steers the drawn bend toward
+			# the fish, on top of the fish-pull side pressure (rod.pull_gain in
+			# data/rod_line.json).
+			var fight_node: Variant = f.get("fight")
+			var lat_off: float = float(fight_node.fish_x) if fight_node != null else (f.get_fish_world_pos() - hand).dot(cam_right)
+			var pull_gain: float = _rod_cfg_f("pull_gain", 0.9)
+			var pull_side := clampf(lat_off / 2.0, -1.0, 1.0) * tension * pull_gain
+			side_vec += cam_right * pull_side
+			draw_side = cam_right * pull_side
 
 		# Rod tip: stays inside viewport, bends toward the fly + side pressure.
 		# While DRIFTING the tip height follows rod_tip_height and drag_tension
@@ -2128,16 +2284,74 @@ func _update_fishing_visuals(delta: float) -> void:
 		var fighting := st == "FIGHTING"
 		if _rod_spring_was_fighting and not fighting:
 			_rod_spring.call("reset")
+			# r3 fix-up: the hookset-neutral butt azimuth lives only for the fight.
+			_fight_butt_neutral = Vector3.ZERO
 		_rod_spring_was_fighting = fighting
+		_refresh_rod_flex()
 		var base_reach := rod_tip - hand - side_vec
+		# r3 fix (reviewer): the butt direction is built the SAME way for every
+		# steer value, including 0: the FIGHTING neutral azimuth (direction to the
+		# fly captured ONCE at the hookset -- see _fight_butt_neutral) yawed toward
+		# the steer side by abs(rod_angle) * rod.butt_lean_deg, then re-elevated to
+		# the unflexed base_reach tilt. There is no zero-steer fallback any more, so
+		# releasing or re-applying steering cannot jump the rod in yaw or elevation.
+		var butt_dir := Vector3.ZERO
+		var fish_dir := Vector3.ZERO
+		if st == "FIGHTING":
+			var steer: float = float(f.get_rod_angle())
+			var base_dir_n := base_reach.normalized() if base_reach.length_squared() > 1e-8 else Vector3.FORWARD
+			# r3 fix-up spec (1): the butt direction IS the unflexed rod direction
+			# (the base_reach tilt, unchanged), rotated about UP by
+			# rod_angle * rod.butt_lean_deg -- for EVERY steer value including 0
+			# (rot -> 0 smoothly), so releasing/re-applying steering cannot jump
+			# the rod, and the first drawn segment equals butt_dir.
+			# r3 fix-up (SPEC A step 1, corrected): the neutral azimuth is the
+			# horizontal direction to the FLY captured ONCE entering FIGHTING
+			# (hookset), NOT the live fish direction: drift.fly_pos is frozen while
+			# fighting, so a running fish leaves the butt line (h != 0) and the
+			# bend arcs back to it. Captured on the first fighting frame; cleared
+			# on leaving FIGHTING.
+			if _fight_butt_neutral.length_squared() < 1e-8:
+				var fly_cap: Vector3 = f.drift.fly_pos
+				var cap := Vector3(fly_cap.x - hand.x, 0.0, fly_cap.z - hand.z)
+				_fight_butt_neutral = cap.normalized() if cap.length_squared() > 1e-8 else Vector3.FORWARD
+			var flat := _fight_butt_neutral
+			if flat.length_squared() < 1e-8:
+				flat = Vector3(base_dir_n.x, 0.0, base_dir_n.z)
+				flat = flat.normalized() if flat.length_squared() > 1e-8 else Vector3.FORWARD
+			var lean_rad: float = deg_to_rad(_rod_cfg_f("butt_lean_deg", 40.0)) * absf(steer)
+			var rot := 0.0
+			if lean_rad > 1e-9:
+				# Empirical sign: pick the rotation that actually moves the butt
+				# toward the steer side (never assume a yaw handedness).
+				var toward := cam_right * signf(steer)
+				rot = lean_rad if flat.rotated(Vector3.UP, lean_rad).dot(toward) > flat.rotated(Vector3.UP, -lean_rad).dot(toward) else -lean_rad
+			var butt_horiz := flat.rotated(Vector3.UP, rot)
+			var cos_e := sqrt(maxf(0.0, 1.0 - base_dir_n.y * base_dir_n.y))
+			butt_dir = Vector3(butt_horiz.x * cos_e, base_dir_n.y, butt_horiz.z * cos_e)
+			# r3 fix-up spec (2): h is the fish's horizontal lateral offset from
+			# the butt line, dot(fish - HAND, horizontal perpendicular of
+			# butt_dir) -- so pass the fish offset from the HAND (the rod tip
+			# already carries the legacy side pressure, which would otherwise
+			# subtract from h and flip the cue). Unscaled: tension already
+			# scales the total bend via tip_bend_deg; rod_visual derives the
+			# fish/droop share from the lateral offset only, so an edge-on fish
+			# bends with droop only.
+			fish_dir = fly_p - hand
 		var rod_pts: PackedVector3Array = _rod_spring.call(
-				"bend_points", hand, base_reach.normalized(), Vector3.UP, side_vec, rod_load,
-				base_reach.length(), _rod_line_cfg)
-		var tip_off: Vector3 = _rod_spring.call("step", delta, rod_load, _rod_line_cfg)
+				"bend_points", hand, base_reach.normalized(), Vector3.UP, draw_side, rod_load,
+				base_reach.length(), _rod_draw_cfg, butt_dir, fish_dir)
+		var tip_off: Vector3 = _rod_spring.call("step", delta, rod_load, _rod_draw_cfg)
 		if tip_off != Vector3.ZERO:
 			var tip_w := rod_pts.size() - 1
 			for i in rod_pts.size():
 				rod_pts[i] += tip_off * (float(i) / float(tip_w))
+		# r3 fix-up spec (1): NO post-bend rigid lean/offset of any kind on
+		# rod_pts (only the spring tip_off above). The old linear side_vec lean
+		# reintroduced steering and fish pull as a whole-rod rigid lean: the
+		# first segment stopped equalling butt_dir and the unflexed elevation
+		# changed. The drawn rod reads the arc from bend_points alone; the
+		# gameplay tip (_last_rod_tip_world) keeps the legacy side pressure.
 		_draw_polyline_ribbon(_rod_mesh, rod_pts, 0.030, 0.010,
 				Color(0.55, 0.36, 0.16), Color(0.76, 0.56, 0.30))
 
@@ -2165,6 +2379,28 @@ func _update_fishing_visuals(delta: float) -> void:
 func _rod_cfg_f(key: String, dflt: float) -> float:
 	var rod: Variant = _rod_line_cfg.get("rod", {})
 	return float(rod.get(key, dflt)) if rod is Dictionary else dflt
+
+
+## Per-rod flex of the equipped rod (data/items.json "flex"), read back as the
+## `_rod_flex` property; the drawn rod + tip spring use `_rod_draw_cfg`. Rebuilds
+## the cached Dictionary only when the equipped rod (or its flex) changes.
+func _refresh_rod_flex() -> void:
+	var rod_id := ""
+	var root := get_tree().root if get_tree() != null else null
+	if root != null and root.has_node("Game") and root.has_node("Registry"):
+		var lo: Variant = root.get_node("Game").get("active_loadout")
+		if lo != null:
+			rod_id = str(lo.get("rod_id"))
+		var item: Dictionary = (root.get_node("Registry") as Node).call("get_item", rod_id)
+		_rod_flex = float(item.get("flex", -1.0))
+	if rod_id == _rod_draw_cfg_id and _rod_flex == _rod_draw_cfg_flex:
+		return
+	_rod_draw_cfg_id = rod_id
+	_rod_draw_cfg_flex = _rod_flex
+	_rod_draw_cfg = _rod_line_cfg.duplicate(true)
+	var rod_sec: Variant = _rod_draw_cfg.get("rod", {})
+	if rod_sec is Dictionary and _rod_flex > 0.0:
+		(rod_sec as Dictionary)["flex"] = _rod_flex
 
 
 func _cam_axis_flat(basis_axis: Vector3, dflt: Vector3) -> Vector3:
@@ -2706,9 +2942,11 @@ func get_occlusion_screen_fraction() -> float:
 
 ## Terrain-model areas (m8): load the baked glb at runtime exactly like
 ## tools/gshot_driver.gd _place_model does, and turn every 'waters' entry into
-## a water box whose TOP sits at its level. The riffle (level_x) is one box at
-## the middle level, rotated around z so its top falls from level_x[0] at
-## min_x to level_x[1] at max_x. Areas without 'terrain'/'waters' build as before.
+## a water box whose TOP sits at its level. The riffle (level_x) is a wedge
+## (_add_wedge) whose top falls from level_x[0] at min_x to level_x[1] at
+## max_x, with vertical end faces flush to its axis-aligned neighbours (an old
+## rotated box left a slit the camera saw into: look-notes/fight-cues-dark-line).
+## Areas without 'terrain'/'waters' build as before.
 func _build_terrain_model(terrain: Dictionary) -> void:
 	var path := str(terrain.get("model", ""))
 	if path == "":
@@ -2850,25 +3088,103 @@ func _build_waters(data: Dictionary) -> void:
 		var max_x := float(w.get("max_x", 0.0))
 		var min_z := float(w.get("min_z", 0.0))
 		var max_z := float(w.get("max_z", 0.0))
-		var mid_level: float
-		var level_x: Variant = w.get("level_x", null)
-		if level_x is Array and (level_x as Array).size() >= 2:
-			var l0 := float((level_x as Array)[0])
-			var l1 := float((level_x as Array)[1])
-			mid_level = (l0 + l1) * 0.5
-		else:
-			mid_level = float(w.get("level", 0.0))
-		var pos := Vector3((min_x + max_x) * 0.5, mid_level - thick * 0.5, (min_z + max_z) * 0.5)
 		var box_name := "Water_" + str(w.get("id", ""))
-		_add_box(box_name, pos, Vector3(max_x - min_x, thick, max_z - min_z), SceneLook.water_material(color, "stream"))
+		var mat := SceneLook.water_material(color, "stream")
+		var level_x: Variant = w.get("level_x", null)
 		if level_x is Array and (level_x as Array).size() >= 2:
 			var l0 := float((level_x as Array)[0])
 			var l1 := float((level_x as Array)[1])
 			var span := max_x - min_x
 			if not is_equal_approx(span, 0.0) and not is_equal_approx(l0, l1):
-				var mi := get_node_or_null(box_name) as Node3D
-				if mi != null:
-					mi.rotation_degrees.z = -rad_to_deg(atan((l0 - l1) / span))
+				_add_wedge(box_name, min_x, max_x, min_z, max_z, l0, l1, thick, mat)
+				continue
+			# Flat level_x: one plain box at the middle level, as before.
+			_add_box(box_name, _water_box_pos(min_x, max_x, (l0 + l1) * 0.5, min_z, max_z, thick),
+					Vector3(span, thick, max_z - min_z), mat)
+			continue
+		var level := float(w.get("level", 0.0))
+		_add_box(box_name, _water_box_pos(min_x, max_x, level, min_z, max_z, thick),
+				Vector3(max_x - min_x, thick, max_z - min_z), mat)
+
+
+func _water_box_pos(min_x: float, max_x: float, level: float, min_z: float, max_z: float, thick: float) -> Vector3:
+	return Vector3((min_x + max_x) * 0.5, level - thick * 0.5, (min_z + max_z) * 0.5)
+
+
+## A water box with a sloped top (the riffle): the top runs from level l0 at
+## min_x down/up to l1 at max_x over a flat base at min(l0, l1), so both
+## vertical end faces stay flush with the axis-aligned neighbour boxes and no
+## slit can open along x (a rotated box corner pulled ~1 cm clear --
+## docs/art/look-notes/fight-cues-dark-line.md). Built as a closed solid from
+## flat-shaded quads; zero-area end faces (where the top meets the base) are
+## skipped.
+func _add_wedge(node_name: String, min_x: float, max_x: float, min_z: float, max_z: float,
+		l0: float, l1: float, thick: float, mat: Material) -> void:
+	var y_bot := minf(l0, l1)
+	var t00 := Vector3(min_x, l0, min_z)
+	var t10 := Vector3(max_x, l1, min_z)
+	var t01 := Vector3(min_x, l0, max_z)
+	var t11 := Vector3(max_x, l1, max_z)
+	var b00 := Vector3(min_x, y_bot, min_z)
+	var b10 := Vector3(max_x, y_bot, min_z)
+	var b01 := Vector3(min_x, y_bot, max_z)
+	var b11 := Vector3(max_x, y_bot, max_z)
+	var span := max_x - min_x
+	var vs := PackedVector3Array()
+	var ns := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var ix := PackedInt32Array()
+	var n_top := Vector3(-(l1 - l0), span, 0.0).normalized()
+	_wedge_face(vs, ns, uvs, ix, [t00, t10, t11, t01], n_top,
+			[Vector2(min_x, min_z), Vector2(max_x, min_z), Vector2(max_x, max_z), Vector2(min_x, max_z)])
+	_wedge_face(vs, ns, uvs, ix, [b00, b10, b11, b01], Vector3(0.0, -1.0, 0.0),
+			[Vector2(min_x, min_z), Vector2(max_x, min_z), Vector2(max_x, max_z), Vector2(min_x, max_z)])
+	_wedge_face(vs, ns, uvs, ix, [t00, t10, b10, b00], Vector3(0.0, 0.0, -1.0),
+			[Vector2(min_x, l0), Vector2(max_x, l1), Vector2(max_x, y_bot), Vector2(min_x, y_bot)])
+	_wedge_face(vs, ns, uvs, ix, [t01, t11, b11, b01], Vector3(0.0, 0.0, 1.0),
+			[Vector2(min_x, l0), Vector2(max_x, l1), Vector2(max_x, y_bot), Vector2(min_x, y_bot)])
+	if not is_equal_approx(l0, y_bot):
+		_wedge_face(vs, ns, uvs, ix, [t00, t01, b01, b00], Vector3(-1.0, 0.0, 0.0),
+				[Vector2(min_z, l0), Vector2(max_z, l0), Vector2(max_z, y_bot), Vector2(min_z, y_bot)])
+	if not is_equal_approx(l1, y_bot):
+		_wedge_face(vs, ns, uvs, ix, [t10, t11, b11, b10], Vector3(1.0, 0.0, 0.0),
+				[Vector2(min_z, l1), Vector2(max_z, l1), Vector2(max_z, y_bot), Vector2(min_z, y_bot)])
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vs
+	arrays[Mesh.ARRAY_NORMAL] = ns
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = ix
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = am
+	mi.material_override = mat
+	add_child(mi)
+
+
+## One quad as two triangles, wound so Godot shows the outward face: Godot
+## treats CLOCKWISE (as seen from the front) as front-facing, so the emitted
+## triangles must have their right-hand normal OPPOSING the outward normal n
+## (the fight-cues-3 regression: CCW winding had the sloped top culled and the
+## bare bed showed through the riffle). uq carries one UV per corner.
+func _wedge_face(vs: PackedVector3Array, ns: PackedVector3Array, uvs: PackedVector2Array,
+		ix: PackedInt32Array, q: Array[Vector3], n: Vector3, uq: Array[Vector2]) -> void:
+	var order: Array[int] = [0, 1, 2, 3]
+	if (q[1] - q[0]).cross(q[2] - q[0]).dot(n) > 0.0:
+		order = [0, 3, 2, 1]
+	var base := vs.size()
+	for i in order:
+		vs.append(q[i])
+		ns.append(n)
+		uvs.append(uq[i])
+	ix.push_back(base)
+	ix.push_back(base + 1)
+	ix.push_back(base + 2)
+	ix.push_back(base)
+	ix.push_back(base + 2)
+	ix.push_back(base + 3)
 
 
 func _build_terrain(data: Dictionary) -> void:

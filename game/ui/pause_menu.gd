@@ -2,6 +2,7 @@ extends CanvasLayer
 
 @onready var _box: PanelContainer = $PauseBox
 @onready var _status_label: Label = $PauseBox/VBox/StatusLabel
+@onready var _notes_label: Label = $PauseBox/VBox/NotesLabel
 
 var is_open: bool = false
 
@@ -31,6 +32,9 @@ func _ready() -> void:
 	var quit_btn := get_node_or_null("PauseBox/VBox/QuitButton") as Button
 	if quit_btn != null:
 		quit_btn.pressed.connect(func() -> void: get_tree().quit(0))
+	var gauge_btn := get_node_or_null("PauseBox/VBox/FightGaugeButton") as Button
+	if gauge_btn != null:
+		gauge_btn.pressed.connect(_on_fight_gauge_pressed)
 
 
 func toggle() -> void:
@@ -46,6 +50,13 @@ func open() -> void:
 		_box.visible = true
 	if _status_label != null:
 		_status_label.text = ""
+	if _notes_label != null:
+		if DevNotes.enabled(OS.is_debug_build()):
+			_notes_label.visible = true
+			_notes_label.text = "Playtest notes: %d" % DevNotes.count_new_notes(DevNotes.notes_dir())
+		else:
+			# Dev-only feature: release builds never touch the notes dir.
+			_notes_label.visible = false
 	var relax_btn := get_node_or_null("PauseBox/VBox/RelaxedCastToggle") as CheckButton
 	if relax_btn != null and get_tree() != null and get_tree().root.has_node("Game"):
 		relax_btn.button_pressed = bool(get_tree().root.get_node("Game").assists.get("relaxed_cast", false))
@@ -54,6 +65,9 @@ func open() -> void:
 		var mode: String = str(get_tree().root.get_node("Game").tuning.get("fight_mouse_steer_mode", "relative"))
 		steer_btn.set_pressed_no_signal(mode == "screen")
 		steer_btn.text = steer_label(mode)
+	var gauge_btn := get_node_or_null("PauseBox/VBox/FightGaugeButton") as Button
+	if gauge_btn != null and get_tree() != null and get_tree().root.has_node("Game"):
+		gauge_btn.text = gauge_label(str(get_tree().root.get_node("Game").tuning.get("fight_gauge", "arc")))
 	if get_tree() != null and get_tree().root.has_node("Clock"):
 		get_tree().root.get_node("Clock").paused = true
 
@@ -78,6 +92,36 @@ func _on_mouse_steer_toggled(on: bool) -> void:
 ## read as the current mode while the switch was off).
 static func steer_label(mode: String) -> String:
 	return "Mouse Steering: Screen" if mode == "screen" else "Mouse Steering: Relative"
+
+
+## The fight gauge button names the gauge in use (spec 3b: Arc / Full / Off).
+static func gauge_label(mode: String) -> String:
+	match mode:
+		"full":
+			return "Fight Gauge: Full"
+		"off":
+			return "Fight Gauge: Off"
+	return "Fight Gauge: Arc"
+
+
+## Cycle Arc -> Full -> Off -> Arc in Game.tuning (persists with the other
+## fight settings for the session; data/tuning.json is not editable in-game).
+func _on_fight_gauge_pressed() -> void:
+	if get_tree() == null or not get_tree().root.has_node("Game"):
+		return
+	var g: Node = get_tree().root.get_node("Game")
+	var mode := str(g.tuning.get("fight_gauge", "arc"))
+	match mode:
+		"arc":
+			mode = "full"
+		"full":
+			mode = "off"
+		_:
+			mode = "arc"
+	g.tuning["fight_gauge"] = mode
+	var btn := get_node_or_null("PauseBox/VBox/FightGaugeButton") as Button
+	if btn != null:
+		btn.text = gauge_label(mode)
 
 
 func _on_save() -> void:

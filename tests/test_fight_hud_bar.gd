@@ -199,12 +199,24 @@ func test_struggle_track_tension_meter_assist(t) -> void:
 		return
 	_start_fight(f, hud)
 	f.rod_angle_input = 0.0
+	# The FightPanel bar assertions only hold for the "full" gauge; the default
+	# "arc" gauge replaces the bars with the TensionArc (test_fight_cues).
+	var prev_gauge: Variant = g.tuning.get("fight_gauge", "arc")
+	g.tuning["fight_gauge"] = "full"
 	g.assists["show_tension_meter"] = false
 	hud.call("refresh")
 	t.assert_true(not bool(panel.visible), "show_tension_meter assist off must hide FightPanel in FIGHTING")
 	g.assists["show_tension_meter"] = true
 	hud.call("refresh")
 	t.assert_true(bool(panel.visible), "show_tension_meter assist on must show FightPanel in FIGHTING")
+	# Mirror case: with the default "arc" gauge, FightPanel hides and TensionArc shows.
+	g.tuning["fight_gauge"] = "arc"
+	hud.call("refresh")
+	var arc: Control = hud.get_node_or_null("TensionArc") as Control
+	t.assert_true(arc != null, "fishing_hud must contain a TensionArc control")
+	t.assert_true(not bool(panel.visible), "default arc gauge must hide FightPanel in FIGHTING")
+	t.assert_true(arc != null and bool(arc.visible), "default arc gauge must show TensionArc in FIGHTING")
+	g.tuning["fight_gauge"] = prev_gauge
 	g.assists["show_tension_meter"] = true
 	f.rod_angle_input = 0.0
 	f.reset()

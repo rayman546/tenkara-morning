@@ -39,6 +39,9 @@ static var _daylight_frames: Array = []
 ## sun_rotation_deg) or "mirror" (same elevation, azimuth mirrored about
 ## south). Empty when the file has no sun_path.
 static var _sun_path_frames: Array = []
+## data/daylight.json "pool_light" keyframes (r3 #B): sorted [{hour, value}],
+## the 0..1 energy multiplier for the area pool lights. Empty when missing.
+static var _pool_light_frames: Array = []
 
 
 func _init() -> void:
@@ -396,7 +399,55 @@ static func _load_daylight_frames() -> Array:
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["hour"]) < float(b["hour"]))
 	_daylight_frames = out
 	_sun_path_frames = _parse_sun_path(parsed)
+	_pool_light_frames = _parse_pool_light(parsed)
 	return out
+
+
+## Parse the "pool_light" keyframes (docs/design/2026-12-17-playtest-r3.md B):
+## {hour: 0..1} energy multiplier for the area's dawn/dusk light pools. Sorted
+## by hour; junk entries skipped, so an empty Array when the file has no key.
+static func _parse_pool_light(parsed: Dictionary) -> Array:
+	var pl: Variant = parsed.get("pool_light", null)
+	if not (pl is Dictionary):
+		return []
+	var src: Dictionary = pl
+	var out: Array = []
+	for k in src.keys():
+		var ks := str(k)
+		if not ks.is_valid_float():
+			continue
+		var v: Variant = src[k]
+		if v is float or v is int:
+			out.append({"hour": ks.to_float(), "value": float(v)})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["hour"]) < float(b["hour"]))
+	return out
+
+
+## The pool-light multiplier at `hour`: the two keyframes bracketing the hour
+## (wrapping at 24) linearly interpolated — the same scheme as daylight_blend.
+## Fallback 1.0 when data/daylight.json has no "pool_light" key (pools keep
+## their data energy, pre-r3 behaviour).
+static func pool_light_at(hour: float) -> float:
+	if _pool_light_frames.is_empty():
+		_load_daylight_frames()
+	if _pool_light_frames.is_empty():
+		return 1.0
+	var frames := _pool_light_frames
+	var h := fposmod(hour, 24.0)
+	var a: Dictionary = frames[frames.size() - 1]
+	var b: Dictionary = frames[0]
+	for i in frames.size():
+		if float(frames[i]["hour"]) <= h:
+			a = frames[i]
+			b = frames[(i + 1) % frames.size()]
+	var ha := float(a["hour"])
+	var hb := float(b["hour"])
+	if hb <= ha:
+		hb += 24.0
+		if h < ha:
+			h += 24.0
+	var t := clampf((h - ha) / maxf(0.0001, hb - ha), 0.0, 1.0)
+	return lerpf(float(a["value"]), float(b["value"]), t)
 
 
 ## Parse the "sun_path" keyframes (docs/design/2026-12-16-sun-path.md): {hour:

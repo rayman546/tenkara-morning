@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """sfx-synth: generate the game's placeholder sound effects and ambience beds procedurally (numpy only, deterministic).
-  tools/sfx-synth.py [outdir]     default outdir: game/assets/audio/
+  tools/sfx-synth.py [outdir] [--only name,name]     default outdir: game/assets/audio/; --only restricts which sounds are written
 Writes 16-bit mono 44.1 kHz WAVs and prints one JSON line per file (name, seconds, peak, rms). Placeholders: Topher may replace
 any of them with recorded or downloaded sounds of the same name later; the game only cares about the file names."""
 import json, os, sys, wave
@@ -121,20 +121,73 @@ def coin():
     return norm(x * env(n, 0.002, 0.3, 2), 0.45)
 
 
-def write(path, x):
+def write(path, x, loop=False):
     x = np.clip(x, -1, 1); pcm = (x * 32767).astype("<i2")
     with wave.open(path, "wb") as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
-    print(json.dumps({"file": os.path.basename(path), "seconds": round(len(x) / SR, 2), "peak": round(float(np.max(np.abs(x))), 3), "rms": round(float(np.sqrt(np.mean(x * x))), 4)}))
+    if loop:
+        set_import_loop(path, len(x))
+    print(json.dumps({"file": os.path.basename(path), "seconds": round(len(x) / SR, 2), "peak": round(float(np.max(np.abs(x))), 3), "rms": round(float(np.sqrt(np.mean(x * x))), 4), "loop": loop}))
+
+
+def set_import_loop(wav_path, nframes):
+    """Edit the sibling <wav>.import so the file loops seamlessly in Godot
+    (edit/loop_mode=1, loop_end = sample count). Idempotent; safe before/after --import."""
+    imp = wav_path + ".import"
+    if not os.path.exists(imp):
+        print(json.dumps({"warn": "no .import yet for %s; run --import then re-run to set loop" % os.path.basename(wav_path)}))
+        return
+    with open(imp, "r", encoding="utf-8") as fh: txt = fh.read()
+    import re
+    txt = re.sub(r"^edit/loop_mode=.*$", "edit/loop_mode=1", txt, flags=re.M)
+    txt = re.sub(r"^edit/loop_end=.*$", "edit/loop_end=%d" % nframes, txt, flags=re.M)
+    with open(imp, "w", encoding="utf-8") as fh: fh.write(txt)
+
+
+def line_hum():
+    """Seamless 2 s loop (docs/design/2026-12-16-fight-cues-fish-loss.md): low tonal hum ~110 Hz with a soft octave and a little air."""
+    n = int(2.5 * SR)
+    wobble = 1.0 + 0.015 * smooth_noise(n, 1.5)                       # gentle pitch drift
+    tone = np.sin(2 * np.pi * 110 * np.cumsum(wobble) / SR)
+    tone += 0.4 * np.sin(2 * np.pi * 220 * np.cumsum(wobble) / SR + 0.7)
+    air = band(tilt(rng.standard_normal(n), -4), 90, 700) * (0.5 + 0.5 * smooth_noise(n, 2.0))
+    x = norm(tone) * 0.7 + norm(air) * 0.25
+    return norm(seamless(x, 0.5), 0.6)                                # 2.5 s in, 0.5 s crossfade -> exactly 2.0 s
+
+
+def line_creak():
+    """Seamless 2 s loop: taut creak/squeal, ~900 Hz band with slow wobble."""
+    n = int(2.5 * SR)
+    wobble = smooth_noise(n, 2.0)                                     # slow 0..1 modulation
+    f = 900 * (0.92 + 0.16 * wobble)
+    squeal = np.sin(2 * np.pi * np.cumsum(f) / SR)
+    scr = band(rng.standard_normal(n), 600, 1600) * (0.3 + 0.7 * wobble)
+    grit = band(rng.standard_normal(n), 2000, 5000) * wobble
+    x = norm(squeal) * 0.5 + norm(scr) * 0.4 + norm(grit) * 0.15
+    return norm(seamless(x, 0.5), 0.55)
 
 
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game", "assets", "audio")
+    args = sys.argv[1:]
+    only = None
+    for a in args:
+        if a.startswith("--only"):
+            only = a.split("=", 1)[1] if "=" in a else None
+            if only is None:
+                i = args.index(a); only = args[i + 1]; args = args[:i] + args[i + 2:]
+            else:
+                args = [x for x in args if x != a]
+    out = args[0] if args else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game", "assets", "audio")
     os.makedirs(out, exist_ok=True)
     sounds = {"amb_stream": stream_loop(), "amb_pond": pond_loop(), "cast_whoosh": cast_whoosh(), "fly_plop": fly_plop(),
               "rise_splash": splash(0.5, 0.45), "fish_splash": splash(1.2, 0.9), "line_snap": line_snap(), "coin": coin()}
     for i in range(3): sounds[f"step_grass_{i}"] = footstep(i)
-    for k, v in sounds.items(): write(os.path.join(out, k + ".wav"), v)
+    # fight-cue loops generated AFTER footsteps so the shared rng never shifts committed step_grass bytes
+    sounds["line_hum"] = line_hum(); sounds["line_creak"] = line_creak()
+    if only:
+        wanted = set(only.split(","))
+        sounds = {k: v for k, v in sounds.items() if k in wanted}
+    for k, v in sounds.items(): write(os.path.join(out, k + ".wav"), v, loop=(k in ("line_hum", "line_creak")))
 
 
 main()

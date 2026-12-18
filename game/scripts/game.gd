@@ -31,6 +31,10 @@ var _fade_rect: ColorRect = null
 
 func _ready() -> void:
 	tuning = DataLoader.load_tuning()
+	# Fight gauge default (spec 3b, Topher 12-16): the minimal tension Arc is
+	# ON by default; the pause menu cycles Arc / Full / Off in this same dict.
+	if not tuning.has("fight_gauge"):
+		tuning["fight_gauge"] = "arc"
 	if loadouts.is_empty():
 		loadouts.append(Loadout.new())
 	sync_loadout_modifiers()
@@ -42,6 +46,11 @@ func _ready() -> void:
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade_layer.add_child(_fade_rect)
 	add_child(_fade_layer)
+	# F1 playtest notes (dev builds only): capture frame, pin spots, save JSON + png.
+	if DevNotes.enabled(OS.is_debug_build()):
+		var notes_scene: PackedScene = load("res://game/ui/dev_notes.tscn")
+		if notes_scene != null:
+			add_child(notes_scene.instantiate())
 
 
 ## Writes the current state to save slot 0. Pure side effect on disk: does not

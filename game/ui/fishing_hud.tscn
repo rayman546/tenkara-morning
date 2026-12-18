@@ -1,6 +1,7 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://game/ui/fishing_hud.gd" id="1"]
+[ext_resource type="Script" path="res://game/ui/tension_arc.gd" id="11"]
 [ext_resource type="Script" path="res://game/ui/swim_icon.gd" id="10"]
 [ext_resource type="Texture2D" path="res://game/assets/ui/icon_rod.png" id="2"]
 [ext_resource type="Texture2D" path="res://game/assets/ui/icon_coin.png" id="3"]
@@ -161,6 +162,23 @@ theme_type_variation = &"DarkLabel"
 text = "Rise! Strike!"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="TensionArc" type="Control" parent="."]
+visible = false
+layout_mode = 3
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -70.0
+offset_top = -252.0
+offset_right = 70.0
+offset_bottom = -172.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("11")
 
 [node name="FightPanel" type="PanelContainer" parent="."]
 visible = false

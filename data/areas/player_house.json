@@ -58,7 +58,7 @@
 		{"model": "res://game/assets/models/ph_sandals.glb", "pos": [1.0, 0.0, -0.9], "rot_y": 0, "target_height_m": 0.09, "snap_ground": false},
 		{"model": "res://game/assets/models/ph_wall_unit.glb", "pos": [3.85, 0.36, -4.66], "rot_y": 90, "target_height_m": 1.5, "snap_ground": false, "solid": true, "size": [0.6, 1.5, 1.0]},
 		{"model": "res://game/assets/models/ph_tansu.glb", "pos": [2.0, 0.54, -10.25], "rot_y": 0, "target_height_m": 0.8, "snap_ground": false, "solid": true, "size": [0.9, 0.8, 0.5]},
-		{"model": "res://game/assets/models/ph_futon.glb", "pos": [3.3, 0.54, -8.9], "rot_y": 0, "target_height_m": 0.3, "snap_ground": false, "solid": true, "size": [0.95, 0.3, 1.9]},
+		{"model": "res://game/assets/models/ph_futon.glb", "pos": [3.3, 0.54, -8.9], "rot_y": 0, "target_height_m": 0.3, "snap_ground": false, "solid": true, "size": [0.95, 0.3, 1.9], "interact": {"id": "futon", "label": "Sleep until morning", "not_tired_text": "Not tired yet", "sleep_from_hour": 18.0, "sleep_to_hour": 5.0, "radius_m": 1.8}},
 		{"model": "res://game/assets/models/ph_chabudai.glb", "pos": [1.5, 0.54, -7.9], "rot_y": 0, "target_height_m": 0.48, "snap_ground": false, "solid": true, "size": [0.9, 0.5, 0.9]},
 		{"model": "res://game/assets/models/ph_creel.glb", "pos": [1.0, 0.54, -6.4], "rot_y": 0, "target_height_m": 0.34, "snap_ground": false},
 		{"model": "res://game/assets/models/ph_red_box_shelf.glb", "pos": [0.85, 0.54, -9.4], "rot_y": 0, "target_height_m": 0.95, "snap_ground": false, "solid": true, "size": [1.0, 0.95, 0.45]},
