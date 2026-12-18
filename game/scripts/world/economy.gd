@@ -1,6 +1,10 @@
 extends Node
 
 var _species_by_id: Dictionary = {}
+## Species ids sold to Hana each day (order + duplicates kept), rotated into
+## yesterday_sold on day rollover (docs/design/2026-12-18-fish-market-install.md).
+var sold_today: Array[String] = []
+var yesterday_sold: Array[String] = []
 
 
 func _ready() -> void:
@@ -9,6 +13,30 @@ func _ready() -> void:
 		if typeof(raw) == TYPE_DICTIONARY:
 			var sp := raw as Dictionary
 			_species_by_id[str(sp.get("id", ""))] = sp
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		get_tree().root.get_node("Clock").day_changed.connect(on_day_changed)
+
+
+## Day rollover: today's sales become yesterday's; a sales-free day leaves
+## yesterday_sold empty.
+func on_day_changed(_day: int) -> void:
+	yesterday_sold = sold_today.duplicate()
+	sold_today.clear()
+
+
+## Economy slice for the save game (Game.serialize_state/apply_state).
+func to_dict() -> Dictionary:
+	return {"sold_today": sold_today.duplicate(), "yesterday_sold": yesterday_sold.duplicate()}
+
+
+## Restores from a save blob; missing keys default to empty lists (old saves).
+func from_dict(d: Dictionary) -> void:
+	sold_today.clear()
+	for raw in d.get("sold_today", []):
+		sold_today.append(str(raw))
+	yesterday_sold.clear()
+	for raw in d.get("yesterday_sold", []):
+		yesterday_sold.append(str(raw))
 
 
 ## The one base-price formula (docs/design/2026-12-16-trophy-price.md):
@@ -99,8 +127,10 @@ func sell_all_creel() -> int:
 	var cr := get_tree().root.get_node("Creel")
 	var g := get_tree().root.get_node("Game")
 	var total := 0
-	for f in cr.items():
-		total += sell_price(f as Dictionary)
+	for raw in cr.items():
+		var f := raw as Dictionary
+		total += sell_price(f)
+		sold_today.append(str(f.get("species_id", "")))
 	g.money += total
 	cr.clear()
 	return total
