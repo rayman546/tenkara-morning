@@ -4,11 +4,11 @@ extends CanvasLayer
 @onready var _tabs: TabContainer = $NotebookBox/VBox/Tabs
 @onready var _net_decor: TextureRect = $NotebookBox/VBox/Tabs/Gear/VBox/TopRow/NetDecor
 @onready var _gear_label: Label = $NotebookBox/VBox/Tabs/Gear/VBox/TopRow/GearLabel
-@onready var _gear_icons: HBoxContainer = $NotebookBox/VBox/Tabs/Gear/VBox/GearIcons
+@onready var _gear_icons: Container = $NotebookBox/VBox/Tabs/Gear/VBox/GearIcons
 @onready var _flybox_decor: TextureRect = $NotebookBox/VBox/Tabs/Gear/VBox/FlyBoxRow/FlyBoxDecor
 @onready var _flybox_label: Label = $NotebookBox/VBox/Tabs/Gear/VBox/FlyBoxRow/FlyBoxLabel
 @onready var _stream_label: Label = $NotebookBox/VBox/Tabs/Stream/VBox/StreamLabel
-@onready var _hatch_icons: HBoxContainer = $NotebookBox/VBox/Tabs/Stream/VBox/HatchIcons
+@onready var _hatch_icons: Container = $NotebookBox/VBox/Tabs/Stream/VBox/HatchIcons
 @onready var _creel_decor: TextureRect = $NotebookBox/VBox/Tabs/Creel/VBox/HeaderRow/CreelDecor
 @onready var _creel_label: Label = $NotebookBox/VBox/Tabs/Creel/VBox/HeaderRow/CreelLabel
 @onready var _creel_list: VBoxContainer = $NotebookBox/VBox/Tabs/Creel/VBox/CreelScroll/CreelList
@@ -16,12 +16,21 @@ extends CanvasLayer
 @onready var _catalog_grid: GridContainer = $NotebookBox/VBox/Tabs/Catalog/VBox/CatalogScroll/CatalogGrid
 
 var is_open: bool = false
+## Last fitted panel width (px); 0 before the first _fit_box().
+var _fit_w := 0.0
 
 
 func _ready() -> void:
 	var close_btn := get_node_or_null("NotebookBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
+	_gear_icons = _row_to_flow(_gear_icons)
+	_hatch_icons = _row_to_flow(_hatch_icons)
+	for page_name in ["Gear", "Stream", "Creel", "Catalog"]:
+		_scroll_tab_page(_tabs.get_node_or_null(page_name))
+	if get_viewport() != null:
+		get_viewport().size_changed.connect(_fit_box)
+	_fit_box()
 	refresh()
 
 
@@ -64,6 +73,107 @@ func _clear_children(node: Node) -> void:
 	for ch in node.get_children():
 		node.remove_child(ch)
 		ch.queue_free()
+
+
+## Fixed-width card rows (180-220 px cards) push the panel off a narrow window
+## (docs/design/2026-12-18-ui-fit.md): swap the row for an HFlowContainer so the
+## cards wrap to more lines instead of widening the panel.
+func _row_to_flow(row: Container) -> HFlowContainer:
+	if row == null or row.get_parent() == null:
+		return null
+	var parent := row.get_parent()
+	var idx := row.get_index()
+	var flow := HFlowContainer.new()
+	flow.name = row.name
+	var sep := row.get_theme_constant("separation")
+	if sep <= 0:
+		sep = 18
+	flow.add_theme_constant_override("separation", sep)
+	var kids := row.get_children()
+	parent.remove_child(row)
+	for k in kids:
+		row.remove_child(k)
+		flow.add_child(k)
+	parent.add_child(flow)
+	parent.move_child(flow, idx)
+	row.queue_free()
+	return flow
+
+
+## Tab pages without their own ScrollContainer get one, so tall content scrolls
+## instead of forcing the panel past a short window. Pages that already scroll
+## (Creel, Catalog) keep their VBox as a direct child: node paths stay intact.
+func _scroll_tab_page(page: Node) -> void:
+	if page == null or not (page is MarginContainer):
+		return
+	for c: Node in page.find_children("*", "ScrollContainer", true, false):
+		if c is ScrollContainer:
+			return
+	var scroll := ScrollContainer.new()
+	scroll.name = "TabScroll"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var kids := page.get_children()
+	for k: Node in kids:
+		page.remove_child(k)
+		scroll.add_child(k)
+		# Without EXPAND_FILL the ScrollContainer keeps the child at its minimum
+		# width, so labels wrap into narrow columns and cards stack vertically.
+		if k is Control:
+			(k as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	page.add_child(scroll)
+
+
+## Centred box capped at the viewport minus a margin, so the panel (and its
+## Close button and tab buttons) stays fully inside at 800x600 and tall-narrow
+## windows; unchanged 1040x600 at 1600x900.
+func _fit_box() -> void:
+	if _box == null:
+		return
+	var vp := get_viewport()
+	if vp == null:
+		return
+	var vs := vp.get_visible_rect().size
+	var w := minf(1040.0, maxf(320.0, vs.x - 24.0))
+	var h := minf(600.0, maxf(240.0, vs.y - 24.0))
+	_box.anchor_left = 0.5
+	_box.anchor_right = 0.5
+	_box.anchor_top = 0.5
+	_box.anchor_bottom = 0.5
+	_box.offset_left = -w * 0.5
+	_box.offset_top = -h * 0.5
+	_box.offset_right = w * 0.5
+	_box.offset_bottom = h * 0.5
+	_fit_w = w
+	_apply_catalog_card_width()
+
+
+## Catalog inner width: panel width minus the panel stylebox margins, the width
+## the grid actually gets inside CatalogScroll (cards wider than this show a
+## horizontal scrollbar).
+func _catalog_avail_width() -> float:
+	var w := _fit_w if _fit_w > 0.0 else 1040.0
+	if _box != null:
+		var sb := _box.get_theme_stylebox("panel")
+		if sb != null:
+			w -= sb.content_margin_left + sb.content_margin_right
+	return w
+
+
+## Card width for 4 columns + 3x14 px separation, clamped to the 160 px icon
+## and the original 220 px (unchanged at 1600x900).
+func _catalog_card_width() -> float:
+	return clampf((_catalog_avail_width() - 3.0 * 14.0) / 4.0, 160.0, 220.0)
+
+
+## Catalog keeps its 4 columns; the cards shrink (down to the 160 px icon) so
+## the grid fits a narrow window — unchanged 220 px cards at 1600x900.
+func _apply_catalog_card_width() -> void:
+	if _catalog_grid == null:
+		return
+	var cw := _catalog_card_width()
+	for ch in _catalog_grid.get_children():
+		ch.custom_minimum_size = Vector2(cw, 118.0)
 
 
 func refresh() -> void:
@@ -211,7 +321,7 @@ func refresh() -> void:
 				var caught: bool = j.has_caught(sid)
 				var card := VBoxContainer.new()
 				card.name = sid
-				card.custom_minimum_size = Vector2(220, 118)
+				card.custom_minimum_size = Vector2(_catalog_card_width(), 118.0)
 				var icon := SwimIcon.new()
 				icon.name = "Icon"
 				icon.custom_minimum_size = Vector2(160, 80)

@@ -18,6 +18,9 @@ var _npc_voice: String = "af_heart"
 func _ready() -> void:
 	_player = AudioStreamPlayer.new()
 	add_child(_player)
+	_chips_to_flow()
+	if get_viewport() != null:
+		get_viewport().size_changed.connect(_fit_box)
 	if get_tree() != null and get_tree().root.has_node("TtsClient"):
 		get_tree().root.get_node("TtsClient").audio_ready.connect(_on_audio_ready)
 	if get_tree() != null and get_tree().root.has_node("NpcClient"):
@@ -70,6 +73,60 @@ func open_for(npc_id: String) -> void:
 		_subtitles.visible = false
 
 
+## The four question chips live in an HFlowContainer under the same "Chips"
+## name (path lookups keep working) so long suggested questions wrap to a
+## second row instead of widening the panel past the window
+## (docs/design/2026-12-18-ui-fit.md).
+func _chips_to_flow() -> void:
+	var vbox := get_node_or_null("AskBox/VBox") as Node
+	if vbox == null:
+		return
+	var old := vbox.get_node_or_null("Chips") as HBoxContainer
+	if old == null:
+		return
+	var idx := old.get_index()
+	var flow := HFlowContainer.new()
+	flow.name = "Chips"
+	flow.add_theme_constant_override("separation", 6)
+	vbox.remove_child(old)
+	for k: Node in old.get_children():
+		old.remove_child(k)
+		flow.add_child(k)
+	vbox.add_child(flow)
+	vbox.move_child(flow, idx)
+	old.queue_free()
+	_fit_box()
+
+
+## Box width = the natural (one-row) chip width when the viewport allows it,
+## the viewport width when it does not (the flow then wraps); the original
+## 544 px minimum and the bottom-left offsets stay, so 1600x900 keeps the
+## one-row look (docs/design/2026-12-18-ui-fit.md).
+func _fit_box() -> void:
+	if _ask_box == null:
+		return
+	var vp := get_viewport()
+	if vp == null:
+		return
+	var vs := vp.get_visible_rect().size
+	var natural := 0.0
+	var chips := _ask_box.get_node_or_null("VBox/Chips") as Container
+	if chips != null:
+		for c in chips.get_children():
+			natural += (c as Control).get_combined_minimum_size().x
+		natural += maxf(0.0, float(chips.get_child_count() - 1)) * chips.get_theme_constant("separation")
+		var sb := _ask_box.get_theme_stylebox("panel")
+		if sb != null:
+			natural += sb.content_margin_left + sb.content_margin_right
+	var w := clampf(maxf(544.0, natural), 320.0, maxf(320.0, vs.x - 32.0))
+	_ask_box.anchor_left = 0.0
+	_ask_box.anchor_right = 0.0
+	_ask_box.anchor_top = 1.0
+	_ask_box.anchor_bottom = 1.0
+	_ask_box.offset_left = 16.0
+	_ask_box.offset_right = 16.0 + w
+
+
 ## Fill the four question chips from the NPC's suggested_questions (data-driven);
 ## chips without a suggestion keep their scene text.
 func _apply_suggested_chips(npc: Dictionary) -> void:
@@ -85,6 +142,8 @@ func _apply_suggested_chips(npc: Dictionary) -> void:
 			btn.text = str(sugg[i - 1])
 		else:
 			btn.text = str(_chip_defaults.get(btn_name, ""))
+	# Suggested questions change the natural chip-row width; refit the box.
+	_fit_box()
 
 
 ## Deterministic per-day greeting into ReplyLabel + subtitles (+ TTS when on).
