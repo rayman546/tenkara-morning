@@ -1,0 +1,21 @@
+{
+ "id": "run-tests-tool-tests-fix",
+ "title": "Fix-up: Failing test: tools/run-tests never touches the real save",
+ "size": "S",
+ "worker": "msi",
+ "owns": [
+  "tools/tests/test_run_tests_tool.py"
+ ],
+ "context": [
+  "tools/tests/test_gshot_isolation.py",
+  "tests/run_tests.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- `test_data_home_is_isolated_and_fresh_empty` only checks that `--path` appears somewhere in the log; it never checks `-s` or that the path argument is `REPO`. A wrapper running `--path .` from the temp cwd would pass despite the test's stated cwd-resolution intent. Assert the logged command contains `--path <REPO>` and `-s tests/run_tests.gd`.\n- In the cleanup test, assert the marker was actually written before checking it is gone (e.g. log `MARKER_WRITTEN` after the redirection succeeds), so the cleanup assertions cannot pass vacuously if the data dir was missing or unwritable.\n\nOrchestrator: both points stand.\n\nThe original brief:\nA new wrapper tools/run-tests will run the GDScript suite (godot --headless --path <repo> -s tests/run_tests.gd) with XDG_DATA_HOME set to a fresh empty temp dir (removed afterwards), so tests never read or write the player's real save; it passes TEST_ONLY / TEST_SKIP through, forwards godot's exit status and output. Write tools/tests/test_run_tests_tool.py (copy the fake-godot-on-PATH approach of tools/tests/test_gshot_isolation.py, set a sentinel XDG_DATA_HOME in setUp): the fake godot sees an XDG_DATA_HOME that is not the sentinel and is empty, a file it writes there is gone afterwards, TEST_ONLY reaches it, and the wrapper exits with godot's status. It FAILS today; expected. Touch nothing else.",
+ "checks": [
+  "test -f tools/tests/test_run_tests_tool.py && out=$(cd tools/tests && python3 -m unittest test_run_tests_tool 2>&1); echo \"$out\" | grep -qE '^FAILED \\(' && ! echo \"$out\" | grep -qE 'ModuleNotFoundError|SyntaxError|ImportError'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/day-1218/run-tests-tool-tests"
+}
