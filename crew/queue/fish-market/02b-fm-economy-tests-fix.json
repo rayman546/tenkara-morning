@@ -1,0 +1,23 @@
+{
+  "id": "fm-economy-tests-fix",
+  "title": "Fix-up: Economy sold_today/yesterday_sold test suite (typed Array[String] safe)",
+  "size": "S",
+  "worker": "any",
+  "owns": [
+    "tests/test_fish_market_economy.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-18-fish-market-install.md",
+    "game/scripts/world/economy.gd",
+    "game/scripts/game.gd",
+    "game/scripts/clock.gd"
+  ],
+  "brief": "Update `tests/test_fish_market_economy.gd` so it never passes an untyped `Array` directly into `eco.set(\"sold_today\", ...)` or `eco.set(\"yesterday_sold\", ...)` (Godot 4.7 rejects untyped `Array` when assigning to `Array[String]`). In `_set_lists` and `_restore_state`, convert inputs to `Array[String]` via a typed helper (or use `eco.call(\"from_dict\", ...)` when available, falling back to typed `Array[String]` assignment). Also compare arrays cleanly against `Array[String]` or element-by-element so typed vs untyped equality cannot cause a false failure.\nThis test is EXPECTED to fail red until `fm-economy-impl` lands. Do NOT emit any `NEEDS:` lines. Verify the check passes (proves `FAIL test_fish_market_economy.gd::` with zero `SCRIPT ERROR`).",
+  "checks": [
+    "out=$(TEST_ONLY=test_fish_market_economy.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_fish_market_economy.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [],
+  "base_branch": "crew/fish-market/fm-economy-tests"
+}
