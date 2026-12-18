@@ -38,3 +38,22 @@ Run `normalize -> palette -> manifest` with tone_match on, then `hands --write`,
 17 frames of the 2026-12-14 review (`docs/art/look-notes/angler-v2.md` list; scenario in tests/scenarios) and
 describe: is the cast/net art still darker than idle; in cast_front f4, net_side f2, run_side f2, does the rod butt
 sit on a drawn hand. Look change: stays on integration until Topher plays.
+
+## Round 2 (orchestrator, 10:10, after `docs/art/look-notes/angler-v2-fix.md`)
+Round 1 result: luma spread 11.3 -> 4.5; net_side f2 rod butt now on the hands; 43 hand_r moves kept, 85 reverted
+by the agent. Still open, fixed here:
+- **R2a. Per-channel tone.** `tone_match` gets `"mode": "rgb"` (default stays `"luma"`): one ratio per channel
+  (median R, G, B of opaque pixels, ref anims vs this anim, same view), each clamped 0.85..1.30. Cast/hookset/net
+  measure olive (115, 115, 84) vs idle warm (148, 113, 81). This warms them; it cannot repaint green overalls tan
+  (that is source art: a Topher call).
+- **R2b. hands: blob-size floor.** Config `min_blob_px` (default 12): blobs smaller than that are ignored (the
+  3-9 px fragments that grabbed 73 bad moves, and cast_front f4's 3 px sliver).
+- **R2c. hands: raised hands are not the face.** Replace the `head_frac` cut with: the face is the single skin blob
+  whose centroid is highest AND inside the middle 50 % of the figure's width (the head column); drop only that
+  blob. Raised hands at head height (cast/hookset/fight side and front) then survive.
+- **R2d. clear_out keeps `*.import` sidecars** in `out` (a rebuild deleted all 250 committed sidecars).
+- Tests extend `tools/tests/test_char_build_tone.py` (rgb mode) and `tools/tests/test_char_build_hands.py`
+  (size floor, raised hand next to the face survives, face still dropped), plus `tests/test_char_build.py`
+  (clear_out keeps `.import`).
+- Rebuild round 2 (vision): `mode rgb`, `min_blob_px 12`; `hands --write`; the agent may again revert moves that
+  land on non-hand blobs, but must say which and why. Report cast_front f4 and the fight set explicitly.

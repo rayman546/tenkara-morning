@@ -1,0 +1,26 @@
+{
+ "id": "r2-impl",
+ "title": "char-build round 2: rgb tone mode, blob floor, face-only cut, keep .import",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "r2-tests"
+ ],
+ "owns": [
+  "tools/char_build/build.py",
+  "tools/char-build"
+ ],
+ "context": [
+  "docs/design/2026-12-18-angler-tone-hands.md",
+  "tools/tests/test_char_build_tone.py",
+  "tools/tests/test_char_build_hands.py",
+  "tests/test_char_build.py"
+ ],
+ "brief": "Implement R2a-R2d of docs/design/2026-12-18-angler-tone-hands.md so all three test files pass. Do not rebuild any game asset.",
+ "checks": [
+  "cd tools/tests && python3 -m unittest test_char_build_tone test_char_build_hands",
+  "python3 tests/test_char_build.py 2>&1 | tail -1 | grep -q OK"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

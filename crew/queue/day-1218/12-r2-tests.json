@@ -1,0 +1,25 @@
+{
+ "id": "r2-tests",
+ "title": "Failing tests: char-build round 2 (rgb tone, blob floor, raised hands, keep .import)",
+ "size": "S",
+ "worker": "msi",
+ "deps": [
+  "angler-rebuild"
+ ],
+ "owns": [
+  "tools/tests/test_char_build_tone.py",
+  "tools/tests/test_char_build_hands.py",
+  "tests/test_char_build.py"
+ ],
+ "context": [
+  "docs/design/2026-12-18-angler-tone-hands.md",
+  "tools/char_build/build.py"
+ ],
+ "brief": "Add the tests listed in 'Round 2' (R2a-R2d) of docs/design/2026-12-18-angler-tone-hands.md to the three test files. Keep every existing test. The new tests FAIL today; expected. Touch nothing else.",
+ "checks": [
+  "out=$(cd tools/tests && python3 -m unittest test_char_build_tone test_char_build_hands 2>&1); echo \"$out\" | grep -qE '^FAILED \\(' && ! echo \"$out\" | grep -qE 'ModuleNotFoundError|SyntaxError|ImportError'"
+ ],
+ "expect_red": true,
+ "review": true,
+ "max_attempts": 3
+}

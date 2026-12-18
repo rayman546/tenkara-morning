@@ -1,0 +1,28 @@
+{
+ "id": "r2-rebuild",
+ "title": "Rebuild angler v2 round 2 + review frames",
+ "size": "M",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "r2-impl"
+ ],
+ "owns": [
+  "art/characters/angler_v2/build.json",
+  "art/characters/angler_v2/hand_r.json",
+  "art/characters/angler_v2/palette.gpl",
+  "game/assets/characters/angler/**",
+  "docs/art/look-notes/angler-v2-fix.md"
+ ],
+ "context": [
+  "docs/design/2026-12-18-angler-tone-hands.md",
+  "docs/art/look-notes/angler-v2-fix.md"
+ ],
+ "brief": "Do the 'Rebuild round 2' bullet of docs/design/2026-12-18-angler-tone-hands.md. Append a '## Round 2' section to docs/art/look-notes/angler-v2-fix.md: before/after mean RGB per anim, the HANDS line, which moves you kept/reverted and why, and what the 17 frames show (cast_front f4, net_side f2, run_side f2, the fight set and cast_side f0 explicitly). Frames stay in .crew-scratch/angler-fix2/.",
+ "checks": [
+  "grep -q '## Round 2' docs/art/look-notes/angler-v2-fix.md && ls .crew-scratch/angler-fix2/*.png >/dev/null 2>&1",
+  "out=$(TEST_SKIP=test_shoji_night.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
