@@ -1,0 +1,33 @@
+{
+ "id": "r3-rod-fix-fix-fix-fix",
+ "title": "Fix-up: Fix-up: Fix-up: Fix-up: Rod arc: butt follows the hand, bend arcs to the fish, per-rod flex",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "data/items.json",
+  "data/rod_line.json",
+  "game/scripts/area_base.gd",
+  "game/scripts/fishing/rod_visual.gd",
+  "tests/test_autoplay_audit.gd",
+  "tests/test_b8_playable.gd",
+  "tests/test_rod_cue_px.gd",
+  "tests/test_rod_line_v2.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-17-playtest-r3.md",
+  "research/gear-stats-rod-action.md",
+  "tests/test_fight_cues.gd",
+  "tests/test_rod_arc_r3.gd"
+ ],
+ "brief": "Continue your r3 rod work exactly as in your last attempt (hookset-locked butt azimuth, the arc geometry). NEEDS granted, in the tests, not the bot: in tests/test_autoplay_audit.gd and tests/test_b8_playable.gd, save Game.active_loadout rod_id/line_id/tippet_id (and the fly id) before driving the campaign bot and restore them on every exit path. Change nothing else in those files. Do not edit game/scripts/autoplay.gd or tests/test_fight_cues.gd. Full suite green; say whether test_rod_bends_toward_running_fish passes at flex 0.5 (bamboo).",
+ "checks": [
+  "out=$(TEST_SKIP=test_night_pool_light.gd,test_futon_sleep.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "r3-rod-tests",
+  "r3-rod-tests-fix"
+ ],
+ "base_branch": "crew/fight-cues/r3-rod-fix-fix-fix"
+}
