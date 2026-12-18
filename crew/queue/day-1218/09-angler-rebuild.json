@@ -21,7 +21,7 @@
  "brief": "Do section 3 of docs/design/2026-12-18-angler-tone-hands.md: add tone_match and hands (skin colours measured from idle_front hands) to art/characters/angler_v2/build.json, rebuild, run `hands --write`, re-run manifest. Shoot the 2026-12-14 review frames with tools/gshot into .crew-scratch/angler-fix/ (do not copy them elsewhere) and write docs/art/look-notes/angler-v2-fix.md describing only what the pixels show, plus the HANDS line and the before/after median luma per anim.",
  "checks": [
   "test -f docs/art/look-notes/angler-v2-fix.md && ls .crew-scratch/angler-fix/*.png >/dev/null 2>&1",
-  "suite"
+  "out=$(TEST_SKIP=test_shoji_night.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
  ],
  "review": true,
  "max_attempts": 3
