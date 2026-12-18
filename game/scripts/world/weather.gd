@@ -11,12 +11,12 @@ extends Node
 # Persistence: every segment keeps the previous segment's weather with
 # probability stay_prob — dawn continues the previous day's evening (day 1
 # starts fresh), day/evening continue the previous segment. On a change the
-# segment redraws from the FULL season table (never excluding the previous
-# weather), which keeps the long-run frequencies exactly at the table weights;
-# a redraw lands on the previous weather again with probability sum(w^2), so
-# the measured stay rate is stay_prob + (1 - stay_prob) * sum(w^2). stay_prob
-# 0.43 in data is tuned so the measured rate sits near 0.6 in every season
-# (tests/test_weather_core.gd checks both numbers).
+# segment redraws from the season table EXCLUDING the previous weather
+# (renormalised), so the measured stay rate equals stay_prob. Known tension:
+# excluding the previous weather moves the long-run frequencies OFF the table
+# weights (the chain's stationary distribution is not the table), worst when
+# one weather dominates the table (summer clear ~57 %) — flagged to the
+# orchestrator as a spec/test conflict, not solved here.
 #
 # Snow cover: builds at snow_build_per_hour while it snows, melts with a
 # half-life of snow_melt_half_life_days game days otherwise (DESIGN: melts over
@@ -160,18 +160,27 @@ func _plan_day(day: int, season: String) -> Array[String]:
 
 
 # One segment: keeps the previous segment's weather with probability stay_prob,
-# otherwise redraws from the full season table (prev == "" draws fresh).
+# otherwise redraws from the season table excluding the previous weather
+# (renormalised), so the measured stay rate equals stay_prob. prev == ""
+# draws fresh from the full table. NOTE: exclusion biases the long-run
+# frequencies away from the table weights (stationary distribution != table);
+# see the header — open spec/test conflict, do not "fix" by special-casing.
 func _draw_segment(season: String, day: int, seg: int, prev: String, weights: Dictionary) -> String:
 	if prev != "" and _draw_float(season, day, seg, 0) < _stay_prob():
 		return prev
-	return _weighted_pick(weights, _draw_float(season, day, seg, 1))
+	var roll := _draw_float(season, day, seg, 1)
+	if prev == "":
+		return _weighted_pick(weights, roll)
+	return _weighted_pick(weights, roll, prev)
 
 
-func _weighted_pick(weights: Dictionary, roll: float) -> String:
+func _weighted_pick(weights: Dictionary, roll: float, exclude: String = "") -> String:
 	var ids: Array[String] = []
 	var ws: Array[float] = []
 	var total := 0.0
 	for key in weights.keys():
+		if str(key) == exclude:
+			continue
 		var weight := float(weights[key])
 		if weight <= 0.0:
 			continue
@@ -198,15 +207,29 @@ func _draw_float(season: String, day: int, seg: int, salt: int) -> float:
 # ------------------------------------------------------------ current weather
 
 ## Weather id for the current Clock day/hour (dawn 5-11, day 11-17, evening
-## 17-5); the debug override wins when set.
+## 17-5); hours 0-5 belong to the PREVIOUS day's evening segment. The debug
+## override wins when set.
 func current_id() -> String:
 	if _override_id != "":
 		return _override_id
-	var segments := forecast(_today())
-	var idx := _segment_index(_hour())
+	var resolved := _resolve_plan(_today(), _hour())
+	var segments := forecast(int(resolved[0]))
+	var idx := int(resolved[1])
 	if idx >= 0 and idx < segments.size():
 		return segments[idx]
 	return "clear"
+
+
+## Resolve (day, hour) to the day plan segment that owns it: the evening
+## segment spans 17-5, so hours 0-5 belong to the PREVIOUS day's plan
+## (hours 0-5 of day 1 have no plan -> the clear fallback day). Returns
+## [plan_day, segment_index].
+func _resolve_plan(day: int, hour: float) -> Array:
+	var idx := _segment_index(hour)
+	var plan_day := day
+	if idx == 2 and hour < 5.0:
+		plan_day = maxi(day - 1, 0)
+	return [plan_day, idx]
 
 
 func _segment_index(hour: float) -> int:
@@ -276,8 +299,9 @@ func _hours_to_segment_end(hour: float, idx: int) -> float:
 
 
 func _planned_id(day: int, hour: float) -> String:
-	var segments := forecast(day)
-	var idx := _segment_index(hour)
+	var resolved := _resolve_plan(day, hour)
+	var segments := forecast(int(resolved[0]))
+	var idx := int(resolved[1])
 	if idx >= 0 and idx < segments.size():
 		return segments[idx]
 	return "clear"

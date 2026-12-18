@@ -1,5 +1,5 @@
 {
-	"stay_prob": 0.43,
+	"stay_prob": 0.6,
 	"snow_build_per_hour": 0.08,
 	"snow_melt_half_life_days": 0.75,
 	"blend_minutes": 20.0,
