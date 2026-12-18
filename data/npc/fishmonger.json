@@ -14,7 +14,7 @@
 	],
 	"spawn": [-20.21, 0.324, -2.11],
 	"facing": [0.0, 1.0],
-	"hot_spots": ["Cedar Brook (west exit for char and yamame)", "Mirror Pond (east exit for big carp and koi)"],
+	"hot_spots": ["Cedar Brook (west exit for char and yamame)", "Circumference Pond (east exit for big carp and koi)"],
 	"shop_directions": "Cedar Town Fish Market sits on the west road beside your house—bring your creel to my counter and I will weigh it fair.",
 	"suggested_questions": [
 		"Where can I sell my fish?",
@@ -23,7 +23,7 @@
 		"What's your biggest catch?"
 	],
 	"personal_facts": [
-		"Hana's favourite to weigh is the Golden Pond Koi from Mirror Pond. She says it glows under the market lamps.",
+		"Hana's favourite to weigh is the Golden Pond Koi from Circumference Pond. She says it glows under the market lamps.",
 		"She pays by size and tier, and keeps the counter scale level to the last coin.",
 		"Hana remembers every angler's last catch, and will not let anyone leave with a light purse after a good day."
 	],
