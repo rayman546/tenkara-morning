@@ -1,41 +1,42 @@
 {
- "id": "weather",
- "title": "Weather core backbone: autoload, data, snow cover, save, bite + FactSheet wiring",
- "size": "L",
- "worker": "tomato",
- "deps": [
-  "weather-tests",
-  "polish"
- ],
- "owns": [
-  "game/scripts/world/weather.gd",
-  "data/weather.json",
-  "project.godot",
-  "game/scripts/game.gd",
-  "game/scripts/save.gd",
-  "game/scripts/fishing/fishing.gd",
-  "game/scripts/npc/factsheet.gd",
-  "data/tuning.json"
- ],
- "context": [
-  "DESIGN.md",
-  "docs/design/2026-12-16-weather-core.md",
-  "game/scripts/clock.gd",
-  "game/scripts/save.gd",
-  "game/scripts/game.gd",
-  "game/scripts/fishing/fishing.gd",
-  "game/scripts/npc/factsheet.gd",
-  "data/seasons.json",
-  "data/tuning.json",
-  "project.godot",
-  "tests/run_tests.gd",
-  "tests/test_save_slot.gd",
-  "tests/test_weather_core.gd"
- ],
- "brief": "Implement `docs/design/2026-12-16-weather-core.md` 'Model' + 'Wiring' so tests/test_weather_core.gd passes and every other test stays green. Register the autoload after Clock. Game owns a persistent world seed (create one for new games, keep it in the save; old saves without one get a fixed default) and passes it to Weather.set_seed. Turn on `weather_enabled`. No visuals, no HUD. Never edit tests; NEEDS if one disagrees with the spec.",
- "checks": [
-  "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
- ],
- "review": true,
- "max_attempts": 3
+  "id": "weather",
+  "title": "Weather core backbone: autoload, data, snow cover, save, bite + FactSheet wiring",
+  "size": "L",
+  "worker": "tomato",
+  "deps": [
+    "weather-tests",
+    "polish",
+    "weather-tests-fix"
+  ],
+  "owns": [
+    "game/scripts/world/weather.gd",
+    "data/weather.json",
+    "project.godot",
+    "game/scripts/game.gd",
+    "game/scripts/save.gd",
+    "game/scripts/fishing/fishing.gd",
+    "game/scripts/npc/factsheet.gd",
+    "data/tuning.json"
+  ],
+  "context": [
+    "DESIGN.md",
+    "docs/design/2026-12-16-weather-core.md",
+    "game/scripts/clock.gd",
+    "game/scripts/save.gd",
+    "game/scripts/game.gd",
+    "game/scripts/fishing/fishing.gd",
+    "game/scripts/npc/factsheet.gd",
+    "data/seasons.json",
+    "data/tuning.json",
+    "project.godot",
+    "tests/run_tests.gd",
+    "tests/test_save_slot.gd",
+    "tests/test_weather_core.gd"
+  ],
+  "brief": "Implement `docs/design/2026-12-16-weather-core.md` 'Model' + 'Wiring' so tests/test_weather_core.gd passes and every other test stays green. Register the autoload after Clock. Game owns a persistent world seed (create one for new games, keep it in the save; old saves without one get a fixed default) and passes it to Weather.set_seed. Turn on `weather_enabled`. No visuals, no HUD. Never edit tests; NEEDS if one disagrees with the spec.",
+  "checks": [
+    "out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3
 }
