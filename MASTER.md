@@ -1,7 +1,7 @@
 # MASTER — Tenkara Morning state, queue, and history
 
 **The only "where are we" file. Edited ONLY by the orchestrator (never by crew agents).**
-Topher owns every decision. Last updated: **2026-12-16 evening** (J1, npc-dedupe, pond-shiner-33, trophy-price merged; 436/0; fish-mouse-steer A/B in Topher's hands on `play/fish-mouse-steer`).
+Topher owns every decision. Last updated: **2026-12-18 evening** (overnight-1216 + overnight-1218 merged, 570/0; NPC model switched to Qwen3.5-2B; see "Topher 2026-12-18 evening"). The "Current state (2026-12-16)" block below is older history.
 
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
@@ -293,7 +293,17 @@ launcher `bash ~/Games/vibes/tm-play-day1218/tools/launch.sh`. Merging 1216/1218
 - `144153` pond: depth-of-field blur far too strong ("insane"); attack again properly.
 - `145143` house 20:37: window still bright at night. That build lacks the shoji fix (it is on day-1218);
   re-check on day-1218 before acting.
-Not answered yet: Hana's voice (af_bella), angler green-overalls question (play day-1218 first).
+Not answered yet: Hana's voice (af_bella; merged as built, keep unless he objects), angler green-overalls question (play day-1218 first).
+
+## Topher 2026-12-18 evening (decisions)
+- **NPC model: switched to Qwen3.5-2B** after his blind judging (best in 9/14, avg 4.0 vs Raon 3.14; `research/npc-models.md`).
+  `tools/npc-model.env` now points at `Qwen3.5-2B-Q4_K_M.gguf` (gauntlet-20 17/20, 0.27 s first sentence); Raon stays on disk
+  as the fallback. Guard rails G1 claim check, G2 prompt/length gate, G3 life content: `docs/design/2026-12-18-npc-qwen35-guardrails.md`.
+- **MERGED to main:** `crew/overnight-1216/integration` (weather core, NPC polish, UI fit, gear equip) and
+  `crew/overnight-1218/integration` (pond v2 rim, Hana voice af_bella, gshot save isolation). Suite **570/0** on main (`tools/run-tests`).
+  The weather streak caps spec can now base on main.
+- Still on integration: `crew/day-1218/integration` (angler tone/hands, shoji night): **not played yet.**
+  `crew/npc-trials/integration` (liveliness tool + suite builder): not merged; G1 needs it, so ask Topher.
 
 ## Day 2026-12-18 (Topher at work; orchestrator working without him)
 - **Shoji BUILT 10:45 on `crew/day-1218/integration`** (orchestrator opened all 4 frames, `tenkara-reference/review/2026-12-18-shoji-night/`): window paper dark at 02, cream at 06, bright at 12, dim at 19; lantern/fire still light the room. Spec was revised mid-run (cause = interiors had no clock-driven light at all; first version blamed emission).
@@ -313,6 +323,16 @@ Not answered yet: Hana's voice (af_bella), angler green-overalls question (play 
   13 props; walk check 9/9). Topher: look at 01-03; install job queued only after you OK it.
 
 ## Planned queue (in order — Topher-approved order lives here, nowhere else)
+
+**Next up (2026-12-18 evening; everything here is approved, the order is the suggested one, so confirm it with Topher):**
+1. Logic work (specs first, then crew jobs): dev time skip (pause-menu dev section: sleep / next morning / +N h,
+   regardless of tiredness); weather streak caps (`docs/design/2026-12-18-weather-streak-caps.md`, now on main);
+   fish market install (`tenkara-reference/ASSET-REQUESTS/20261218-fish-market-interior.md`) + ice bed showing
+   yesterday's sales to Hana; chat Enter submits (`133539`); HUD top bar scales with window (`133240`).
+2. NPC guard rails G1 + G2 (`docs/design/2026-12-18-npc-qwen35-guardrails.md`).
+3. NPC life content G3 + forecast + house radio: draft with Topher first.
+4. Look notes needing his eyes: DOF far too strong (`144153`), moonlight pools + dark angler at night (`143724`),
+   pond outlet channel through the hill (`144019`, Claude-owned terrain), idle chair faces the water (`144056`).
 
 **Approved order (Topher 2026-12-15 — after research ingest and the "what did we forget" audit):**
 0. ~~`save-fix`: pause-menu Save slot == title Continue slot + autosave on area travel~~
