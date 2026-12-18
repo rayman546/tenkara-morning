@@ -354,6 +354,7 @@ func _refresh_daylight(force: bool = false) -> void:
 		return
 	_last_daylight_hour = hour
 	_look.apply_daylight(hour)
+	_apply_pool_lights(hour)
 
 
 func _process_aim_and_cast(delta: float) -> void:
@@ -1608,8 +1609,14 @@ func _model_local_aabb(root: Node) -> AABB:
 	return AABB(lo, hi - lo)
 
 
-## Warm dawn light pools (pillar 3): one shadowless OmniLight3D per "lights"
-## entry, so the gravel spit / cliff seam read as lit spots at dawn.
+## Warm dawn/dusk light pools (pillar 3): one shadowless OmniLight3D per "lights"
+## entry, so the gravel spit / cliff seam read as lit spots at dawn. r3 #B:
+## the pools follow the clock — energy = data energy x SceneLook.pool_light_at
+## (hour), applied in _refresh_daylight (0 at night: moon + ambient only).
+var _pool_lights: Array[OmniLight3D] = []
+var _pool_light_base_energy: Array[float] = []
+
+
 func _build_lights(data: Dictionary) -> void:
 	var lights: Variant = data.get("lights", [])
 	if not (lights is Array):
@@ -1623,11 +1630,23 @@ func _build_lights(data: Dictionary) -> void:
 		li.name = "PoolLight_%d" % i
 		li.position = _arr_vec3(ld.get("pos", [0.0, 2.0, 0.0]))
 		li.light_color = _arr_color(ld.get("color", [1.0, 0.85, 0.62]))
-		li.light_energy = float(ld.get("energy", 2.0))
+		var base_energy := float(ld.get("energy", 2.0))
+		li.light_energy = base_energy
 		li.omni_range = float(ld.get("range", 6.0))
 		li.omni_attenuation = float(ld.get("attenuation", 1.5))
 		li.shadow_enabled = false
 		add_child(li)
+		_pool_lights.append(li)
+		_pool_light_base_energy.append(base_energy)
+
+
+## Scale every pool light by the hour-keyed "pool_light" multiplier (r3 #B):
+## dawn/dusk keep their purpose, full day stays low, night is 0 (moon +
+## ambient only, so the night reads evenly lit instead of a spotlight).
+func _apply_pool_lights(hour: float) -> void:
+	var pool_mul := SceneLook.pool_light_at(hour)
+	for i in _pool_lights.size():
+		_pool_lights[i].light_energy = float(_pool_light_base_energy[i]) * pool_mul
 
 
 func _build_colliders(data: Dictionary) -> void:
