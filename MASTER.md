@@ -1,7 +1,7 @@
 # MASTER — Tenkara Morning state, queue, and history
 
 **The only "where are we" file. Edited ONLY by the orchestrator (never by crew agents).**
-Topher owns every decision. Last updated: **2026-12-18 evening** (overnight-1216 + overnight-1218 merged, 570/0; NPC model switched to Qwen3.5-2B; see "Topher 2026-12-18 evening"). The "Current state (2026-12-16)" block below is older history.
+Topher owns every decision. Last updated: **2026-12-18 late afternoon** (logic-1218 merged, 582/0; overnight-1216 + overnight-1218 merged; NPC model switched to Qwen3.5-2B; see "Topher 2026-12-18 evening"). The "Current state (2026-12-16)" block below is older history.
 
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
@@ -299,6 +299,7 @@ Not answered yet: Hana's voice (af_bella; merged as built, keep unless he object
 - **NPC model: switched to Qwen3.5-2B** after his blind judging (best in 9/14, avg 4.0 vs Raon 3.14; `research/npc-models.md`).
   `tools/npc-model.env` now points at `Qwen3.5-2B-Q4_K_M.gguf` (gauntlet-20 17/20, 0.27 s first sentence); Raon stays on disk
   as the fallback. Guard rails G1 claim check, G2 prompt/length gate, G3 life content: `docs/design/2026-12-18-npc-qwen35-guardrails.md`.
+- **MERGED to main:** `crew/logic-1218/integration` (Topher OK 2026-12-18): NPC chat Enter submits (`ask_panel.gd`), dev time skip in pause menu (`clock.gd`, `pause_menu.gd`), HUD top bar scaling (`fishing_hud.tscn`), weather streak caps (`data/weather.json`, `weather.gd`). Suite **582/0** on main (`tools/run-tests`). Report `crew/reports/logic-1218.md`.
 - **MERGED to main:** `crew/overnight-1216/integration` (weather core, NPC polish, UI fit, gear equip) and
   `crew/overnight-1218/integration` (pond v2 rim, Hana voice af_bella, gshot save isolation). Suite **570/0** on main (`tools/run-tests`).
   The weather streak caps spec can now base on main.
@@ -325,10 +326,9 @@ Not answered yet: Hana's voice (af_bella; merged as built, keep unless he object
 ## Planned queue (in order — Topher-approved order lives here, nowhere else)
 
 **Next up (2026-12-18 evening; everything here is approved, the order is the suggested one, so confirm it with Topher):**
-1. Logic work (specs first, then crew jobs): dev time skip (pause-menu dev section: sleep / next morning / +N h,
-   regardless of tiredness); weather streak caps (`docs/design/2026-12-18-weather-streak-caps.md`, now on main);
-   fish market install (`tenkara-reference/ASSET-REQUESTS/20261218-fish-market-interior.md`) + ice bed showing
-   yesterday's sales to Hana; chat Enter submits (`133539`); HUD top bar scales with window (`133240`).
+1. Logic work (specs first, then crew jobs): ~~dev time skip~~, ~~weather streak caps~~,
+   ~~chat Enter submits (`133539`)~~, ~~HUD top bar scales with window (`133240`)~~ — **merged in `logic-1218` (582/0)**.
+   Next: fish market install (`tenkara-reference/ASSET-REQUESTS/20261218-fish-market-interior.md`, spec `docs/design/2026-12-18-fish-market-install.md`) + ice bed showing yesterday's sales to Hana.
 2. NPC guard rails G1 + G2 (`docs/design/2026-12-18-npc-qwen35-guardrails.md`).
 3. NPC life content G3 + forecast + house radio: draft with Topher first.
 4. Look notes needing his eyes: DOF far too strong (`144153`), moonlight pools + dark angler at night (`143724`),
