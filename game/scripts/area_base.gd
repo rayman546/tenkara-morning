@@ -42,6 +42,11 @@ var _last_rod_tip_world: Vector3 = Vector3.ZERO
 ## Drawn-tip spring (visual only; get_rod_tip_world_pos() stays unsprung).
 var _rod_spring: RefCounted = _RodVisualScript.new()
 var _rod_spring_was_fighting: bool = false
+## r3 fix-up (SPEC A step 1, corrected): during FIGHTING the butt's NEUTRAL
+## azimuth is the horizontal direction to the fly captured ONCE when the state
+## enters FIGHTING (the hookset), not the live fly direction; steering rotates
+## from it. Cleared after the fight ends. Zero = not fighting / not captured.
+var _fight_butt_neutral: Vector3 = Vector3.ZERO
 var _line_chain: RefCounted = null
 var _rod_line_cfg: Dictionary = {}
 ## Per-rod flex (data/items.json "flex", the bending fraction: 5:5 -> 0.5,
@@ -2115,24 +2120,26 @@ func _update_fishing_visuals(delta: float) -> void:
 		# right" matches the screen whatever the camera yaw.
 		var side_vec := Vector3.ZERO
 		var cam_right := Vector3.ZERO
+		# r3 fix-up (SPEC A step 1, corrected): only the STEERING moves out of the
+		# drawn bend vector (it swings the butt instead -- r3 doc: "Steering no
+		# longer goes into the bend vector"); the fish pull stays as the drawn
+		# blade's side pressure. The gameplay tip keeps the full legacy vector.
+		var draw_side := Vector3.ZERO
 		if st == "FIGHTING":
 			cam_right = _camera.global_transform.basis.x if _camera != null else Vector3.RIGHT
 			cam_right.y = 0.0
 			cam_right = cam_right.normalized() if cam_right.length_squared() > 0.0001 else Vector3.RIGHT
-			# r3 (docs/design/2026-12-17-playtest-r3.md #A): steering swings the BUTT
-			# (the unbent base direction) and the fish pull bends the BLADE toward the
-			# fish; neither is summed into the bend's side vector any more, but the
-			# gameplay tip keeps the legacy side pressure.
 			side_vec = cam_right * (f.get_rod_angle() * 0.85)
 			# Rod bends toward the running fish (spec 3b / Topher B): the fish's
 			# lateral offset from the line's origin steers the drawn bend toward
-			# the fish, on top of the steering side pressure (rod.pull_gain in
+			# the fish, on top of the fish-pull side pressure (rod.pull_gain in
 			# data/rod_line.json).
 			var fight_node: Variant = f.get("fight")
 			var lat_off: float = float(fight_node.fish_x) if fight_node != null else (f.get_fish_world_pos() - hand).dot(cam_right)
 			var pull_gain: float = _rod_cfg_f("pull_gain", 0.9)
 			var pull_side := clampf(lat_off / 2.0, -1.0, 1.0) * tension * pull_gain
 			side_vec += cam_right * pull_side
+			draw_side = cam_right * pull_side
 
 		# Rod tip: stays inside viewport, bends toward the fly + side pressure.
 		# While DRIFTING the tip height follows rod_tip_height and drag_tension
@@ -2165,15 +2172,17 @@ func _update_fishing_visuals(delta: float) -> void:
 		var fighting := st == "FIGHTING"
 		if _rod_spring_was_fighting and not fighting:
 			_rod_spring.call("reset")
+			# r3 fix-up: the hookset-neutral butt azimuth lives only for the fight.
+			_fight_butt_neutral = Vector3.ZERO
 		_rod_spring_was_fighting = fighting
 		_refresh_rod_flex()
 		var base_reach := rod_tip - hand - side_vec
 		# r3 fix (reviewer): the butt direction is built the SAME way for every
-		# steer value, including 0: the flat neutral camera forward (never `fwd`,
-		# which during a fight points at the fish) yawed toward the steer side by
-		# abs(rod_angle) * rod.butt_lean_deg, then re-elevated to the unflexed
-		# base_reach tilt. There is no zero-steer fallback any more, so releasing
-		# or re-applying steering cannot jump the rod in yaw or elevation.
+		# steer value, including 0: the FIGHTING neutral azimuth (direction to the
+		# fly captured ONCE at the hookset -- see _fight_butt_neutral) yawed toward
+		# the steer side by abs(rod_angle) * rod.butt_lean_deg, then re-elevated to
+		# the unflexed base_reach tilt. There is no zero-steer fallback any more, so
+		# releasing or re-applying steering cannot jump the rod in yaw or elevation.
 		var butt_dir := Vector3.ZERO
 		var fish_dir := Vector3.ZERO
 		if st == "FIGHTING":
@@ -2184,8 +2193,20 @@ func _update_fishing_visuals(delta: float) -> void:
 			# rod_angle * rod.butt_lean_deg -- for EVERY steer value including 0
 			# (rot -> 0 smoothly), so releasing/re-applying steering cannot jump
 			# the rod, and the first drawn segment equals butt_dir.
-			var flat := Vector3(base_dir_n.x, 0.0, base_dir_n.z)
-			flat = flat.normalized() if flat.length_squared() > 1e-8 else Vector3.FORWARD
+			# r3 fix-up (SPEC A step 1, corrected): the neutral azimuth is the
+			# horizontal direction to the FLY captured ONCE entering FIGHTING
+			# (hookset), NOT the live fish direction: drift.fly_pos is frozen while
+			# fighting, so a running fish leaves the butt line (h != 0) and the
+			# bend arcs back to it. Captured on the first fighting frame; cleared
+			# on leaving FIGHTING.
+			if _fight_butt_neutral.length_squared() < 1e-8:
+				var fly_cap: Vector3 = f.drift.fly_pos
+				var cap := Vector3(fly_cap.x - hand.x, 0.0, fly_cap.z - hand.z)
+				_fight_butt_neutral = cap.normalized() if cap.length_squared() > 1e-8 else Vector3.FORWARD
+			var flat := _fight_butt_neutral
+			if flat.length_squared() < 1e-8:
+				flat = Vector3(base_dir_n.x, 0.0, base_dir_n.z)
+				flat = flat.normalized() if flat.length_squared() > 1e-8 else Vector3.FORWARD
 			var lean_rad: float = deg_to_rad(_rod_cfg_f("butt_lean_deg", 40.0)) * absf(steer)
 			var rot := 0.0
 			if lean_rad > 1e-9:
@@ -2206,7 +2227,7 @@ func _update_fishing_visuals(delta: float) -> void:
 			# bends with droop only.
 			fish_dir = fly_p - hand
 		var rod_pts: PackedVector3Array = _rod_spring.call(
-				"bend_points", hand, base_reach.normalized(), Vector3.UP, Vector3.ZERO, rod_load,
+				"bend_points", hand, base_reach.normalized(), Vector3.UP, draw_side, rod_load,
 				base_reach.length(), _rod_draw_cfg, butt_dir, fish_dir)
 		var tip_off: Vector3 = _rod_spring.call("step", delta, rod_load, _rod_draw_cfg)
 		if tip_off != Vector3.ZERO:

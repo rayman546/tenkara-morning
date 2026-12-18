@@ -544,6 +544,58 @@ func test_live_steer_left_fish_right_drawn_rod_arcs_back(t) -> void:
 	_cleanup(area, f)
 
 
+## r3 fix-up (SPEC A step 1, corrected): the butt's neutral azimuth is captured
+## ONCE at the hookset, not tracked live. Hook straight ahead, then the fish
+## runs camera-right with steer 0: the butt keeps the hookset azimuth (the first
+## segment must not swing with the running fish) while the bend arcs to the fish
+## (the last segment swings camera-right vs the centred pose and points right).
+func test_live_steering_zero_butt_stays_ahead_arc_to_right_fish(t) -> void:
+	var f := _autoload("Fishing")
+	var area := _make_area(t)
+	if area == null:
+		_cleanup(area, f)
+		return
+	if _start_steer_left_fish_right(t) == null or f.get_state() != "FIGHTING":
+		t.assert_true(false, "must be FIGHTING for the steer-0 butt/arc check (got %s)" % ("null" if f == null else f.get_state()))
+		_cleanup(area, f)
+		return
+	var cam := area.get("_camera") as Camera3D
+	t.assert_true(cam != null, "stream2 area must own its gameplay camera (_camera)")
+	if cam == null:
+		_cleanup(area, f)
+		return
+	var cam_right := cam.global_transform.basis.x
+	cam_right.y = 0.0
+	cam_right = cam_right.normalized() if cam_right.length_squared() > 0.0001 else Vector3.RIGHT
+	# Cast was straight ahead (_start_steer_left_fish_right); the hookset neutral
+	# azimuth is that direction. Baseline: fish centred on the line (fish_x 0),
+	# steer 0 -- droop-only pose.
+	f.fight.rod_angle = 0.0
+	f.fight.fish_x = 0.0
+	for _i in 30:
+		area.call("_update_fishing_visuals", 0.016)
+	var dirs0 := _drawn_rod_dirs(area)
+	# Then the fish runs camera-right (fish_x 3.0), steer still 0.
+	f.fight.fish_x = 3.0
+	for _i in 30:
+		area.call("_update_fishing_visuals", 0.016)
+	var dirs := _drawn_rod_dirs(area)
+	t.assert_eq(dirs.size(), 11, "the drawn rod ribbon must hold 11 segments")
+	if dirs.size() != 11 or dirs0.size() != 11:
+		_cleanup(area, f)
+		return
+	var first0: float = dirs0[0].dot(cam_right)
+	var first1: float = dirs[0].dot(cam_right)
+	var last0: float = dirs0[10].dot(cam_right)
+	var last1: float = dirs[10].dot(cam_right)
+	print("ROD_LINE_R3 steer-0 arc: first seg centred %.3f -> running %.3f (butt must hold); last seg centred %.3f -> running %.3f (must swing camera-right)" % [first0, first1, last0, last1])
+	t.assert_true(absf(first1 - first0) < 0.05,
+			"steer 0: the butt must keep the hookset azimuth and not swing with the running fish (first seg cam_right %.3f -> %.3f, |delta| < 0.05; printed as ROD_LINE_R3)" % [first0, first1])
+	t.assert_true(last1 - last0 > 0.15 and last1 > 0.0,
+			"steer 0 + fish camera-right: the bend must arc to the fish so the last segment points camera-right (last seg cam_right %.3f -> %.3f, want > +0.15 swing and > 0; printed as ROD_LINE_R3)" % [last0, last1])
+	_cleanup(area, f)
+
+
 ## r3 fix-up (reviewer): the live rod must be CONTINUOUS in steer and fish_x --
 ## no snap when steering is released/reapplied (the old butt_dir only existed for
 ## |steer| > 0) and none when fish_x crosses zero (the old 0.05 m fish_dir
