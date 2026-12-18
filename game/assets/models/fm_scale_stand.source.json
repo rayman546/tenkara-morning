@@ -1,0 +1,9 @@
+{
+ "name": "fm_scale_stand",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/fish_market_room/furniture/scale_stand.glb",
+ "sha256": "3381f728269e15ee2bb2be7cc3b78896cf704e81a2eaff74449b94bffd3bb94a",
+ "tris": 2500,
+ "kind": "prop",
+ "source": "Claude TRELLIS + pixelify fish market furniture 2026-12-18",
+ "installed_by": "tools/model-install --external"
+}
