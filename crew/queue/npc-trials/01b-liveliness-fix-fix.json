@@ -1,0 +1,29 @@
+{
+ "id": "liveliness-fix-fix",
+ "title": "Fix-up: Fix-up: NPC liveliness suite + scorer (open questions, truth still enforced)",
+ "size": "S",
+ "worker": "msi",
+ "owns": [
+  "tests/npc/build_liveliness_suite.gd",
+  "tests/npc/liveliness_suite.json",
+  "tools/liveliness-npc.py",
+  "tools/tests/test_liveliness_npc.py"
+ ],
+ "context": [
+  "docs/design/2026-12-18-npc-liveliness-check.md",
+  "tests/npc/build_truth_suite.gd",
+  "tools/gauntlet-npc.py",
+  "game/scripts/npc/npc_client.gd",
+  "game/scripts/npc/factsheet.gd",
+  "data/npc/fishmonger.json"
+ ],
+ "brief": "The reviewer asked for these changes:\n- Contraction handling in `find_invented` still breaks on `-n't` forms: capitalized mid-sentence `Don't`/`Isn't`/`Weren't`/`Won't` resolve to stems `don`/`isn`/`weren`/`won` and are reported as invented. Handle `n't` contractions (and closed-class contraction stems) properly, and add a regression test for them.\n- `test_allowed_s_names_are_not_mangled_into_invented` still starts the sentence with `Tan Caddis`, so `Tan` is skipped as the sentence head and is not actually checked. Put the reply behind a lowercase lead-in so all four capitalised name words are mid-sentence.\n- Point 4 is partly cancelled for the scorer: the new `test_common_covers_generator_name_noise` forces the newly added `fish`/`casting`/`species`/`tier` from `NAME_NOISE` into `COMMON`, so excluding them from `allowed_names` does not make `find_invented` any sharper. Separate sentence-start noise from the function-word list synced to `COMMON`, or otherwise keep those generic words checkable while removing them from `allowed_names`.\n\nOrchestrator: point 1 stands, with a simpler rule: any token containing an apostrophe (straight or curly) is never a name candidate; add the regression test (Don't/Isn't/Weren't/Won't/It's mid-sentence -> no invented). Point 2 stands. Point 3 is OVERRULED: generic words (fish, casting, species, tier) mid-sentence are not invented names, so keeping them in COMMON is correct; leave it. Do nothing else.\n\nThe original brief:\nThe reviewer asked for these changes:\n- `find_invented` in `tools/liveliness-npc.py` falsely flags mid-sentence contractions as invented names: `\"It's\"` \u2192 `invented:it`, `\"That's\"` \u2192 `invented:that`, `\"There's\"` \u2192 `invented:there` (apostrophe-`s` stripping leaves a function word that is absent from `COMMON` and was deliberately filtered out of `allowed_names` by `NAME_NOISE`). Align `COMMON` with the generator's `NAME_NOISE` function words and handle contractions like `I'm`/`let's`, then add a regression test.\n- `test_allowed_s_names_are_not_mangled_into_invented` is effectively vacuous: its reply is entirely lowercase, so `find_invented` never matches `Tan Caddis`/`Stream Midge`; the test would still pass if the old `.strip(\"'s\")` bug were present. Make the reply capitalise those mid-sentence and assert the specific truth result.\n- `STOP_WORDS` in `build_liveliness_suite.gd` leaves common function words (`never`, `everyone`, `anything`, `tells`, `keeps`) in `personal_keywords`, making the \"alive\" hook easier to satisfy than the design's \"stop-words removed\" rule; tighten the list and regenerate the committed suite.\n- Minor: generator's `_proper_names` still admit generic capitalised sentence-start words (`Fish`, `Casting`, `Species`, `Tier`, `Active`) into `allowed_names`, weakening the invented-name check; extend `NAME_NOISE` or only include genuine names.\n\nOrchestrator: all four points stand.\n\nThe original brief:\nBuild docs/design/2026-12-18-npc-liveliness-check.md: the generator, the generated suite (commit it), the scorer and its tests. Reuse build_truth_suite.gd's name lists by copying the helper logic (do not edit that file). No game code changes.",
+ "checks": [
+  "python3 -m unittest discover -s tools/tests -p 'test_liveliness_npc.py' -q 2>&1 | tail -3 | grep -q '^OK'",
+  "godot --headless --path . -s tests/npc/build_liveliness_suite.gd >/dev/null 2>&1; python3 -c \"import json;c=json.load(open('tests/npc/liveliness_suite.json'));assert len(c)>=30,len(c)\""
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/npc-trials/liveliness-fix"
+}
