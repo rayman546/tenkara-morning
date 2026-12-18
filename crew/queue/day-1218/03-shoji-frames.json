@@ -1,0 +1,23 @@
+{
+ "id": "shoji-frames",
+ "title": "Review frames: player house shoji at 02/06/12/19",
+ "size": "S",
+ "worker": "tomato",
+ "vision": true,
+ "deps": [
+  "shoji"
+ ],
+ "owns": [
+  "tests/scenarios/shoji_night.json",
+  "docs/art/look-notes/shoji-night.md"
+ ],
+ "context": [
+  "docs/design/2026-12-18-shoji-night.md"
+ ],
+ "brief": "Write tests/scenarios/shoji_night.json (new game, go into the player house, set Clock hour to 2, 6, 12, 19 with a shot each, same camera) and run it with tools/gshot into .crew-scratch/shoji/. Write docs/art/look-notes/shoji-night.md describing ONLY what the pixels show: how bright the shoji panels are in each frame compared with the walls, and their colour. Do not copy frames anywhere outside the worktree; the orchestrator copies them.",
+ "checks": [
+  "test -f docs/art/look-notes/shoji-night.md && ls .crew-scratch/shoji/*.png >/dev/null 2>&1"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

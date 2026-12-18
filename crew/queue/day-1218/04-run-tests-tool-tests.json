@@ -1,0 +1,21 @@
+{
+ "id": "run-tests-tool-tests",
+ "title": "Failing test: tools/run-tests never touches the real save",
+ "size": "S",
+ "worker": "msi",
+ "deps": [],
+ "owns": [
+  "tools/tests/test_run_tests_tool.py"
+ ],
+ "context": [
+  "tools/tests/test_gshot_isolation.py",
+  "tests/run_tests.gd"
+ ],
+ "brief": "A new wrapper tools/run-tests will run the GDScript suite (godot --headless --path <repo> -s tests/run_tests.gd) with XDG_DATA_HOME set to a fresh empty temp dir (removed afterwards), so tests never read or write the player's real save; it passes TEST_ONLY / TEST_SKIP through, forwards godot's exit status and output. Write tools/tests/test_run_tests_tool.py (copy the fake-godot-on-PATH approach of tools/tests/test_gshot_isolation.py, set a sentinel XDG_DATA_HOME in setUp): the fake godot sees an XDG_DATA_HOME that is not the sentinel and is empty, a file it writes there is gone afterwards, TEST_ONLY reaches it, and the wrapper exits with godot's status. It FAILS today; expected. Touch nothing else.",
+ "checks": [
+  "test -f tools/tests/test_run_tests_tool.py && out=$(cd tools/tests && python3 -m unittest test_run_tests_tool 2>&1); echo \"$out\" | grep -qE '^FAILED \\(' && ! echo \"$out\" | grep -qE 'ModuleNotFoundError|SyntaxError|ImportError'"
+ ],
+ "expect_red": true,
+ "review": true,
+ "max_attempts": 3
+}

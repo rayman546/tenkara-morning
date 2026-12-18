@@ -260,6 +260,12 @@ Play `crew/overnight-1216/integration` (weather, NPC polish, ui-fit, gear equip)
 7. NPC model verdict: keep Raon thinking OFF (`research/npc-models.md`). Next lever is NPC "life" content (week
    events, views of each other, a story or two). Want it drafted?
 
+## Day 2026-12-18 (Topher at work; orchestrator working without him)
+- Crew `day-1218`: shoji windows follow the clock (`docs/design/2026-12-18-shoji-night.md`, look change -> stays on
+  integration) + `tools/run-tests` (suite with a private data dir; the save-safety follow-up).
+- Orchestrator (Claude asset): fish market room shell + furniture placement (#8), modeled on the player-house
+  handoff; delivered as an ASSET-REQUESTS handoff, installed by the crew only after Topher sees frames.
+
 ## Planned queue (in order — Topher-approved order lives here, nowhere else)
 
 **Approved order (Topher 2026-12-15 — after research ingest and the "what did we forget" audit):**

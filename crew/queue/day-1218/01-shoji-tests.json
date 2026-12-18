@@ -1,0 +1,23 @@
+{
+ "id": "shoji-tests",
+ "title": "Failing tests: shoji windows follow the clock",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "tests/test_shoji_night.gd"
+ ],
+ "context": [
+  "docs/design/2026-12-18-shoji-night.md",
+  "tests/test_interiors.gd",
+  "tests/test_living_world_look.gd",
+  "game/scripts/world/scene_look.gd"
+ ],
+ "brief": "Write tests/test_shoji_night.gd exactly as the Tests section of docs/design/2026-12-18-shoji-night.md says (style: tests/test_interiors.gd builds an interior; tests/test_living_world_look.gd tests keyframe lookups). They FAIL today; that is expected. Touch nothing else.",
+ "checks": [
+  "out=$(TEST_ONLY=test_shoji_night.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_shoji_night.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+ ],
+ "expect_red": true,
+ "review": true,
+ "max_attempts": 3
+}
