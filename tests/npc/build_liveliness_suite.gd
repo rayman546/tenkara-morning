@@ -26,6 +26,10 @@ const STOP_WORDS := [
 	"like", "more", "much", "once", "only", "other", "over", "said", "same", "should", "some",
 	"than", "that", "their", "them", "then", "there", "these", "they", "this", "those", "through",
 	"under", "until", "very", "were", "what", "when", "where", "which", "while", "with", "would",
+	# Common verbs/function words that are not content: keep the "alive" hook honest.
+	"never", "everyone", "everybody", "everything", "anything", "something", "nothing",
+	"someone", "anyone", "says", "tells", "keeps", "things", "thing", "really", "quite",
+	"almost", "around", "away", "back", "ever", "know", "knows", "think", "makes", "made",
 ]
 
 ## Capitalised at a sentence start but NOT proper names — kept out of allowed_names
@@ -41,6 +45,9 @@ const NAME_NOISE := [
 	"than", "too", "so", "as", "of", "one", "two", "no", "yes", "maybe", "perhaps", "always",
 	"never", "often", "now", "well", "morning", "evening", "tonight", "today", "tomorrow",
 	"active", "best", "hot", "shop", "right", "true", "sure", "okay", "ok", "maybe",
+	# Generic capitalised sentence words that are not proper names (kept out of
+	# allowed_names so the scorer's invented-name check stays sharp).
+	"fish", "casting", "species", "tier",
 ]
 
 func _initialize() -> void:

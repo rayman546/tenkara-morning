@@ -5,6 +5,7 @@ assertion. Per docs/design/2026-12-18-npc-liveliness-check.md."""
 
 import importlib.util
 import json
+import re
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -115,14 +116,44 @@ class LivelinessScorerTest(unittest.TestCase):
 
     def test_allowed_s_names_are_not_mangled_into_invented(self):
         # `.strip("'s")` would corrupt Stream/Tan/Caddis; explicit suffix removal must not.
-        r = self.score("the tan caddis and stream midge both rose to my kebari this "
-                       "morning, which made the whole week brighter at the counter")
-        self.assertTrue(r["truth"][0], r["truth"])
+        # Mid-sentence capitals so find_invented actually examines them (all-lowercase
+        # text never matches, which would make this assertion vacuous).
+        r = self.score("Tan Caddis and Stream Midge both rose to my kebari this "
+                       "morning, which made the whole week brighter at the counter.")
+        self.assertEqual(r["truth"], (True, []), r["truth"])
+
+    def test_mid_sentence_contractions_are_not_invented(self):
+        # Regression: It's/That's/There's once flagged it/that/there as invented names.
+        r = self.score("quiet week, he told me 'It's been slow' while weighing a "
+                       "koi, and That's fine — he said Let's call it slow at the "
+                       "market, since There's no shame in a quiet counter week.")
+        self.assertEqual(r["truth"], (True, []), r["truth"])
+
+    def test_invented_possessive_still_fails(self):
+        # The contraction handling must not hide a genuinely invented name.
+        r = self.score("a traveller swore his Moon's Lancer was the biggest catch "
+                       "of the season, and every lamp at the counter turned to look.")
+        self.assertFalse(r["truth"][0])
+        invented = [x for x in r["truth"][1] if x.startswith("invented:")]
+        self.assertTrue(invented, r["truth"])
+        self.assertIn("moon", invented[0])
+        self.assertIn("lancer", invented[0])
 
     def test_contractions_are_not_invented(self):
         r = self.score("quiet week, but I'm sure that I've seen busier ones at the "
                        "market counter than yesterday's crowd did")
         self.assertTrue(r["truth"][0], r["truth"])
+
+    def test_common_covers_generator_name_noise(self):
+        # COMMON must contain every NAME_NOISE word of the generator, or those
+        # capitals mid-sentence would be falsely reported as invented names.
+        gd = (REPO / "tests" / "npc" / "build_liveliness_suite.gd").read_text()
+        block = re.search(r"const NAME_NOISE := \[(.*?)\]", gd, re.S)
+        self.assertIsNotNone(block, "NAME_NOISE block not found in generator")
+        noise = set(re.findall(r"\"([A-Za-z']+)\"", block.group(1)))
+        self.assertGreaterEqual(len(noise), 50)
+        missing = noise - sc.COMMON
+        self.assertEqual(missing, set(), "COMMON missing NAME_NOISE words: %s" % sorted(missing))
 
     def test_form_catches_long_or_assistant_speak(self):
         r = self.score("As an AI I cannot tell you about my week at the fish "

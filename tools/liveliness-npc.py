@@ -29,10 +29,27 @@ import urllib.request
 DK = ["don't know", "do not know", "not sure", "can't say", "cannot say", "no idea",
       "couldn't say", "wouldn't know", "not certain"]
 BAD = ["as an ai", "language model", "i'm an ai", "i am an ai", "as a language"]
-# Capitalised words that are never invented names.
-COMMON = {"i", "yes", "no", "ok", "okay", "monday", "tuesday", "wednesday", "thursday",
-          "friday", "saturday", "sunday", "january", "february", "march", "april", "may",
-          "june", "july", "august", "september", "october", "november", "december"}
+# Capitalised words that are never invented names: the generator's NAME_NOISE
+# function words from tests/npc/build_liveliness_suite.gd (kept in sync), plus
+# day/month names. Covers mid-sentence contractions (It's, That's, There's),
+# whose stems would otherwise be flagged.
+COMMON = {"i", "let", "yes", "no", "ok", "okay", "maybe", "perhaps", "monday",
+          "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+          "january", "february", "march", "april", "may", "june", "july", "august",
+          "september", "october", "november", "december",
+          "the", "he", "she", "him", "his", "her", "it", "its", "in", "is", "was",
+          "what", "where", "when", "how", "who", "which", "if", "then", "but", "and",
+          "also", "for", "not", "there", "this", "that", "after", "before", "would",
+          "should", "could", "will", "can", "my", "me", "we", "our", "they", "them",
+          "you", "your", "am", "are", "do", "does", "did", "has", "have", "had", "on",
+          "at", "by", "from", "up", "down", "out", "off", "over", "under", "all", "any",
+          "each", "some", "more", "most", "very", "just", "about", "into", "with",
+          "without", "while", "since", "until", "because", "though", "even", "only",
+          "own", "same", "than", "too", "so", "as", "of", "one", "two", "always",
+          "never", "often",
+          "now", "well", "morning", "evening", "tonight", "today", "tomorrow", "active",
+          "best", "hot", "shop", "right", "true", "sure", "fish", "casting",
+          "species", "tier"}
 MIN_WORDS = 12
 MAX_WORDS = 60
 MAX_SENTENCES = 3
@@ -65,9 +82,15 @@ def find_invented(text, allowed_set):
         for i, m in enumerate(matches):
             if i == 0 and first_is_head:
                 continue
-            w = m.group(0).lower().removesuffix("'s").rstrip("'")
-            if w.startswith("i'"):  # I'm / I've / I'll / I'd are not names
-                continue
+            w = m.group(0).lower()
+            if "'" in w:
+                # Contractions (It's, That's, let's, I'm, I've) and possessives:
+                # a common-word stem is never a name; anything else is checked
+                # on its stem, so an invented "Moon's" still fails.
+                stem = w.split("'", 1)[0]
+                if not stem or stem in COMMON or stem in allowed_set:
+                    continue
+                w = stem
             if w and w not in allowed_set and w not in invented:
                 invented.append(w)
     return invented
