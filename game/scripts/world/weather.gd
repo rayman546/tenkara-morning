@@ -17,6 +17,14 @@ extends Node
 # measured stay rate is stay_prob + (1 - stay_prob) * sum(w_i^2) over the
 # season's normalised weights.
 #
+# Streak caps (docs/design/2026-12-18-weather-streak-caps.md): after the three
+# segments are drawn, a day is DRY if none of its segments is a wet id, WET if
+# 2+ are. If the previous max_dry_days days were all dry and this day is dry,
+# its day segment becomes the first wet id the season table weights above 0
+# (left alone when the season has none); if the previous max_wet_days days were
+# all wet and this day is wet, every wet segment becomes overcast. The chain
+# continues from the (possibly edited) evening segment.
+#
 # Snow cover: builds at snow_build_per_hour while it snows, melts with a
 # half-life of snow_melt_half_life_days game days otherwise (DESIGN: melts over
 # 1-2 days), clamped 0..1, advanced in game time (Clock) — including slept
@@ -29,6 +37,8 @@ const FALLBACK_SEASON := "spring"
 ## Fallback table if data/weather.json is missing (never expected; keeps the
 ## autoload from crashing a headless run).
 const FALLBACK_WEIGHTS: Dictionary = {"clear": 4.0, "overcast": 3.0, "rain": 3.0, "fog": 1.0}
+## Streak caps when data/weather.json has no "streaks" block (design doc defaults).
+const STREAKS_DEFAULT: Dictionary = {"max_dry_days": 4, "max_wet_days": 2, "wet_ids": ["rain"]}
 ## Segment names of a day (dawn 5-11, day 11-17, evening 17-5).
 const SEGMENT_NAMES: Array[String] = ["dawn", "day", "evening"]
 
@@ -155,7 +165,81 @@ func _plan_day(day: int, season: String) -> Array[String]:
 		var drawn := _draw_segment(season, day, seg, prev, weights)
 		segs.append(drawn)
 		prev = drawn
+	_apply_streak_cap(day, segs, weights)
 	return segs
+
+
+# ----------------------------------------------------------------- streak caps
+
+## The "streaks" block of data/weather.json with the design doc's defaults for
+## any missing key.
+func _streaks_config() -> Dictionary:
+	var out := STREAKS_DEFAULT.duplicate(true)
+	var from_data: Variant = _data.get("streaks", null)
+	if typeof(from_data) == TYPE_DICTIONARY:
+		for k in ["max_dry_days", "max_wet_days", "wet_ids"]:
+			if (from_data as Dictionary).has(k):
+				out[k] = (from_data as Dictionary)[k]
+	return out
+
+
+## Number of segments of a day plan that are wet ids.
+func _wet_hits(plan: Array, wet_ids: Array) -> int:
+	var hits := 0
+	for seg in plan:
+		if wet_ids.has(str(seg)):
+			hits += 1
+	return hits
+
+
+## Were days day-count..day-1 (already planned) all dry (want_dry) / all wet?
+## False when there is not enough history: day 1 and the days right after it
+## are never capped.
+func _previous_days_satisfy(day: int, count: int, wet_ids: Array, want_dry: bool) -> bool:
+	if count <= 0 or day <= count:
+		return false
+	for i in range(day - count, day):
+		var plan: Variant = _plan_cache.get(i, null)
+		if typeof(plan) != TYPE_ARRAY:
+			return false
+		var hits := _wet_hits(plan as Array, wet_ids)
+		if want_dry and hits != 0:
+			return false
+		if not want_dry and hits < 2:
+			return false
+	return true
+
+
+## First wet id the season table weights above 0 (in wet_ids order); "" when
+## the season has none — a season without rain keeps its dry day.
+func _first_wet_id(weights: Dictionary, wet_ids: Array) -> String:
+	for wet_id in wet_ids:
+		if float(weights.get(str(wet_id), 0.0)) > 0.0:
+			return str(wet_id)
+	return ""
+
+
+## Cap rule (applied after the three segments are drawn, deterministic: it only
+## reads the already-planned previous days): a dry day after max_dry_days dry
+## days gets its day segment set to the first weighted wet id (breaks the dry
+## run); a wet day after max_wet_days wet days has every wet segment turned
+## into overcast (breaks the wet run).
+func _apply_streak_cap(day: int, segs: Array[String], weights: Dictionary) -> void:
+	var cfg := _streaks_config()
+	var wet_ids: Array = cfg.get("wet_ids", ["rain"]) as Array
+	if wet_ids.is_empty():
+		return
+	var hits := _wet_hits(segs, wet_ids)
+	if hits == 0:
+		if _previous_days_satisfy(day, int(cfg.get("max_dry_days", 4)), wet_ids, true):
+			var wet_id := _first_wet_id(weights, wet_ids)
+			if wet_id != "":
+				segs[1] = wet_id
+	elif hits >= 2:
+		if _previous_days_satisfy(day, int(cfg.get("max_wet_days", 2)), wet_ids, false):
+			for i in segs.size():
+				if wet_ids.has(str(segs[i])):
+					segs[i] = "overcast"
 
 
 # One segment: keeps the previous segment's weather with probability stay_prob,
