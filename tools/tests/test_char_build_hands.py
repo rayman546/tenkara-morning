@@ -49,15 +49,16 @@ SKIN = (200, 160, 120)
 SHIRT = (60, 70, 120)  # max channel diff to SKIN is 140, far beyond tol
 HANDS = {"skin_rgb": [list(SKIN)], "tol": 18, "max_gap_px": 6, "head_frac": 0.30}
 
-# Blob geometry (opaque bbox = rows 9..30, height 22; face threshold row 9+0.30*22 = 15.6).
-FACE_RECT = (20, 22, 9, 12)    # x0, x1, y0, y1 -> centroid (21.0, 10.5)  (face, must be dropped)
-HAND_RECT = (19, 21, 22, 24)   # x0, x1, y0, y1 -> centroid (20.0, 23.0)  (hand, must be chosen)
-TORSO_RECT = (14, 17, 12, 30)  # shirt, never skin
+# Blob geometry (opaque bbox = x 15..22 (w 8), rows 9..30; head column = middle 50 %
+# of the width = x [17, 21]). Face = topmost skin blob inside the head column -> dropped.
+FACE_RECT = (20, 22, 9, 12)    # x0, x1, y0, y1 -> 12 px, centroid (21.0, 10.5)  (face, must be dropped)
+HAND_RECT = (19, 22, 22, 24)   # x0, x1, y0, y1 -> 12 px (meets the min_blob_px floor), centroid (20.5, 23.0)  (hand, must be chosen)
+TORSO_RECT = (15, 17, 12, 30)  # shirt, never skin
 
 # hand_r pixel mapping: x_px = 16 + x*1, y_px = 31 - y*1.
 OFF_VALUE = [5, 20]        # -> px (21, 11): sits ON the face blob (dropped); 12.0 px from the hand
-ON_VALUE = [4.5, 7.5]     # -> px (20.5, 23.5): 0.71 px from the hand blob centroid -> stays
-WANT_VALUE = [4.0, 8.0]   # hand centroid (20, 23) -> metres ((20-16)/1, (31-23)/1)
+ON_VALUE = [4.5, 7.5]     # -> px (20.5, 23.5): 0.5 px from the hand blob centroid -> stays
+WANT_VALUE = [4.5, 8.0]   # hand centroid (20.5, 23) -> metres ((20.5-16)/1, (31-23)/1)
 FACE_CENTROID_METRES = [5.0, 20.5]  # where a face-blind implementation would move an off frame
 
 
