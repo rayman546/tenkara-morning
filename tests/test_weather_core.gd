@@ -193,12 +193,28 @@ func test_current_id_follows_clock_segment(t) -> void:
 	_restore_clock(saved)
 
 
-# 4. Persistence statistically near stay_prob over 400 segments (+/- 0.08).
+# 4. Persistence statistically near the full-table expectation over 400 segments: a segment
+# keeps the previous weather with stay_prob, else draws from the FULL season table (previous
+# weather may come again), so the expected stay rate is stay_prob + (1 - stay_prob) * sum(w_i^2)
+# over the season's normalised weights (+/- 0.08).
 func test_persistence_near_stay_prob(t) -> void:
 	var w := _weather()
 	if w == null or not w.has_method("forecast") or not w.has_method("set_seed"):
 		t.assert_true(false, "Weather autoload / forecast / set_seed missing")
 		return
+	var clk := _autoload("Clock")
+	var season_id := "spring"
+	if clk != null:
+		season_id = str(clk.get("season_id"))
+	var weights: Dictionary = SEASON_WEIGHTS.get(season_id, SEASON_WEIGHTS["spring"])
+	var total := 0.0
+	for k in weights.keys():
+		total += float(weights[k])
+	var sum_sq := 0.0
+	for k in weights.keys():
+		var p := float(weights[k]) / total
+		sum_sq += p * p
+	var expected := STAY_PROB + (1.0 - STAY_PROB) * sum_sq
 	w.call("set_seed", 20261216)
 	var segs := _segments(w, 1, 134)  # 402 segments
 	var transitions := segs.size() - 1
@@ -211,8 +227,8 @@ func test_persistence_near_stay_prob(t) -> void:
 		if segs[i] == segs[i - 1]:
 			stayed += 1
 	var ratio := float(stayed) / float(transitions)
-	t.assert_near(ratio, STAY_PROB, 0.08,
-			"share of segments keeping the previous weather should sit near stay_prob 0.6, got %.3f" % ratio)
+	t.assert_near(ratio, expected, 0.08,
+			"share of segments keeping the previous weather should sit near stay_prob + (1-stay_prob)*sum(w^2) = %.3f for %s, got %.3f" % [expected, season_id, ratio])
 	_clear_override(w)
 
 

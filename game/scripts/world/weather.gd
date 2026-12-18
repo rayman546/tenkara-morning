@@ -10,13 +10,12 @@ extends Node
 #
 # Persistence: every segment keeps the previous segment's weather with
 # probability stay_prob — dawn continues the previous day's evening (day 1
-# starts fresh), day/evening continue the previous segment. On a change the
-# segment redraws from the season table EXCLUDING the previous weather
-# (renormalised), so the measured stay rate equals stay_prob. Known tension:
-# excluding the previous weather moves the long-run frequencies OFF the table
-# weights (the chain's stationary distribution is not the table), worst when
-# one weather dominates the table (summer clear ~57 %) — flagged to the
-# orchestrator as a spec/test conflict, not solved here.
+# starts fresh), day/evening continue the previous segment. On the remaining
+# 1 - stay_prob the segment draws from the FULL season table (the previous
+# weather may come again), so the chain's stationary distribution is the
+# table itself: long-run frequencies equal the season weights and the
+# measured stay rate is stay_prob + (1 - stay_prob) * sum(w_i^2) over the
+# season's normalised weights.
 #
 # Snow cover: builds at snow_build_per_hour while it snows, melts with a
 # half-life of snow_melt_half_life_days game days otherwise (DESIGN: melts over
@@ -160,27 +159,19 @@ func _plan_day(day: int, season: String) -> Array[String]:
 
 
 # One segment: keeps the previous segment's weather with probability stay_prob,
-# otherwise redraws from the season table excluding the previous weather
-# (renormalised), so the measured stay rate equals stay_prob. prev == ""
-# draws fresh from the full table. NOTE: exclusion biases the long-run
-# frequencies away from the table weights (stationary distribution != table);
-# see the header — open spec/test conflict, do not "fix" by special-casing.
+# otherwise draws from the FULL season table (the previous weather may come
+# again). This keeps the table weights as the long-run frequencies.
 func _draw_segment(season: String, day: int, seg: int, prev: String, weights: Dictionary) -> String:
 	if prev != "" and _draw_float(season, day, seg, 0) < _stay_prob():
 		return prev
-	var roll := _draw_float(season, day, seg, 1)
-	if prev == "":
-		return _weighted_pick(weights, roll)
-	return _weighted_pick(weights, roll, prev)
+	return _weighted_pick(weights, _draw_float(season, day, seg, 1))
 
 
-func _weighted_pick(weights: Dictionary, roll: float, exclude: String = "") -> String:
+func _weighted_pick(weights: Dictionary, roll: float) -> String:
 	var ids: Array[String] = []
 	var ws: Array[float] = []
 	var total := 0.0
 	for key in weights.keys():
-		if str(key) == exclude:
-			continue
 		var weight := float(weights[key])
 		if weight <= 0.0:
 			continue
