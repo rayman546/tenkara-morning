@@ -1,0 +1,23 @@
+{
+  "id": "equip-frames-fix",
+  "title": "Fix-up: Review frames: gear equip tab + rod swap",
+  "size": "S",
+  "worker": "tomato",
+  "owns": [
+    "tests/scenarios/gear_equip.json",
+    "docs/art/look-notes/gear-equip.md"
+  ],
+  "context": [
+    "docs/design/2026-12-18-gear-equip.md"
+  ],
+  "brief": "The reviewer asked for these changes:\naccepted by orchestrator; was: reviewer still wants changes:\n- Fix the `03_gear_tab_936x1020` Fly-row wrap description: the pixels show line 1 ending at Elk Hair Caddis, with Golden Stonefly Nymph and Olive Damselfly Nymph on line 2. The current text describes `02`'s wrap for `03` and contradicts itself in the parenthetical.\n- Remove the non-pixel `(EVAL confirmed rod_master_t3)` claim from the look note, or keep EVAL readback out of a note that is required to describe only what the pixels show.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nShoot the frame list in docs/design/2026-12-18-gear-equip.md into /home/tomato/Games/vibes/tenkara-reference/review/2026-12-18-gear-equip/ and write the look note describing ONLY what the pixels show (name colours and positions you can see; say when two frames look the same).",
+  "checks": [
+    "test -f docs/art/look-notes/gear-equip.md && ls /home/tomato/Games/vibes/tenkara-reference/review/2026-12-18-gear-equip/*.png >/dev/null 2>&1"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "equip-frames"
+  ],
+  "vision": true
+}
