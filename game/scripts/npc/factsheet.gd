@@ -1,7 +1,11 @@
 extends Node
 
-const FISHING_AREAS: Array[String] = ["stream2", "circumference_pond", "pond"]
+# The shelved "pond" (Mirror Pond) area is deliberately NOT rendered here:
+# no player-facing string may say "Mirror Pond" (docs/design/2026-12-16-weather-core.md).
+const FISHING_AREAS: Array[String] = ["stream2", "circumference_pond"]
 const ECONOMY_SCRIPT: Script = preload("res://game/scripts/world/economy.gd")
+## Segment names of a day's forecast (dawn / day / evening).
+const WEATHER_SEGMENT_NAMES: Array[String] = ["this morning", "this afternoon", "tonight"]
 
 
 func load_npc(npc_id: String) -> Dictionary:
@@ -51,6 +55,7 @@ func _insect_name(insect_id: String) -> String:
 
 
 func _pond_area() -> Dictionary:
+	var fallback := {}
 	var dir := DirAccess.open("res://data/areas")
 	if dir == null:
 		return {}
@@ -67,9 +72,17 @@ func _pond_area() -> Dictionary:
 			continue
 		if not (candidate.has("id") and candidate.has("spawn") and candidate.has("bounds") and candidate.has("lanes")):
 			continue
-		if str(candidate.get("water_shape", "")) == "pond":
+		# The live pond is a pond by water_shape or ecology_id; the shelved "pond"
+		# (Mirror Pond) area is only a fallback so no fact ever names a retired water.
+		var is_pond := str(candidate.get("water_shape", "")) == "pond" \
+				or str(candidate.get("ecology_id", "")) == "pond"
+		if not is_pond:
+			continue
+		if str(candidate.get("id", "")) != "pond":
 			return candidate
-	return {}
+		if fallback.is_empty():
+			fallback = candidate
+	return fallback
 
 
 # Honest rendering of an hour float: "H:00" only when the minutes are zero,
@@ -246,6 +259,33 @@ func _most_valuable_fish(names: Dictionary, species_map: Dictionary, tier_prices
 	}
 
 
+# NPC weather fact (docs/design/2026-12-16-weather-core.md): the day's three
+# forecast segments with segment names; equal neighbours merge into one run
+# ("rain all day" when the whole day shares one weather, "rain this morning
+# and this afternoon" for a dawn+day run).
+func weather_sentence(forecast: Array) -> String:
+	var segs: Array[String] = []
+	for raw in forecast:
+		segs.append(str(raw))
+	if segs.size() < 3:
+		return "Weather today: unknown."
+	var parts: Array[String] = []
+	var i := 0
+	while i < segs.size():
+		var run_end := i + 1
+		while run_end < segs.size() and segs[run_end] == segs[i]:
+			run_end += 1
+		var run_len := run_end - i
+		if run_len >= 3:
+			parts.append("%s all day" % segs[i])
+		elif run_len == 2:
+			parts.append("%s %s and %s" % [segs[i], WEATHER_SEGMENT_NAMES[i], WEATHER_SEGMENT_NAMES[run_end - 1]])
+		else:
+			parts.append("%s %s" % [segs[i], WEATHER_SEGMENT_NAMES[i]])
+		i = run_end
+	return "Weather today: " + ", ".join(parts) + "."
+
+
 func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 	var npc := load_npc(npc_id)
 	var shop_role := str(npc.get("shop_role", ""))
@@ -299,6 +339,14 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 	var hatches: Array = _build_hatches()
 
 	var facts: Array[String] = []
+	# Weather core: today's forecast as a plain-language fact for every NPC.
+	if get_tree() != null and get_tree().root.has_node("Weather"):
+		var weather_node := get_tree().root.get_node("Weather")
+		if weather_node.has_method("forecast"):
+			var today := 1
+			if get_tree().root.has_node("Clock"):
+				today = int(get_tree().root.get_node("Clock").day)
+			facts.append(weather_sentence(weather_node.forecast(today) as Array))
 	if shop_role == "tackle":
 		if get_tree() != null and get_tree().root.has_node("Economy"):
 			var cat: Array = get_tree().root.get_node("Economy").shop_catalog()
@@ -309,7 +357,7 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 			if not price_strs.is_empty():
 				facts.append("Shop prices: " + "; ".join(price_strs) + ".")
 		facts.append("Gear guide: 3.6m Carbon Tenkara (Tier 2, 120 coins) and 3X Fluorocarbon Tippet (Tier 2, 50 coins) handle Tier 3 fish like Old Cedar Char and Mirror Carp.")
-		facts.append("Best Mirror Pond setup: 3.9m Keiryu Master Rod (Tier 3, 200 coins) and 2X Heavy Tippet (Tier 3, 90 coins) can land Tier 4 fish like Golden Pond Koi.")
+		facts.append("Best Circumference Pond setup: 3.9m Keiryu Master Rod (Tier 3, 200 coins) and 2X Heavy Tippet (Tier 3, 90 coins) can land Tier 4 fish like Golden Pond Koi.")
 	# Active insects right now in the NPC's own area. Town NPCs stand on
 	# lane-less ground; the per-water "In <area> right now" facts below cover
 	# them, so they never get a lone "Active insects right now: none".

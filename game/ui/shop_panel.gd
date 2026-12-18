@@ -62,6 +62,9 @@ func _ready() -> void:
 	if _panel != null:
 		_box_full = Rect2(_panel.offset_left, _panel.offset_top,
 				_panel.offset_right - _panel.offset_left, _panel.offset_bottom - _panel.offset_top)
+	if get_viewport() != null:
+		get_viewport().size_changed.connect(_fit_box)
+	_fit_box()
 	refresh()
 
 
@@ -92,6 +95,7 @@ func open_mode(mode: String = "full") -> void:
 			_panel.offset_top = _box_full.position.y
 			_panel.offset_right = _box_full.position.x + _box_full.size.x
 			_panel.offset_bottom = _box_full.position.y + _box_full.size.y
+	_fit_box()
 	if _catalog_scroll != null:
 		_catalog_scroll.visible = not sell_only
 	var catalog_label := get_node_or_null("ShopBox/VBox/Body/LeftCol/CatalogLabel") as Label
@@ -300,14 +304,51 @@ func _process(delta: float) -> void:
 	_refresh_market_hours()
 
 
+## Panel stays inside the viewport: the full shop is centred at its scene size
+## capped at the window; the sell-only counter keeps its ORIGINAL offsets
+## relative to the full-box rect (the 1600x900 look), clamped only when the
+## window is too small (docs/design/2026-12-18-ui-fit.md).
+func _fit_box() -> void:
+	if _panel == null:
+		return
+	var vp := get_viewport()
+	if vp == null:
+		return
+	var vs := vp.get_visible_rect().size
+	_panel.anchor_left = 0.5
+	_panel.anchor_right = 0.5
+	_panel.anchor_top = 0.5
+	_panel.anchor_bottom = 0.5
+	if _sell_only:
+		var w := minf(520.0, maxf(240.0, vs.x - 24.0))
+		var left := maxf(_box_full.position.x, -vs.x * 0.5 + 12.0)
+		var top := maxf(_box_full.position.y, -vs.y * 0.5 + 12.0)
+		_panel.offset_left = left
+		_panel.offset_top = top
+		_panel.offset_right = left + w
+		_panel.offset_bottom = top + _sell_height()
+		return
+	var pref := _box_full.size if _box_full.size != Vector2.ZERO else Vector2(1080.0, 600.0)
+	var w := minf(pref.x, maxf(320.0, vs.x - 24.0))
+	var h := minf(pref.y, maxf(160.0, vs.y - 24.0))
+	_panel.offset_left = -w * 0.5
+	_panel.offset_top = -h * 0.5
+	_panel.offset_right = w * 0.5
+	_panel.offset_bottom = h * 0.5
+
+
+## Sell-only height: the compact slab, taller while the creel icons row is
+## visible (they add ~80 px of fish sprites).
+func _sell_height() -> float:
+	var icons := get_node_or_null("ShopBox/VBox/Body/LeftCol/CreelIcons") as CanvasItem
+	return 224.0 if icons != null and icons.visible else 128.0
+
+
 ## Sell-only mode: keep the panel compact and expand it only while the creel
 ## icons row is visible (they add ~80 px of fish sprites).
 func _apply_sell_height() -> void:
-	if not _sell_only or _panel == null or _box_full.size == Vector2.ZERO:
-		return
-	var icons := get_node_or_null("ShopBox/VBox/Body/LeftCol/CreelIcons") as CanvasItem
-	var tall: bool = icons != null and icons.visible
-	_panel.offset_bottom = _box_full.position.y + (224.0 if tall else 128.0)
+	if _sell_only:
+		_fit_box()
 
 
 func _refresh_creel_icons(cr: Node, g: Node) -> void:

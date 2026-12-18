@@ -517,13 +517,32 @@ func _refresh_pin_markers() -> void:
 		_pin_markers.append(m)
 
 
+## Keeps the original x=430 spot whenever the panel fits; only shifts left
+## when 430 + width would run off the window (docs/design/2026-12-18-ui-fit.md,
+## "no look change at 1600x900").
+func _refit_panel() -> void:
+	if _panel_box == null:
+		return
+	var vp := get_viewport()
+	if vp == null:
+		return
+	var vs := vp.get_visible_rect().size
+	var w := minf(384.0, maxf(240.0, vs.x - 24.0))
+	_panel_box.custom_minimum_size = Vector2(minf(w, 380.0), 0.0)
+	var x := 430.0
+	if 430.0 + w > vs.x - 12.0:
+		x = maxf(12.0, vs.x - w - 12.0)
+	_panel_box.position = Vector2(x, 120.0)
+
+
 func _ensure_ui() -> void:
 	if _panel_box != null:
 		return
 	_panel_box = PanelContainer.new()
-	_panel_box.position = Vector2(430, 120)
-	_panel_box.custom_minimum_size = Vector2(380, 0)
 	add_child(_panel_box)
+	if get_viewport() != null:
+		get_viewport().size_changed.connect(_refit_panel)
+	_refit_panel()
 	var vb := VBoxContainer.new()
 	_panel_box.add_child(vb)
 	var title := Label.new()

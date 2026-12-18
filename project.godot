@@ -10,6 +10,7 @@ config/features=PackedStringArray("4.7", "Forward Plus")
 Registry="*res://game/scripts/registry.gd"
 Modifiers="*res://game/scripts/modifiers.gd"
 Clock="*res://game/scripts/clock.gd"
+Weather="*res://game/scripts/world/weather.gd"
 Save="*res://game/scripts/save.gd"
 Hatch="*res://game/scripts/world/hatch.gd"
 Ecology="*res://game/scripts/world/ecology.gd"

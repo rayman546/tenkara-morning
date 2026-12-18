@@ -1,6 +1,9 @@
 extends Node
 
-const CURRENT_VERSION := 2
+const CURRENT_VERSION := 3
+## Fixed world seed for old saves that predate the weather core (v3): a save
+## without one replays the same (fixed) weather instead of a fresh random seed.
+const DEFAULT_WORLD_SEED := 20261216
 ## The single save slot the game uses: pause Save writes it, title Continue reads it.
 const DEFAULT_SLOT := 0
 
@@ -59,6 +62,14 @@ func migrate(d: Dictionary) -> Dictionary:
 		if not out.has("populations"):
 			out["populations"] = {}
 		out["version"] = 2
+	if v < 3:
+		# v3: Weather core. Old saves get the fixed default world seed and an
+		# empty weather blob (Weather restores its own defaults on load).
+		if not out.has("world_seed"):
+			out["world_seed"] = DEFAULT_WORLD_SEED
+		if not out.has("weather"):
+			out["weather"] = {}
+		out["version"] = 3
 	if not out.has("assists") or typeof(out["assists"]) != TYPE_DICTIONARY:
 		out["assists"] = {"relaxed_cast": false, "show_tension_meter": true}
 	else:

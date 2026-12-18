@@ -1,4 +1,5 @@
 {
+	"weather_enabled": true,
 	"day_length_seconds": 1008.0,
 	"days_per_season": 14,
 	"start_hour": 5.0,

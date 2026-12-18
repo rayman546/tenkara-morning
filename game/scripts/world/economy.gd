@@ -128,20 +128,19 @@ func buy_item(item_id: String) -> Dictionary:
 	if item.is_empty():
 		return {"ok": false, "message": "Item not found."}
 	var price := int(item.get("price", 0))
+	# One purchase per item (docs/design/2026-12-18-gear-equip.md): owned gear is
+	# swapped through Game.equip_item, never bought again.
+	if g.owned_items.has(item_id):
+		return {"ok": false, "message": "You already own %s." % str(item.get("name", item_id))}
 	if g.money < price:
 		return {"ok": false, "message": "Not enough coins for %s (%d needed)." % [str(item.get("name", item_id)), price]}
 	g.money -= price
-	if not g.owned_items.has(item_id):
-		g.owned_items.append(item_id)
-	var t := str(item.get("type", ""))
-	if t == "rod":
-		g.active_loadout.rod_id = item_id
-		g.sync_loadout_modifiers()
-	elif t == "line":
-		g.active_loadout.line_id = item_id
-		g.sync_loadout_modifiers()
-	elif t == "tippet":
-		g.active_loadout.tippet_id = item_id
-	elif t == "fly":
-		g.active_loadout.fly_or_bait_id = item_id
+	g.owned_items.append(item_id)
+	# The single equip path sets the slot and syncs the modifiers; if it refuses
+	# (e.g. mid-fight) the charge is refunded so nothing is lost.
+	var res: Dictionary = g.call("equip_item", item_id)
+	if not bool(res.get("ok", false)):
+		g.money += price
+		g.owned_items.erase(item_id)
+		return {"ok": false, "message": str(res.get("message", "Could not equip."))}
 	return {"ok": true, "message": "Bought and equipped %s!" % str(item.get("name", item_id))}
