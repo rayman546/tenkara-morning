@@ -38,6 +38,7 @@ var _rates_id: String = ""
 var _rates_blend: float = -1.0
 var _tint_id: String = ""
 var _tint_blend: float = -1.0
+var _tint_params: Dictionary = {}
 
 
 # ------------------------------------------------------------- pure statics
@@ -150,8 +151,11 @@ func current_params() -> Dictionary:
 	return blended_params(_prev_id, str(weather.current_id()), float(weather.blend))
 
 
-## Called by area_base every frame next to apply_daylight; only re-applies the
-## look tint when the weather or blend actually changed.
+## Called by area_base every frame next to apply_daylight. apply_daylight resets
+## sun/ambient to the daylight base on every hour tick, so the weather tint must
+## be re-applied EVERY frame (the id/blend change gate would let clear sky wipe
+## the tint back). SceneLook.apply_weather is idempotent (multiplies from the
+## captured base); blended_params is cached per id/blend to avoid recomputing.
 func apply(look: SceneLook) -> void:
 	if look == null:
 		return
@@ -160,11 +164,11 @@ func apply(look: SceneLook) -> void:
 		return
 	var id := str(weather.current_id())
 	var blend := float(weather.blend)
-	if id == _tint_id and is_equal_approx(blend, _tint_blend):
-		return
-	_tint_id = id
-	_tint_blend = blend
-	look.apply_weather(blended_params(_prev_id, id, blend))
+	if id != _tint_id or not is_equal_approx(blend, _tint_blend):
+		_tint_id = id
+		_tint_blend = blend
+		_tint_params = blended_params(_prev_id, id, blend)
+	look.apply_weather(_tint_params)
 
 
 ## The falling volume rides above and slightly ahead of the active camera.
@@ -184,8 +188,8 @@ func _build_particles() -> void:
 	# Design emission rates per second; the particle amount is rate * lifetime.
 	_rain_design_per_s = maxf(1.0, float(params_for("rain").get("rain_per_s", 420.0)))
 	_snow_design_per_s = maxf(1.0, float(params_for("snow").get("snow_per_s", 120.0)))
-	_rain = _make_particles("RainFX", RAIN_LIFETIME_S, _rain_design_per_s, _make_rain_material(), _make_rain_process())
-	_snow = _make_particles("SnowFX", SNOW_LIFETIME_S, _snow_design_per_s, _make_snow_material(), _make_snow_process())
+	_rain = _make_particles("RainFX", RAIN_LIFETIME_S, _rain_design_per_s, _make_rain_material(), _make_rain_process(), Vector2(0.02, 0.45))
+	_snow = _make_particles("SnowFX", SNOW_LIFETIME_S, _snow_design_per_s, _make_snow_material(), _make_snow_process(), Vector2(0.06, 0.06))
 	add_child(_rain)
 	add_child(_snow)
 
@@ -195,7 +199,8 @@ func _make_particles(
 	lifetime_s: float,
 	per_s: float,
 	material: StandardMaterial3D,
-	process: ParticleProcessMaterial
+	process: ParticleProcessMaterial,
+	streak_size: Vector2
 ) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.name = node_name
@@ -204,14 +209,21 @@ func _make_particles(
 	p.process_material = process
 	p.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	p.mesh = _make_streak_mesh(lifetime_s, material)
+	# Start inert: Godot defaults emitting=true / amount_ratio=1.0, so a node
+	# before its first _process tick (or with no Weather autoload) would emit
+	# full rain/snow under a clear sky until _apply_rates first runs.
+	p.emitting = false
+	p.amount_ratio = 0.0
+	p.mesh = _make_streak_mesh(streak_size, material)
 	return p
 
 
-## Rain: a thin stretched billboard streak; snow: a small round flake quad.
-func _make_streak_mesh(lifetime_s: float, material: StandardMaterial3D) -> QuadMesh:
+## Particle quad: rain is a thin stretched billboard streak; snow a small
+## round flake. The caller passes the size explicitly (no float-equality
+## dispatch on lifetime).
+func _make_streak_mesh(streak_size: Vector2, material: StandardMaterial3D) -> QuadMesh:
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.02, 0.45) if lifetime_s == RAIN_LIFETIME_S else Vector2(0.06, 0.06)
+	quad.size = streak_size
 	quad.material = material
 	return quad
 
