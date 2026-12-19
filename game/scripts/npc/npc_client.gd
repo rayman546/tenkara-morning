@@ -89,7 +89,7 @@ func _execute_ask(npc_id: String, q: String) -> void:
 				{"role": "system", "content": sys_prompt},
 				{"role": "user", "content": q}
 			],
-			"max_tokens": 80,
+			"max_tokens": 160,
 			"temperature": 0.1,
 			"chat_template_kwargs": {"enable_thinking": false}
 		})

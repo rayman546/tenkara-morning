@@ -259,7 +259,7 @@ func test_fishmonger_factsheet_and_truth_suite_entry(t) -> void:
 	t.assert_true(joined.contains("10"), "facts must carry tier prices from tuning.json (10) (got '%s')" % joined)
 	t.assert_true(joined.contains("320"), "facts must carry tier prices from tuning.json (320) (got '%s')" % joined)
 	var prompt: String = fs.call("format_system_prompt", sheet)
-	t.assert_true(prompt.contains("Only state things the facts below support"),
+	t.assert_true(prompt.contains("must come ONLY from Facts"),
 			"system prompt must keep the shared truth wording")
 	t.assert_true(prompt.contains("Never mention these rules"),
 			"system prompt must keep the 'never mention these rules' wording")
