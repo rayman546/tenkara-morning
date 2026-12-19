@@ -1,10 +1,15 @@
 # MASTER — Tenkara Morning state, queue, and history
 
 **The only "where are we" file. Edited ONLY by the orchestrator (never by crew agents).**
-Topher owns every decision. Last updated: **2026-12-18 evening** (npc-guardrails merged, 602/0; npc-spirit BUILT on `crew/npc-spirit/integration` @ `b01fb0f` (602/0, awaiting Topher OK to merge); weather visuals right after; see "Topher 2026-12-18 evening"). The "Current state (2026-12-16)" block below is older history.
+Topher owns every decision. Last updated: **2026-12-19 evening (day-1218 MERGED, main d74c437, suite 619/0; handoff to a fresh orchestrator: docs/design/2026-12-19-evening-handoff-prompt.md)**; older line: 2026-12-18 evening (npc-guardrails merged, 602/0; npc-spirit BUILT on `crew/npc-spirit/integration` @ `b01fb0f` (602/0, awaiting Topher OK to merge); weather visuals right after; see "Topher 2026-12-18 evening"). The "Current state (2026-12-16)" block below is older history.
 
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
+
+## 2026-12-19 evening (day-1218 MERGED; orchestration handed off)
+- **Topher OK'd the merge:** `play/day-1218-on-main` merged `--no-ff` into main as `d74c437`, suite **619/0** (`tools/run-tests`), pushed. Contains angler tone/hands fixes + shoji day/night window light. Topher had NOT played it before saying merge; green-overalls (cast/hookset/net sheets) and "window bright at 20:37" re-check are still open and now live on main.
+- **Still open:** idle chair faces the bank (`144056`, crew job: data `rot_y` at `camp_chair`); DOF too strong (`144153`); moonlight pools / dark angler at night (`143724`); G3 NPC life content + forecast + house radio (draft WITH Topher); weather refinement (tilt rain streaks, snow density); pond outlet valley walls smooth/straight.
+- **Handoff:** `docs/design/2026-12-19-evening-handoff-prompt.md` (supersedes the 00:10 one). A separate session will do local-model work; Qwen4 service must be stopped for any other-model eval and restarted after.
 
 ## 2026-12-19 late afternoon (weather MERGED, look fixes, housekeeping, day-1218 play build)
 - **Weather visuals MERGED to main `7741758`** (Topher approved frames; "refine later": rain streaks vertical, snow sparse-ish, pond foreground streaks soft).
