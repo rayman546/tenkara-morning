@@ -56,6 +56,17 @@ var _base_amb_color := Color.WHITE
 ## The game hour the current sun/ambient values were blended for (-1 = no
 ## daylight blend applied yet; the plain season palette stands).
 var _daylight_hour: float = -1.0
+## The daylight-tinted values weather multiplies FROM (captured after every
+## apply_daylight / season rebuild, and lazily on the first apply_weather), so
+## re-applying weather every frame multiplies the base instead of accumulating
+## (docs/design/2026-12-19-weather-visuals.md: "multiplies, never accumulates").
+var _wx_sun_energy: float = 1.0
+var _wx_sun_color := Color.WHITE
+var _wx_amb_energy: float = 0.8
+var _wx_amb_color := Color.WHITE
+var _wx_fog_density: float = 0.004
+var _wx_fog_color := Color.WHITE
+var _wx_base_valid: bool = false
 
 
 ## Store the per-area look overrides (deep copy); every load_look() call then
@@ -144,6 +155,8 @@ func build_environment(parent: Node, season: Dictionary, hour: float = -1.0) -> 
 	_base_amb_color = amb_col
 	if hour >= 0.0:
 		apply_daylight(hour)
+	_capture_weather_base()
+	_capture_fog_base()
 
 
 ## Interior environment: a WorldEnvironment with a flat background colour and
@@ -361,6 +374,8 @@ func apply_season(season: Dictionary) -> void:
 	# Re-blend the live daylight tint on top of the new season palette.
 	if _daylight_hour >= 0.0:
 		apply_daylight(_daylight_hour)
+	_capture_weather_base()
+	_capture_fog_base()
 
 
 ## Parse data/daylight.json once into hour-sorted keyframes: each entry
@@ -581,17 +596,71 @@ func apply_daylight(hour: float) -> void:
 	if env == null or sun == null:
 		return
 	var d := daylight_blend(hour)
-	if d.is_empty():
-		return
 	_daylight_hour = hour
-	# The sun tracks the clock too (sun_path keyframes); the anchor is the
-	# area's own sun_rotation_deg (look.json or override), the same one the
-	# build-time fixed rotation uses.
-	sun.rotation_degrees = sun_rotation_at(hour, _rotation_deg())
-	sun.light_color = _base_sun_color * (d["sun_color"] as Color)
-	sun.light_energy = float(_look.get("sun_energy", 2.0)) * float(d["sun_energy"])
-	env.ambient_light_color = _base_amb_color * (d["ambient_color"] as Color)
-	env.ambient_light_energy = float(_look.get("ambient_energy", 0.8)) * float(d["ambient_energy"])
+	if not d.is_empty():
+		# The sun tracks the clock too (sun_path keyframes); the anchor is the
+		# area's own sun_rotation_deg (look.json or override), the same one the
+		# build-time fixed rotation uses.
+		sun.rotation_degrees = sun_rotation_at(hour, _rotation_deg())
+		sun.light_color = _base_sun_color * (d["sun_color"] as Color)
+		sun.light_energy = float(_look.get("sun_energy", 2.0)) * float(d["sun_energy"])
+		env.ambient_light_color = _base_amb_color * (d["ambient_color"] as Color)
+		env.ambient_light_energy = float(_look.get("ambient_energy", 0.8)) * float(d["ambient_energy"])
+	_capture_weather_base()
+
+
+## Weather tint applied AFTER apply_daylight (docs/design/2026-12-19-weather-
+## visuals.md, data/weather_fx.json): multiplies the already daylight-tinted
+## sun energy/colour, the ambient energy/colour and the fog density/colour by
+## the params. No-op without env/sun (interiors). Because apply_daylight
+## re-runs every frame and rebuilds from base values, area_base re-applies the
+## weather right after it every frame; the captured base values make that a
+## multiply, never an accumulation (clear params restore the exact daylight
+## values however many times it runs).
+func apply_weather(p: Dictionary) -> void:
+	if env == null or sun == null:
+		return
+	if not _wx_base_valid:
+		_capture_weather_base()
+	sun.light_energy = _wx_sun_energy * float(p.get("sun_mul", 1.0))
+	sun.light_color = _wx_sun_color * _param_color(p, "sun_tint")
+	env.ambient_light_energy = _wx_amb_energy * float(p.get("ambient_mul", 1.0))
+	env.ambient_light_color = _wx_amb_color * _param_color(p, "ambient_tint")
+	env.fog_density = _wx_fog_density * float(p.get("fog_density_mul", 1.0))
+	env.fog_light_color = _wx_fog_color * _param_color(p, "fog_tint")
+
+
+## Capture the current (daylight-tinted) sun/ambient values as the base the
+## next apply_weather multiplies. Safe to re-run every frame: apply_daylight
+## rebuilds these from the base palette each time. The FOG base is NOT captured
+## here (apply_daylight does not rebuild fog; capturing the weather-tinted fog
+## would make the next apply multiply an already-multiplied fog): only the
+## places that rebuild the fog (build_environment / apply_season) call
+## _capture_fog_base().
+func _capture_weather_base() -> void:
+	if sun == null:
+		_wx_base_valid = false
+		return
+	_wx_sun_energy = sun.light_energy
+	_wx_sun_color = sun.light_color
+	_wx_base_valid = true
+	if env != null:
+		_wx_amb_energy = env.ambient_light_energy
+		_wx_amb_color = env.ambient_light_color
+
+
+## Capture the daylight fog density/colour as the weather base — only from
+## build_environment and apply_season, the two places that rebuild the fog.
+func _capture_fog_base() -> void:
+	if env == null:
+		return
+	_wx_fog_density = env.fog_density
+	_wx_fog_color = env.fog_light_color
+
+
+## One weather-params colour (3-number array); WHITE when missing.
+static func _param_color(p: Dictionary, key: String) -> Color:
+	return _arr_color(p, key, [1.0, 1.0, 1.0])
 
 
 ## Water material for kind "stream" or "pond": a real spatial shader
