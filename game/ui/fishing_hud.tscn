@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://game/ui/fishing_hud.gd" id="1"]
 [ext_resource type="Script" path="res://game/ui/tension_arc.gd" id="11"]
@@ -11,6 +11,7 @@
 [ext_resource type="Texture2D" path="res://game/assets/ui/icon_hatch.png" id="7"]
 [ext_resource type="Texture2D" path="res://game/assets/ui/icon_keep.png" id="8"]
 [ext_resource type="Texture2D" path="res://game/assets/ui/icon_release.png" id="9"]
+[ext_resource type="Texture2D" path="res://game/assets/ui/icon_weather_clear.png" id="12"]
 
 [node name="FishingHUD" type="CanvasLayer"]
 script = ExtResource("1")
@@ -119,6 +120,12 @@ stretch_mode = 3
 texture_filter = 1
 layout_mode = 2
 texture = ExtResource("5")
+stretch_mode = 3
+
+[node name="WeatherIcon" type="TextureRect" parent="TopRightPanel/HBox"]
+texture_filter = 1
+layout_mode = 2
+texture = ExtResource("12")
 stretch_mode = 3
 
 [node name="TimeLabel" type="Label" parent="TopRightPanel/HBox"]

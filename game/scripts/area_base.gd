@@ -6,6 +6,7 @@ extends Node3D
 const _RodVisualScript := preload("res://game/scripts/fishing/rod_visual.gd")
 const _LineChainScript := preload("res://game/scripts/fishing/line_chain.gd")
 const _FightCuesScript := preload("res://game/scripts/fishing/fight_cues.gd")
+const _WeatherFxScript := preload("res://game/scripts/world/weather_fx.gd")
 const _ROD_LINE_CFG_PATH := "res://data/rod_line.json"
 
 
@@ -146,6 +147,9 @@ var _camp_chair_placed: bool = false
 var _occlusion_screen_fraction: float = -1.0
 ## Per-area camera yaw zones (data "camera_zones" / "camera_default_yaw_deg").
 var _camera_zones: CameraZones = null
+## Weather visuals (docs/design/2026-12-19-weather-visuals.md): exterior areas
+## only; null for interiors (weather is outdoors).
+var _weather_fx: Node3D = null
 
 
 func _enter_tree() -> void:
@@ -194,6 +198,7 @@ func _ready() -> void:
 		_build_terrain(data)
 		_build_pond_details(data)
 		_build_water_mist(data)
+		_build_weather_fx()
 	_build_props(data)
 	_build_ice_bed(data)
 	_futon_interact = _find_interact_prop(data)
@@ -445,6 +450,11 @@ func _refresh_daylight(force: bool = false) -> void:
 		return
 	_last_daylight_hour = hour
 	_look.apply_daylight(hour)
+	# The weather tint rides the daylight reset: apply_daylight re-multiplies
+	# from the captured base, so the WeatherFx blended tint is re-applied right
+	# behind it every frame (SceneLook.apply_weather is idempotent).
+	if _weather_fx != null:
+		_weather_fx.call("apply", _look)
 	_apply_pool_lights(hour)
 
 
@@ -1148,6 +1158,24 @@ func _build_signposts(data: Dictionary) -> void:
 ## fog, weather or sun; own environment and geometry).
 func _is_interior(data: Dictionary) -> bool:
 	return str(data.get("kind", "")) == "interior"
+
+
+## Weather visuals (docs/design/2026-12-19-weather-visuals.md): exterior areas
+## only — the WeatherFx node rides beside the environment and _refresh_daylight
+## applies its tint right after _look.apply_daylight. The wiring tests pin the
+## particle children to "Rain"/"Snow"; rename the script's internal
+## "RainFX"/"SnowFX" nodes here (no-op if the script ever renames them itself).
+func _build_weather_fx() -> void:
+	var fx := _WeatherFxScript.new() as Node3D
+	if fx == null:
+		return
+	fx.name = "WeatherFx"
+	add_child(fx)
+	for old_name: String in ["RainFX", "SnowFX"]:
+		var child: Node = fx.get_node_or_null(old_name)
+		if child != null:
+			child.name = old_name.trim_suffix("FX")
+	_weather_fx = fx
 
 
 ## Interior environment: a WorldEnvironment with a flat background colour and
