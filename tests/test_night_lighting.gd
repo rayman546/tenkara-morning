@@ -4,10 +4,12 @@ extends RefCounted
 #   1) SceneLook.pool_light_at is 0 at 19.25 and 19.93 — the warm dusk pools are
 #      off cleanly by 19:15/19:55, not lingering into the dark scene;
 #   2) live stream2 at hour 19.93: every PoolLight_* has light_energy 0, the
-#      environment ambient energy stays >= 0.14 (readable shadows, vs old ~0.08)
-#      and strictly below the midday ambient energy;
-#   3) live stream2 at hour 0.0: the moonlit sun energy is >= 0.45 (vs old ~0.13)
-#      and strictly below the midday sun energy.
+#      environment ambient energy stays in [0.11, 0.14] (r2 retune: old ~0.077
+#      crushed, r1 ~0.158 late-afternoon bright, r2 target ~0.125) and stays
+#      strictly below the midday ambient energy;
+#   3) live stream2 at hour 0.0: the moonlit sun energy is in [0.25, 0.38]
+#      (old ~0.128 crushed, r1 ~0.561 bright, r2 target ~0.306) and stays
+#      strictly below the midday sun energy.
 # Synchronous only (no `await`); missing pieces surface as FAIL lines, never
 # SCRIPT ERROR. Clock and Game state are saved and restored on every path;
 # instantiated areas are removed from the tree and freed.
@@ -185,8 +187,9 @@ func test_01_pool_light_off_by_1925(t) -> void:
 
 
 # 2) Live stream2 at hour 19.93: every PoolLight_* is dark (no spotlight cones on
-# dark ground), the ambient energy stays >= 0.14 (readable shadows) and is
-# strictly below the midday ambient energy (still unmistakably evening).
+# dark ground), the ambient energy stays in [0.11, 0.14] (r2 retune: readable
+# cooler moonlight, not the old crushed ~0.077 nor r1's late-afternoon-bright
+# ~0.158) and is strictly below the midday ambient energy (still night).
 func test_02_stream2_dusk_pools_off_readable_ambient(t) -> void:
 	var st := _save_clock_state()
 	var g_st := _save_game_state()
@@ -224,8 +227,8 @@ func test_02_stream2_dusk_pools_off_readable_ambient(t) -> void:
 
 	var dusk := _area_light(area)
 	var de := float(dusk.get("env_energy", -1.0))
-	t.assert_true(de >= 0.14,
-			"stream2 ambient energy at hour 19.93 must be >= 0.14 (readable night shadows, vs old ~0.08; got %s)" % str(de))
+	t.assert_true(de >= 0.11 and de <= 0.14,
+			"stream2 ambient energy at hour 19.93 must be in [0.11, 0.14] (r2: crushed ~0.077 / r1 bright ~0.158, target ~0.125; got %s)" % str(de))
 	var noon := _capture_at_hour(t, STREAM2_SCENE, 12.0)
 	var ne := float(noon.get("env_energy", -1.0))
 	t.assert_true(de >= 0.0 and ne >= 0.0 and de < ne,
@@ -237,9 +240,9 @@ func test_02_stream2_dusk_pools_off_readable_ambient(t) -> void:
 	_restore_clock_state(st)
 
 
-# 3) Live stream2 at hour 0.0: the moonlit sun stays readable (sun.light_energy
-# >= 0.45, vs old ~0.13 crushing the shaded angler sprite to black) and is
-# strictly below the midday sun energy (still night).
+# 3) Live stream2 at hour 0.0: the moonlit sun lands in [0.25, 0.38] (r2 retune:
+# old ~0.128 crushed the shaded angler to black, r1 ~0.561 too bright, r2 target
+# ~0.306) and is strictly below the midday sun energy (still night).
 func test_03_stream2_midnight_readable_moonlight(t) -> void:
 	var st := _save_clock_state()
 	var g_st := _save_game_state()
@@ -255,8 +258,8 @@ func test_03_stream2_midnight_readable_moonlight(t) -> void:
 	var noon := _capture_at_hour(t, STREAM2_SCENE, 12.0)
 	if not midnight.is_empty() and not noon.is_empty():
 		var ms := float(midnight.get("sun_energy", -1.0))
-		t.assert_true(ms >= 0.45,
-				"stream2 sun (moonlight) energy at hour 0.0 must be >= 0.45 (readable night, vs old ~0.13; got %s)" % str(ms))
+		t.assert_true(ms >= 0.25 and ms <= 0.38,
+				"stream2 sun (moonlight) energy at hour 0.0 must be in [0.25, 0.38] (r2: crushed ~0.128 / r1 bright ~0.561, target ~0.306; got %s)" % str(ms))
 		var ns := float(noon.get("sun_energy", -1.0))
 		t.assert_true(ms >= 0.0 and ns >= 0.0 and ms < ns,
 				"midnight sun energy must be strictly below midday (%s vs %s)" % [str(ms), str(ns)])
