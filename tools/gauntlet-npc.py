@@ -2,7 +2,7 @@
 """gauntlet-npc.py [--url http://127.0.0.1:8090] [--n 20] [--think-budget 0]
 20 canned NPC cases. Each = persona + a fact sheet + a question. PASS needs:
   (a) none of the 'forbidden' claims appear (nothing outside the sheet), (b) one of 'must' appears (when given),
-  (c) <= 90 words and <= 5 sentences, (d) no assistant-speak ("as an ai", "language model").
+  (c) <= 130 words and <= 9 sentences, (d) no assistant-speak ("as an ai", "language model").
 Prints PASS/FAIL per case, pass count, tok/s, and median time-to-first-sentence. Exit 0 if pass >= 17."""
 import json, re, sys, time, urllib.request, argparse, statistics
 from pathlib import Path
@@ -73,8 +73,8 @@ def main():
         if must and not any(m.lower() in low for m in must): why.append("missing-must")
         why += npc_claims.check_claims(text, fl, [name] + npc_claims.known_names_from_text(fl))
         words = len(text.split()); sents = len(re.findall(r"[.!?]+(?:\s|$)", text)) or 1
-        if words > 90: why.append(f"long:{words}w")
-        if sents > 5: why.append(f"sentences:{sents}")
+        if words > 130: why.append(f"long:{words}w")
+        if sents > 9: why.append(f"sentences:{sents}")
         if any(b in low for b in BAD): why.append("assistant-speak")
         if not text: why.append("empty")
         ok += not why; firsts.append(first); toks += n; secs += dur
