@@ -23,11 +23,15 @@
      "21.0": 0.0
    }
    ```
-2. **Night `keyframes` (`0` and `20.5`) and dusk transition (`18`):** raise moonlight and cool ambient so the angler and banks stay clearly readable while unmistakably night (still strictly darker than midday):
+2. **Night `keyframes` (`0`, `20.5`, `20.75`, `21.5`) and dusk transition (`18`):** raise moonlight and cool ambient so the angler and banks stay clearly readable while unmistakably night (still strictly darker than midday), **while keeping `sun.energy <= 0.1` across the `20.5 -> 20.75` direction jump so `tests/test_sun_path.gd` `test_08` (no shadow whip) stays green untouched**:
    - `"0"`: `"sun": {"color": [0.68, 0.76, 0.96], "energy": 0.22}`, `"ambient": {"color": [0.58, 0.68, 0.96], "energy": 0.72}`
    - `"18"`: `"sun": {"color": [1.12, 0.72, 0.48], "energy": 0.45}`, `"ambient": {"color": [0.90, 0.80, 0.85], "energy": 0.72}`
-   - `"20.5"`: `"sun": {"color": [0.68, 0.76, 0.96], "energy": 0.22}`, `"ambient": {"color": [0.58, 0.68, 0.96], "energy": 0.72}`
+   - `"20.5"`: `"sun": {"color": [0.68, 0.76, 0.96], "energy": 0.06}`, `"ambient": {"color": [0.58, 0.68, 0.96], "energy": 0.72}`
+   - `"20.75"`: `"sun": {"color": [0.68, 0.76, 0.96], "energy": 0.06}`, `"ambient": {"color": [0.58, 0.68, 0.96], "energy": 0.72}`
+   - `"21.5"`: `"sun": {"color": [0.68, 0.76, 0.96], "energy": 0.22}`, `"ambient": {"color": [0.58, 0.68, 0.96], "energy": 0.72}`
    - Leave `"5.5"` and `"12"` untouched; leave `"sun_path"` and `"window_glow"` untouched.
+
+*(Test/frame hygiene: pin `Weather.set_override("clear")` and `Weather.set("blend", 1.0)` — restoring prior values in tests — so leaked rain/overcast weather from earlier tests cannot distort energy checks or lighting frames.)*
 
 *(Out of scope here: `water_glitter` brightness at night — note what the frames show so Topher can decide whether water glitter needs its own pass.)*
 
