@@ -111,7 +111,7 @@ class LivelinessScorerTest(unittest.TestCase):
         self.assertEqual(msgs[0]["content"], CASE["system_prompt"])
         self.assertEqual(msgs[1]["content"], CASE["question"])
         self.assertEqual(body["temperature"], 0.1)
-        self.assertEqual(body["max_tokens"], 120)
+        self.assertEqual(body["max_tokens"], 80)
         self.assertTrue(body["stream"])
 
     def test_allowed_s_names_are_not_mangled_into_invented(self):
