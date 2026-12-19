@@ -166,7 +166,7 @@ def judge_form(case, text):
 def ask(url, msgs, extra, timeout=120):
     """Same streaming request as the game/gauntlet; returns (text, first_sentence_s,
     n_chunks, duration_s)."""
-    body = {"messages": msgs, "max_tokens": 120, "temperature": 0.1, "stream": True}
+    body = {"messages": msgs, "max_tokens": 80, "temperature": 0.1, "stream": True}
     body.update(extra)
     req = urllib.request.Request(url + "/v1/chat/completions", json.dumps(body).encode(),
                                  {"Content-Type": "application/json"})
