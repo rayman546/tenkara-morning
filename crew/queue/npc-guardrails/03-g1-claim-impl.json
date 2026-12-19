@@ -1,0 +1,26 @@
+{
+  "id": "g1-claim-impl",
+  "title": "Implement npc_claims.py and wire into gauntlet-npc.py + liveliness-npc.py",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "g1-claim-tests"
+  ],
+  "owns": [
+    "tools/npc_claims.py",
+    "tools/gauntlet-npc.py",
+    "tools/liveliness-npc.py"
+  ],
+  "context": [
+    "docs/design/2026-12-18-npc-qwen35-guardrails.md",
+    "tools/tests/test_npc_claim_checks.py",
+    "tools/gauntlet-npc.py",
+    "tools/liveliness-npc.py"
+  ],
+  "brief": "Implement G1 per `docs/design/2026-12-18-npc-qwen35-guardrails.md`:\n1. Create `tools/npc_claims.py` exposing `check_claims(reply: str, facts_text: str, known_names: list[str] | None = None) -> list[str]`:\n   - **Numbers (`ungrounded-number:<tok>`):** extract numeric tokens (`HH:MM`, decimals, integers) from `reply` and `facts_text`; treat integer/decimal equivalents (e.g. `14` and `14.0`) as matching; flag any number in `reply` not grounded in `facts_text`.\n   - **Future (`ungrounded-future:<phrase>`):** check word-bounded case-insensitive phrases (`tomorrow`, `next week`, `next month`, `next season`). Flag any present in `reply` that does not appear in `facts_text`.\n   - **Denied known (`denied-known:<name>`):** when a reply contains a denial phrase (`don't know`, `do not know`, `never heard of`, `not sure who`, `no idea who`, `don't recognize`, `do not recognize`, `what you mean by`, `who is`) within the same sentence/clause before a name in `known_names` (case-insensitive word match), flag it. Be careful not to flag plain honest unknowns that don't deny a known person/place.\n2. In `tools/gauntlet-npc.py`: import `npc_claims` (adding `Path(__file__).parent` to `sys.path` if needed so importing works from any cwd/importlib) and call `npc_claims.check_claims(text, fl, ...)` in the scoring loop (known names from `name`, `persona` capitalized words? Prefer passing `[name]` + any multi-word proper names in `facts` or `case` optional field so zero false positives on ordinary nouns).\n3. In `tools/liveliness-npc.py`: import `npc_claims` (sys.path safe for importlib loading) and extend `judge_truth(case, text)` to append `npc_claims.check_claims(text, case.get(\"system_prompt\", \"\"), case.get(\"allowed_names\", []))`. Note: check whether `Facts:` section exists in `system_prompt` so numbers from prompt rules (e.g. `35 words`) are NOT confused with sheet facts — extract the substring after `Facts:` if present!\nMake `tools/tests/test_npc_claim_checks.py` and `tools/tests/test_liveliness_npc.py` pass.",
+  "checks": [
+    "python3 -m unittest tools/tests/test_npc_claim_checks.py tools/tests/test_liveliness_npc.py"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

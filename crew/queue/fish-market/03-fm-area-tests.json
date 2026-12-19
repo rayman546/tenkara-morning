@@ -1,0 +1,23 @@
+{
+  "id": "fm-area-tests",
+  "title": "Failing test: Fish market interior, town L12 door, Hana override, and ice bed layout",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_fish_market.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-18-fish-market-install.md",
+    "tests/test_player_house.gd",
+    "data/areas/town.json",
+    "game/scripts/area_base.gd"
+  ],
+  "brief": "Write `tests/test_fish_market.gd` (failing red now; `extends RefCounted` synchronous style like `tests/test_player_house.gd`, dynamic checks so missing files produce FAIL lines rather than SCRIPT ERROR, restore autoload state).\nTest:\n1. `data/areas/fish_market.json` loads with `kind == \"interior\"`, `shop_area == true`, `pixel_textures == true`, `room_scene == \"res://game/assets/models/fish_market_interior.glb\"`, all 13 `fm_*` furniture props, 4 lights, `exit_to_town` door targeting `town`, `ice_bed` rect, and `npc_overrides.fishmonger`.\n2. `data/areas/town.json` lot `L12` has `interior == \"fish_market\"`, `interior_scene == \"res://game/scenes/fish_market.tscn\"`, and `town.json` `npcs` no longer lists `\"fishmonger\"`.\n3. `game/scenes/fish_market.tscn` instantiates cleanly, builds `RoomShell`, spawns `Npc_fishmonger` at `[3.5, 0.12, -4.55]` (tolerance 0.05) within 2.5 m of the sell spot `[3.5, 0.0, -2.7]`, and `_nearest_npc(2.5)` returns `\"fishmonger\"` when the angler stands at the sell spot.\n4. `AreaBase.ice_bed_layout(species_ids, rect)` returns 0 entries for `[]`, 1 centered entry for 1 species, 6 non-overlapping entries inside `[min_x, max_x]`/`[min_z, max_z]` with `rotation_deg.x == -90.0` for 6 species, and caps at `max_cards` (8) for 12 species.\n5. Instantiating `fish_market.tscn` with empty `Economy.yesterday_sold` produces 0 `Sprite3D` children under `IceBedFish`; populating `Economy.yesterday_sold` with 3 species produces 3 `Sprite3D` children inside the `ice_bed` bounds.\nDo NOT emit `NEEDS:` lines for the implementation files (`fish_market.json`, `town.json`, `fish_market.tscn`, `area_base.gd`); those are the next job (`fm-area-impl`). This test job is supposed to fail red.",
+  "checks": [
+    "test:tests/test_fish_market.gd"
+  ],
+  "expect_red": true,
+  "review": true,
+  "max_attempts": 3
+}

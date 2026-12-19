@@ -1,0 +1,13 @@
+{
+  "id": "dev-skip-impl",
+  "title": "Add dev-only time skip controls to PauseMenu",
+  "size": "M",
+  "worker": "tomato",
+  "deps": ["dev-skip-tests"],
+  "owns": ["game/ui/pause_menu.gd", "game/scripts/clock.gd"],
+  "context": ["docs/design/2026-12-18-dev-time-skip.md", "tests/test_dev_time_skip.gd"],
+  "brief": "Implement dev-only time skip controls in game/ui/pause_menu.gd (gated by DevNotes.enabled(OS.is_debug_build()), same seam as DevGrantGearButton): DevSkip1hButton, DevSkip4hButton, DevNextMorningButton. Add Clock.advance_hours(hours: float) or equivalent helper if needed, wrapping midnight and rolling day/season normally regardless of tiredness. Update StatusLabel briefly. Make tests/test_dev_time_skip.gd and tests/test_living_world_clock.gd pass.",
+  "checks": ["test:tests/test_dev_time_skip.gd", "test:tests/test_living_world_clock.gd"],
+  "review": true,
+  "max_attempts": 3
+}

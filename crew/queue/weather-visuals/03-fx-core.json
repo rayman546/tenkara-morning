@@ -1,0 +1,30 @@
+{
+  "id": "fx-core",
+  "title": "WeatherFx params + SceneLook.apply_weather + data",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "fx-tests",
+    "fx-icons",
+    "fx-icons-fix"
+  ],
+  "owns": [
+    "data/weather_fx.json",
+    "game/scripts/world/weather_fx.gd",
+    "game/scripts/world/scene_look.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-19-weather-visuals.md",
+    "tests/test_weather_fx.gd",
+    "game/scripts/world/weather.gd",
+    "game/scripts/world/scene_look.gd"
+  ],
+  "brief": "Create data/weather_fx.json and game/scripts/world/weather_fx.gd (class_name WeatherFx, extends Node3D): static params_for / blended_params / icon_path_for, plus the node that builds rain and snow GPUParticles3D following the camera, driven by the blended rates, and remembers the previous id from Weather.weather_changed. Add SceneLook.apply_weather(p) per the spec (called after apply_daylight; multiplies, never accumulates). Make tests/test_weather_fx.gd pass; test_scene_look.gd must stay green. Run `godot --headless --path . --import` once because of the new class_name. Do NOT run or fix tests/test_scene_look.gd on its own: its test_stream_scene_uses_look_json fails when run alone (state set up by earlier tests in the full suite) on main too, and passes in the full suite. fx-wire runs the whole suite. Do NOT emit NEEDS: lines for it.",
+  "checks": [
+    "godot --headless --path . --import >/dev/null 2>&1; true",
+    "test:tests/test_weather_fx.gd",
+    "test:tests/test_weather_core.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

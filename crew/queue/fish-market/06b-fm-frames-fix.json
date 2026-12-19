@@ -1,0 +1,28 @@
+{
+  "id": "fm-frames-fix",
+  "title": "Re-shoot fish market + player house frames after roof cutaway and raised ice bed",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "fm-cutaway-impl"
+  ],
+  "owns": [
+    "tests/scenarios/fish_market_walk.json",
+    "docs/art/look-notes/fish-market.md",
+    "docs/art/look-notes/m28-player-house-cutaway.md"
+  ],
+  "context": [
+    "tests/scenarios/fish_market_walk.json",
+    "tests/scenarios/m28_player_house_walk.json",
+    "data/areas/fish_market.json",
+    "data/areas/player_house.json"
+  ],
+  "brief": "After `fm-cutaway-impl` removes the overhead roof rafters/beams/near-DOF blur and raises `ice_bed.y` to `0.96`, re-shoot BOTH interiors and verify visually:\n\n1. Update `tests/scenarios/fish_market_walk.json` (all 5 shots inside `res://game/scenes/fish_market.tscn`, walking where walkable — note explicitly in the look note if any collider forces an eval move):\n   - `01_spawn_bare_ice`: spawn at `[1.1, 0.0, -0.6]` with empty `Economy.yesterday_sold`.\n   - `02_sell_spot_hana`: stand offset slightly left or right of x=3.5 (e.g. `[2.4, 0.0, -2.7]` facing east/north-east, still in talk range of Hana at `[3.5, 0.12, -4.55]`) so Hana behind the counter is NOT blocked by the angler's body!\n   - `03_ice_bed_stocked`: set `Economy.yesterday_sold` to 5 real species IDs from `data/species.json`, rebuild the ice bed (`call(\"_build_ice_bed\", ...)`), stand offset from center (e.g. `[2.0, 0.0, -2.5]`) so all 5 flat fish cards sitting at `y=0.96` on the ice bed are clearly visible and unobstructed.\n   - `04_east_aisle_tank`: stand in the east aisle slightly SOUTH or NORTH-WEST of the live tank (e.g. `[6.8, 0.0, -3.5]` facing north-east or `[6.8, 0.0, -5.0]` looking south-east) so the live tank (`[7.45, 0.0, -4.6]`) and barrels (`[7.45, 0.0, -6.0]`, `[6.85, 0.0, -6.05]`) are clearly visible beside the angler, not hidden behind him.\n   - `05_exit_door`: back at `[1.1, 0.0, -0.35]` showing the exit context hint.\n   Run `GSHOT_FAST=1 tools/gshot tests/scenarios/fish_market_walk.json /home/tomato/Games/vibes/tenkara-reference/review/2026-12-18-fish-market-game/` (one gshot at a time).\n\n2. Run `GSHOT_FAST=1 tools/gshot tests/scenarios/m28_player_house_walk.json /home/tomato/Games/vibes/tenkara-reference/review/2026-12-18-player-house-cutaway/` (one gshot at a time).\n\n3. READ EVERY saved PNG from BOTH directories with the image tool. Write:\n   - `docs/art/look-notes/fish-market.md`: one accurate line per frame (01..05) stating ONLY what you actually see (overhead beams/blur gone? Hana clearly visible? All 5 fish sprites sitting cleanly above the ice chunks without clipping? Live tank + water visible? Exact caveats for any eval move).\n   - `docs/art/look-notes/m28-player-house-cutaway.md`: one accurate line per frame (01..06) checking that the overhead beams/near-DOF blobs are cleanly gone while walls, shoji windows, wall cards, and furniture stay intact.",
+  "checks": [
+    "test -f tests/scenarios/fish_market_walk.json && test -f docs/art/look-notes/fish-market.md && grep -q '03_ice_bed_stocked' docs/art/look-notes/fish-market.md && test -f docs/art/look-notes/m28-player-house-cutaway.md && grep -q '01_room1_front' docs/art/look-notes/m28-player-house-cutaway.md && test -f /home/tomato/Games/vibes/tenkara-reference/review/2026-12-18-fish-market-game/03_ice_bed_stocked.png && test -f /home/tomato/Games/vibes/tenkara-reference/review/2026-12-18-player-house-cutaway/01_room1_front.png"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "base_branch": "crew/fish-market/fm-frames"
+}

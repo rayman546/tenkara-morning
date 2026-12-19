@@ -1,0 +1,9 @@
+{
+ "name": "fm_gyotaku_board",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/fish_market_room/furniture/gyotaku_board.glb",
+ "sha256": "87cce11a6a06389a16030a2e7b85ced125db20953b1c4ae56548d183713271b7",
+ "tris": 1199,
+ "kind": "prop",
+ "source": "Claude TRELLIS + pixelify fish market furniture 2026-12-18",
+ "installed_by": "tools/model-install --external"
+}

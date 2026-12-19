@@ -1,0 +1,41 @@
+{
+  "id": "wx-particle-size-fix",
+  "title": "Fix-up: Weather particles: right size (rain streaks, not slabs; snow flakes, not bubbles)",
+  "size": "S",
+  "worker": "tomato",
+  "owns": [
+    "game/scripts/world/weather_fx.gd",
+    "game/scripts/area_base.gd",
+    "game/scripts/world/scene_look.gd",
+    "data/weather_fx.json",
+    "tests/test_weather_fx.gd",
+    "tests/test_weather_fx_wiring.gd",
+    "tests/scenarios/weather_visuals.json",
+    "docs/art/look-notes/weather-visuals.md"
+  ],
+  "context": [
+    "docs/design/2026-12-19-weather-visuals.md",
+    "game/scripts/world/weather_fx.gd",
+    "game/scripts/area_base.gd",
+    "tests/test_weather_fx_wiring.gd",
+    "docs/art/look-notes/weather-visuals.md",
+    "tests/scenarios/weather_visuals.json",
+    "tools/weather-frame-check.py",
+    "tools/gshot"
+  ],
+  "brief": "The reviewer asked for these changes:\n- Rain streaks are still vertical in the opened frames (`stream2_rain`, `pond_rain`). Changing `direction` only moves particles; it does not rotate the billboards. Align the streak quads to velocity (e.g. `particle_flag_align_y` / velocity-aligned billboard) so stills actually read as diagonal-ish.\n- Snow was raised 100 -> 220/s (>2x) to centre the speck metric, contradicting \u201ckeep amounts roughly as they are\u201d and leaving `stream2_snow` / `town_snow` noticeably dense/dominant. Bring it back toward roughly the old amount (~120\u2013160/s) and judge the frames, not the checker midpoint.\n- Remove the production `RAIN_SEED` / `SNOW_SEED` selected specifically to force the pixel check inside its tight speck window; game RNG should not be hard-coded to satisfy a screenshot threshold.\n- `docs/art/look-notes/weather-visuals.md` reports checker lines containing \u201ccap 2.0%\u201d and says the cap is enforced, but `tools/weather-frame-check.py` neither prints nor checks that cap. Make the notes match the actual tool output/behaviour instead of inventing the gate result.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nWeather is visible now but the particles are far too big (see tenkara-reference/review/2026-12-19-weather/stream2_rain.png and stream2_snow.png: rain = wide white slabs, snow = huge grey bubbles covering the screen). Open those frames first. Shrink them: rain quad ~0.03 x 0.7 m (scale_min/max ~0.8-1.1, alpha ~0.55), snow flake ~0.06 m (scale 0.7-1.1, alpha ~0.85); keep amounts roughly as they are or raise rain ~25% since thinner streaks need more density. Fix the quad size AND the process scale ranges in game/scripts/world/weather_fx.gd; update the matching test expectations only if they pin the old sizes. Rain should read as thin diagonal-ish fine streaks, snow as small flakes, both clearly visible but not dominating the frame. VERIFY WITH PIXELS: run `GSHOT_FAST=1 tools/gshot tests/scenarios/weather_visuals.json .crew-scratch/weather`, OPEN stream2_rain, stream2_snow, pond_rain and town_snow, and `python3 tools/weather-frame-check.py .crew-scratch/weather` must exit 0 (it now also fails if the upper-band specks exceed 2.0%). Update docs/art/look-notes/weather-visuals.md for what you actually opened. Full suite must pass. No NEEDS: lines.\n\nORCHESTRATOR NOTE: the current frames look good (thin rain streaks, small flakes); keep that look. Fix ONLY the reviewer points: (1) remove RAIN_SEED/SNOW_SEED (use default RNG; the gate window is now seed-independent: overcast+0.08pp .. 2.4pp, and merge/rebase main first so tools/weather-frame-check.py is the latest); (2) snow amount back to ~140/s; (3) look-notes must quote the checker's real output lines only; (4) vertical rain streaks are fine for now, do not rotate billboards. Re-open the frames after removing seeds and re-run the check; if the metric is borderline on some runs, tune amounts, not seeds. No NEEDS: lines.",
+  "checks": [
+    "godot --headless --path . --import >/dev/null 2>&1; true",
+    "test:tests/test_weather_fx.gd",
+    "test:tests/test_weather_fx_wiring.gd",
+    "rm -rf .crew-scratch/weather && GSHOT_FAST=1 tools/gshot tests/scenarios/weather_visuals.json .crew-scratch/weather >/dev/null 2>&1; python3 -W ignore tools/weather-frame-check.py .crew-scratch/weather",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "wx-render-impl"
+  ],
+  "vision": true,
+  "base_branch": "crew/weather-visuals/wx-particle-size"
+}

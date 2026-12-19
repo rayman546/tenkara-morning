@@ -1,6 +1,10 @@
 extends Node
 
 var _species_by_id: Dictionary = {}
+## Species ids sold to Hana each day (order + duplicates kept), rotated into
+## yesterday_sold on day rollover (docs/design/2026-12-18-fish-market-install.md).
+var sold_today: Array[String] = []
+var yesterday_sold: Array[String] = []
 
 
 func _ready() -> void:
@@ -9,6 +13,30 @@ func _ready() -> void:
 		if typeof(raw) == TYPE_DICTIONARY:
 			var sp := raw as Dictionary
 			_species_by_id[str(sp.get("id", ""))] = sp
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		get_tree().root.get_node("Clock").day_changed.connect(on_day_changed)
+
+
+## Day rollover: today's sales become yesterday's; a sales-free day leaves
+## yesterday_sold empty.
+func on_day_changed(_day: int) -> void:
+	yesterday_sold = sold_today.duplicate()
+	sold_today.clear()
+
+
+## Economy slice for the save game (Game.serialize_state/apply_state).
+func to_dict() -> Dictionary:
+	return {"sold_today": sold_today.duplicate(), "yesterday_sold": yesterday_sold.duplicate()}
+
+
+## Restores from a save blob; missing keys default to empty lists (old saves).
+func from_dict(d: Dictionary) -> void:
+	sold_today.clear()
+	for raw in d.get("sold_today", []):
+		sold_today.append(str(raw))
+	yesterday_sold.clear()
+	for raw in d.get("yesterday_sold", []):
+		yesterday_sold.append(str(raw))
 
 
 ## The one base-price formula (docs/design/2026-12-16-trophy-price.md):
@@ -99,8 +127,10 @@ func sell_all_creel() -> int:
 	var cr := get_tree().root.get_node("Creel")
 	var g := get_tree().root.get_node("Game")
 	var total := 0
-	for f in cr.items():
-		total += sell_price(f as Dictionary)
+	for raw in cr.items():
+		var f := raw as Dictionary
+		total += sell_price(f)
+		sold_today.append(str(f.get("species_id", "")))
 	g.money += total
 	cr.clear()
 	return total
@@ -128,20 +158,19 @@ func buy_item(item_id: String) -> Dictionary:
 	if item.is_empty():
 		return {"ok": false, "message": "Item not found."}
 	var price := int(item.get("price", 0))
+	# One purchase per item (docs/design/2026-12-18-gear-equip.md): owned gear is
+	# swapped through Game.equip_item, never bought again.
+	if g.owned_items.has(item_id):
+		return {"ok": false, "message": "You already own %s." % str(item.get("name", item_id))}
 	if g.money < price:
 		return {"ok": false, "message": "Not enough coins for %s (%d needed)." % [str(item.get("name", item_id)), price]}
 	g.money -= price
-	if not g.owned_items.has(item_id):
-		g.owned_items.append(item_id)
-	var t := str(item.get("type", ""))
-	if t == "rod":
-		g.active_loadout.rod_id = item_id
-		g.sync_loadout_modifiers()
-	elif t == "line":
-		g.active_loadout.line_id = item_id
-		g.sync_loadout_modifiers()
-	elif t == "tippet":
-		g.active_loadout.tippet_id = item_id
-	elif t == "fly":
-		g.active_loadout.fly_or_bait_id = item_id
+	g.owned_items.append(item_id)
+	# The single equip path sets the slot and syncs the modifiers; if it refuses
+	# (e.g. mid-fight) the charge is refunded so nothing is lost.
+	var res: Dictionary = g.call("equip_item", item_id)
+	if not bool(res.get("ok", false)):
+		g.money += price
+		g.owned_items.erase(item_id)
+		return {"ok": false, "message": str(res.get("message", "Could not equip."))}
 	return {"ok": true, "message": "Bought and equipped %s!" % str(item.get("name", item_id))}

@@ -1,0 +1,13 @@
+{
+  "id": "ask-enter-impl",
+  "title": "Connect AskPanel QuestionInput text_submitted to submit_question",
+  "size": "S",
+  "worker": "tomato",
+  "deps": ["ask-enter-tests"],
+  "owns": ["game/ui/ask_panel.gd"],
+  "context": ["docs/design/2026-12-18-npc-chat-enter.md", "tests/test_ask_panel_enter.gd"],
+  "brief": "In game/ui/ask_panel.gd _ready(), connect _input.text_submitted to submit_question so pressing Enter submits the typed question the same way clicking AskButton does. Make tests/test_ask_panel_enter.gd pass.",
+  "checks": ["test:tests/test_ask_panel_enter.gd"],
+  "review": true,
+  "max_attempts": 3
+}

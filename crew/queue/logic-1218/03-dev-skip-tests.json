@@ -1,0 +1,14 @@
+{
+  "id": "dev-skip-tests",
+  "title": "Failing test: Pause menu dev time skip",
+  "size": "S",
+  "worker": "tomato",
+  "deps": ["ask-enter-impl"],
+  "owns": ["tests/test_dev_time_skip.gd"],
+  "context": ["docs/design/2026-12-18-dev-time-skip.md", "game/ui/pause_menu.gd", "game/scripts/clock.gd"],
+  "brief": "Write tests/test_dev_time_skip.gd (failing red now): verify DevSkip1hButton, DevSkip4hButton, and DevNextMorningButton exist under PauseBox/VBox when DevNotes.enabled(OS.is_debug_build()) is true; pressing +1 h advances Clock.hour by 1.0 (wrapping 23.5 -> 0.5 with day+1); +4 h advances by 4.0; Next Morning advances to wake hour and rolls the day even at 10:00 AM with no tiredness.",
+  "checks": ["test:tests/test_dev_time_skip.gd"],
+  "expect_red": true,
+  "review": true,
+  "max_attempts": 3
+}

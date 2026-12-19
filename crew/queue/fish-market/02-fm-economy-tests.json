@@ -1,0 +1,23 @@
+{
+  "id": "fm-economy-tests",
+  "title": "Failing test: Economy tracks sold_today and yesterday_sold across day rollover and saves",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_fish_market_economy.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-18-fish-market-install.md",
+    "game/scripts/world/economy.gd",
+    "game/scripts/game.gd",
+    "game/scripts/clock.gd"
+  ],
+  "brief": "Write `tests/test_fish_market_economy.gd` (failing red now; follow the repo's `extends RefCounted` headless test style as in `tests/test_living_world_economy.gd`, never call `await`, restore any autoload state you mutate).\nTest:\n1. `Economy.sell_all_creel()` records each sold fish's `species_id` (in order, preserving duplicates) in `Economy.sold_today` before clearing the creel.\n2. `Economy.on_day_changed(day)` (and emitting `Clock.day_changed`) rotates `sold_today` into `yesterday_sold` and clears `sold_today`. A second day rollover with no sales leaves `yesterday_sold` empty.\n3. `Economy.to_dict()` / `Economy.from_dict()` round-trip `sold_today` and `yesterday_sold`, and default missing keys to `[]`.\n4. `Game.serialize_state()` includes `economy` and `Game.apply_state()` restores it (defaulting to empty when absent from an older save dict).\nDo NOT emit `NEEDS:` lines for the implementation files (`economy.gd`, `game.gd`); those are the next job (`fm-economy-impl`). This test job is supposed to fail red.",
+  "checks": [
+    "test:tests/test_fish_market_economy.gd"
+  ],
+  "expect_red": true,
+  "review": true,
+  "max_attempts": 3
+}

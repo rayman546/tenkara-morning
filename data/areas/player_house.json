@@ -5,6 +5,7 @@
 	"spawn": [0.9, 0.0, -0.7],
 	"bounds": {"min_x": 0, "max_x": 6, "min_z": -10.55, "max_z": 0},
 	"max_step_m": 0.20,
+	"interior_cutaway_y": 2.45,
 	"occlusion_screen_fraction": 0.22,
 	"camera": {"offset_y": 4.2, "offset_z": 6.2, "look_y": 0.85},
 	"bg_color": [0.09, 0.08, 0.07],

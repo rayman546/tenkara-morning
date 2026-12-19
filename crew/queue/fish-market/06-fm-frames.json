@@ -1,0 +1,26 @@
+{
+  "id": "fm-frames",
+  "title": "Fish market review frames: bare ice bed, yesterday's fish on ice, Hana counter, aisle, exit",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "fm-area-impl"
+  ],
+  "owns": [
+    "tests/scenarios/fish_market_walk.json",
+    "docs/art/look-notes/fish-market.md"
+  ],
+  "context": [
+    "tests/scenarios/m28_player_house_walk.json",
+    "game/scenes/fish_market.tscn",
+    "data/areas/fish_market.json",
+    "docs/art/look-notes/m28-player-house.md"
+  ],
+  "brief": "Visual check of the installed Fish Market interior and ice bed. Write `tests/scenarios/fish_market_walk.json` (style of `tests/scenarios/m28_player_house_walk.json`, scene `res://game/scenes/fish_market.tscn`) capturing at least 5 frames:\n1. `01_spawn_bare_ice`: spawn at south-west door with empty `Economy.yesterday_sold` (ice bed bare).\n2. `02_sell_spot_hana`: angler walked to the counter sell spot facing Hana behind the counter.\n3. `03_ice_bed_stocked`: set `Economy.yesterday_sold` to 5 varied species (check exact IDs in `data/species.json` first!), trigger ice bed rebuild (`call(\"_build_ice_bed\", ...)`), and capture the counter showing the flat fish sprites lying on the ice.\n4. `04_east_aisle_tank`: angler in the east aisle beside the live fish tank and barrels.\n5. `05_exit_door`: back at the south-west exit door (`[1.1, 0.0, -0.35]`) with the exit context hint visible.\nRun `GSHOT_FAST=1 tools/gshot tests/scenarios/fish_market_walk.json /home/tomato/Games/vibes/tenkara-reference/review/2026-12-18-fish-market-game/` (one gshot at a time; if WARN or TIMEOUT, stop and report).\nREAD EVERY saved frame with the image tool and write `docs/art/look-notes/fish-market.md`: one line per frame describing what you actually SEE (shell, textures, furniture placement/yaw, Hana behind counter, ice bed bare vs stocked fish sprites orientation/size/z-fighting, lighting, occlusion bubble, any missing/black/magenta surfaces).",
+  "checks": [
+    "test -f tests/scenarios/fish_market_walk.json && grep -q '01_spawn_bare_ice' tests/scenarios/fish_market_walk.json && test -f docs/art/look-notes/fish-market.md && grep -q '03_ice_bed_stocked' docs/art/look-notes/fish-market.md && test -f /home/tomato/Games/vibes/tenkara-reference/review/2026-12-18-fish-market-game/01_spawn_bare_ice.png && test -f /home/tomato/Games/vibes/tenkara-reference/review/2026-12-18-fish-market-game/03_ice_bed_stocked.png"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

@@ -1,0 +1,33 @@
+{
+  "id": "npc-spirit-len-impl",
+  "title": "NPC prompt: 2-4 sentence length guidance + no invented people/places",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "npc-spirit-len-tests"
+  ],
+  "owns": [
+    "game/scripts/npc/factsheet.gd",
+    "tools/gauntlet-npc.py",
+    "tools/liveliness-npc.py",
+    "tests/test_npc_qwen35_prompt.gd",
+    "tests/test_town_fish_market.gd",
+    "tests/npc/liveliness_suite.json"
+  ],
+  "context": [
+    "docs/design/2026-12-18-npc-spirit-guardrails.md",
+    "tests/test_npc_qwen35_prompt.gd",
+    "game/scripts/npc/factsheet.gd",
+    "tools/gauntlet-npc.py"
+  ],
+  "brief": "Make the round-2 tests in `tests/test_npc_qwen35_prompt.gd` pass. In `FactSheet.format_system_prompt` (game/scripts/npc/factsheet.gd) change the style sentence to ask for `2-4 short sentences (about 40-70 words)` and add `always finish your last sentence; a story is still only a few sentences.` Change `Never deny a person or place named in Facts.` to `Never deny a person or place named in Facts, and never invent named people, shops, fish or places.` Keep every other phrase (`Playful banter`, `ONLY from Facts`). Copy the identical wording into `SYS` in `tools/gauntlet-npc.py` (and any other copy of the prompt: grep `Never deny a person`). Do NOT change max_tokens (160), MAX_WORDS/MAX_SENTENCES (caps are round 3), or any test file except by what the tests require. Run the full suite. Then regenerate `tests/npc/liveliness_suite.json` (it embeds the prompt) with `godot --headless --path . -s tests/npc/build_liveliness_suite.gd`.",
+  "checks": [
+    "python3 -m unittest tools/tests/test_npc_claim_checks.py tools/tests/test_liveliness_npc.py",
+    "test:tests/test_npc_qwen35_prompt.gd",
+    "test:tests/test_town_fish_market.gd",
+    "test:tests/test_npc_polish.gd",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

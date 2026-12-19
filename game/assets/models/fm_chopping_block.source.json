@@ -1,0 +1,9 @@
+{
+ "name": "fm_chopping_block",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/fish_market_room/furniture/chopping_block.glb",
+ "sha256": "6f755169614997d1f9a2acb53a0ee051c01b8861445f4dd0cefdeb045d48fe20",
+ "tris": 1600,
+ "kind": "prop",
+ "source": "Claude TRELLIS + pixelify fish market furniture 2026-12-18",
+ "installed_by": "tools/model-install --external"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "fx-frames",
+  "title": "Review frames: clear/overcast/rain/snow/fog + HUD icons",
+  "size": "S",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "fx-wire",
+    "fx-wire-fix"
+  ],
+  "owns": [
+    "tests/scenarios/weather_visuals.json",
+    "docs/art/look-notes/weather-visuals.md"
+  ],
+  "context": [
+    "docs/design/2026-12-19-weather-visuals.md",
+    "tests/scenarios/living_world_day_night.json"
+  ],
+  "brief": "Write tests/scenarios/weather_visuals.json: stream2 at 12:00 paused, Weather.set_override for clear, overcast, rain, snow, fog with a shot each (wait 1.5 s after each override so the blend settles, set Weather.blend or wait long enough), then pond with rain and town with snow. Run with GSHOT_FAST=1 tools/gshot into .crew-scratch/weather/. Open EVERY frame and write docs/art/look-notes/weather-visuals.md describing ONLY what the pixels show: are rain streaks and snow flakes visible, how dark/grey each frame is vs clear, whether the HUD icon matches, and any glitch (particles in the wrong place, banding, black squares). Do not copy frames outside the worktree.",
+  "checks": [
+    "test -f docs/art/look-notes/weather-visuals.md && ls .crew-scratch/weather/*.png >/dev/null 2>&1"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

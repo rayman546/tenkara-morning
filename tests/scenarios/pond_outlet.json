@@ -1,0 +1,17 @@
+{
+  "scene": "res://game/scenes/circumference_pond.tscn",
+  "steps": [
+    {"wait": 1.0},
+    {"eval": "Clock.set(\"paused\", true)"},
+    {"eval": "Clock.set(\"hour\", 12.0)"},
+    {"eval": "CircumferencePond/Angler.set(\"global_position\", Vector3(3.5, 0.3, -12.2))"},
+    {"wait": 2.0},
+    {"shot": "01_bridge"},
+    {"eval": "CircumferencePond/Angler.set(\"global_position\", Vector3(3.3, 0.0, -14.4))"},
+    {"wait": 2.0},
+    {"shot": "02_in_channel"},
+    {"eval": "CircumferencePond/Angler.set(\"global_position\", Vector3(0.0, 0.3, -8.0))"},
+    {"wait": 2.0},
+    {"shot": "03_from_pond_side"}
+  ]
+}

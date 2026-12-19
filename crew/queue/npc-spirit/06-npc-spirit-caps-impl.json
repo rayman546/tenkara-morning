@@ -1,0 +1,26 @@
+{
+  "id": "npc-spirit-caps-impl",
+  "title": "NPC form caps to 130 words / 9 sentences",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "npc-spirit-caps-tests"
+  ],
+  "owns": [
+    "tools/liveliness-npc.py",
+    "tools/gauntlet-npc.py",
+    "tools/tests/test_liveliness_npc.py"
+  ],
+  "context": [
+    "tools/tests/test_liveliness_npc.py",
+    "tools/liveliness-npc.py",
+    "tools/gauntlet-npc.py"
+  ],
+  "brief": "Make the new caps tests pass: in `tools/liveliness-npc.py` set `MAX_WORDS = 130` and `MAX_SENTENCES = 9`; in `tools/gauntlet-npc.py` change the form check to `words > 130` and `sents > 9`. Update any docstring that quotes the old caps. Change nothing else (max_tokens stays 160, prompt text untouched).",
+  "checks": [
+    "python3 -m unittest tools/tests/test_npc_claim_checks.py tools/tests/test_liveliness_npc.py",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

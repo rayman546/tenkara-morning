@@ -1,0 +1,14 @@
+{
+  "id": "ask-enter-tests",
+  "title": "Failing test: AskPanel Enter submits question",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [],
+  "owns": ["tests/test_ask_panel_enter.gd"],
+  "context": ["docs/design/2026-12-18-npc-chat-enter.md", "game/ui/ask_panel.gd"],
+  "brief": "Write tests/test_ask_panel_enter.gd (failing red now): instantiate game/ui/ask_panel.tscn, emit text_submitted on AskBox/VBox/InputRow/QuestionInput with a question string, and assert it routes through submit_question (same path as clicking AskButton). Also assert empty/whitespace text_submitted is ignored. Follow the repo's headless test conventions (extends Node or test base used in tests/test_*.gd).",
+  "checks": ["test:tests/test_ask_panel_enter.gd"],
+  "expect_red": true,
+  "review": true,
+  "max_attempts": 3
+}

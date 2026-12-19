@@ -35,6 +35,33 @@ func _ready() -> void:
 	var gauge_btn := get_node_or_null("PauseBox/VBox/FightGaugeButton") as Button
 	if gauge_btn != null:
 		gauge_btn.pressed.connect(_on_fight_gauge_pressed)
+	# Dev-only grant (docs/design/2026-12-18-gear-equip.md): same seam as the F1
+	# notes entry, so release builds never get the button at all.
+	if DevNotes.enabled(OS.is_debug_build()):
+		var vbox := get_node_or_null("PauseBox/VBox") as VBoxContainer
+		if vbox != null:
+			var dev_btn := Button.new()
+			dev_btn.name = "DevGrantGearButton"
+			dev_btn.text = "Dev: Own All Gear"
+			dev_btn.pressed.connect(_on_dev_grant_gear)
+			vbox.add_child(dev_btn)
+			# Dev time skip (docs/design/2026-12-18-dev-time-skip.md): jump the
+			# clock regardless of tiredness, to test weather/day-night transitions.
+			var skip1h_btn := Button.new()
+			skip1h_btn.name = "DevSkip1hButton"
+			skip1h_btn.text = "Dev: +1 h"
+			skip1h_btn.pressed.connect(_on_dev_skip_1h)
+			vbox.add_child(skip1h_btn)
+			var skip4h_btn := Button.new()
+			skip4h_btn.name = "DevSkip4hButton"
+			skip4h_btn.text = "Dev: +4 h"
+			skip4h_btn.pressed.connect(_on_dev_skip_4h)
+			vbox.add_child(skip4h_btn)
+			var next_am_btn := Button.new()
+			next_am_btn.name = "DevNextMorningButton"
+			next_am_btn.text = "Dev: Next Morning"
+			next_am_btn.pressed.connect(_on_dev_next_morning)
+			vbox.add_child(next_am_btn)
 
 
 func toggle() -> void:
@@ -122,6 +149,67 @@ func _on_fight_gauge_pressed() -> void:
 	var btn := get_node_or_null("PauseBox/VBox/FightGaugeButton") as Button
 	if btn != null:
 		btn.text = gauge_label(mode)
+
+
+## "Own all gear" (debug builds only): adds every rod/line/tippet/fly to
+## Game.owned_items without touching money, for playtesting per-rod flex.
+func _on_dev_grant_gear() -> void:
+	if get_tree() == null:
+		return
+	var g := get_tree().root.get_node_or_null("Game")
+	var reg := get_tree().root.get_node_or_null("Registry")
+	if g == null or reg == null:
+		return
+	var owned: Array = g.get("owned_items")
+	var granted := 0
+	for itype: String in ["rod", "line", "tippet", "fly"]:
+		for raw in reg.items_of_type(itype):
+			var iid := str((raw as Dictionary).get("id", ""))
+			if iid != "" and not owned.has(iid):
+				owned.append(iid)
+				granted += 1
+	if _status_label != null:
+		_status_label.text = "Dev: now own all gear (+%d)." % granted
+
+
+func _dev_skip_time(hours: float) -> void:
+	if get_tree() == null or not get_tree().root.has_node("Clock"):
+		return
+	get_tree().root.get_node("Clock").call("advance_hours", hours)
+	_dev_status_time()
+
+
+func _on_dev_skip_1h() -> void:
+	_dev_skip_time(1.0)
+
+
+func _on_dev_skip_4h() -> void:
+	_dev_skip_time(4.0)
+
+
+## Jump to the NEXT morning wake hour, regardless of tiredness. Before the
+## wake hour (00:00-wake) the day already rolled at midnight, so waking is
+## same-day; from the wake hour onward the button always means the next day's
+## wake, matching the label (and the 2 AM auto-sleep semantics).
+func _on_dev_next_morning() -> void:
+	if get_tree() == null or not get_tree().root.has_node("Clock"):
+		return
+	var clock: Node = get_tree().root.get_node("Clock")
+	var h := float(clock.get("hour"))
+	var wake := float(clock.get("_wake_hour"))
+	var target := wake if h < wake else wake + 24.0
+	clock.call("advance_hours", target - h)
+	_dev_status_time()
+
+
+## "Time -> Day N HH:MM" in the status label.
+func _dev_status_time() -> void:
+	if _status_label == null or get_tree() == null or not get_tree().root.has_node("Clock"):
+		return
+	var clock: Node = get_tree().root.get_node("Clock")
+	var total_min := int(floor(float(clock.get("hour")) * 60.0))
+	_status_label.text = "Time -> Day %d %02d:%02d" % [
+		int(clock.get("day")), (total_min / 60) % 24, total_min % 60]
 
 
 func _on_save() -> void:

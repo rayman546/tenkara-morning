@@ -4,6 +4,7 @@ extends CanvasLayer
 @onready var _coin_label: Label = $TopLeftPanel/HBox/CoinLabel
 @onready var _season_icon: TextureRect = $TopRightPanel/HBox/SeasonIcon
 @onready var _time_icon: TextureRect = $TopRightPanel/HBox/TimeIcon
+@onready var _weather_icon: TextureRect = get_node_or_null("TopRightPanel/HBox/WeatherIcon") as TextureRect
 @onready var _time_label: Label = $TopRightPanel/HBox/TimeLabel
 @onready var _creel_label: Label = $TopRightPanel/HBox/CreelLabel
 @onready var _world_label: Label = $TopRightPanel/HBox/WorldLabel
@@ -51,6 +52,9 @@ var _season_cache: String = ""
 var _time_cache_minute: int = -1
 var _time_icon_ready: bool = false
 var _time_is_day_cache: bool = false
+## Weather icon: keyed on Weather.current_id() so refresh() re-loads the
+## texture only when the weather id changes ("__unset__" forces first paint).
+var _weather_icon_cache: String = "__unset__"
 var _creel_cache_count: int = -1
 var _creel_cache_cap: int = -1
 var _hatch_cache_area: String = ""
@@ -234,6 +238,15 @@ func refresh() -> void:
 				var hr: int = minute_of_day / 60
 				var mn: int = minute_of_day - hr * 60
 				_time_label.text = "%02d:%02d" % [hr, mn]
+	# Weather icon: per-weather-id work, not per-frame work. The scene ships the
+	# clear icon; refresh() swaps it whenever Weather.current_id() changes.
+	if _weather_icon != null and get_tree().root.has_node("Weather"):
+		var weather_id := str(get_tree().root.get_node("Weather").current_id())
+		if weather_id != _weather_icon_cache:
+			_weather_icon_cache = weather_id
+			var icon_path := WeatherFx.icon_path_for(weather_id)
+			if icon_path != "":
+				_weather_icon.texture = load(icon_path)
 	if _creel_label != null and get_tree().root.has_node("Creel"):
 		var cr := get_tree().root.get_node("Creel")
 		var cnt: int = cr.count()

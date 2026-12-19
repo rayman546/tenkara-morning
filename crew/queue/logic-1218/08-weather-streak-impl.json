@@ -1,0 +1,13 @@
+{
+  "id": "weather-streak-impl",
+  "title": "Implement weather streak caps in data/weather.json and weather.gd",
+  "size": "M",
+  "worker": "tomato",
+  "deps": ["weather-streak-tests"],
+  "owns": ["data/weather.json", "game/scripts/world/weather.gd"],
+  "context": ["docs/design/2026-12-18-weather-streak-caps.md", "tests/test_weather_streaks.gd"],
+  "brief": "Add streaks config to data/weather.json (max_dry_days: 4, max_wet_days: 2, wet_ids: [\"rain\"]) and apply the cap rule in Weather._plan_day per docs/design/2026-12-18-weather-streak-caps.md. Make tests/test_weather_streaks.gd and tests/test_weather_core.gd pass, then verify the full suite.",
+  "checks": ["test:tests/test_weather_streaks.gd", "test:tests/test_weather_core.gd", "suite"],
+  "review": true,
+  "max_attempts": 3
+}
