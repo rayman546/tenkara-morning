@@ -25,11 +25,6 @@ const PARTICLE_AABB := AABB(Vector3(-9.0, -24.0, -6.0), Vector3(18.0, 30.0, 12.0
 ## Particle lifetimes (s): the design rate is rate * lifetime particles.
 const RAIN_LIFETIME_S := 1.4
 const SNOW_LIFETIME_S := 5.0
-## Fixed particle seeds: the frame-check speck window (floor clear+0.5pp, cap
-## 2.0%) is tight and unseeded RNG swung the speck fraction +/-0.4pp between
-## runs; seeded emission keeps the weather frames deterministic (wx-particle-size review).
-const RAIN_SEED := 20261219
-const SNOW_SEED := 915203
 
 static var _data: Dictionary = {}
 static var _data_loaded: bool = false
@@ -197,10 +192,9 @@ func _follow_camera() -> void:
 
 func _build_particles() -> void:
 	# Design emission rates per second; the particle amount is rate * lifetime
-	# (rain 300/s x 1.4 s = 420; snow 220/s x 5 s = 1100 in flight — the 6 cm
-	# flake covers ~9x less screen area than the old 20 cm bubble, and 100/s
-	# left the frame-check speck floor unreachable; ~220/s is the minimum that
-	# clears it, wx-particle-size review).
+	# (rain 300/s x 1.4 s = 420; snow 140/s x 5 s = 700 in flight — roughly the
+	# original 100/s density, raised a little because the 6 cm flake covers ~9x
+	# less screen area than the old 20 cm bubble; wx-particle-size fix-up).
 	_rain_design_per_s = maxf(1.0, float(params_for("rain").get("rain_per_s", 300.0)))
 	_snow_design_per_s = maxf(1.0, float(params_for("snow").get("snow_per_s", 30.0)))
 	# Streak/flake sizes: fine weather particles (wx-particle-size review):
@@ -208,8 +202,8 @@ func _build_particles() -> void:
 	# 1.05 m streaks read as white slabs and the 20 cm flakes as screen-covering
 	# bubbles (2026-12-19 frame review); ~0.02 m was already sub-pixel, so 0.03
 	# m is the floor before streaks vanish.
-	_rain = _make_particles("Rain", RAIN_LIFETIME_S, _rain_design_per_s, _make_rain_material(), _make_rain_process(), Vector2(0.03, 0.7), RAIN_SEED)
-	_snow = _make_particles("Snow", SNOW_LIFETIME_S, _snow_design_per_s, _make_snow_material(), _make_snow_process(), Vector2(0.06, 0.06), SNOW_SEED)
+	_rain = _make_particles("Rain", RAIN_LIFETIME_S, _rain_design_per_s, _make_rain_material(), _make_rain_process(), Vector2(0.03, 0.7))
+	_snow = _make_particles("Snow", SNOW_LIFETIME_S, _snow_design_per_s, _make_snow_material(), _make_snow_process(), Vector2(0.06, 0.06))
 	add_child(_rain)
 	add_child(_snow)
 
@@ -220,17 +214,13 @@ func _make_particles(
 	per_s: float,
 	material: StandardMaterial3D,
 	process: ParticleProcessMaterial,
-	streak_size: Vector2,
-	fixed_seed: int
+	streak_size: Vector2
 ) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.name = node_name
 	p.amount = int(per_s * lifetime_s)
 	p.lifetime = lifetime_s
 	p.process_material = process
-	# Deterministic emission (see RAIN_SEED / SNOW_SEED).
-	p.use_fixed_seed = true
-	p.seed = fixed_seed
 	# NOTE: never set p.transparency (GeometryInstance3D) here. TRANSPARENCY_ALPHA
 	# is the enum value 1.0, i.e. a fully transparent instance — that line hid
 	# both systems entirely (wx-render-impl review, 2026-12-19). The material's
