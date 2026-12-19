@@ -48,6 +48,39 @@ func _restore_clock_state(st: Dictionary) -> void:
 	c.set("paused", bool(st.get("paused", false)))
 
 
+## Weather state: tests must not see the weather a previous test left behind
+## (a leaked rain override scales sun 0.4x / ambient 0.85x and skews the light
+## assertions). Save/restore mirrors _save_clock_state/_restore_clock_state;
+## tests force clear weather at blend 1.0 while they run.
+func _weather() -> Node:
+	return _autoload("Weather")
+
+
+func _save_weather_state() -> Dictionary:
+	var w := _weather()
+	if w == null:
+		return {}
+	return {"override_id": str(w.get("_override_id")), "blend": float(w.get("blend"))}
+
+
+func _force_clear_weather() -> void:
+	var w := _weather()
+	if w == null:
+		return
+	if w.has_method("set_override"):
+		w.set_override("clear")
+	w.set("blend", 1.0)
+
+
+func _restore_weather_state(st: Dictionary) -> void:
+	var w := _weather()
+	if w == null or st.is_empty():
+		return
+	if w.has_method("set_override"):
+		w.set_override(str(st.get("override_id", "")))
+	w.set("blend", float(st.get("blend", 1.0)))
+
+
 ## Game state touched by area instantiation (_ready calls Game.load_area);
 ## restored on every path, and the area look (SceneLook) goes back with the data.
 func _save_game_state() -> Dictionary:
@@ -157,14 +190,18 @@ func test_01_pool_light_off_by_1925(t) -> void:
 func test_02_stream2_dusk_pools_off_readable_ambient(t) -> void:
 	var st := _save_clock_state()
 	var g_st := _save_game_state()
+	var w_st := _save_weather_state()
+	_force_clear_weather()
 	var c := _clock()
 	if c == null:
 		t.assert_true(false, "Clock autoload missing")
+		_restore_weather_state(w_st)
 		_restore_game_state(g_st)
 		return
 	var area := _make_area(STREAM2_SCENE)
 	if area == null:
 		t.assert_true(false, "%s must instantiate" % STREAM2_SCENE)
+		_restore_weather_state(w_st)
 		_restore_game_state(g_st)
 		_restore_clock_state(st)
 		return
@@ -195,6 +232,7 @@ func test_02_stream2_dusk_pools_off_readable_ambient(t) -> void:
 			"dusk (19.93) ambient energy must be strictly below midday (%s vs %s)" % [str(de), str(ne)])
 
 	_free_area(area)
+	_restore_weather_state(w_st)
 	_restore_game_state(g_st)
 	_restore_clock_state(st)
 
@@ -205,9 +243,12 @@ func test_02_stream2_dusk_pools_off_readable_ambient(t) -> void:
 func test_03_stream2_midnight_readable_moonlight(t) -> void:
 	var st := _save_clock_state()
 	var g_st := _save_game_state()
+	var w_st := _save_weather_state()
+	_force_clear_weather()
 	var c := _clock()
 	if c == null:
 		t.assert_true(false, "Clock autoload missing")
+		_restore_weather_state(w_st)
 		_restore_game_state(g_st)
 		return
 	var midnight := _capture_at_hour(t, STREAM2_SCENE, 0.0)
@@ -219,5 +260,6 @@ func test_03_stream2_midnight_readable_moonlight(t) -> void:
 		var ns := float(noon.get("sun_energy", -1.0))
 		t.assert_true(ms >= 0.0 and ns >= 0.0 and ms < ns,
 				"midnight sun energy must be strictly below midday (%s vs %s)" % [str(ms), str(ns)])
+	_restore_weather_state(w_st)
 	_restore_game_state(g_st)
 	_restore_clock_state(st)
