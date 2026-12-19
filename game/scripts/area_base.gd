@@ -6,6 +6,7 @@ extends Node3D
 const _RodVisualScript := preload("res://game/scripts/fishing/rod_visual.gd")
 const _LineChainScript := preload("res://game/scripts/fishing/line_chain.gd")
 const _FightCuesScript := preload("res://game/scripts/fishing/fight_cues.gd")
+const _WeatherFxScript := preload("res://game/scripts/world/weather_fx.gd")
 const _ROD_LINE_CFG_PATH := "res://data/rod_line.json"
 
 
@@ -146,6 +147,9 @@ var _camp_chair_placed: bool = false
 var _occlusion_screen_fraction: float = -1.0
 ## Per-area camera yaw zones (data "camera_zones" / "camera_default_yaw_deg").
 var _camera_zones: CameraZones = null
+## Weather visuals (docs/design/2026-12-19-weather-visuals.md): exterior areas
+## only; null for interiors (weather is outdoors).
+var _weather_fx: Node3D = null
 
 
 func _enter_tree() -> void:
@@ -194,6 +198,7 @@ func _ready() -> void:
 		_build_terrain(data)
 		_build_pond_details(data)
 		_build_water_mist(data)
+		_build_weather_fx()
 	_build_props(data)
 	_build_ice_bed(data)
 	_futon_interact = _find_interact_prop(data)
@@ -442,9 +447,20 @@ func _refresh_daylight(force: bool = false) -> void:
 	# 0.15 h throttle (~6 real seconds) made shadows tick. apply_daylight is a
 	# cached keyframe lookup plus a few property sets.
 	if not force and is_equal_approx(hour, _last_daylight_hour):
+		# The weather tint rides EVERY frame, not just the hour ticks: with the
+		# clock paused (or a weather change mid-hour) the hour gate below would
+		# starve the tint. SceneLook.apply_weather is idempotent (it multiplies
+		# from the captured daylight base), so re-applying without a fresh
+		# apply_daylight is safe.
+		if _weather_fx != null:
+			_weather_fx.call("apply", _look)
 		return
 	_last_daylight_hour = hour
 	_look.apply_daylight(hour)
+	# Right behind the daylight reset: apply_daylight rebuilds sun/ambient from
+	# the captured base, so the tint must be re-applied after it every frame.
+	if _weather_fx != null:
+		_weather_fx.call("apply", _look)
 	_apply_pool_lights(hour)
 
 
@@ -1148,6 +1164,20 @@ func _build_signposts(data: Dictionary) -> void:
 ## fog, weather or sun; own environment and geometry).
 func _is_interior(data: Dictionary) -> bool:
 	return str(data.get("kind", "")) == "interior"
+
+
+## Weather visuals (docs/design/2026-12-19-weather-visuals.md): exterior areas
+## only — the WeatherFx node rides beside the environment and _refresh_daylight
+## applies its tint right after _look.apply_daylight. The wiring tests pin the
+## particle children to "Rain"/"Snow" (the names weather_fx.gd builds them
+## with); area_base does no renaming.
+func _build_weather_fx() -> void:
+	var fx := _WeatherFxScript.new() as Node3D
+	if fx == null:
+		return
+	fx.name = "WeatherFx"
+	add_child(fx)
+	_weather_fx = fx
 
 
 ## Interior environment: a WorldEnvironment with a flat background colour and
