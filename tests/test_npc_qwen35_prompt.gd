@@ -75,6 +75,21 @@ func test_system_prompt_preserves_sheet(t) -> void:
 			"prompt must keep every fact line: '%s'" % str(fact))
 
 
+# Round 2 (Topher 2026-12-19): the cozy prompt clipped replies mid-word
+# (110-129 words against max_tokens 160) and invented named people/shops/
+# fish. The prompt must cap length and ban invented proper nouns.
+func test_system_prompt_caps_length_and_bans_inventions(t) -> void:
+	var prompt := _format_prompt()
+	if prompt == "":
+		return
+	t.assert_true(prompt.contains("2-4 short sentences"),
+		"prompt must ask for '2-4 short sentences' (round-2 length cap)")
+	t.assert_true(prompt.contains("always finish your last sentence"),
+		"prompt must carry 'always finish your last sentence' (anti-clipping rule)")
+	t.assert_true(prompt.contains("never invent named people, shops, fish or places"),
+		"prompt must carry the invented-names ban verbatim")
+
+
 func test_npc_client_max_tokens_160(t) -> void:
 	var src := _read_source(CLIENT_SRC)
 	t.assert_true(src != "", "npc_client.gd must be readable")
@@ -138,6 +153,14 @@ func test_gauntlet_sys_matches_game_prompt(t) -> void:
 		"gauntlet SYS template must carry the 'Playful banter' wording")
 	t.assert_true(sys_src.contains("Never deny a person or place named in Facts"),
 		"gauntlet SYS template must carry the never-deny wording")
+	# Round-2 drift guard: the length cap and the invented-names ban must be
+	# in the gauntlet SYS template too (same wording as the game prompt).
+	t.assert_true(sys_src.contains("2-4 short sentences"),
+		"gauntlet SYS template must carry the '2-4 short sentences' length cap")
+	t.assert_true(sys_src.contains("always finish your last sentence"),
+		"gauntlet SYS template must carry the 'always finish your last sentence' wording")
+	t.assert_true(sys_src.contains("never invent named people, shops, fish or places"),
+		"gauntlet SYS template must carry the invented-names ban")
 	# No drift: EVERY core rule sentence of the game prompt must appear
 	# verbatim in the gauntlet SYS template.
 	for sentence in sentences:
