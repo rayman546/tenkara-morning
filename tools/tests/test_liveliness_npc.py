@@ -34,6 +34,18 @@ CASE = {
 SUITE = REPO / "tests" / "npc" / "liveliness_suite.json"
 
 
+def _reply(n_words, n_sents):
+    """Reply of exactly n_words split over n_sents sentence-ending chunks."""
+    words = ["word%d" % i for i in range(n_words)]
+    base, rem = divmod(n_words, n_sents)
+    sents, idx = [], 0
+    for i in range(n_sents):
+        take = base + (1 if i < rem else 0)
+        sents.append(" ".join(words[idx:idx + take]) + ".")
+        idx += take
+    return " ".join(sents)
+
+
 class _Handler(BaseHTTPRequestHandler):
     reply = "ok"
     bodies = []
@@ -164,12 +176,40 @@ class LivelinessScorerTest(unittest.TestCase):
         missing = noise - sc.COMMON
         self.assertEqual(missing, set(), "COMMON missing NAME_NOISE words: %s" % sorted(missing))
 
+    def test_form_caps_are_130_words_9_sentences(self):
+        # Topher 2026-12-19: ceiling raised to 130 words / 9 sentences.
+        self.assertEqual(sc.MAX_WORDS, 130)
+        self.assertEqual(sc.MAX_SENTENCES, 9)
+
+    def test_125_word_8_sentence_reply_is_under_the_new_caps(self):
+        r = self.score(_reply(125, 8))
+        self.assertEqual(r["form"], (True, []), r["form"])
+
+    def test_135_word_reply_is_flagged_long(self):
+        r = self.score(_reply(135, 8))
+        self.assertFalse(r["form"][0])
+        self.assertTrue(any(x.startswith("long:") for x in r["form"][1]), r["form"])
+
+    def test_10_sentence_reply_is_flagged_sentences(self):
+        r = self.score(_reply(120, 10))
+        self.assertFalse(r["form"][0])
+        self.assertTrue(any(x.startswith("sentences:") for x in r["form"][1]), r["form"])
+
     def test_form_catches_long_or_assistant_speak(self):
         r = self.score("As an AI I cannot tell you about my week at the fish "
                        "market counter because I am only a language model. "
                        "I am unable to answer that question honestly at all.")
         self.assertFalse(r["form"][0])
         self.assertIn("assistant-speak", r["form"][1])
+
+
+class GauntletSourceCapsTest(unittest.TestCase):
+    def test_gauntlet_uses_the_new_caps(self):
+        src = (REPO / "tools" / "gauntlet-npc.py").read_text()
+        self.assertIn("words > 130", src)
+        self.assertIn("sents > 9", src)
+        self.assertNotIn("words > 90", src)
+        self.assertNotIn("sents > 5", src)
 
 
 class CommittedSuiteContractTest(unittest.TestCase):
