@@ -75,13 +75,14 @@ def compose(layers) -> Image.Image:
 CX, CY = 18, 16
 DISC_R = 6
 
-# Eight uniform 3 px spokes (4 axis, 4 diagonal), starting 1 px clear of the
-# disc edge so they stay distinct from the body outline.
+# Eight uniform 3 px spokes (4 axis, 4 diagonal). Every ray sits one px clear
+# of the body outline (own outline, then a transparent pixel, then the body
+# outline), so all eight keep the same 1 px transparent gap.
 RAYS = {
-    "N": [(18, y) for y in (6, 7, 8)],
-    "S": [(18, y) for y in (24, 25, 26)],
-    "W": [(x, 16) for x in (8, 9, 10)],
-    "E": [(x, 16) for x in (26, 27, 28)],
+    "N": [(18, y) for y in (4, 5, 6)],
+    "S": [(18, y) for y in (26, 27, 28)],
+    "W": [(x, 16) for x in (6, 7, 8)],
+    "E": [(x, 16) for x in (28, 29, 30)],
     "NE": [(24, 10), (25, 9), (26, 8)],
     "NW": [(12, 10), (11, 9), (10, 8)],
     "SE": [(24, 22), (25, 23), (26, 24)],
@@ -121,21 +122,38 @@ def icon_clear() -> Image.Image:
 
 # --- cloud shapes ----------------------------------------------------------
 
+# Hand-authored cloud silhouette (verified on the pixel grid, no circle
+# unions): smooth rounded puffs, flat bottom at y=19, x 5..30.
+# Fill rows are inclusive x-ranges; y=8 keeps a 2 px notch (x 15..16)
+# between the left puff (apex y=8) and the tall right puff (apex y=4).
+CLOUD_ROWS = {
+    4: ((21, 26),),
+    5: ((19, 28),),
+    6: ((18, 29),),
+    7: ((17, 30),),
+    8: ((9, 14), (17, 30)),
+    9: ((7, 30),),
+    10: ((6, 30),),
+    11: ((5, 30),),
+    12: ((5, 30),),
+    13: ((5, 30),),
+    14: ((5, 30),),
+    15: ((5, 30),),
+    16: ((5, 30),),
+    17: ((5, 30),),
+    18: ((5, 30),),
+    19: ((5, 30),),
+}
+
+
 def _cloud_mask(x, y):
-    # puffy top, flat bottom: two circles + a base slab (y 2..19, x 6..31)
-    if 10 <= y <= 17 and 6 <= x <= 29:      # base slab
-        return True
-    if (x - 13) ** 2 + (y - 12) ** 2 <= 49:  # left puff
-        return True
-    if (x - 23) ** 2 + (y - 10) ** 2 <= 64:  # right puff (taller)
-        return True
-    return False
+    return any(x0 <= x <= x1 for x0, x1 in CLOUD_ROWS.get(y, ()))
 
 
 def _cloud_color(x, y):
-    if y >= 16:
+    if y >= 17:
         return CLOUD_LO
-    if (x - 22) ** 2 + (y - 8) ** 2 <= 36 or (x - 12) ** 2 + (y - 10) ** 2 <= 25:
+    if (x - 22) ** 2 + (y - 7) ** 2 <= 25 or (x - 11) ** 2 + (y - 10) ** 2 <= 16:
         return CLOUD_HI
     return CLOUD
 
@@ -153,31 +171,35 @@ def cloud_layers(dy=0):
 
 
 def icon_overcast() -> Image.Image:
-    # cloud alone, shifted down to sit centred (y 7..24 of 32)
-    return compose(cloud_layers(dy=5))
+    # cloud alone (fill y 4..19), shifted down to sit centred in the 32 px
+    # canvas (fill y 8..23, outline y 7..24)
+    return compose(cloud_layers(dy=4))
 
 
 def icon_rain() -> Image.Image:
-    layers = cloud_layers(dy=1)  # cloud at y 3..20
+    layers = cloud_layers(dy=0)  # cloud fill y 4..19, bottom outline y=20
 
-    # three slim streaks (2 px fill) fully below the cloud's bottom outline
+    # three slim streaks (2 px fill, y 23..26, all sharing top y=23) with a
+    # transparent row (y=21) plus their own outline (y=22) below the cloud's
+    # bottom outline, so no drop connects to the cloud outline
     for cx0 in (9, 17, 25):
         def streak(x, y, cx0=cx0):
-            return 22 <= y <= 26 and cx0 <= x <= cx0 + 1
+            return 23 <= y <= 26 and cx0 <= x <= cx0 + 1
 
         layers.append(outline_shape(streak))
         # highlight on top, darker blue below (lighter = leading edge)
         layers.append(
-            fill_shape(streak, lambda x, y: RAIN_HI if y <= 23 else RAIN)
+            fill_shape(streak, lambda x, y: RAIN_HI if y <= 24 else RAIN)
         )
     return compose(layers)
 
 
 def icon_snow() -> Image.Image:
-    layers = cloud_layers(dy=0)  # cloud at y 2..19
+    layers = cloud_layers(dy=0)  # cloud fill y 4..19, bottom outline y=20
 
-    # three small plus-shaped flakes below the cloud
-    for fx, fy in ((9, 24), (18, 26), (27, 24)):
+    # three small plus-shaped flakes below the cloud, all sharing top y=25
+    # (outline from y=24, so the cloud outline never touches a flake)
+    for fx, fy in ((9, 26), (18, 26), (27, 26)):
         def flake(x, y, fx=fx, fy=fy):
             return (x == fx and abs(y - fy) <= 1) or (y == fy and abs(x - fx) <= 1)
 
