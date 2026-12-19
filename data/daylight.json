@@ -29,8 +29,8 @@
 	},
 	"keyframes": {
 		"0": {
-			"sun": {"color": [0.68, 0.76, 0.96], "energy": 0.22},
-			"ambient": {"color": [0.58, 0.68, 0.96], "energy": 0.72}
+			"sun": {"color": [0.55, 0.65, 0.96], "energy": 0.12},
+			"ambient": {"color": [0.48, 0.58, 0.95], "energy": 0.55}
 		},
 		"5.5": {
 			"sun": {"color": [1.10, 0.85, 0.60], "energy": 1.0},
@@ -41,20 +41,20 @@
 			"ambient": {"color": [1.0, 1.0, 1.0], "energy": 1.0}
 		},
 		"18": {
-			"sun": {"color": [1.12, 0.72, 0.48], "energy": 0.45},
-			"ambient": {"color": [0.90, 0.80, 0.85], "energy": 0.72}
+			"sun": {"color": [1.12, 0.72, 0.48], "energy": 0.40},
+			"ambient": {"color": [0.90, 0.80, 0.85], "energy": 0.62}
 		},
 		"20.5": {
-			"sun": {"color": [0.68, 0.76, 0.96], "energy": 0.06},
-			"ambient": {"color": [0.58, 0.68, 0.96], "energy": 0.72}
+			"sun": {"color": [0.55, 0.65, 0.96], "energy": 0.06},
+			"ambient": {"color": [0.48, 0.58, 0.95], "energy": 0.55}
 		},
 		"20.75": {
-			"sun": {"color": [0.68, 0.76, 0.96], "energy": 0.06},
-			"ambient": {"color": [0.58, 0.68, 0.96], "energy": 0.72}
+			"sun": {"color": [0.55, 0.65, 0.96], "energy": 0.06},
+			"ambient": {"color": [0.48, 0.58, 0.95], "energy": 0.55}
 		},
 		"21.5": {
-			"sun": {"color": [0.68, 0.76, 0.96], "energy": 0.22},
-			"ambient": {"color": [0.58, 0.68, 0.96], "energy": 0.72}
+			"sun": {"color": [0.55, 0.65, 0.96], "energy": 0.12},
+			"ambient": {"color": [0.48, 0.58, 0.95], "energy": 0.55}
 		}
 	}
 }
