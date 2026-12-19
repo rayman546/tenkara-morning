@@ -447,12 +447,18 @@ func _refresh_daylight(force: bool = false) -> void:
 	# 0.15 h throttle (~6 real seconds) made shadows tick. apply_daylight is a
 	# cached keyframe lookup plus a few property sets.
 	if not force and is_equal_approx(hour, _last_daylight_hour):
+		# The weather tint rides EVERY frame, not just the hour ticks: with the
+		# clock paused (or a weather change mid-hour) the hour gate below would
+		# starve the tint. SceneLook.apply_weather is idempotent (it multiplies
+		# from the captured daylight base), so re-applying without a fresh
+		# apply_daylight is safe.
+		if _weather_fx != null:
+			_weather_fx.call("apply", _look)
 		return
 	_last_daylight_hour = hour
 	_look.apply_daylight(hour)
-	# The weather tint rides the daylight reset: apply_daylight re-multiplies
-	# from the captured base, so the WeatherFx blended tint is re-applied right
-	# behind it every frame (SceneLook.apply_weather is idempotent).
+	# Right behind the daylight reset: apply_daylight rebuilds sun/ambient from
+	# the captured base, so the tint must be re-applied after it every frame.
 	if _weather_fx != null:
 		_weather_fx.call("apply", _look)
 	_apply_pool_lights(hour)

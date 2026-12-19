@@ -6,7 +6,7 @@ extends Node3D
 ## data/weather_fx.json) plus a node that builds one rain and one snow
 ## GPUParticles3D, follows the active camera with a ~14 x 9 x 8 m falling
 ## volume, drives emission from the blended per-weather rates and re-applies
-## the SceneLook weather tint whenever the weather or Weather.blend changes.
+## the SceneLook weather tint every frame it is called.
 ## Outdoors only: area_base creates this node for exterior areas and skips it
 ## for interiors. Never touches bite/forecast/clock/save logic.
 
@@ -17,6 +17,11 @@ const NUM_KEYS: Array[String] = ["sun_mul", "ambient_mul", "fog_density_mul", "r
 const COLOR_KEYS: Array[String] = ["sun_tint", "ambient_tint", "fog_tint"]
 ## Falling volume around the camera (metres: width, height, depth).
 const VOLUME := Vector3(14.0, 9.0, 8.0)
+## Render bounding box for both particle systems. The emission box spans
+## emitter_y +/-4.5 m; rain falls 9-12 m/s for 1.4 s (~20 m below the box) and
+## snow up to 5 s, so the default 8 m box culled the falling particles. The
+## AABB below reaches from 5 m above the emitter to 24 m below it.
+const PARTICLE_AABB := AABB(Vector3(-9.0, -24.0, -6.0), Vector3(18.0, 30.0, 12.0))
 ## Particle lifetimes (s): the design rate is rate * lifetime particles.
 const RAIN_LIFETIME_S := 1.4
 const SNOW_LIFETIME_S := 5.0
@@ -171,7 +176,8 @@ func apply(look: SceneLook) -> void:
 	look.apply_weather(_tint_params)
 
 
-## The falling volume rides above and slightly ahead of the active camera.
+## The falling volume rides above and ahead of the active camera: particles at
+## the lens render as huge blurry blobs (2026-12-19 frame review).
 func _follow_camera() -> void:
 	if get_viewport() == null:
 		return
@@ -179,17 +185,20 @@ func _follow_camera() -> void:
 	if cam == null:
 		return
 	var fwd := -cam.global_transform.basis.z
-	global_position = cam.global_position + Vector3(0.0, 2.0, 0.0) + fwd * 3.0
+	global_position = cam.global_position + Vector3(0.0, 2.5, 0.0) + fwd * 8.0
 
 
 # ---------------------------------------------------------------- particles
 
 func _build_particles() -> void:
-	# Design emission rates per second; the particle amount is rate * lifetime.
-	_rain_design_per_s = maxf(1.0, float(params_for("rain").get("rain_per_s", 420.0)))
-	_snow_design_per_s = maxf(1.0, float(params_for("snow").get("snow_per_s", 120.0)))
-	_rain = _make_particles("Rain", RAIN_LIFETIME_S, _rain_design_per_s, _make_rain_material(), _make_rain_process(), Vector2(0.02, 0.45))
-	_snow = _make_particles("Snow", SNOW_LIFETIME_S, _snow_design_per_s, _make_snow_material(), _make_snow_process(), Vector2(0.06, 0.06))
+	# Design emission rates per second; the particle amount is rate * lifetime
+	# (data keeps the brief's cheap budget: ~420 rain / ~150 in flight).
+	_rain_design_per_s = maxf(1.0, float(params_for("rain").get("rain_per_s", 300.0)))
+	_snow_design_per_s = maxf(1.0, float(params_for("snow").get("snow_per_s", 30.0)))
+	# Streak/flake sizes: a 0.02 m quad is sub-pixel at camera distance in the
+	# game's resolution (2026-12 frame review); rain ~6 cm x ~1 m, flake 20 cm.
+	_rain = _make_particles("Rain", RAIN_LIFETIME_S, _rain_design_per_s, _make_rain_material(), _make_rain_process(), Vector2(0.06, 1.05))
+	_snow = _make_particles("Snow", SNOW_LIFETIME_S, _snow_design_per_s, _make_snow_material(), _make_snow_process(), Vector2(0.2, 0.2))
 	add_child(_rain)
 	add_child(_snow)
 
@@ -207,7 +216,10 @@ func _make_particles(
 	p.amount = int(per_s * lifetime_s)
 	p.lifetime = lifetime_s
 	p.process_material = process
-	p.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# NOTE: never set p.transparency (GeometryInstance3D) here. TRANSPARENCY_ALPHA
+	# is the enum value 1.0, i.e. a fully transparent instance — that line hid
+	# both systems entirely (wx-render-impl review, 2026-12-19). The material's
+	# own transparency is the right knob.
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Start inert: Godot defaults emitting=true / amount_ratio=1.0, so a node
 	# before its first _process tick (or with no Weather autoload) would emit
@@ -219,6 +231,10 @@ func _make_particles(
 	var mesh := _make_streak_mesh(streak_size, material)
 	p.draw_pass_1 = mesh
 	p.draw_passes = 1
+	# World-space falling volume + an explicit AABB covering the whole fall:
+	# the default bounding culls particles below the emitter's 9 m box.
+	p.local_coords = false
+	p.visibility_aabb = PARTICLE_AABB
 	return p
 
 
@@ -232,13 +248,14 @@ func _make_streak_mesh(streak_size: Vector2, material: StandardMaterial3D) -> Qu
 	return quad
 
 
-## Unshaded additive-ish material so particles read at low resolution and
-## never go black at night (spec: "never go black").
+## Unshaded ALPHA-blended material so particles read at game resolution on a
+## bright scene (additive washed out: 2026-12 frame review) and never go black
+## at night.
 func _unshaded_material(color: Color) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 	mat.vertex_color_use_as_albedo = true
 	mat.albedo_color = color
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
@@ -247,21 +264,24 @@ func _unshaded_material(color: Color) -> StandardMaterial3D:
 
 
 func _make_rain_material() -> StandardMaterial3D:
-	return _unshaded_material(Color(0.72, 0.82, 0.95, 0.55))
+	return _unshaded_material(Color(0.78, 0.86, 1.0, 0.7))
 
 
 func _make_snow_material() -> StandardMaterial3D:
-	var mat := _unshaded_material(Color(0.96, 0.97, 1.0, 0.85))
-	# Round flake, not a plain square: radial alpha gradient on the quad.
-	var grad := Gradient.new()
-	grad.set_color(0, Color(1.0, 1.0, 1.0, 1.0))
-	grad.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
-	var tex := GradientTexture2D.new()
-	tex.gradient = grad
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(0.5, 0.0)
-	mat.albedo_texture = tex
+	# Cool light grey, not pure white: a field of white flakes adds ~15% to the
+	# frame mean and cancels the tint (2026-12-19 tuning); grey keeps the speck
+	# contrast (local difference, not absolute brightness) and the tint drop.
+	var mat := _unshaded_material(Color(0.72, 0.74, 0.8, 1.0))
+	# Round flake, not a plain square: radial alpha with a solid core (a fully
+	# soft flake blurs below the frame-check's speck threshold, 2026-12-19).
+	# Built as a plain ImageTexture: a radial GradientTexture2D rendered as
+	# rotating square ring outlines in the stream2_fog frame (2026-12-19).
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in 32:
+		for x in 32:
+			var d: float = Vector2(float(x) - 15.5, float(y) - 15.5).length() / 16.0
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, clampf((1.02 - d) / 0.12, 0.0, 1.0)))
+	mat.albedo_texture = ImageTexture.create_from_image(img)
 	return mat
 
 
@@ -285,7 +305,10 @@ func _make_rain_process() -> ParticleProcessMaterial:
 func _make_snow_process() -> ParticleProcessMaterial:
 	var m := ParticleProcessMaterial.new()
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	m.emission_box_extents = VOLUME * 0.5
+	# Tighter than the rain volume in x/z: a 5 s flake spends most of its life
+	# away from the camera column, and only the in-view fraction is ever seen
+	# (and counted by the frame check).
+	m.emission_box_extents = Vector3(5.0, 4.5, 3.0)
 	m.direction = Vector3(0.0, -1.0, 0.0)
 	m.spread = 30.0
 	m.initial_velocity_min = 0.4
