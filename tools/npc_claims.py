@@ -45,6 +45,13 @@ def _grounded_number(tok, facts_nums):
         value = float(tok)
     except ValueError:
         return False
+    if ":" not in tok and "." not in tok:
+        # G1 fix 1: a plain integer hour in the reply ("6") is grounded by
+        # "6:00" on the sheet (likewise "5" by "5:00", ...).
+        hour_re = re.compile(r"^0?%d:00$" % int(tok))
+        for f in facts_nums:
+            if hour_re.match(f):
+                return True
     for f in facts_nums:
         if TIME_RE.match(f):
             continue
@@ -86,7 +93,12 @@ def _denied_known(reply, names):
             while idx != -1:
                 rest = clause[idx + len(d):]
                 for n in names:
-                    if re.search(r"\b" + re.escape(str(n).lower()) + r"\b", rest) \
+                    n_low = str(n).lower()
+                    # G1 fix 2: only a DIRECT denial counts — the denial phrase
+                    # followed by optional short filler (who/what/about/the/...)
+                    # and then the name. "I don't know where <place> is" is an
+                    # honest location question, not a denial.
+                    if re.search(re.escape(d) + r"\s+(?:who\s+|what\s+|anything\s+about\s+|much\s+about\s+|about\s+|the\s+|a\s+|an\s+){0,2}" + re.escape(n_low) + r"\b", clause) \
                             and str(n) not in found:
                         found.append(str(n))
                 idx = clause.find(d, idx + 1)
