@@ -6,6 +6,11 @@ Topher owns every decision. Last updated: **2026-12-18 evening** (npc-guardrails
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-19 afternoon (weather visuals: built, awaiting Topher's eyes)
+- `crew/weather-visuals/integration` (b3c3e5c+): tint now applies on a paused clock, rain streaks + snow flakes visible at game resolution, fog pale/heavy, HUD icons. Suite 616/0. NOT merged: needs Topher's OK after he views `tenkara-reference/review/2026-12-19-weather/` (7 frames, all opened by me).
+- Root causes of the first "invisible" build: `weather_fx.apply` sat behind the hour-unchanged early return; sub-pixel particle quads. Gate `tools/weather-frame-check.py` (tint >=6% darker than clear; particle specks vs overcast, window +0.08pp..2.4pp). Particle sizes took two rounds (slabs/bubbles first).
+- Known: rain streaks are vertical billboards (reviewer wanted velocity alignment; parked); pond_rain has a few soft wide foreground streaks.
+
 ## 2026-12-19 morning (npc-spirit closed out)
 - **MERGED to main `d4f8b1a`:** `crew/npc-spirit/integration` (Topher OK 2026-12-19). Suite **603/0** (`tools/run-tests`) + 44 NPC Python tests.
   Cozy prompt (2-4 short sentences, ~40-70 words, always finish the last sentence, never invent named people/shops/fish/places;
