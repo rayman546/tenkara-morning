@@ -25,6 +25,11 @@ const PARTICLE_AABB := AABB(Vector3(-9.0, -24.0, -6.0), Vector3(18.0, 30.0, 12.0
 ## Particle lifetimes (s): the design rate is rate * lifetime particles.
 const RAIN_LIFETIME_S := 1.4
 const SNOW_LIFETIME_S := 5.0
+## Fixed particle seeds: the frame-check speck window (floor clear+0.5pp, cap
+## 2.0%) is tight and unseeded RNG swung the speck fraction +/-0.4pp between
+## runs; seeded emission keeps the weather frames deterministic (wx-particle-size review).
+const RAIN_SEED := 20261219
+const SNOW_SEED := 915203
 
 static var _data: Dictionary = {}
 static var _data_loaded: bool = false
@@ -192,13 +197,19 @@ func _follow_camera() -> void:
 
 func _build_particles() -> void:
 	# Design emission rates per second; the particle amount is rate * lifetime
-	# (data keeps the brief's cheap budget: ~420 rain / ~150 in flight).
+	# (rain 300/s x 1.4 s = 420; snow 220/s x 5 s = 1100 in flight — the 6 cm
+	# flake covers ~9x less screen area than the old 20 cm bubble, and 100/s
+	# left the frame-check speck floor unreachable; ~220/s is the minimum that
+	# clears it, wx-particle-size review).
 	_rain_design_per_s = maxf(1.0, float(params_for("rain").get("rain_per_s", 300.0)))
 	_snow_design_per_s = maxf(1.0, float(params_for("snow").get("snow_per_s", 30.0)))
-	# Streak/flake sizes: a 0.02 m quad is sub-pixel at camera distance in the
-	# game's resolution (2026-12 frame review); rain ~6 cm x ~1 m, flake 20 cm.
-	_rain = _make_particles("Rain", RAIN_LIFETIME_S, _rain_design_per_s, _make_rain_material(), _make_rain_process(), Vector2(0.06, 1.05))
-	_snow = _make_particles("Snow", SNOW_LIFETIME_S, _snow_design_per_s, _make_snow_material(), _make_snow_process(), Vector2(0.2, 0.2))
+	# Streak/flake sizes: fine weather particles (wx-particle-size review):
+	# rain a 3 cm x 70 cm thin streak, snow a 6 cm flake. The previous 6 cm x
+	# 1.05 m streaks read as white slabs and the 20 cm flakes as screen-covering
+	# bubbles (2026-12-19 frame review); ~0.02 m was already sub-pixel, so 0.03
+	# m is the floor before streaks vanish.
+	_rain = _make_particles("Rain", RAIN_LIFETIME_S, _rain_design_per_s, _make_rain_material(), _make_rain_process(), Vector2(0.03, 0.7), RAIN_SEED)
+	_snow = _make_particles("Snow", SNOW_LIFETIME_S, _snow_design_per_s, _make_snow_material(), _make_snow_process(), Vector2(0.06, 0.06), SNOW_SEED)
 	add_child(_rain)
 	add_child(_snow)
 
@@ -209,13 +220,17 @@ func _make_particles(
 	per_s: float,
 	material: StandardMaterial3D,
 	process: ParticleProcessMaterial,
-	streak_size: Vector2
+	streak_size: Vector2,
+	fixed_seed: int
 ) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.name = node_name
 	p.amount = int(per_s * lifetime_s)
 	p.lifetime = lifetime_s
 	p.process_material = process
+	# Deterministic emission (see RAIN_SEED / SNOW_SEED).
+	p.use_fixed_seed = true
+	p.seed = fixed_seed
 	# NOTE: never set p.transparency (GeometryInstance3D) here. TRANSPARENCY_ALPHA
 	# is the enum value 1.0, i.e. a fully transparent instance — that line hid
 	# both systems entirely (wx-render-impl review, 2026-12-19). The material's
@@ -264,14 +279,14 @@ func _unshaded_material(color: Color) -> StandardMaterial3D:
 
 
 func _make_rain_material() -> StandardMaterial3D:
-	return _unshaded_material(Color(0.78, 0.86, 1.0, 0.7))
+	return _unshaded_material(Color(0.78, 0.86, 1.0, 0.55))
 
 
 func _make_snow_material() -> StandardMaterial3D:
 	# Cool light grey, not pure white: a field of white flakes adds ~15% to the
 	# frame mean and cancels the tint (2026-12-19 tuning); grey keeps the speck
 	# contrast (local difference, not absolute brightness) and the tint drop.
-	var mat := _unshaded_material(Color(0.72, 0.74, 0.8, 1.0))
+	var mat := _unshaded_material(Color(0.72, 0.74, 0.8, 0.85))
 	# Round flake, not a plain square: radial alpha with a solid core (a fully
 	# soft flake blurs below the frame-check's speck threshold, 2026-12-19).
 	# Built as a plain ImageTexture: a radial GradientTexture2D rendered as
@@ -291,13 +306,15 @@ func _make_rain_process() -> ParticleProcessMaterial:
 	var m := ParticleProcessMaterial.new()
 	m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	m.emission_box_extents = VOLUME * 0.5
-	m.direction = Vector3(0.12, -1.0, 0.0).normalized()
+	# Clearly slanted fall (wx-particle-size review): x 0.35 reads as diagonal
+	# fine streaks where 0.12 stayed near-vertical on screen.
+	m.direction = Vector3(0.35, -1.0, 0.0).normalized()
 	m.spread = 4.0
 	m.initial_velocity_min = 9.0
 	m.initial_velocity_max = 12.0
 	m.gravity = Vector3(0.6, -4.0, 0.0)
-	m.scale_min = 1.0
-	m.scale_max = 1.3
+	m.scale_min = 0.8
+	m.scale_max = 1.1
 	return m
 
 
@@ -323,7 +340,7 @@ func _make_snow_process() -> ParticleProcessMaterial:
 	m.turbulence_influence_min = 0.1
 	m.turbulence_influence_max = 0.5
 	m.scale_min = 0.7
-	m.scale_max = 1.4
+	m.scale_max = 1.1
 	return m
 
 
