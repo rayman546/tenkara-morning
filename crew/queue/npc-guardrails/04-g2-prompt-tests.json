@@ -1,6 +1,6 @@
 {
   "id": "g2-prompt-tests",
-  "title": "Failing test: Qwen3.5 NPC prompt word cap, warm grounding, and max_tokens sync",
+  "title": "Add red test: Qwen3.5 NPC prompt word cap, warm grounding, and max_tokens sync",
   "size": "S",
   "worker": "tomato",
   "deps": [
@@ -18,7 +18,7 @@
   ],
   "brief": "Write `tests/test_npc_qwen35_prompt.gd` (synchronous `extends RefCounted` style, no `await`) verifying G2:\n1. `FactSheet.format_system_prompt(sheet)` includes an explicit word cap (`\"35 words\"`), warm-grounding language (`\"only\"` and `\"warm\"`), a note not to deny people/places in `Facts`, and still preserves the NPC name, persona, `Facts:`, and every fact line.\n2. `game/scripts/npc/npc_client.gd` sets `\"max_tokens\": 80` (tighter than the old `120`).\n3. `tools/gauntlet-npc.py` and `tools/liveliness-npc.py` both set `\"max_tokens\": 80` so the scoring tools match the game request.\n4. `tools/gauntlet-npc.py`'s `SYS` template carries the exact same core wording as `FactSheet.format_system_prompt` (contains `\"35 words\"`, `\"warm\"`, and does not drift from the game prompt).\nThis test is EXPECTED to fail red until `g2-prompt-impl` lands. Do NOT emit any `NEEDS:` lines. Verify the check exits 0 (prints `FAIL test_npc_qwen35_prompt.gd::` with zero `SCRIPT ERROR`).",
   "checks": [
-    "out=$(TEST_ONLY=test_npc_qwen35_prompt.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_npc_qwen35_prompt.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+    "test -f tests/test_npc_qwen35_prompt.gd && out=$(TEST_ONLY=test_npc_qwen35_prompt.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_npc_qwen35_prompt.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
   ],
   "review": true,
   "max_attempts": 3
