@@ -1,0 +1,25 @@
+{
+  "id": "wx-tint-tests",
+  "title": "Add red test: weather tint applies with the clock PAUSED and no force flag",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "fx-frames"
+  ],
+  "expect_red": true,
+  "owns": [
+    "tests/test_weather_fx_tint.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-19-weather-visuals.md",
+    "game/scripts/world/weather_fx.gd",
+    "game/scripts/area_base.gd",
+    "tests/test_weather_fx_wiring.gd"
+  ],
+  "brief": "Bug found by the look check: `AreaBase._refresh_daylight()` returns early when the clock hour has not changed (`is_equal_approx(hour, _last_daylight_hour)`), and `WeatherFx.apply()` is only called after that return, so with the clock paused (or when Weather changes mid-hour) the weather tint never applies. The existing wiring tests pass `_refresh_daylight(true)`, which bypasses the gate, so they missed it. Create `tests/test_weather_fx_tint.gd` (same RefCounted / `test_*(t)` style as tests/test_weather_fx_wiring.gd; read its helpers). Instantiate the exterior scene res://game/scenes/stream2.tscn the way that file does, set the Clock autoload `paused` true and `hour` 12.0, `Weather.set_override(\"clear\")` + `Weather.blend = 1.0`, run the REAL per-frame path (the area's `_process` / `_refresh_daylight()` with NO force argument) a few times, record the Sun `light_energy`; then `Weather.set_override(\"rain\")`, `Weather.blend = 1.0`, run the per-frame path again several times WITHOUT changing the hour or forcing: assert the sun energy is now clearly lower (< 0.8x clear) and `Environment.fog_density` is higher. Then switch back to clear and assert the sun energy returns to within 1% of the clear value (no accumulation). Also assert the same for overcast (sun < 0.8x). Free the scene. Red expected until `wx-render-impl` lands. Do NOT emit NEEDS: lines.",
+  "checks": [
+    "out=$(TEST_ONLY=test_weather_fx_tint.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_weather_fx_tint.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

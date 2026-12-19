@@ -5,7 +5,8 @@
   "worker": "tomato",
   "vision": true,
   "deps": [
-    "fx-wire"
+    "fx-wire",
+    "fx-wire-fix"
   ],
   "owns": [
     "tests/scenarios/weather_visuals.json",

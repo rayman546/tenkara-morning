@@ -1,0 +1,35 @@
+{
+  "id": "fx-wire-fix",
+  "title": "Fix-up: Wire WeatherFx into exterior areas and the HUD icon",
+  "size": "M",
+  "worker": "tomato",
+  "owns": [
+    "game/scripts/area_base.gd",
+    "game/scripts/world/weather_fx.gd",
+    "game/ui/fishing_hud.gd",
+    "game/ui/fishing_hud.tscn",
+    "tests/test_weather_fx.gd",
+    "tests/test_weather_fx_wiring.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-19-weather-visuals.md",
+    "tests/test_weather_fx_wiring.gd",
+    "game/scripts/world/weather_fx.gd",
+    "game/scripts/area_base.gd",
+    "game/ui/fishing_hud.gd"
+  ],
+  "brief": "Fix-up with TWO parts (spec docs/design/2026-12-19-weather-visuals.md).\n1. game/scripts/world/weather_fx.gd is now yours. Bug: `p.mesh = _make_streak_mesh(...)` is invalid; GPUParticles3D has NO `mesh` property in Godot 4. Assign with `p.draw_pass_1 = mesh` and `p.draw_passes = 1`. Keep the QuadMesh streak/flake shapes, but have the CALLER pass the mesh shape/size (no float-equality branch). Name the child nodes exactly \"Rain\" and \"Snow\" (what tests/test_weather_fx_wiring.gd pins) and make area_base.gd use those names, not RainFX/SnowFX. Particles start with emitting=false and amount_ratio=0.0.\n2. Finish the original wiring (area_base.gd: exterior-only WeatherFx child, apply called every frame right after apply_daylight; fishing_hud WeatherIcon after TimeIcon following Weather.current_id()) so tests/test_weather_fx_wiring.gd goes green.\nAdd ONE new test in tests/test_weather_fx_wiring.gd: instantiate WeatherFx in a bare scene (no Weather override), assert Rain and Snow children exist, are GPUParticles3D, have draw_pass_1 != null and emitting == false. The earlier unit tests never instantiated the node, which is how the mesh bug got through.\nThe FULL suite must pass (the last attempt hit 188 SCRIPT ERRORs in exterior scenes from the mesh bug). tests/test_scene_look.gd::test_stream_scene_uses_look_json fails when run ALONE (known; passes in the full suite): do not chase it. Do NOT emit NEEDS: lines for it.\nPrevious brief, for reference:\nFix-up with TWO parts (Topher's weather visuals, spec docs/design/2026-12-19-weather-visuals.md).\n1.  is now yours. Bug:  is invalid, GPUParticles3D has NO  property in Godot 4: assign the mesh with  (and ). Keep the QuadMesh/streak shapes, but have the CALLER pass the mesh shape/size (no float-equality branch). Name the child nodes exactly \"Rain\" and \"Snow\" (what tests/test_weather_fx_wiring.gd pins) and make area_base.gd use those names, not RainFX/SnowFX. Particles must start with emitting=false and amount_ratio=0.0.\n2. Finish the original wiring (area_base.gd exterior-only WeatherFx child + per-frame apply right after apply_daylight; fishing_hud WeatherIcon after TimeIcon following Weather.current_id()) so tests/test_weather_fx_wiring.gd goes green.\nAdd ONE new test in tests/test_weather_fx_wiring.gd that instantiates WeatherFx in a bare scene (no Weather override) and asserts Rain and Snow children exist, are GPUParticles3D, and have draw_pass_1 != null and emitting == false. The earlier unit tests never instantiated the node, which is why the mesh bug got through.\nThe FULL suite must pass (previous attempt: 188 SCRIPT ERRORs in exterior scenes from the mesh bug). tests/test_scene_look.gd::test_stream_scene_uses_look_json fails when run ALONE (known, passes in the full suite): do not chase it. Do NOT emit NEEDS: lines for it.\nOriginal brief for reference:\n\nExterior areas only: AreaBase creates the WeatherFx node beside the environment and applies it right after _look.apply_daylight every frame. Interiors skip it. Add WeatherIcon to the HUD top-right HBox after TimeIcon and update its texture only when Weather.current_id() changes. Make tests/test_weather_fx_wiring.gd pass, then the full suite. No change to goldens: the default weather in tests must look exactly as before (clear).",
+  "checks": [
+    "godot --headless --path . --import >/dev/null 2>&1; true",
+    "test:tests/test_weather_fx_wiring.gd",
+    "test:tests/test_weather_fx.gd",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "fx-core",
+    "fx-core-fix"
+  ],
+  "base_branch": "crew/weather-visuals/fx-wire"
+}

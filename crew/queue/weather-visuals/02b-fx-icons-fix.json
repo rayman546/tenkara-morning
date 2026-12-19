@@ -1,0 +1,44 @@
+{
+  "id": "fx-icons-fix",
+  "title": "Fix-up: Five weather HUD icons + generator script",
+  "size": "S",
+  "worker": "tomato",
+  "owns": [
+    "art/gen_weather_icons.py",
+    "game/assets/ui/icon_weather_clear.png",
+    "game/assets/ui/icon_weather_overcast.png",
+    "game/assets/ui/icon_weather_rain.png",
+    "game/assets/ui/icon_weather_snow.png",
+    "game/assets/ui/icon_weather_fog.png",
+    "game/assets/ui/icon_weather_clear.png.import",
+    "game/assets/ui/icon_weather_overcast.png.import",
+    "game/assets/ui/icon_weather_rain.png.import",
+    "game/assets/ui/icon_weather_snow.png.import",
+    "game/assets/ui/icon_weather_fog.png.import"
+  ],
+  "context": [
+    "docs/design/2026-12-19-weather-visuals.md",
+    "game/assets/ui/icon_moon.png",
+    "game/assets/ui/icon_sunrise.png",
+    "game/assets/ui/icon_autumn.png"
+  ],
+  "brief": "The reviewer asked for these changes:\n- Fix the cloud silhouette: the raw union of two circle masks plus a slab leaves 1-px spikes on both puff tops, 1-px side nubs, and dangling bumps/tail outline pixels under the flat base in overcast, rain and snow. Replace with a clean, hand-checked cloud mask (smooth rounded puffs, flat bottom, no stray pixels); the current bottom reads as ragged \"drips\" even at 1x.\n- Separate the rain drops from the cloud: the left drop's top outline is 4-connected to the cloud's bottom outline (row 21), so it hangs off the cloud while the other two drops float. Add at least a 1-px transparent row between cloud and drops and align all three drops at the same top y.\n- Make the clear-sun rays consistent: the four cardinal rays share an outline pixel with the disc outline (no transparent gap), while the four diagonal rays have a 1-px gap; the script comment even claims the 1-px clearance. Give all eight rays the same transparent gap.\n- Minor: art/gen_weather_icons.py has no trailing newline.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nWrite art/gen_weather_icons.py (PIL, deterministic) that draws five small pixel-art RGBA icons into game/assets/ui/: icon_weather_clear.png (sun), _overcast (cloud), _rain (cloud + drops), _snow (cloud + flakes), _fog (horizontal mist bars). About 36x32 px, transparent background, flat warm outlined style like the existing icon_moon/icon_sunrise (read them first, match outline weight and palette family). Run it, then run `godot --headless --path . --import` so the .import files exist. Every icon must be clearly different at 1x.",
+  "checks": [
+    "python3 art/gen_weather_icons.py",
+    "exists:game/assets/ui/icon_weather_clear.png",
+    "exists:game/assets/ui/icon_weather_overcast.png",
+    "exists:game/assets/ui/icon_weather_rain.png",
+    "exists:game/assets/ui/icon_weather_snow.png",
+    "exists:game/assets/ui/icon_weather_fog.png",
+    "godot --headless --path . --import >/dev/null 2>&1; true",
+    "exists:game/assets/ui/icon_weather_clear.png.import",
+    "exists:game/assets/ui/icon_weather_overcast.png.import",
+    "exists:game/assets/ui/icon_weather_rain.png.import",
+    "exists:game/assets/ui/icon_weather_snow.png.import",
+    "exists:game/assets/ui/icon_weather_fog.png.import"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [],
+  "base_branch": "crew/weather-visuals/fx-icons"
+}
