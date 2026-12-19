@@ -6,7 +6,6 @@
   "deps": [
     "night-tests"
   ],
-  "expect_red": true,
   "owns": [
     "tests/test_night_lighting.gd"
   ],
@@ -16,6 +15,7 @@
   ],
   "brief": "Fix leaked weather state in `tests/test_night_lighting.gd` (when run in the full suite after weather tests, rain scales sun 0.4x / ambient 0.85x and breaks tests 02/03):\n- Save `Weather`'s `_override_id` and `blend` before tests 02 and 03, call `Weather.set_override(\"clear\")` and `Weather.set(\"blend\", 1.0)` (if the Weather autoload exists), and restore both on every exit path (same save/restore pattern as `_save_clock_state()` / `_restore_clock_state()`).\n- Keep every assertion intact. Note: this job runs before `night-impl`, so `test_night_lighting.gd` is expected to stay RED (FAIL lines, zero SCRIPT ERROR) until `night-impl` updates `data/daylight.json`.",
   "checks": [
+    "grep -q 'set_override(\"clear\")' tests/test_night_lighting.gd && grep -q '_override_id' tests/test_night_lighting.gd",
     "out=$(TEST_ONLY=test_night_lighting.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_night_lighting.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
   ],
   "review": true,
