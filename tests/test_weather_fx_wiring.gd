@@ -245,3 +245,32 @@ func test_03_hud_weather_icon_snow(t) -> void:
 	_clear_override()
 	_restore_game_state(g_st)
 	_restore_clock_state(c_st)
+
+# 4. WeatherFx instantiated in a bare scene (no Weather override): the Rain and
+#    Snow children exist, are GPUParticles3D, have a draw_pass_1 mesh and start
+#    inert (emitting == false). The earlier tests only walked an area scene,
+#    never instantiated the node in isolation — that gap let the invalid
+#    GPUParticles3D.mesh assignment through.
+func test_04_bare_scene_weather_fx_particles_inert_with_draw_pass(t) -> void:
+	_assert_fx_script_exists(t)
+	var script: Script = load(FX_SCRIPT_PATH) as Script
+	t.assert_true(script != null, "%s must load" % FX_SCRIPT_PATH)
+	if script == null:
+		return
+	var fx: Node = script.new()
+	t.assert_true(fx != null, "WeatherFx must instantiate")
+	if fx == null:
+		return
+	_root().add_child(fx)
+	var rain := fx.get_node_or_null("Rain") as GPUParticles3D
+	var snow := fx.get_node_or_null("Snow") as GPUParticles3D
+	t.assert_true(rain != null, "WeatherFx must have a GPUParticles3D child named 'Rain'")
+	t.assert_true(snow != null, "WeatherFx must have a GPUParticles3D child named 'Snow'")
+	for p: GPUParticles3D in [rain, snow]:
+		if p == null:
+			continue
+		t.assert_true(p.draw_pass_1 != null,
+				"Weather particle '%s' must set draw_pass_1 (the mesh; GPUParticles3D has no mesh property)" % p.name)
+		t.assert_true(not p.emitting,
+				"Weather particle '%s' must start inert (emitting == false)" % p.name)
+	fx.free()

@@ -188,8 +188,8 @@ func _build_particles() -> void:
 	# Design emission rates per second; the particle amount is rate * lifetime.
 	_rain_design_per_s = maxf(1.0, float(params_for("rain").get("rain_per_s", 420.0)))
 	_snow_design_per_s = maxf(1.0, float(params_for("snow").get("snow_per_s", 120.0)))
-	_rain = _make_particles("RainFX", RAIN_LIFETIME_S, _rain_design_per_s, _make_rain_material(), _make_rain_process(), Vector2(0.02, 0.45))
-	_snow = _make_particles("SnowFX", SNOW_LIFETIME_S, _snow_design_per_s, _make_snow_material(), _make_snow_process(), Vector2(0.06, 0.06))
+	_rain = _make_particles("Rain", RAIN_LIFETIME_S, _rain_design_per_s, _make_rain_material(), _make_rain_process(), Vector2(0.02, 0.45))
+	_snow = _make_particles("Snow", SNOW_LIFETIME_S, _snow_design_per_s, _make_snow_material(), _make_snow_process(), Vector2(0.06, 0.06))
 	add_child(_rain)
 	add_child(_snow)
 
@@ -214,7 +214,11 @@ func _make_particles(
 	# full rain/snow under a clear sky until _apply_rates first runs.
 	p.emitting = false
 	p.amount_ratio = 0.0
-	p.mesh = _make_streak_mesh(streak_size, material)
+	# Godot 4: GPUParticles3D has no `mesh` property; the particle mesh is the
+	# single draw pass (draw_pass_1) and draw_passes must opt in.
+	var mesh := _make_streak_mesh(streak_size, material)
+	p.draw_pass_1 = mesh
+	p.draw_passes = 1
 	return p
 
 

@@ -1163,18 +1163,14 @@ func _is_interior(data: Dictionary) -> bool:
 ## Weather visuals (docs/design/2026-12-19-weather-visuals.md): exterior areas
 ## only — the WeatherFx node rides beside the environment and _refresh_daylight
 ## applies its tint right after _look.apply_daylight. The wiring tests pin the
-## particle children to "Rain"/"Snow"; rename the script's internal
-## "RainFX"/"SnowFX" nodes here (no-op if the script ever renames them itself).
+## particle children to "Rain"/"Snow" (the names weather_fx.gd builds them
+## with); area_base does no renaming.
 func _build_weather_fx() -> void:
 	var fx := _WeatherFxScript.new() as Node3D
 	if fx == null:
 		return
 	fx.name = "WeatherFx"
 	add_child(fx)
-	for old_name: String in ["RainFX", "SnowFX"]:
-		var child: Node = fx.get_node_or_null(old_name)
-		if child != null:
-			child.name = old_name.trim_suffix("FX")
 	_weather_fx = fx
 
 
