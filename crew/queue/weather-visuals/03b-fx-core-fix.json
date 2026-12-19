@@ -1,0 +1,31 @@
+{
+  "id": "fx-core-fix",
+  "title": "Fix-up: WeatherFx params + SceneLook.apply_weather + data",
+  "size": "M",
+  "worker": "tomato",
+  "owns": [
+    "data/weather_fx.json",
+    "game/scripts/world/weather_fx.gd",
+    "game/scripts/world/scene_look.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-19-weather-visuals.md",
+    "tests/test_weather_fx.gd",
+    "game/scripts/world/weather.gd",
+    "game/scripts/world/scene_look.gd"
+  ],
+  "brief": "The reviewer asked for these changes:\n- `WeatherFx.apply()` gates on `id`/`blend` change and skips `look.apply_weather(...)` otherwise. That breaks the spec's core invariant: `apply_daylight()` resets sun/ambient to the daylight base every time the clock hour advances, so on every frame the weather `id`/`blend` is unchanged the rain/snow/overcast/fog tint is wiped back to clear (fog keeps its tint, sun/ambient don't). `SceneLook.apply_weather()` is already idempotent (multiplies from the captured base), so `apply()` must re-call `look.apply_weather(...)` every frame (or at least whenever `apply_daylight` ran); cache `blended_params`/gating only to avoid recomputing if desired, but do not skip the `apply_weather` call.\n- Initialize the rain/snow `GPUParticles3D` with `emitting = false` and `amount_ratio = 0.0` in `_build_particles()`/`_make_particles()`: Godot defaults `emitting` to true and `amount_ratio` to 1.0, so a `WeatherFx` node before its first `_process` tick (or with no `Weather` autoload, e.g. bare scenes) emits full rain and snow under a clear sky.\n- Minor: `_make_streak_mesh` branches on `lifetime_s == RAIN_LIFETIME_S` float equality; pass an explicit mesh shape/size from the caller instead.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nCreate data/weather_fx.json and game/scripts/world/weather_fx.gd (class_name WeatherFx, extends Node3D): static params_for / blended_params / icon_path_for, plus the node that builds rain and snow GPUParticles3D following the camera, driven by the blended rates, and remembers the previous id from Weather.weather_changed. Add SceneLook.apply_weather(p) per the spec (called after apply_daylight; multiplies, never accumulates). Make tests/test_weather_fx.gd pass; test_scene_look.gd must stay green. Run `godot --headless --path . --import` once because of the new class_name. Do NOT run or fix tests/test_scene_look.gd on its own: its test_stream_scene_uses_look_json fails when run alone (state set up by earlier tests in the full suite) on main too, and passes in the full suite. fx-wire runs the whole suite. Do NOT emit NEEDS: lines for it.",
+  "checks": [
+    "godot --headless --path . --import >/dev/null 2>&1; true",
+    "test:tests/test_weather_fx.gd",
+    "test:tests/test_weather_core.gd"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "fx-tests",
+    "fx-icons",
+    "fx-icons-fix"
+  ],
+  "base_branch": "crew/weather-visuals/fx-core"
+}

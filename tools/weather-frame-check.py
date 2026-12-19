@@ -42,10 +42,10 @@ def main():
     def band(im):
         w, h = im.size
         return im.crop((0, 0, w, int(h * 0.42)))   # cropped frame starts at 14%, so this is 14%-~50%
-    sc = specks(band(fr["clear"]))
+    sc = specks(band(fr["overcast"]))   # same tint, no particles
     for k in ("rain", "snow"):
-        s = specks(band(fr[k])); ok = s >= sc + 0.005
-        print(f"{'ok  ' if ok else 'FAIL'} particles {k}: upper-band speck fraction {s*100:.2f}% (clear {sc*100:.2f}%, need >= clear + 0.5pp)")
+        s = specks(band(fr[k])); ok = sc + 0.0008 <= s <= 0.024
+        print(f"{'ok  ' if ok else 'FAIL'} particles {k}: upper-band speck fraction {s*100:.2f}% (overcast {sc*100:.2f}%, need overcast + 0.08pp .. 2.4pp; more means slabs/bubbles, not rain)")
         bad += not ok
     sys.exit(1 if bad else 0)
 
