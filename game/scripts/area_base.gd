@@ -135,6 +135,14 @@ var _shade_blob_mat_cache: Dictionary = {}
 # Headless-testable mirror of the occlusion globals (m16-t5).
 var _occlusion_active: bool = false
 var _occlusion_player_pos: Vector3 = Vector3.ZERO
+## Interior ambient energy from the area data (the pre-clock value the
+## interior clock path scales by (0.35 + 0.65 * g)); <= 0 = no interior.
+var _interior_ambient_base: float = 0.0
+## The hm_shoji wall surfaces (shoji job): per entry {material: the
+## per-surface occlusion ShaderMaterial twin, albedo: its build-time
+## albedo_color}, scaled rgb by (0.45 + 0.55 * window_glow_at(hour)) every
+## clock refresh (docs/design/2026-12-18-shoji-night.md).
+var _shoji_surfaces: Array[Dictionary] = []
 var _foreground: ForegroundProps = null
 var _seams: Array[MeshInstance3D] = []
 ## Camp chair spot + optional idle-fishing lane id ("camp_chair" / "idle_lane"
@@ -224,6 +232,10 @@ func _ready() -> void:
 	_mount_hud(data)
 	_ensure_fight_cues()
 	_lanes = data.get("lanes", [])
+	if interior:
+		# Shoji job: interiors follow the clock from the first frame — apply the
+		# window-glow blend now (the per-frame path takes over after).
+		_refresh_daylight(true)
 	apply_season_palette()
 	if get_tree().root.has_node("Clock"):
 		get_tree().root.get_node("Clock").season_changed.connect(func(_s: String) -> void: apply_season_palette())
@@ -435,14 +447,22 @@ func _futon_sleep_window() -> bool:
 
 ## Re-apply the day/night daylight blend when the game hour has drifted a full
 ## bucket (~0.15 game hour) since the last application, or on demand (force:
-## after a season change resets the palette). Interiors (no sun) keep their
-## flat environment untouched.
+## after a season change resets the palette). Interiors have no sun: they run
+## the interior clock path instead (window lights, ambient, shoji albedos —
+## shoji job, docs/design/2026-12-18-shoji-night.md); the flat season look of
+## the interior environment itself stays untouched.
 func _refresh_daylight(force: bool = false) -> void:
-	if _sun == null or _env == null:
-		return
 	if get_tree() == null or not get_tree().root.has_node("Clock"):
 		return
 	var hour := float(get_tree().root.get_node("Clock").get("hour"))
+	if _sun == null:
+		if not force and is_equal_approx(hour, _last_daylight_hour):
+			return
+		_last_daylight_hour = hour
+		_apply_interior_daylight(hour)
+		return
+	if _env == null:
+		return
 	# Every frame (Topher 2026-12-16): the sun path moves the light, and the old
 	# 0.15 h throttle (~6 real seconds) made shadows tick. apply_daylight is a
 	# cached keyframe lookup plus a few property sets.
@@ -1189,6 +1209,8 @@ func _build_interior_environment(data: Dictionary) -> void:
 	_look.build_interior_environment(self, data)
 	_env = _look.env
 	_sun = null
+	# The clock path scales the data ambient energy from here (shoji job).
+	_interior_ambient_base = float(data.get("ambient_energy", 0.55))
 
 
 ## Interior geometry: an optional "room_scene" (.tscn or .glb) loaded as
@@ -1257,6 +1279,7 @@ func _build_interior_geometry(data: Dictionary) -> void:
 				_wrap_occlusion_material(_mat(_arr_color(e.get("color", [0.50, 0.46, 0.42])), 0.95)),
 				float(e.get("rot_y", 0.0))
 			)
+	_collect_shoji_surfaces()
 
 
 ## Hide every RoomShell descendant named "roof_shingles": the cutaway view
@@ -1899,6 +1922,10 @@ func _model_local_aabb(root: Node) -> AABB:
 ## (hour), applied in _refresh_daylight (0 at night: moon + ambient only).
 var _pool_lights: Array[OmniLight3D] = []
 var _pool_light_base_energy: Array[float] = []
+## Data ids parallel to _pool_lights (shoji job): the interior window lights
+## ("window"-prefixed) follow the window_glow clock block instead of the
+## dawn/dusk pool curve.
+var _pool_light_ids: Array[String] = []
 
 
 func _build_lights(data: Dictionary) -> void:
@@ -1922,6 +1949,7 @@ func _build_lights(data: Dictionary) -> void:
 		add_child(li)
 		_pool_lights.append(li)
 		_pool_light_base_energy.append(base_energy)
+		_pool_light_ids.append(str(ld.get("id", "")))
 
 
 ## Scale every pool light by the hour-keyed "pool_light" multiplier (r3 #B):
@@ -1931,6 +1959,73 @@ func _apply_pool_lights(hour: float) -> void:
 	var pool_mul := SceneLook.pool_light_at(hour)
 	for i in _pool_lights.size():
 		_pool_lights[i].light_energy = float(_pool_light_base_energy[i]) * pool_mul
+
+
+## The interior half of the clock (shoji job, docs/design/2026-12-18-shoji-
+## night.md): with g = window_glow_at(hour), every "window"-prefixed light
+## runs at data energy * g, the interior ambient at data ambient_energy *
+## (0.35 + 0.65 * g) and every hm_shoji wall surface scales its occlusion-twin
+## albedo_color rgb by (0.45 + 0.55 * g) (alpha unchanged). Other lights
+## (irori, lamps, lanterns) keep their data energy — they are what lights the
+## room at night. At g = 1 (daytime) every value equals its data value.
+func _apply_interior_daylight(hour: float) -> void:
+	var g := SceneLook.window_glow_at(hour)
+	var albedo_mul := 0.45 + 0.55 * g
+	for i in _pool_lights.size():
+		if i < _pool_light_ids.size() and _pool_light_ids[i].begins_with("window"):
+			_pool_lights[i].light_energy = float(_pool_light_base_energy[i]) * g
+	if _env != null and _interior_ambient_base > 0.0:
+		_env.ambient_light_energy = _interior_ambient_base * (0.35 + 0.65 * g)
+	for s in _shoji_surfaces:
+		var base: Color = s["albedo"]
+		(s["material"] as ShaderMaterial).set_shader_parameter(
+			"albedo_color", Color(base.r * albedo_mul, base.g * albedo_mul, base.b * albedo_mul, base.a))
+
+
+## Collect the hm_shoji wall surfaces (shoji job): for every mesh surface whose
+## SOURCE material name says "shoji", make the occlusion ShaderMaterial twin
+## unique (the wrapper cache shares one twin across every surface built from
+## one original material) and record it with its build-time albedo_color, so
+## the clock path can scale the rgb per surface.
+func _collect_shoji_surfaces() -> void:
+	var stack: Array[Node] = [self]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		if mi.material_override is ShaderMaterial:
+			if _is_shoji_source(mi):
+				var dup := (mi.material_override as ShaderMaterial).duplicate() as ShaderMaterial
+				mi.material_override = dup
+				_shoji_surfaces.append({"material": dup, "albedo": _shader_color(dup)})
+			continue
+		for si in mi.mesh.get_surface_count():
+			var src: Material = mi.mesh.surface_get_material(si)
+			if src == null or not str(src.resource_name).contains("shoji"):
+				continue
+			var cur := mi.get_surface_override_material(si)
+			if cur is not ShaderMaterial:
+				continue
+			var dup := (cur as ShaderMaterial).duplicate() as ShaderMaterial
+			mi.set_surface_override_material(si, dup)
+			_shoji_surfaces.append({"material": dup, "albedo": _shader_color(dup)})
+
+
+## Whether the mesh's first surface material is a shoji source.
+func _is_shoji_source(mi: MeshInstance3D) -> bool:
+	if mi.mesh.get_surface_count() == 0:
+		return false
+	var src := mi.mesh.surface_get_material(0)
+	return src != null and str(src.resource_name).contains("shoji")
+
+
+## The "albedo_color" shader parameter of a twin (WHITE on junk).
+static func _shader_color(m: ShaderMaterial) -> Color:
+	var v: Variant = m.get_shader_parameter("albedo_color")
+	return v as Color if v is Color else Color.WHITE
 
 
 func _build_colliders(data: Dictionary) -> void:
