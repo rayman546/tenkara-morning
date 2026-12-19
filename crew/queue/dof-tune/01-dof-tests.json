@@ -1,0 +1,26 @@
+{
+  "id": "dof-tests",
+  "title": "Failing test: softer DOF blur ceiling and wider far band/transition",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [],
+  "expect_red": true,
+  "owns": [
+    "tests/test_dof_tune.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-19-dof-tune.md",
+    "data/look.json",
+    "data/areas/circumference_pond.json",
+    "data/areas/stream2.json",
+    "data/areas/town.json",
+    "tests/test_look_dof.gd",
+    "tests/run_tests.gd"
+  ],
+  "brief": "Write failing `tests/test_dof_tune.gd` per `docs/design/2026-12-19-dof-tune.md` (NO `await`, typed GDScript with tabs, restore Game/SceneLook state and free instantiated areas cleanly).\n- Read `data/look.json`: assert `0.2 <= dof_amount <= 0.30` and `dof_far_transition >= 6.0`.\n- For each of `circumference_pond`, `stream2`, `town`: load via `Game.load_area(id)`, check area `look` dict has `dof_band_far_m >= 8.0` and `dof_far_transition >= 8.0`; instantiate the area scene and check `Camera3D.attributes as CameraAttributesPractical` has `dof_blur_amount <= 0.30` and `dof_blur_far_transition >= 8.0`.\nConfirm red: FAIL lines in `test_dof_tune.gd`, no `SCRIPT ERROR`.",
+  "checks": [
+    "out=$(TEST_ONLY=test_dof_tune.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_dof_tune.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

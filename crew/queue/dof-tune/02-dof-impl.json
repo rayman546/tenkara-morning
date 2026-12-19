@@ -1,0 +1,30 @@
+{
+  "id": "dof-impl",
+  "title": "Soften global DOF amount and widen far band/transition in outdoor areas",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "dof-tests"
+  ],
+  "owns": [
+    "data/look.json",
+    "data/areas/circumference_pond.json",
+    "data/areas/stream2.json",
+    "data/areas/town.json"
+  ],
+  "context": [
+    "docs/design/2026-12-19-dof-tune.md",
+    "data/look.json",
+    "data/areas/circumference_pond.json",
+    "data/areas/stream2.json",
+    "data/areas/town.json",
+    "tests/test_dof_tune.gd"
+  ],
+  "brief": "Apply `docs/design/2026-12-19-dof-tune.md` (data only, do not move props or touch unrelated keys):\n- `data/look.json`: `dof_amount` -> `0.24`, `dof_far_transition` -> `6.0`.\n- `data/areas/circumference_pond.json`: `look.dof_band_far_m` -> `9.0`, `look.dof_idle_band_far_m` -> `16.0`, `look.dof_far_transition` -> `10.0`.\n- `data/areas/stream2.json`: `look.dof_band_far_m` -> `8.0`, `look.dof_idle_band_far_m` -> `14.0`, `look.dof_far_transition` -> `8.0`.\n- `data/areas/town.json`: `look.dof_band_far_m` -> `9.0`, `look.dof_idle_band_far_m` -> `18.0`, `look.dof_far_transition` -> `10.0`.\nConfirm `test_dof_tune.gd` and the full suite pass with no `SCRIPT ERROR`.",
+  "checks": [
+    "out=$(TEST_ONLY=test_dof_tune.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

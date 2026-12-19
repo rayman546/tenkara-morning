@@ -1,0 +1,24 @@
+{
+  "id": "night-impl",
+  "title": "Retune daylight.json pool_light cutoff and night moonlight/ambient",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "night-tests"
+  ],
+  "owns": [
+    "data/daylight.json"
+  ],
+  "context": [
+    "docs/design/2026-12-19-night-lighting.md",
+    "data/daylight.json",
+    "tests/test_night_lighting.gd"
+  ],
+  "brief": "Apply `docs/design/2026-12-19-night-lighting.md` to `data/daylight.json`:\n- Replace `pool_light` with: `{\"4.5\": 0.0, \"5.5\": 1.0, \"12\": 0.2, \"17.5\": 1.0, \"18.5\": 0.35, \"19.25\": 0.0, \"21.0\": 0.0}`.\n- Update `keyframes` `\"0\"` and `\"20.5\"` to `sun: {\"color\": [0.68, 0.76, 0.96], \"energy\": 0.22}`, `ambient: {\"color\": [0.58, 0.68, 0.96], \"energy\": 0.72}`.\n- Update `keyframes` `\"18\"` to `sun: {\"color\": [1.12, 0.72, 0.48], \"energy\": 0.45}`, `ambient: {\"color\": [0.90, 0.80, 0.85], \"energy\": 0.72}`.\n- Do NOT touch `sun_path`, `window_glow`, `\"5.5\"`, or `\"12\"`.\nConfirm `test_night_lighting.gd` and the full suite pass with no `SCRIPT ERROR`.",
+  "checks": [
+    "out=$(TEST_ONLY=test_night_lighting.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

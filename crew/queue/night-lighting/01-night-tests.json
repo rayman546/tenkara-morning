@@ -1,0 +1,24 @@
+{
+  "id": "night-tests",
+  "title": "Failing test: night pools off by 19:25 and readable moonlight/ambient",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [],
+  "expect_red": true,
+  "owns": [
+    "tests/test_night_lighting.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-19-night-lighting.md",
+    "data/daylight.json",
+    "tests/test_night_pool_light.gd",
+    "tests/test_living_world_look.gd",
+    "tests/run_tests.gd"
+  ],
+  "brief": "Write failing `tests/test_night_lighting.gd` per `docs/design/2026-12-19-night-lighting.md` (NO `await`, typed GDScript with tabs, restore Clock/Game state and free instantiated areas cleanly).\n- Check `SceneLook.pool_light_at(19.25) == 0.0` (tol 0.0001) and `SceneLook.pool_light_at(19.93) == 0.0` (tol 0.0001).\n- Instantiate `res://game/scenes/stream2.tscn` at `hour = 19.93` (paused, call `_tick_world_clock(0.0)` or `_refresh_daylight(true)` like `tests/test_night_pool_light.gd`): assert every `PoolLight_*` has `light_energy == 0.0` (tol 0.0001), `env.ambient_light_energy >= 0.14`, and strictly `<` midday (12.0) ambient energy.\n- Check `stream2.tscn` at `hour = 0.0`: `sun.light_energy >= 0.45`, and strictly `<` midday (12.0) sun energy.\nConfirm red: FAIL lines in `test_night_lighting.gd`, no `SCRIPT ERROR`.",
+  "checks": [
+    "out=$(TEST_ONLY=test_night_lighting.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_night_lighting.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
