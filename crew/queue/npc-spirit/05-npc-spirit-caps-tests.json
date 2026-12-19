@@ -1,0 +1,24 @@
+{
+  "id": "npc-spirit-caps-tests",
+  "title": "Add red tests: NPC form caps are 130 words / 9 sentences",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "npc-spirit-len-impl"
+  ],
+  "owns": [
+    "tools/tests/test_liveliness_npc.py"
+  ],
+  "context": [
+    "tools/tests/test_liveliness_npc.py",
+    "tools/liveliness-npc.py",
+    "tools/gauntlet-npc.py"
+  ],
+  "brief": "Topher 2026-12-19: raise the NPC form caps to a ceiling of 130 words / 9 sentences (replies still run ~100-129 words; max_tokens 160 stays). In `tools/tests/test_liveliness_npc.py` (this file only) add failing tests: (1) importing `tools/liveliness-npc.py` the same way the existing tests do gives `MAX_WORDS == 130` and `MAX_SENTENCES == 9`, and a 125-word 8-sentence reply has no `long`/`sentences` reason while a 135-word one has `long:` and a 10-sentence one has `sentences:`; (2) the source text of `tools/gauntlet-npc.py` contains `words > 130` and `sents > 9` and no longer `words > 90` / `sents > 5`. Red until `npc-spirit-caps-impl` lands. Do NOT emit any `NEEDS:` lines.",
+  "checks": [
+    "python3 -m unittest tools/tests/test_liveliness_npc.py 2>&1 | grep -qE 'FAILED|ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "expect_red": true
+}

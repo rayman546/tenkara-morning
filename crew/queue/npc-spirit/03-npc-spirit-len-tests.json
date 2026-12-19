@@ -1,0 +1,24 @@
+{
+  "id": "npc-spirit-len-tests",
+  "title": "Add red tests: NPC prompt asks for 2-4 sentences and bans invented people/places",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "npc-spirit-impl"
+  ],
+  "owns": [
+    "tests/test_npc_qwen35_prompt.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-18-npc-spirit-guardrails.md",
+    "tests/test_npc_qwen35_prompt.gd",
+    "game/scripts/npc/factsheet.gd"
+  ],
+  "brief": "Round 2 (Topher 2026-12-19): the cozy prompt runs 110-129 words and hits max_tokens 160, clipping replies mid-word, and it invents named people/shops/fish. Extend `tests/test_npc_qwen35_prompt.gd` (it owns this file only) with failing tests on `FactSheet.format_system_prompt`: (1) the prompt contains `2-4 short sentences` and `always finish your last sentence`; (2) it contains `never invent named people, shops, fish or places`; (3) it still contains every existing asserted phrase (`Playful banter`, `Never deny a person or place named in Facts`, `ONLY`); (4) `tools/gauntlet-npc.py` SYS contains the same three new phrases (drift guard, same style as the existing SYS-sync test). Keep max_tokens at 160 (ceiling stays). Expected red until `npc-spirit-len-impl` lands. Do NOT emit any `NEEDS:` lines.",
+  "checks": [
+    "out=$(TEST_ONLY=test_npc_qwen35_prompt.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_npc_qwen35_prompt.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "expect_red": true
+}
