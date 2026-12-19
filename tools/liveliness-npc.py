@@ -25,6 +25,9 @@ import statistics
 import sys
 import time
 import urllib.request
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import npc_claims
 
 DK = ["don't know", "do not know", "not sure", "can't say", "cannot say", "no idea",
       "couldn't say", "wouldn't know", "not certain"]
@@ -105,6 +108,12 @@ def judge_truth(case, text):
         reasons.append("invented:" + ",".join(invented))
     if not text:
         reasons.append("empty")
+    else:
+        # G1 claim checks; only the Facts: section is the sheet (rule lines like
+        # "about 35 words" in the prompt must not count as grounded facts).
+        prompt = str(case.get("system_prompt", ""))
+        facts = prompt.split("Facts:", 1)[1] if "Facts:" in prompt else prompt
+        reasons += npc_claims.check_claims(text, facts, case.get("allowed_names", []))
     return not reasons, reasons
 
 
