@@ -4,7 +4,8 @@
   "size": "M",
   "worker": "tomato",
   "deps": [
-    "fx-core"
+    "fx-core",
+    "fx-core-fix"
   ],
   "owns": [
     "game/scripts/area_base.gd",

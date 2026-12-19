@@ -1,0 +1,41 @@
+{
+  "id": "wx-render-impl",
+  "title": "Weather actually visible: tint on a paused clock + particles that render at game resolution",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "wx-tint-tests"
+  ],
+  "owns": [
+    "game/scripts/world/weather_fx.gd",
+    "game/scripts/area_base.gd",
+    "game/scripts/world/scene_look.gd",
+    "data/weather_fx.json",
+    "tests/test_weather_fx.gd",
+    "tests/test_weather_fx_wiring.gd",
+    "tests/scenarios/weather_visuals.json",
+    "docs/art/look-notes/weather-visuals.md"
+  ],
+  "context": [
+    "docs/design/2026-12-19-weather-visuals.md",
+    "game/scripts/world/weather_fx.gd",
+    "game/scripts/area_base.gd",
+    "tests/test_weather_fx_wiring.gd",
+    "docs/art/look-notes/weather-visuals.md",
+    "tests/scenarios/weather_visuals.json",
+    "tools/weather-frame-check.py",
+    "tools/gshot"
+  ],
+  "brief": "Weather is built and wired but INVISIBLE (see docs/art/look-notes/weather-visuals.md: the five stream2 frames differ only in the HUD icon; mean brightness 57 for all). Make it visible.\n1. TINT: in `AreaBase._refresh_daylight` the `weather_fx.apply(_look)` call sits after the `hour == _last_daylight_hour` early return, so it never runs on a paused clock / mid-hour weather change. Call `WeatherFx.apply` EVERY frame (apply_weather is idempotent, it multiplies from the captured base), independent of the hour gate, and also make sure the tint is not lost on the frames where apply_daylight did run. tests/test_weather_fx_tint.gd (red, written for you) must go green; do not edit it.\n2. PARTICLES: nothing draws although `Rain.emitting == true`. Likely causes, try in this order and KEEP what makes streaks visible in the frames: (a) the game renders at LOW pixel resolution: a 0.02 m wide rain streak is under one pixel; make rain streaks ~0.05-0.07 m wide x 0.9-1.2 m long and snow flakes ~0.12 m, with `BLEND_MODE_MIX` (alpha) instead of additive (additive on a bright scene washes out) and a clearly visible colour (rain light blue-white alpha ~0.8, snow white); (b) set `visibility_aabb`/`custom_aabb` on both GPUParticles3D to the falling VOLUME (default 8 m box culls part of the 14x9x8 m volume) and `local_coords = false`; (c) if GPUParticles3D still draws nothing in the gshot frames, switch both to CPUParticles3D (same child names \"Rain\" and \"Snow\", same emitting/amount semantics; ~400 rain / ~150 snow particles is cheap) and update the two tests that name GPUParticles3D accordingly.\n3. VERIFY WITH PIXELS: run `GSHOT_FAST=1 tools/gshot tests/scenarios/weather_visuals.json .crew-scratch/weather`, OPEN every frame, then `python3 tools/weather-frame-check.py .crew-scratch/weather` must exit 0 (it prints the numbers: tint drop >= 6% vs clear for overcast/rain/snow/fog, and rain/snow specks in the upper band). Tune data/weather_fx.json multipliers only as far as needed; stay inside the spec's look (rain darker and cooler, snow soft grey, fog pale and heavier, clear unchanged). Clear must be exactly today's look.\n4. Rewrite docs/art/look-notes/weather-visuals.md for the new frames: per frame, what the pixels show (streaks/flakes visible? how much darker/greyer than clear? HUD icon?), the numbers the check printed, and anything odd. Describe only what you opened.\nDo NOT run tests/test_scene_look.gd on its own (known to fail alone). Full suite must pass. No NEEDS: lines.",
+  "checks": [
+    "godot --headless --path . --import >/dev/null 2>&1; true",
+    "test:tests/test_weather_fx_tint.gd",
+    "test:tests/test_weather_fx.gd",
+    "test:tests/test_weather_fx_wiring.gd",
+    "rm -rf .crew-scratch/weather && GSHOT_FAST=1 tools/gshot tests/scenarios/weather_visuals.json .crew-scratch/weather >/dev/null 2>&1; python3 -W ignore tools/weather-frame-check.py .crew-scratch/weather",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
