@@ -6,6 +6,12 @@ Topher owns every decision. Last updated: **2026-12-18 evening** (npc-guardrails
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-19 late afternoon (weather MERGED, look fixes, housekeeping, day-1218 play build)
+- **Weather visuals MERGED to main `7741758`** (Topher approved frames; "refine later": rain streaks vertical, snow sparse-ish, pond foreground streaks soft).
+- **Look fixes (Claude-owned, on main, suite 616/0):** player-house doorway slab `wall_n_shoji` removed (`build_house.py` -> GLB, byte-identical rebuild first); pond outlet: inlet stream now cuts through the north hill to the block edge (`pond_terrain.py` outlet block, `build_final.py`, `terrain-bake`, water rect min_z -21, `terrain-check` 88/88). Frames: `tenkara-reference/review/2026-12-19-look-fixes/`; scenario `tests/scenarios/pond_outlet.json`. Idle-chair-faces-bank (`144056`) NOT done: crew job (data `rot_y`).
+- **Housekeeping:** 320 merged `crew/*` local branches deleted (31 left: 28 unmerged + 3 checked out), stale worktree pruned, `git gc`.
+- **day-1218 play build:** `play/day-1218-on-main` = `crew/day-1218/integration` + main, clean merge, suite **619/0**. Launcher `bash ~/Games/vibes/tm-play-day1218/tools/launch.sh`. Still unplayed; merge needs Topher's OK. Green-overalls question open.
+
 ## 2026-12-19 afternoon (weather visuals: built, awaiting Topher's eyes)
 - `crew/weather-visuals/integration` (b3c3e5c+): tint now applies on a paused clock, rain streaks + snow flakes visible at game resolution, fog pale/heavy, HUD icons. Suite 616/0. NOT merged: needs Topher's OK after he views `tenkara-reference/review/2026-12-19-weather/` (7 frames, all opened by me).
 - Root causes of the first "invisible" build: `weather_fx.apply` sat behind the hour-unchanged early return; sub-pixel particle quads. Gate `tools/weather-frame-check.py` (tint >=6% darker than clear; particle specks vs overcast, window +0.08pp..2.4pp). Particle sizes took two rounds (slabs/bubbles first).
