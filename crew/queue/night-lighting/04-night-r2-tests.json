@@ -1,0 +1,23 @@
+{
+  "id": "night-r2-tests",
+  "title": "Failing test (r2): softer cool moonlight range (not late-afternoon bright)",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "night-impl"
+  ],
+  "expect_red": true,
+  "owns": [
+    "tests/test_night_lighting.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-19-night-lighting.md",
+    "tests/test_night_lighting.gd"
+  ],
+  "brief": "Update `tests/test_night_lighting.gd` for the round-2 retune after opening r1 frames (r1 lit the angler too bright with a hard diagonal shadow at 22:00/00:00):\n- Keep `pool_light_at(19.25) == 0.0`, `pool_light_at(19.93) == 0.0`, all `PoolLight_*` == 0 at `19.93`, and Weather save/clear/restore intact.\n- In test 02 (`stream2`, `hour 19.93`): tighten `env.ambient_light_energy` to `0.11 <= e <= 0.14` (old crushed `0.077`, r1 bright `0.158`, r2 target `~0.125`).\n- In test 03 (`stream2`, `hour 0.0`): tighten `sun.light_energy` to `0.25 <= e <= 0.38` (old crushed `0.128`, r1 bright `0.561`, r2 target `~0.306`).\nConfirm red against r1's `data/daylight.json`: FAIL lines in `test_night_lighting.gd`, zero `SCRIPT ERROR`.",
+  "checks": [
+    "out=$(TEST_ONLY=test_night_lighting.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_night_lighting.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

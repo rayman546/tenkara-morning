@@ -1,0 +1,25 @@
+{
+  "id": "night-frames-fix",
+  "title": "Fix-up (r2): clear weather in 19:55 frames and re-shoot night-lighting r2",
+  "size": "S",
+  "worker": "tomato",
+  "owns": [
+    "tests/scenarios/night_lighting.json",
+    "docs/art/look-notes/night-lighting.md"
+  ],
+  "context": [
+    "docs/design/2026-12-19-night-lighting.md",
+    "tests/scenarios/pond_outlet.json"
+  ],
+  "brief": "Fix `tests/scenarios/night_lighting.json` and re-shoot against r2 `data/daylight.json`:\n- Fix the Weather ordering bug from r1: do NOT call `Weather.set_override(\"clear\")` and `Weather.set(\"blend\", 1.0)` in the same frame! Instead: `{\"eval\": \"Weather.set_override(\\\"clear\\\")\"}`, `{\"wait\": 0.25}` (lets `_process` detect the id change and reset `blend`), THEN `{\"eval\": \"Weather.set(\\\"blend\\\", 1.0)\"}`, `{\"wait\": 1.5}`, then `{\"eval\": \"Weather.blend\"}` before shot 01 (`01_stream2_1955_spot`).\n- Shoot all 5 frames (`01_stream2_1955_spot` at `(5.72, 1.1, 9.78)`, `02_stream2_1955_spawn`, `03_stream2_2200`, `04_stream2_0000`, `05_stream2_0530`) into `.crew-scratch/night-lighting/`.\n- Open EVERY frame yourself and rewrite `docs/art/look-notes/night-lighting.md` describing ONLY what the pixels show:\n  - Confirm zero rain streaks in 01/02 (if rain still shows, fix the wait/override ordering and rerun).\n  - Are warm spotlight pools gone at 19:55?\n  - Compare angler brightness/color and shadow sharpness honestly across 19:55, 22:00, 00:00, and 05:30 dawn — explicitly state whether 22:00/00:00 now read as cool night vs still too bright/afternoon-like.\n  - Compare water speckle/glitter brightness across 22:00/00:00 vs 05:30 dawn.\nDo not copy frames outside the worktree.",
+  "checks": [
+    "test -f docs/art/look-notes/night-lighting.md && ls .crew-scratch/night-lighting/*.png >/dev/null 2>&1"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "night-r2-impl"
+  ],
+  "vision": true,
+  "base_branch": "crew/night-lighting/night-frames"
+}

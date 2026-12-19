@@ -33,6 +33,16 @@
 
 *(Test/frame hygiene: pin `Weather.set_override("clear")` and `Weather.set("blend", 1.0)` — restoring prior values in tests — so leaked rain/overcast weather from earlier tests cannot distort energy checks or lighting frames.)*
 
+**Round 2 retune (2026-12-19, after opening r1 frames in `tenkara-reference/review/2026-12-19-night-lighting-r1/`):**
+- Warm spotlight pools at `19:55` are **100% gone** — keep `pool_light` as set in r1.
+- R1 `22:00`/`00:00` (`sun 0.22 / ambient 0.72`) lit the angler almost to late-afternoon brightness and cast a hard diagonal shadow. Retune down to cool, soft moonlight (keeping `20.5`/`20.75` `sun.energy: 0.06` for `test_sun_path.gd`):
+  - `"0"`: `"sun": {"color": [0.55, 0.65, 0.96], "energy": 0.12}`, `"ambient": {"color": [0.48, 0.58, 0.95], "energy": 0.55}`
+  - `"18"`: `"sun": {"color": [1.12, 0.72, 0.48], "energy": 0.40}`, `"ambient": {"color": [0.90, 0.80, 0.85], "energy": 0.62}`
+  - `"20.5"`: `"sun": {"color": [0.55, 0.65, 0.96], "energy": 0.06}`, `"ambient": {"color": [0.48, 0.58, 0.95], "energy": 0.55}`
+  - `"20.75"`: `"sun": {"color": [0.55, 0.65, 0.96], "energy": 0.06}`, `"ambient": {"color": [0.48, 0.58, 0.95], "energy": 0.55}`
+  - `"21.5"`: `"sun": {"color": [0.55, 0.65, 0.96], "energy": 0.12}`, `"ambient": {"color": [0.48, 0.58, 0.95], "energy": 0.55}`
+- Scenario ordering: call `Weather.set_override("clear")`, wait `0.2 s` so `Weather._process` sees the id change and resets `blend`, THEN call `Weather.set("blend", 1.0)` and wait `1.5 s` before shooting `01`/`02` (r1 ran both evals on one frame, so rain leaked into `19:55`).
+
 *(Out of scope here: `water_glitter` brightness at night — note what the frames show so Topher can decide whether water glitter needs its own pass.)*
 
 **Acceptance:**

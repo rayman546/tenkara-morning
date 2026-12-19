@@ -1,0 +1,25 @@
+{
+  "id": "night-r2-impl",
+  "title": "Retune daylight.json night moonlight/ambient to softer cool night (r2)",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "night-r2-tests"
+  ],
+  "owns": [
+    "data/daylight.json"
+  ],
+  "context": [
+    "docs/design/2026-12-19-night-lighting.md",
+    "data/daylight.json",
+    "tests/test_night_lighting.gd",
+    "tests/test_sun_path.gd"
+  ],
+  "brief": "Apply round-2 retune to `data/daylight.json` (leave `pool_light`, `sun_path`, `window_glow`, `\"5.5\"`, `\"12\"` untouched):\n- `\"0\"`: `sun: {\"color\": [0.55, 0.65, 0.96], \"energy\": 0.12}`, `ambient: {\"color\": [0.48, 0.58, 0.95], \"energy\": 0.55}`\n- `\"18\"`: `sun: {\"color\": [1.12, 0.72, 0.48], \"energy\": 0.40}`, `ambient: {\"color\": [0.90, 0.80, 0.85], \"energy\": 0.62}`\n- `\"20.5\"`: `sun: {\"color\": [0.55, 0.65, 0.96], \"energy\": 0.06}`, `ambient: {\"color\": [0.48, 0.58, 0.95], \"energy\": 0.55}`\n- `\"20.75\"`: `sun: {\"color\": [0.55, 0.65, 0.96], \"energy\": 0.06}`, `ambient: {\"color\": [0.48, 0.58, 0.95], \"energy\": 0.55}`\n- `\"21.5\"`: `sun: {\"color\": [0.55, 0.65, 0.96], \"energy\": 0.12}`, `ambient: {\"color\": [0.48, 0.58, 0.95], \"energy\": 0.55}`\nConfirm `test_night_lighting.gd`, `test_sun_path.gd`, and the full suite pass with no `SCRIPT ERROR`.",
+  "checks": [
+    "out=$(TEST_ONLY=test_night_lighting.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
