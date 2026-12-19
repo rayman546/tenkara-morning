@@ -1,7 +1,7 @@
 # MASTER — Tenkara Morning state, queue, and history
 
 **The only "where are we" file. Edited ONLY by the orchestrator (never by crew agents).**
-Topher owns every decision. Last updated: **2026-12-18 evening** (npc-guardrails merged, 602/0; npc-spirit queued for cozy rambling NPCs + mechanical truth; weather visuals right after; see "Topher 2026-12-18 evening"). The "Current state (2026-12-16)" block below is older history.
+Topher owns every decision. Last updated: **2026-12-18 evening** (npc-guardrails merged, 602/0; npc-spirit BUILT on `crew/npc-spirit/integration` @ `b01fb0f` (602/0, awaiting Topher OK to merge); weather visuals right after; see "Topher 2026-12-18 evening"). The "Current state (2026-12-16)" block below is older history.
 
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
@@ -339,7 +339,7 @@ Not answered yet: Hana's voice (af_bella; merged as built, keep unless he object
 **Next up (2026-12-18 evening; everything here is approved, the order is the suggested one, so confirm it with Topher):**
 1. ~~Logic work (specs first, then crew jobs): dev time skip, weather streak caps, chat Enter submits (`133539`), HUD top bar scales with window (`133240`), fish market install + ice bed sales + interior cutaway (`f8ae82f`)~~ — **merged in `logic-1218` + `fish-market` (596/0)**.
    (Tiny follow-up queued inside `npc-guardrails`: `player_house.json` `interior_cutaway_y` `2.55 -> 2.45`.)
-2. **NPC guard rails G1 + G2** (`docs/design/2026-12-18-npc-qwen35-guardrails.md`, updated by `2026-12-18-npc-spirit-guardrails.md`) — r1 merged (602/0); **`npc-spirit` queued next**.
+2. **NPC guard rails G1 + G2** (`docs/design/2026-12-18-npc-qwen35-guardrails.md`, updated by `2026-12-18-npc-spirit-guardrails.md`) — r1 merged (602/0); **`npc-spirit` BUILT 2026-12-19 (`b01fb0f`, suite 602/0 + Python NPC tests OK, report `crew/reports/npc-spirit.md`, NOT merged: needs Topher's OK).**
 2b. **Weather visuals (HIGH PRIORITY — right after `npc-spirit`, Topher 2026-12-18 evening):** hook `Weather` autoload into `area_base.gd` / `scene_look.gd` (rain/snow particles, fog/overcast lighting tint, HUD weather icon).
 3. **NPC life content G3 + forecast + house radio:** draft with Topher right after weather visuals (and keep in mind future schedules, shopkeeper homes, wandering townsfolk, and evening town bar).
 4. Look notes needing his eyes: DOF far too strong (`144153`), moonlight pools + dark angler at night (`143724`),

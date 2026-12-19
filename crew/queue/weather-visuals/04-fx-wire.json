@@ -1,0 +1,30 @@
+{
+  "id": "fx-wire",
+  "title": "Wire WeatherFx into exterior areas and the HUD icon",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "fx-core"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "game/ui/fishing_hud.gd",
+    "game/ui/fishing_hud.tscn"
+  ],
+  "context": [
+    "docs/design/2026-12-19-weather-visuals.md",
+    "tests/test_weather_fx_wiring.gd",
+    "game/scripts/world/weather_fx.gd",
+    "game/scripts/area_base.gd",
+    "game/ui/fishing_hud.gd"
+  ],
+  "brief": "Exterior areas only: AreaBase creates the WeatherFx node beside the environment and applies it right after _look.apply_daylight every frame. Interiors skip it. Add WeatherIcon to the HUD top-right HBox after TimeIcon and update its texture only when Weather.current_id() changes. Make tests/test_weather_fx_wiring.gd pass, then the full suite. No change to goldens: the default weather in tests must look exactly as before (clear).",
+  "checks": [
+    "godot --headless --path . --import >/dev/null 2>&1; true",
+    "test:tests/test_weather_fx_wiring.gd",
+    "test:tests/test_weather_fx.gd",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

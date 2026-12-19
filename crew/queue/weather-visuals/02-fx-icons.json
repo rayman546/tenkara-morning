@@ -1,0 +1,43 @@
+{
+  "id": "fx-icons",
+  "title": "Five weather HUD icons + generator script",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [],
+  "owns": [
+    "art/gen_weather_icons.py",
+    "game/assets/ui/icon_weather_clear.png",
+    "game/assets/ui/icon_weather_overcast.png",
+    "game/assets/ui/icon_weather_rain.png",
+    "game/assets/ui/icon_weather_snow.png",
+    "game/assets/ui/icon_weather_fog.png",
+    "game/assets/ui/icon_weather_clear.png.import",
+    "game/assets/ui/icon_weather_overcast.png.import",
+    "game/assets/ui/icon_weather_rain.png.import",
+    "game/assets/ui/icon_weather_snow.png.import",
+    "game/assets/ui/icon_weather_fog.png.import"
+  ],
+  "context": [
+    "docs/design/2026-12-19-weather-visuals.md",
+    "game/assets/ui/icon_moon.png",
+    "game/assets/ui/icon_sunrise.png",
+    "game/assets/ui/icon_autumn.png"
+  ],
+  "brief": "Write art/gen_weather_icons.py (PIL, deterministic) that draws five small pixel-art RGBA icons into game/assets/ui/: icon_weather_clear.png (sun), _overcast (cloud), _rain (cloud + drops), _snow (cloud + flakes), _fog (horizontal mist bars). About 36x32 px, transparent background, flat warm outlined style like the existing icon_moon/icon_sunrise (read them first, match outline weight and palette family). Run it, then run `godot --headless --path . --import` so the .import files exist. Every icon must be clearly different at 1x.",
+  "checks": [
+    "python3 art/gen_weather_icons.py",
+    "exists:game/assets/ui/icon_weather_clear.png",
+    "exists:game/assets/ui/icon_weather_overcast.png",
+    "exists:game/assets/ui/icon_weather_rain.png",
+    "exists:game/assets/ui/icon_weather_snow.png",
+    "exists:game/assets/ui/icon_weather_fog.png",
+    "godot --headless --path . --import >/dev/null 2>&1; true",
+    "exists:game/assets/ui/icon_weather_clear.png.import",
+    "exists:game/assets/ui/icon_weather_overcast.png.import",
+    "exists:game/assets/ui/icon_weather_rain.png.import",
+    "exists:game/assets/ui/icon_weather_snow.png.import",
+    "exists:game/assets/ui/icon_weather_fog.png.import"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

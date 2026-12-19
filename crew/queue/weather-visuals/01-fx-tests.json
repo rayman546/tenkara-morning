@@ -1,0 +1,26 @@
+{
+  "id": "fx-tests",
+  "title": "Failing tests: weather visuals logic + wiring",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [],
+  "owns": [
+    "tests/test_weather_fx.gd",
+    "tests/test_weather_fx_wiring.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-19-weather-visuals.md",
+    "game/scripts/world/weather.gd",
+    "game/scripts/world/scene_look.gd",
+    "tests/test_scene_look.gd",
+    "game/ui/fishing_hud.gd"
+  ],
+  "brief": "Write two failing test files per the Tests section of the spec. tests/test_weather_fx.gd: WeatherFx.params_for / blended_params / icon_path_for and SceneLook.apply_weather (rain lowers sun energy and raises fog density, clear restores exact daylight values after 100 calls, no-op without an environment). tests/test_weather_fx_wiring.gd: with Weather.set_override('rain') the exterior stream2 scene has a WeatherFx node whose rain particles emit and snow does not, an interior scene (player_house) has no WeatherFx node, and after set_override('snow') the HUD WeatherIcon texture is the snow icon. Use the real call paths named in the spec. They must fail now because the code does not exist; they must not crash the whole runner (reference WeatherFx via load('res://game/scripts/world/weather_fx.gd') so a missing file fails the test, not the parse).",
+  "checks": [
+    "test:tests/test_weather_fx.gd",
+    "test:tests/test_weather_fx_wiring.gd"
+  ],
+  "expect_red": true,
+  "review": true,
+  "max_attempts": 3
+}
