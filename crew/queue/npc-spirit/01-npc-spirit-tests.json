@@ -1,0 +1,24 @@
+{
+  "id": "npc-spirit-tests",
+  "title": "Add red tests: G1 precision fixes + cozy NPC prompt/token limits",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [],
+  "owns": [
+    "tools/tests/test_npc_claim_checks.py",
+    "tests/test_npc_qwen35_prompt.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-18-npc-spirit-guardrails.md",
+    "tools/npc_claims.py",
+    "tools/tests/test_npc_claim_checks.py",
+    "tests/test_npc_qwen35_prompt.gd"
+  ],
+  "brief": "Update BOTH test files for `docs/design/2026-12-18-npc-spirit-guardrails.md`:\n1. In `tools/tests/test_npc_claim_checks.py`: add failing cases proving (a) integer hour `\"6\"` is grounded when `facts_text` has `\"6:00\"` (and `\"4\"` is NOT grounded by `\"6:00\"`); (b) `\"I don't know where hot water is in Cedar Town Fish Market.\"` returns NO `denied-known` reason even when `\"Cedar Town Fish Market\"` is in `known_names`, while `\"I don't know who Dot is.\"` and `\"I don't know what you mean by Old Wren.\"` STILL fail with `denied-known:`.\n2. In `tests/test_npc_qwen35_prompt.gd`: update assertions from `\"35 words\"` / `max_tokens: 80` to the new cozy spirit spec (`max_tokens: 160`, NO `\"35 words\"` cap, contains `\"Playful banter\"` / `\"Only\"` or `\"ONLY\"` grounding for game facts, `\"Never deny a person or place named in Facts\"`, and `tools/gauntlet-npc.py` `SYS` + `max_tokens: 160` + `tools/liveliness-npc.py` `max_tokens: 160` match).\nExpected to fail red until `npc-spirit-impl` lands. Do NOT emit any `NEEDS:` lines.",
+  "checks": [
+    "python3 -m unittest tools/tests/test_npc_claim_checks.py 2>&1 | grep -qE 'FAILED|ERROR'",
+    "out=$(TEST_ONLY=test_npc_qwen35_prompt.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_npc_qwen35_prompt.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

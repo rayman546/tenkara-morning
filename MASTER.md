@@ -1,7 +1,7 @@
 # MASTER — Tenkara Morning state, queue, and history
 
 **The only "where are we" file. Edited ONLY by the orchestrator (never by crew agents).**
-Topher owns every decision. Last updated: **2026-12-18 evening** (fish-market merged, 596/0; logic-1218 merged; overnight-1216 + overnight-1218 merged; NPC model Qwen3.5-2B; npc-guardrails queued next; weather visuals wanted soon). The "Current state (2026-12-16)" block below is older history.
+Topher owns every decision. Last updated: **2026-12-18 evening** (npc-guardrails merged, 602/0; npc-spirit queued for cozy rambling NPCs + mechanical truth; weather visuals right after; see "Topher 2026-12-18 evening"). The "Current state (2026-12-16)" block below is older history.
 
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
@@ -303,6 +303,11 @@ Not answered yet: Hana's voice (af_bella; merged as built, keep unless he object
 - **NPC model: switched to Qwen3.5-2B** after his blind judging (best in 9/14, avg 4.0 vs Raon 3.14; `research/npc-models.md`).
   `tools/npc-model.env` now points at `Qwen3.5-2B-Q4_K_M.gguf` (gauntlet-20 17/20, 0.27 s first sentence); Raon stays on disk
   as the fallback. Guard rails G1 claim check, G2 prompt/length gate, G3 life content: `docs/design/2026-12-18-npc-qwen35-guardrails.md`.
+- **MERGED to main:** `crew/npc-guardrails/integration` (Topher OK 2026-12-18): `player_house` `interior_cutaway_y` `2.55 -> 2.45`, G1 `tools/npc_claims.py` wired into `gauntlet-npc.py` + `liveliness-npc.py`, G2 prompt r1 (`truth_suite` 81 -> 93/108). Suite **602/0** on main (`tools/run-tests`) + 34/34 NPC Python tests. Report `crew/reports/npc-guardrails.md`.
+- **Topher 2026-12-18 evening (NPC spirit & long-term town life vision):**
+  - **No harsh 30-word choke:** let characters like Old Wren ramble when it fits. Spec `docs/design/2026-12-18-npc-spirit-guardrails.md` (`npc-spirit` queue: `max_tokens: 160`, natural length, `MAX_WORDS: 90` / `MAX_SENTENCES: 5`, G1 integer-hour + direct-denial precision fixes, `"hot spots"` clarity).
+  - **Mechanical truth vs. cozy flavor:** game facts (fish, flies, hatches, gear, prices, hours, spots, catches, forecasts) stay strictly truthful from `Facts`; harmless non-mechanical town banter/rumors/opinions (e.g., teasing Dot & Old Wren) are welcome as long as they don't invent fake game features.
+  - **Future town-life phase (recorded, not queued yet):** non-shop townsfolk wandering and visiting each other on daily schedules; shopkeepers living above their shops or in their own houses (commuting to/from work); a **town bar / izakaya** where townsfolk gather in the evenings to talk.
 - **MERGED to main:** `crew/fish-market/integration` (Topher OK 2026-12-18): fish market interior shell + 13 props, `town.json` lot `L12` door + Hana moved inside via `npc_overrides`, `Economy.sold_today`/`yesterday_sold` + flat fish sprites on the ice bed (`y=0.96`), interior roof cutaway (`cutaway_y`) + hide `roof_shingles` + near-DOF off in both fish market and player house. Suite **596/0** on main (`tools/run-tests`). Report `crew/reports/fish-market.md`.
 - **MERGED to main:** `crew/logic-1218/integration` (Topher OK 2026-12-18): NPC chat Enter submits (`ask_panel.gd`), dev time skip in pause menu (`clock.gd`, `pause_menu.gd`), HUD top bar scaling (`fishing_hud.tscn`), weather streak caps (`data/weather.json`, `weather.gd`). Suite **582/0** on main (`tools/run-tests`). Report `crew/reports/logic-1218.md`.
 - **MERGED to main:** `crew/overnight-1216/integration` (weather core, NPC polish, UI fit, gear equip) and
@@ -334,9 +339,9 @@ Not answered yet: Hana's voice (af_bella; merged as built, keep unless he object
 **Next up (2026-12-18 evening; everything here is approved, the order is the suggested one, so confirm it with Topher):**
 1. ~~Logic work (specs first, then crew jobs): dev time skip, weather streak caps, chat Enter submits (`133539`), HUD top bar scales with window (`133240`), fish market install + ice bed sales + interior cutaway (`f8ae82f`)~~ — **merged in `logic-1218` + `fish-market` (596/0)**.
    (Tiny follow-up queued inside `npc-guardrails`: `player_house.json` `interior_cutaway_y` `2.55 -> 2.45`.)
-2. **NPC guard rails G1 + G2** (`docs/design/2026-12-18-npc-qwen35-guardrails.md`) — **queued in `crew/queue/npc-guardrails/`**.
-2b. **Weather visuals (HIGH PRIORITY — wanted pretty soon, Topher 2026-12-18 evening):** hook `Weather` autoload into `area_base.gd` / `scene_look.gd` (rain/snow particles, fog/overcast lighting tint, HUD weather icon).
-3. NPC life content G3 + forecast + house radio: draft with Topher first.
+2. **NPC guard rails G1 + G2** (`docs/design/2026-12-18-npc-qwen35-guardrails.md`, updated by `2026-12-18-npc-spirit-guardrails.md`) — r1 merged (602/0); **`npc-spirit` queued next**.
+2b. **Weather visuals (HIGH PRIORITY — right after `npc-spirit`, Topher 2026-12-18 evening):** hook `Weather` autoload into `area_base.gd` / `scene_look.gd` (rain/snow particles, fog/overcast lighting tint, HUD weather icon).
+3. **NPC life content G3 + forecast + house radio:** draft with Topher right after weather visuals (and keep in mind future schedules, shopkeeper homes, wandering townsfolk, and evening town bar).
 4. Look notes needing his eyes: DOF far too strong (`144153`), moonlight pools + dark angler at night (`143724`),
    pond outlet channel through the hill (`144019`, Claude-owned terrain), idle chair faces the water (`144056`), player house `wall_n_shoji` bare white door panel (`194827`, Claude Blender cleanup).
 
