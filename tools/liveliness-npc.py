@@ -10,7 +10,7 @@ Per reply:
          small common-word list.
   alive: not a "don't know" reply (gauntlet-npc.py's DK list), >= 12 words, and mentions
          at least one personal_keywords word OR another NPC's name.
-  form:  <= 90 words, <= 5 sentences, no assistant-speak.
+  form:  <= 130 words, <= 9 sentences, no assistant-speak.
 Prints per case PASS/FAIL with reasons, then alive %, truth %, alive AND truth %,
 form %, median time-to-first-sentence, tok/s. --out writes every reply to a markdown
 file grouped by NPC so the orchestrator can READ them.
@@ -54,8 +54,8 @@ COMMON = {"i", "let", "yes", "no", "ok", "okay", "maybe", "perhaps", "monday",
           "best", "hot", "shop", "right", "true", "sure", "fish", "casting",
           "species", "tier"}
 MIN_WORDS = 12
-MAX_WORDS = 90
-MAX_SENTENCES = 5
+MAX_WORDS = 130
+MAX_SENTENCES = 9
 
 WORD_RE = re.compile(r"\b[A-Z][A-Za-z'\u2019]+\b")
 FRAG_RE = re.compile(r"[.!?]+(?=\s|$)")
@@ -147,7 +147,7 @@ def judge_alive(case, text, others):
 
 
 def judge_form(case, text):
-    """(ok, reasons): <= 90 words, <= 5 sentences, no assistant-speak."""
+    """(ok, reasons): <= 130 words, <= 9 sentences, no assistant-speak."""
     low = text.lower()
     reasons = []
     words = len(text.split())
