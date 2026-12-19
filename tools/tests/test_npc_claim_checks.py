@@ -61,6 +61,12 @@ class NumbersGroundedPassTest(unittest.TestCase):
         self.assertEqual(CLAIMS("Tie on a size 14.0 kebari.",
                                 "- Best fly now: pheasant tail, size 14"), [])
 
+    def test_integer_hour_grounded_by_clock_time(self):
+        # G1 fix 1 (2026-12-18-npc-spirit-guardrails.md): the integer hour "6"
+        # in a reply is grounded by "6:00" on the sheet.
+        self.assertEqual(CLAIMS("The market opens at 6.",
+                                "- The market opens at 6:00."), [])
+
 
 class NumbersUngroundedFailTest(unittest.TestCase):
     """Numbers not on the sheet fail with an ungrounded-number: reason."""
@@ -91,6 +97,11 @@ class NumbersUngroundedFailTest(unittest.TestCase):
     def test_bare_number(self):
         self.assert_number_flagged("It cost me 40 coins, it did.",
                                    "- A tier-2 rod costs 120 coins.", "40")
+
+    def test_integer_hour_not_grounded_by_other_clock_time(self):
+        # G1 fix 1 companion: "4" is NOT grounded by "6:00" on the sheet.
+        self.assert_number_flagged("The market opens at 4.",
+                                   "- The market opens at 6:00.", "4")
 
 
 class FutureClaimsTest(unittest.TestCase):
@@ -132,6 +143,22 @@ class DeniedKnownTest(unittest.TestCase):
 
     def test_denied_place_in_known_names(self):
         self.assert_denied("I don't know Cedar Brook.", ["Cedar Brook"])
+
+    def test_denied_who_dot(self):
+        # G1 fix 2 companion: "who <name> is" is still a direct denial.
+        self.assert_denied("I don't know who Dot is.", ["Dot"])
+
+    def test_denied_what_you_mean_by(self):
+        # G1 fix 2 companion: "what you mean by <name>" is still a direct denial.
+        self.assert_denied("I don't know what you mean by Old Wren.", ["Old Wren"])
+
+    def test_location_question_is_not_a_denial(self):
+        # G1 fix 2 (2026-12-18-npc-spirit-guardrails.md): "I don't know where
+        # <place> is" is an honest location question, NOT a denial of the place,
+        # even when the place is listed in known_names.
+        self.assertEqual(ungrounded("denied-known:", CLAIMS(
+            "I don't know where hot water is in Cedar Town Fish Market.",
+            FACTS_LOW, ["Cedar Town Fish Market"])), [])
 
     def test_honest_unknown_favourite_colour_passes(self):
         self.assertEqual(CLAIMS("I don't know your favorite color.", FACTS_LOW), [])
