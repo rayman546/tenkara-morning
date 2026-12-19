@@ -167,6 +167,13 @@ func _exit_tree() -> void:
 	RenderingServer.global_shader_parameter_set("occlusion_active", 0.0)
 	_occlusion_active = false
 	_release_fight_mouse_capture()
+	# The ice bed rebuilds on day rollover: drop the Clock connection so a
+	# freed area never rebuilds its (already freed) card sprites.
+	if _ice_bed_node != null and get_tree() != null and get_tree().root.has_node("Clock"):
+		var clk := get_tree().root.get_node("Clock") as Node
+		if clk.is_connected("day_changed", _on_clock_day_changed):
+			clk.disconnect("day_changed", _on_clock_day_changed)
+		_ice_bed_node = null
 
 
 func _ready() -> void:
@@ -188,6 +195,7 @@ func _ready() -> void:
 		_build_pond_details(data)
 		_build_water_mist(data)
 	_build_props(data)
+	_build_ice_bed(data)
 	_futon_interact = _find_interact_prop(data)
 	_build_bridges(data)
 	_build_lots(data)
@@ -1179,6 +1187,13 @@ func _build_interior_geometry(data: Dictionary) -> void:
 			if bool(data.get("pixel_textures", false)):
 				_tune_model_materials(holder, 0.0, true)
 			_apply_occlusion_to_subtree(holder)
+			# Interior cutaway (Option A, Topher 2026-12-18): the RoomShell roof
+			# is hidden outright, and every other shell ShaderMaterial gets the
+			# data-driven "interior_cutaway_y" clip plane pushed into it.
+			_hide_roof_shingles(holder)
+			var cutaway_y := float(data.get("interior_cutaway_y", 0.0))
+			if cutaway_y > 0.0:
+				_apply_cutaway_y(holder, cutaway_y)
 			add_child(holder)
 	for key: String in ["floors", "decks"]:
 		for raw in data.get(key, []):
@@ -1212,6 +1227,55 @@ func _build_interior_geometry(data: Dictionary) -> void:
 				_wrap_occlusion_material(_mat(_arr_color(e.get("color", [0.50, 0.46, 0.42])), 0.95)),
 				float(e.get("rot_y", 0.0))
 			)
+
+
+## Hide every RoomShell descendant named "roof_shingles": the cutaway view
+## looks straight into the room, so the roof never renders.
+func _hide_roof_shingles(root: Node) -> void:
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n.name.contains("roof_shingles"):
+			n.visible = false
+		for c in n.get_children():
+			stack.append(c)
+
+
+## Push the cutaway clip plane into every non-roof ShaderMaterial under the
+## RoomShell (material_override + per-surface overrides). The occlusion
+## wrappers are cached and shared, so each material is duplicated first —
+## cached twins are never mutated globally. player_world_pos / occlusion
+## bubble stay untouched (the shader clips above cutaway_y only).
+func _apply_cutaway_y(root: Node, cutaway_y: float) -> void:
+	var stack: Array[Array] = [[root, "roof_shingles" in root.name]]
+	while not stack.is_empty():
+		var entry: Array = stack.pop_back()
+		var n: Node = entry[0]
+		var in_roof: bool = bool(entry[1])
+		for c: Node in n.get_children():
+			stack.append([c, in_roof or "roof_shingles" in c.name])
+		if in_roof:
+			continue
+		var mi := n as MeshInstance3D
+		if mi == null:
+			continue
+		if mi.material_override is ShaderMaterial:
+			mi.material_override = _cutaway_copy(mi.material_override as ShaderMaterial, cutaway_y)
+		if mi.mesh == null:
+			continue
+		for si: int in mi.mesh.get_surface_count():
+			var m := mi.get_surface_override_material(si)
+			if m == null:
+				m = mi.mesh.surface_get_material(si)
+			if m is ShaderMaterial:
+				mi.set_surface_override_material(si, _cutaway_copy(m as ShaderMaterial, cutaway_y))
+
+
+## One private duplicate of a shared wrapper carrying cutaway_y.
+func _cutaway_copy(mat: ShaderMaterial, cutaway_y: float) -> ShaderMaterial:
+	var sm := mat.duplicate() as ShaderMaterial
+	sm.set_shader_parameter("cutaway_y", cutaway_y)
+	return sm
 
 
 ## Per-material tweaks on a duplicated GLB applied BEFORE occlusion wrapping
@@ -1409,6 +1473,103 @@ func _build_pond_details(data: Dictionary) -> void:
 			tip.material_override = cattail_mat
 			tip.position = p + off + Vector3(0.0, h * 0.85, 0.0)
 			add_child(tip)
+
+
+## The ice bed (data "ice_bed": a non-empty dict) holds yesterday's sold fish
+## as flat sprite cards on the counter (docs/design/2026-12-18-fish-market-install.md).
+var _ice_bed_data: Dictionary = {}
+var _ice_bed_node: Node3D = null
+
+
+## Card dimensions of the game's own fish sprites (px), used to size each card
+## so it fits cleanly inside the bed depth and its slot width.
+const _ICE_CARD_PX := Vector2(160.0, 80.0)
+
+
+## Flat card transforms for the ice bed (static, headless-testable): up to
+## "max_cards" species cards spread evenly along X inside [min_x, max_x] with
+## side padding, centered on the bed's z, at the bed y, lying flat
+## (rotation_deg.x == -90). Each card's pixel_size is the largest value at
+## which the 160x80 sprite still fits inside the bed depth and the slot width.
+static func ice_bed_layout(species_ids: Array, rect: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if species_ids.is_empty() or int(rect.get("max_cards", 8)) <= 0:
+		return out
+	var min_x := float(rect.get("min_x", 0.0))
+	var max_x := float(rect.get("max_x", 0.0))
+	var min_z := float(rect.get("min_z", 0.0))
+	var max_z := float(rect.get("max_z", 0.0))
+	var bed_y := float(rect.get("y", 0.92))
+	var max_cards := int(rect.get("max_cards", 8))
+	var n := mini(maxi(1, species_ids.size()), maxi(1, max_cards))
+	var slot_w := (max_x - min_x) / float(n)
+	var bed_depth := max_z - min_z
+	# 0.9 leaves a hairline gap on both axes so adjacent cards never touch.
+	var pixel_size: float = minf(bed_depth / _ICE_CARD_PX.y, slot_w / _ICE_CARD_PX.x) * 0.9
+	var z := (min_z + max_z) * 0.5
+	for i in n:
+		out.append({
+			"species_id": str(species_ids[i]),
+			"pos": Vector3(min_x + slot_w * (float(i) + 0.5), bed_y, z),
+			"rotation_deg": Vector3(-90.0, 0.0, 0.0),
+			"pixel_size": pixel_size,
+		})
+	return out
+
+
+## Build the ice bed when the area data declares one: an 'IceBedFish' node
+## with one flat, unbillboarded, nearest-filter Sprite3D per yesterday's sold
+## species, rebuilt on day rollover. Empty yesterday_sold leaves the bed bare.
+func _build_ice_bed(data: Dictionary) -> void:
+	var ib: Variant = data.get("ice_bed", null)
+	if not (ib is Dictionary) or (ib as Dictionary).is_empty():
+		return
+	_ice_bed_data = ib as Dictionary
+	_ice_bed_node = Node3D.new()
+	_ice_bed_node.name = "IceBedFish"
+	add_child(_ice_bed_node)
+	_rebuild_ice_bed()
+	if get_tree().root.has_node("Clock"):
+		get_tree().root.get_node("Clock").connect("day_changed", _on_clock_day_changed)
+
+
+## Day rollover: re-read Economy.yesterday_sold and restock the bed.
+func _on_clock_day_changed(_day: int) -> void:
+	if is_instance_valid(_ice_bed_node):
+		_rebuild_ice_bed()
+
+
+## Restock (or bare) the ice bed from Economy.yesterday_sold.
+func _rebuild_ice_bed() -> void:
+	if _ice_bed_node == null:
+		return
+	for ch in _ice_bed_node.get_children():
+		_ice_bed_node.remove_child(ch)
+		ch.free()
+	var sold: Array = []
+	if get_tree().root.has_node("Economy"):
+		var v: Variant = get_tree().root.get_node("Economy").get("yesterday_sold")
+		if typeof(v) == TYPE_ARRAY:
+			sold = v as Array
+	for entry: Dictionary in ice_bed_layout(sold, _ice_bed_data):
+		var tex: Texture2D = Game.get_species_texture(str(entry.get("species_id", "")))
+		if tex == null:
+			continue
+		var s3 := Sprite3D.new()
+		s3.name = "IceCard_" + str(entry.get("species_id", ""))
+		s3.texture = tex
+		s3.pixel_size = float(entry.get("pixel_size", 0.004))
+		# Flat (no billboard) pixel-crisp card, set through Sprite3D's own
+		# properties (a material_override would replace s3.texture handling and
+		# drop the alpha): NEAREST filtering, unshaded. Alpha cut defaults to
+		# ALPHA_CUT_DISCARD (0) on GeometryInstance3D — not exposed as an enum
+		# constant in this engine build, so no assignment needed.
+		s3.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+		s3.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		s3.shaded = false
+		s3.position = entry.get("pos", Vector3.ZERO)
+		s3.rotation_degrees = entry.get("rotation_deg", Vector3(-90.0, 0.0, 0.0))
+		_ice_bed_node.add_child(s3)
 
 
 func _build_props(data: Dictionary) -> void:
@@ -1843,6 +2004,13 @@ func _build_colliders(data: Dictionary) -> void:
 
 
 func _spawn_npcs(data: Dictionary) -> void:
+	# Optional per-area NPC placement overrides (data "npc_overrides":
+	# {npc_id: {"pos": [...], "facing": [...]}}); keeps data/npc/<id>.json
+	# untouched (docs/design/2026-12-18-fish-market-install.md).
+	var npc_overrides: Dictionary = {}
+	var ovr_raw: Variant = data.get("npc_overrides", {})
+	if ovr_raw is Dictionary:
+		npc_overrides = ovr_raw as Dictionary
 	for raw in data.get("npcs", []):
 		var npc_id := str(raw)
 		var path := "res://data/npc/%s.json" % npc_id
@@ -1853,14 +2021,25 @@ func _spawn_npcs(data: Dictionary) -> void:
 		cs.name = "Npc_" + npc_id
 		add_child(cs)
 		cs.setup(str(npc_data.get("character_sprite", npc_id)))
-		cs.position = _arr_vec3(npc_data.get("spawn", [1.8, 0.0, 1.2]))
-		# Terrain areas (Cedar Town): drop the NPC onto the ground surface.
-		var npc_geo := AreaGeo.for_area(data)
-		if npc_geo.has_terrain():
-			var ngy := npc_geo.ground_y(cs.position.x, cs.position.z)
-			if is_finite(ngy):
-				cs.position.y = ngy
+		var ovr: Dictionary = {}
+		var ov: Variant = npc_overrides.get(npc_id, null)
+		if ov is Dictionary:
+			ovr = ov as Dictionary
+		var ovr_pos: Variant = ovr.get("pos", null)
+		var has_ovr_pos: bool = typeof(ovr_pos) == TYPE_ARRAY and (ovr_pos as Array).size() == 3
+		if has_ovr_pos:
+			cs.position = _arr_vec3(ovr_pos as Array)
+		else:
+			cs.position = _arr_vec3(npc_data.get("spawn", [1.8, 0.0, 1.2]))
+			# Terrain areas (Cedar Town): drop the NPC onto the ground surface.
+			var npc_geo := AreaGeo.for_area(data)
+			if npc_geo.has_terrain():
+				var ngy := npc_geo.ground_y(cs.position.x, cs.position.z)
+				if is_finite(ngy):
+					cs.position.y = ngy
 		var facing: Array = npc_data.get("facing", [-1.0, 0.0])
+		if ovr.has("facing") and typeof(ovr["facing"]) == TYPE_ARRAY and (ovr["facing"] as Array).size() == 2:
+			facing = ovr["facing"] as Array
 		cs.set_facing(Vector2(float(facing[0]), float(facing[1])))
 		cs.play("idle")
 		_npcs[npc_id] = cs
@@ -3345,6 +3524,10 @@ func _build_camera(data: Dictionary) -> void:
 	_camera.name = "Camera3D"
 	_camera.fov = float(Game.tuning.get("cam_fov", 32.0))
 	_camera.attributes = _look.make_camera_attributes()
+	# Interior cutaway (Option A): no near DOF indoors — the close walls/ceiling
+	# must not smear the cutaway view.
+	if _is_interior(data) and _camera.attributes is CameraAttributesPractical:
+		(_camera.attributes as CameraAttributesPractical).dof_blur_near_enabled = false
 	add_child(_camera)
 	# Camera yaw zones: snap to the spawn, sync the angler, place the camera on
 	# the yaw-rotated offset (yaw 0 — areas without zones — is the old placement).

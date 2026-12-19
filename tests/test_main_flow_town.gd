@@ -91,7 +91,8 @@ func test_title_screen_starts_in_town(t) -> void:
 
 
 # 3) area_base keys the shop off the shop_area data flag instead of the hub literal,
-# and town mounts the shop UI (town keeps the fishmonger and Dot the shopkeeper).
+# and town mounts the shop UI (town keeps Dot the shopkeeper; Hana the
+# fishmonger moved into the fish_market interior, docs/design/2026-12-18).
 func test_area_base_uses_shop_area_flag_not_hub_literal(t) -> void:
 	var text := _read_text(t, "res://game/scripts/area_base.gd")
 	if text != "":
@@ -113,8 +114,8 @@ func test_area_base_uses_shop_area_flag_not_hub_literal(t) -> void:
 		if town.has_method("_is_shop_area"):
 			is_shop_town = bool(town.call("_is_shop_area"))
 		t.assert_true(is_shop_town, "town must report _is_shop_area() == true")
-		t.assert_true(town.get_node_or_null("Npc_fishmonger") != null,
-				"town must spawn Npc_fishmonger")
+		t.assert_true(town.get_node_or_null("Npc_fishmonger") == null,
+				"town must no longer spawn Npc_fishmonger (she lives in the fish_market interior)")
 		t.assert_true(town.get_node_or_null("Npc_shopkeeper") != null,
 				"town must spawn Npc_shopkeeper (Dot moved from the retired hub)")
 		town.free()

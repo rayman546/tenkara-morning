@@ -1,0 +1,9 @@
+{
+ "name": "fm_barrel_b",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/fish_market_room/furniture/barrel_b.glb",
+ "sha256": "0b9331cde45995faed30c3cd88b9ca7f537c1d1966051a3903426659d939d8a3",
+ "tris": 1500,
+ "kind": "prop",
+ "source": "Claude TRELLIS + pixelify fish market furniture 2026-12-18",
+ "installed_by": "tools/model-install --external"
+}
