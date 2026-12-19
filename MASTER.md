@@ -6,6 +6,18 @@ Topher owns every decision. Last updated: **2026-12-18 evening** (npc-guardrails
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-19 morning (npc-spirit closed out)
+- **MERGED to main `d4f8b1a`:** `crew/npc-spirit/integration` (Topher OK 2026-12-19). Suite **603/0** (`tools/run-tests`) + 44 NPC Python tests.
+  Cozy prompt (2-4 short sentences, ~40-70 words, always finish the last sentence, never invent named people/shops/fish/places;
+  `max_tokens` 160 stays as the ceiling), "hot spots" label, G1 integer-hour + direct-denial fixes, form caps **130 words / 9 sentences**
+  (Topher's call after r3: 22 of 108 truth fails were length-only; replies run 100-129 words regardless of the 40-70 ask). Report `crew/reports/npc-spirit.md`.
+- **G2 eval (Qwen3.5-2B, 2B server only, Qwen4 stopped for the run; speed ~145 tok/s):** truth108 r1 93 -> r2 18 (caps blown) -> r3 75 -> **r4 94**;
+  gauntlet20 16 -> 10 -> 11 -> **14**; liveliness r4 alive 53%, truth 92%, alive AND truth 50%, form 97% (r3 alive 67% / both 64%: single-sample noise).
+  Bars truth >= 93 met; gauntlet >= 16 and alive+truth >= 70% NOT met. Topher: move on, polish later. Reply files `tenkara-reference/review/2026-12-18-g2-*` and `2026-12-19-g2-*-r3/r4`.
+- **Known NPC gaps (polish later):** Hana says "I don't know who Dot/Old Wren is" (no NPC material about each other = G3 life content); gauntlet20 misses are forbidden words/invented facts (dragon, tuna, stonefly).
+- **Process (Topher 2026-12-19):** stop the Qwen4 Strata service before any 2B/other-model eval, restart it afterwards.
+- **Found:** a `weather-visuals` queue (`crew/queue/weather-visuals/01-05`, started 00:48 by an earlier orchestrator, never recorded here) is stuck: `fx-tests` blocked (red-test job's check) and `fx-icons` needs-orchestrator (cloud reviewer wants cloud/rain/ray fixes). `fx-core/wire/frames` queued. Being picked up now.
+
 ## Current state (2026-12-16)
 
 - **2026-12-15 research ingest + design brainstorm (docs only, nothing built):** 12 Gemini dossiers

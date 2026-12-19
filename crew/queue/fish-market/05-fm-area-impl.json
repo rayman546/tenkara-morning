@@ -6,7 +6,8 @@
   "deps": [
     "fm-assets",
     "fm-economy-impl",
-    "fm-area-tests"
+    "fm-area-tests",
+    "fm-area-tests-fix"
   ],
   "owns": [
     "game/scripts/area_base.gd",

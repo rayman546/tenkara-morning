@@ -4,7 +4,8 @@
   "size": "M",
   "worker": "tomato",
   "deps": [
-    "fm-economy-tests"
+    "fm-economy-tests",
+    "fm-economy-tests-fix"
   ],
   "owns": [
     "game/scripts/world/economy.gd",

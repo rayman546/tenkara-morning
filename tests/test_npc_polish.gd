@@ -35,10 +35,11 @@ func _npc_ids() -> Array[String]:
 
 
 func _hot_spots_fact(sheet: Dictionary) -> String:
-	# The "Hot spots:" fact on a sheet — the hot-water fact _hot_water_reply draws on.
+	# The "Hot spots (good fishing spots / 'hot water'):" fact on a sheet — the
+	# hot-water fact _hot_water_reply draws on.
 	for raw in sheet.get("facts", []):
 		var s := str(raw)
-		if s.begins_with("Hot spots:"):
+		if s.begins_with("Hot spots"):
 			return s
 	return ""
 
@@ -74,10 +75,10 @@ func test_shopkeeper_sheet_carries_wrens_hot_water_fact(t) -> void:
 		return
 	var wren_sheet: Dictionary = fs.build("old_ranger", "free")
 	var dot_sheet: Dictionary = fs.build("shopkeeper", "free")
-	# Wren's hot-water fact: the "Hot spots:" fact whose spots are what
+	# Wren's hot-water fact: the "Hot spots" fact whose spots are what
 	# _hot_water_reply answers the question from.
 	var wren_fact := _hot_spots_fact(wren_sheet)
-	t.assert_true(wren_fact != "", "Wren's sheet must carry the 'Hot spots:' hot-water fact")
+	t.assert_true(wren_fact != "", "Wren's sheet must carry the 'Hot spots' hot-water fact")
 	var wren_npc := wren_sheet.get("npc", {}) as Dictionary
 	var wren_spots: Array = wren_npc.get("hot_spots", [])
 	t.assert_true(not wren_spots.is_empty(), "Wren's sheet must expose npc.hot_spots")
