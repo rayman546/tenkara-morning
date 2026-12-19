@@ -10,7 +10,7 @@ Per reply:
          small common-word list.
   alive: not a "don't know" reply (gauntlet-npc.py's DK list), >= 12 words, and mentions
          at least one personal_keywords word OR another NPC's name.
-  form:  <= 60 words, <= 3 sentences, no assistant-speak.
+  form:  <= 90 words, <= 5 sentences, no assistant-speak.
 Prints per case PASS/FAIL with reasons, then alive %, truth %, alive AND truth %,
 form %, median time-to-first-sentence, tok/s. --out writes every reply to a markdown
 file grouped by NPC so the orchestrator can READ them.
@@ -54,8 +54,8 @@ COMMON = {"i", "let", "yes", "no", "ok", "okay", "maybe", "perhaps", "monday",
           "best", "hot", "shop", "right", "true", "sure", "fish", "casting",
           "species", "tier"}
 MIN_WORDS = 12
-MAX_WORDS = 60
-MAX_SENTENCES = 3
+MAX_WORDS = 90
+MAX_SENTENCES = 5
 
 WORD_RE = re.compile(r"\b[A-Z][A-Za-z'\u2019]+\b")
 FRAG_RE = re.compile(r"[.!?]+(?=\s|$)")
@@ -147,7 +147,7 @@ def judge_alive(case, text, others):
 
 
 def judge_form(case, text):
-    """(ok, reasons): <= 60 words, <= 3 sentences, no assistant-speak."""
+    """(ok, reasons): <= 90 words, <= 5 sentences, no assistant-speak."""
     low = text.lower()
     reasons = []
     words = len(text.split())
@@ -166,7 +166,7 @@ def judge_form(case, text):
 def ask(url, msgs, extra, timeout=120):
     """Same streaming request as the game/gauntlet; returns (text, first_sentence_s,
     n_chunks, duration_s)."""
-    body = {"messages": msgs, "max_tokens": 80, "temperature": 0.1, "stream": True}
+    body = {"messages": msgs, "max_tokens": 160, "temperature": 0.1, "stream": True}
     body.update(extra)
     req = urllib.request.Request(url + "/v1/chat/completions", json.dumps(body).encode(),
                                  {"Content-Type": "application/json"})
