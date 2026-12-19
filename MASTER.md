@@ -1,7 +1,7 @@
 # MASTER — Tenkara Morning state, queue, and history
 
 **The only "where are we" file. Edited ONLY by the orchestrator (never by crew agents).**
-Topher owns every decision. Last updated: **2026-12-18 late afternoon** (logic-1218 merged, 582/0; overnight-1216 + overnight-1218 merged; NPC model switched to Qwen3.5-2B; see "Topher 2026-12-18 evening"). The "Current state (2026-12-16)" block below is older history.
+Topher owns every decision. Last updated: **2026-12-18 evening** (fish-market merged, 596/0; logic-1218 merged; overnight-1216 + overnight-1218 merged; NPC model Qwen3.5-2B; npc-guardrails queued next; weather visuals wanted soon). The "Current state (2026-12-16)" block below is older history.
 
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
@@ -296,15 +296,21 @@ launcher `bash ~/Games/vibes/tm-play-day1218/tools/launch.sh`. Merging 1216/1218
 Not answered yet: Hana's voice (af_bella; merged as built, keep unless he objects), angler green-overalls question (play day-1218 first).
 
 ## Topher 2026-12-18 evening (decisions)
+- **Playtest of `crew/fish-market/integration` (`f8ae82f`, notes `tenkara-reference/playtest-notes/2026-12-18_194741` and `194827`):**
+  - Fish market interior looked good; player house cutaway looked good; **Enter** in NPC chat worked; **HUD top bar** looked good; **dev time-skip** commands worked.
+  - `194741`: "didn't notice any weather happening, even though I went forward through a whole year" — **weather core has no rendering hooks yet** (zero `Weather` references in `area_base.gd` or `scene_look.gd`). Queue weather visuals (rain/snow/fog/overcast tint) next!
+  - `194827`: "doorway to the bedroom is partially obscured by some white plane object" — that's `wall_n_shoji` in `build_house.py:168` (`x 2.4..3.0`, half-open sliding shoji door with no lattice bars), so it reads as a bare flat cream slab. Fix in `build_house.py` (add frame/lattice or open/remove it) and reinstall, or keep as note for Claude.
 - **NPC model: switched to Qwen3.5-2B** after his blind judging (best in 9/14, avg 4.0 vs Raon 3.14; `research/npc-models.md`).
   `tools/npc-model.env` now points at `Qwen3.5-2B-Q4_K_M.gguf` (gauntlet-20 17/20, 0.27 s first sentence); Raon stays on disk
   as the fallback. Guard rails G1 claim check, G2 prompt/length gate, G3 life content: `docs/design/2026-12-18-npc-qwen35-guardrails.md`.
+- **MERGED to main:** `crew/fish-market/integration` (Topher OK 2026-12-18): fish market interior shell + 13 props, `town.json` lot `L12` door + Hana moved inside via `npc_overrides`, `Economy.sold_today`/`yesterday_sold` + flat fish sprites on the ice bed (`y=0.96`), interior roof cutaway (`cutaway_y`) + hide `roof_shingles` + near-DOF off in both fish market and player house. Suite **596/0** on main (`tools/run-tests`). Report `crew/reports/fish-market.md`.
 - **MERGED to main:** `crew/logic-1218/integration` (Topher OK 2026-12-18): NPC chat Enter submits (`ask_panel.gd`), dev time skip in pause menu (`clock.gd`, `pause_menu.gd`), HUD top bar scaling (`fishing_hud.tscn`), weather streak caps (`data/weather.json`, `weather.gd`). Suite **582/0** on main (`tools/run-tests`). Report `crew/reports/logic-1218.md`.
 - **MERGED to main:** `crew/overnight-1216/integration` (weather core, NPC polish, UI fit, gear equip) and
   `crew/overnight-1218/integration` (pond v2 rim, Hana voice af_bella, gshot save isolation). Suite **570/0** on main (`tools/run-tests`).
   The weather streak caps spec can now base on main.
 - Still on integration: `crew/day-1218/integration` (angler tone/hands, shoji night): **not played yet.**
-  `crew/npc-trials/integration` (liveliness tool + suite builder): not merged; G1 needs it, so ask Topher.
+  `crew/npc-trials/integration`: **already merged into `main`** (verified 0 unique commits; `tools/liveliness-npc.py` and `tests/npc/build_liveliness_suite.gd` live on `main`).
+- **Priority note (Topher 2026-12-18 evening):** **weather visuals** (rain/snow/fog particles + overcast tint + HUD icon) wanted **pretty soon** right after `npc-guardrails`.
 
 ## Day 2026-12-18 (Topher at work; orchestrator working without him)
 - **Shoji BUILT 10:45 on `crew/day-1218/integration`** (orchestrator opened all 4 frames, `tenkara-reference/review/2026-12-18-shoji-night/`): window paper dark at 02, cream at 06, bright at 12, dim at 19; lantern/fire still light the room. Spec was revised mid-run (cause = interiors had no clock-driven light at all; first version blamed emission).
@@ -326,13 +332,13 @@ Not answered yet: Hana's voice (af_bella; merged as built, keep unless he object
 ## Planned queue (in order — Topher-approved order lives here, nowhere else)
 
 **Next up (2026-12-18 evening; everything here is approved, the order is the suggested one, so confirm it with Topher):**
-1. Logic work (specs first, then crew jobs): ~~dev time skip~~, ~~weather streak caps~~,
-   ~~chat Enter submits (`133539`)~~, ~~HUD top bar scales with window (`133240`)~~ — **merged in `logic-1218` (582/0)**.
-   Next: fish market install (`tenkara-reference/ASSET-REQUESTS/20261218-fish-market-interior.md`, spec `docs/design/2026-12-18-fish-market-install.md`) + ice bed showing yesterday's sales to Hana.
-2. NPC guard rails G1 + G2 (`docs/design/2026-12-18-npc-qwen35-guardrails.md`).
+1. ~~Logic work (specs first, then crew jobs): dev time skip, weather streak caps, chat Enter submits (`133539`), HUD top bar scales with window (`133240`), fish market install + ice bed sales + interior cutaway (`f8ae82f`)~~ — **merged in `logic-1218` + `fish-market` (596/0)**.
+   (Tiny follow-up queued inside `npc-guardrails`: `player_house.json` `interior_cutaway_y` `2.55 -> 2.45`.)
+2. **NPC guard rails G1 + G2** (`docs/design/2026-12-18-npc-qwen35-guardrails.md`) — **queued in `crew/queue/npc-guardrails/`**.
+2b. **Weather visuals (HIGH PRIORITY — wanted pretty soon, Topher 2026-12-18 evening):** hook `Weather` autoload into `area_base.gd` / `scene_look.gd` (rain/snow particles, fog/overcast lighting tint, HUD weather icon).
 3. NPC life content G3 + forecast + house radio: draft with Topher first.
 4. Look notes needing his eyes: DOF far too strong (`144153`), moonlight pools + dark angler at night (`143724`),
-   pond outlet channel through the hill (`144019`, Claude-owned terrain), idle chair faces the water (`144056`).
+   pond outlet channel through the hill (`144019`, Claude-owned terrain), idle chair faces the water (`144056`), player house `wall_n_shoji` bare white door panel (`194827`, Claude Blender cleanup).
 
 **Approved order (Topher 2026-12-15 — after research ingest and the "what did we forget" audit):**
 0. ~~`save-fix`: pause-menu Save slot == title Continue slot + autosave on area travel~~

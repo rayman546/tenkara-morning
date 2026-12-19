@@ -1,0 +1,22 @@
+{
+  "id": "ph-cutaway-tweak",
+  "title": "Lower player_house interior_cutaway_y from 2.55 to 2.45 (drop south beam sliver)",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [],
+  "owns": [
+    "data/areas/player_house.json"
+  ],
+  "context": [
+    "data/areas/player_house.json",
+    "tests/test_interior_cutaway.gd"
+  ],
+  "brief": "In `data/areas/player_house.json`, change `\"interior_cutaway_y\": 2.55` to `\"interior_cutaway_y\": 2.45` so the bottom ~2 cm sliver of room 1's south plate beam (bottom at 2.53 m) is cleanly clipped away. Do not change anything else.",
+  "checks": [
+    "python3 -c 'import json; d=json.load(open(\"data/areas/player_house.json\")); assert abs(d[\"interior_cutaway_y\"]-2.45)<1e-6, d.get(\"interior_cutaway_y\")'",
+    "test:tests/test_interior_cutaway.gd",
+    "test:tests/test_player_house.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

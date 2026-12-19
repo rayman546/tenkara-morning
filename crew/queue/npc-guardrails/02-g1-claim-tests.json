@@ -1,0 +1,24 @@
+{
+  "id": "g1-claim-tests",
+  "title": "Failing test: NPC claim-level truth checks (numbers, future, denied townsfolk)",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "ph-cutaway-tweak"
+  ],
+  "owns": [
+    "tools/tests/test_npc_claim_checks.py"
+  ],
+  "context": [
+    "docs/design/2026-12-18-npc-qwen35-guardrails.md",
+    "tools/gauntlet-npc.py",
+    "tools/liveliness-npc.py",
+    "tools/tests/test_liveliness_npc.py"
+  ],
+  "brief": "Write `tools/tests/test_npc_claim_checks.py` (Python `unittest`, style of `tools/tests/test_liveliness_npc.py`, no LLM/GPU needed) testing a shared helper module `tools/npc_claims.py` exposing `check_claims(reply: str, facts_text: str, known_names: list[str] | None = None) -> list[str]`.\nCover:\n1. Numbers: grounded numbers (`\"31 cm\"`, `\"120 coins\"`, `\"5:00\"`, `\"Tier 3\"`, `\"14.0\"`) pass when present in `facts_text` (also treating `\"14\"` as grounded by `\"14.0\"` and vice versa). Ungrounded numbers (`\"90 cm\"`, `\"200 coins\"`, `\"4:30\"`, `\"Tier 5\"`, `\"40\"`) return a reason starting with `\"ungrounded-number:\"`.\n2. Future claims: `\"tomorrow\"`, `\"next week\"`, `\"next month\"`, `\"next season\"` fail with `\"ungrounded-future:\"` when absent from `facts_text`, and PASS when `facts_text` contains a line mentioning that future term (e.g. a forecast line with `\"tomorrow\"`).\n3. Denied known townsfolk/places: `\"I don't know what you mean by Hana.\"`, `\"I've never heard of Dot.\"`, `\"I don't know Cedar Brook.\"` fail with `\"denied-known:\"` when that name is in `known_names` or `facts_text`. Normal honest unknowns (`\"I don't know your favorite color.\"`, `\"I don't know where the trophy hides.\"`) PASS.\n4. Integration smoke checks that `tools/gauntlet-npc.py` and `tools/liveliness-npc.py` import `npc_claims` (and `liveliness_npc.judge_truth` catches an ungrounded number, ungrounded \"tomorrow\", and denied \"Hana\").\nThis test is EXPECTED to fail red until `g1-claim-impl` lands. Do NOT emit any `NEEDS:` lines. Verify the check exits 0.",
+  "checks": [
+    "python3 -m unittest tools/tests/test_npc_claim_checks.py 2>&1 | grep -qE 'FAILED|ERROR|ModuleNotFoundError'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
