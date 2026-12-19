@@ -5,7 +5,7 @@ All three frames opened. Only what the pixels show; geometry claims from the des
 
 ## 01_playtest_angle (hour 7.12, angler at -4.07, 0.3, -11.21)
 
-- HUD reads 07:07, "Idle — Sakasa Kebari", "E sit & idle fish" prompt visible; warm low-sun light from the left, long shadows to the right.
+- HUD reads 07:07, "Idle — Sakasa Kebari", "E sit & idle fish" prompt visible; sunrise light comes from the RIGHT (brighter sky and lit grass on the right), with the angler's and chair's shadows falling to the LEFT.
 - Angler sprite centre-frame, wooden camp chair immediately to the angler's right (screen-right of the sprite), on the grass bank between the angler and the water.
 - Chair (slightly angled relative to the camera): the pale seat cushion and the front legs / X-brace face the camera, with the slatted backrest visible behind the seat against the hill backdrop.
 - So the chair faces roughly toward the camera / foreground pond water, backrest toward the north hill — consistent with "backrest toward the hill, seat toward the water".
