@@ -1,0 +1,24 @@
+{
+  "id": "chair-impl",
+  "title": "Face Circumference Pond camp chair toward the water (rot_y 0)",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "chair-tests"
+  ],
+  "owns": [
+    "data/areas/circumference_pond.json"
+  ],
+  "context": [
+    "docs/design/2026-12-19-idle-chair-fix.md",
+    "data/areas/circumference_pond.json",
+    "tests/test_idle_chair.gd"
+  ],
+  "brief": "Apply `docs/design/2026-12-19-idle-chair-fix.md`: in `data/areas/circumference_pond.json`, change ONLY the `p_camp_chair.glb` prop's `\"rot_y\"` from `180` to `0`. Do not change position, any other prop, or formatting unnecessarily. Confirm `tests/test_idle_chair.gd` and the full suite pass with no `SCRIPT ERROR`.",
+  "checks": [
+    "out=$(TEST_ONLY=test_idle_chair.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

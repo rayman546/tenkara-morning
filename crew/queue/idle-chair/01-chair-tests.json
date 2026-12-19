@@ -1,0 +1,24 @@
+{
+  "id": "chair-tests",
+  "title": "Failing test: camp chair backrest sits away from idle_shallows water",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [],
+  "expect_red": true,
+  "owns": [
+    "tests/test_idle_chair.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-19-idle-chair-fix.md",
+    "data/areas/circumference_pond.json",
+    "game/scripts/area_base.gd",
+    "tests/test_circumference_pond.gd",
+    "tests/run_tests.gd"
+  ],
+  "brief": "Write failing `tests/test_idle_chair.gd` per `docs/design/2026-12-19-idle-chair-fix.md` (NO `await`, typed GDScript with tabs, clean `area.free()` at end).\n- Load `circumference_pond` with `Game.load_area(\"circumference_pond\")`, find the prop index `i` in `data[\"props\"]` whose `model` contains `p_camp_chair`, and find the lane matching `data[\"idle_lane\"]` (`idle_shallows`) to get `lane_xz` from its `pos`.\n- Instantiate `res://game/scenes/circumference_pond.tscn`, add to `(Engine.get_main_loop() as SceneTree).root`, wait nothing (transforms are ready on add_child), and locate `area.get_node_or_null(\"Prop_%d\" % i)`.\n- Recursively collect all `MeshInstance3D` nodes under `Prop_<i>`. Transform every vertex in `Mesh.ARRAY_VERTEX` across surfaces into world space using `mi.global_transform * v`.\n- Take the top 30% of Y (`y >= y_min + 0.7 * (y_max - y_min)`) as the backrest vertices, compute their XZ centroid, and let `chair_xz` be the XZ centroid of all vertices (or `holder.global_position` XZ).\n- Assert `to_back.normalized().dot(to_lane.normalized()) < -0.7` so the backrest sits away from the water (seat faces `idle_shallows`).\n- Confirm red before the fix: FAIL line in `test_idle_chair.gd`, no `SCRIPT ERROR`.",
+  "checks": [
+    "out=$(TEST_ONLY=test_idle_chair.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_idle_chair.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

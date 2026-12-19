@@ -6,6 +6,11 @@ Topher owns every decision. Last updated: **2026-12-19 evening (day-1218 MERGED,
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-19 evening (work order started — Antigravity orchestrator)
+- **Topher confirmed evening work order:** (1) idle-chair fix (`144056`), (2) DOF (`144153`) + night-lighting (`143724`) look notes, (3) G3 NPC life content + forecast + house radio (draft WITH Topher), (4) verify evening handoff item 4 against `main`.
+- **Idle-chair finding (`144056`):** handoff note guessed `rot_y: 180`, but `data/areas/circumference_pond.json` ALREADY has `"rot_y": 180`. Measured `game/assets/models/p_camp_chair.glb` vertices directly (identity node transform): backrest (`y = 0.1..0.5`) sits at local `z ≈ -0.34`, seat extends to local `z = +0.39`, so `rot_y: 0` faces `+Z` (`idle_shallows` at `z = -9.6`). Spec `docs/design/2026-12-19-idle-chair-fix.md`; crew queue `crew/queue/idle-chair/` (test-first -> data fix -> vision frames).
+- **Verified against handoff:** `main` = `origin/main` = `393751b` (clean); `:8083` serving `qwen4-swift-35b-a3b-iq3_xxs` (256K + vision); crew lock free, `tomato` idle (not paused under `npc-spirit`). `crew/npc-trials/integration` branch no longer exists (already merged per below). Leftover crew flags: `fight-cues/notes-frames-fix` (`blocked`), `fish-market/fm-frames-fix` (`needs-orchestrator`), older `m10c`/`m27` entries.
+
 ## 2026-12-19 evening (day-1218 MERGED; orchestration handed off)
 - **Topher OK'd the merge:** `play/day-1218-on-main` merged `--no-ff` into main as `d74c437`, suite **619/0** (`tools/run-tests`), pushed. Contains angler tone/hands fixes + shoji day/night window light. Topher had NOT played it before saying merge; green-overalls (cast/hookset/net sheets) and "window bright at 20:37" re-check are still open and now live on main.
 - **Still open:** idle chair faces the bank (`144056`, crew job: data `rot_y` at `camp_chair`); DOF too strong (`144153`); moonlight pools / dark angler at night (`143724`); G3 NPC life content + forecast + house radio (draft WITH Topher); weather refinement (tilt rain streaks, snow density); pond outlet valley walls smooth/straight.

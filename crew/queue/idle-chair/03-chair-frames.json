@@ -1,0 +1,24 @@
+{
+  "id": "chair-frames",
+  "title": "Review frames: Circumference Pond camp chair facing the water",
+  "size": "S",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "chair-impl"
+  ],
+  "owns": [
+    "tests/scenarios/idle_chair_fix.json",
+    "docs/art/look-notes/idle-chair-fix.md"
+  ],
+  "context": [
+    "docs/design/2026-12-19-idle-chair-fix.md",
+    "tests/scenarios/pond_outlet.json"
+  ],
+  "brief": "Write `tests/scenarios/idle_chair_fix.json` for `res://game/scenes/circumference_pond.tscn` (Clock paused):\n1. `01_playtest_angle`: `Clock.hour = 7.12`, angler at `Vector3(-4.07, 0.3, -11.21)` (exact 144056 playtest view), wait 1.5 s, shot.\n2. `02_midday_front`: `Clock.hour = 12.0`, angler at `Vector3(-3.0, 0.3, -11.8)`, wait 1.5 s, shot.\n3. `03_midday_side`: `Clock.hour = 12.0`, angler at `Vector3(-1.8, 0.3, -11.5)`, wait 1.5 s, shot.\nRun `GSHOT_FAST=1 tools/gshot tests/scenarios/idle_chair_fix.json .crew-scratch/idle-chair/`. Open EVERY frame and write `docs/art/look-notes/idle-chair-fix.md` stating ONLY what the pixels show: which way the chair's seat and backrest face relative to the pond water and north hill, and any clipping/floating/shadow issue. Do not copy frames outside the worktree.",
+  "checks": [
+    "test -f docs/art/look-notes/idle-chair-fix.md && ls .crew-scratch/idle-chair/*.png >/dev/null 2>&1"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
