@@ -164,11 +164,19 @@ func test_town_scene_signposts_hints_and_barrier_colliders(t) -> void:
 		return
 	root.add_child(area)
 
+	var town_signposts: Array = area.get("_signposts")
 	for id in ALL_IDS:
 		var post := area.get_node_or_null("SignPost_" + id)
-		var board := area.get_node_or_null("SignBoard_" + id)
-		t.assert_true(post is MeshInstance3D, "town scene must have a MeshInstance3D 'SignPost_%s'" % id)
-		t.assert_true(board is MeshInstance3D, "town scene must have a MeshInstance3D 'SignBoard_%s'" % id)
+		var sp_def := _signpost_by_id(town_signposts, id)
+		if not str(sp_def.get("model", "")).is_empty():
+			# GLB signpost: one Node3D with at least one MeshInstance3D inside.
+			t.assert_true(post is Node3D, "town scene must have a Node3D 'SignPost_%s' (GLB signpost)" % id)
+			t.assert_true(_has_mesh_descendant(post),
+				"GLB 'SignPost_%s' must contain at least one MeshInstance3D" % id)
+		else:
+			var board := area.get_node_or_null("SignBoard_" + id)
+			t.assert_true(post is MeshInstance3D, "town scene must have a MeshInstance3D 'SignPost_%s'" % id)
+			t.assert_true(board is MeshInstance3D, "town scene must have a MeshInstance3D 'SignBoard_%s'" % id)
 
 	var angler: Variant = area.get("_angler")
 	t.assert_true(angler is Node3D, "town scene must spawn an angler (_angler)")
@@ -251,6 +259,17 @@ func test_town_scene_signposts_hints_and_barrier_colliders(t) -> void:
 
 	area.free()
 	_restore_stream()
+
+
+func _has_mesh_descendant(node: Node) -> bool:
+	if node == null:
+		return false
+	if node is MeshInstance3D:
+		return true
+	for child in node.get_children():
+		if _has_mesh_descendant(child):
+			return true
+	return false
 
 
 func _has_barrier_collider(colliders: Array, sign_xz: Vector2) -> bool:
