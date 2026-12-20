@@ -3,7 +3,8 @@
 Scenario `tests/scenarios/house_radio_g3.json`, `player_house.tscn`, Clock paused at hour 9.0, angler at
 `Vector3(4.5, 0.36, -2.9)` beside `ph_fly_tying_desk`. Run: `GSHOT_FAST=1 tools/gshot ... .crew-scratch/house-radio/`
 (deliverable frames: `01_radio_prompt.png`, `02_radio_broadcast.png`, kept in the scratch dir; not copied
-outside the worktree. Any `dbg*.png` in that dir are earlier debug takes at 05:01/05:02, not deliverables.)
+outside the worktree. `dbg.png` is an earlier debug take at 09:00 with the prompt (same state as `01_radio_prompt`);
+`dbg2.png`/`dbg3.png` are earlier debug takes at 05:01/05:02. None are deliverables.)
 Both deliverable frames opened and read.
 
 ## 01_radio_prompt
