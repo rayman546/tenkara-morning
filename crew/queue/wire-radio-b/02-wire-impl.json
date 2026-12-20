@@ -1,0 +1,24 @@
+{
+  "id": "radio-wire-impl",
+  "title": "Replace player_house PropRadio placeholder box with ph_radio_b.glb",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "radio-wire-tests"
+  ],
+  "owns": [
+    "data/areas/player_house.json"
+  ],
+  "context": [
+    "data/areas/player_house.json",
+    "tests/test_house_radio_mesh.gd",
+    "tests/test_house_radio.gd",
+    "docs/art/look-notes/ph-radio-b.md"
+  ],
+  "brief": "Update ONLY the radio prop entry in `data/areas/player_house.json` (currently `{\"name\": \"PropRadio\", \"pos\": [5.45, 1.31, -2.9], \"size\": [0.36, 0.24, 0.22], \"color\": [0.34, 0.22, 0.14], ...}`) to load `\"model\": \"res://game/assets/models/ph_radio_b.glb\"` (remove `size` and `color` placeholder box keys), keep `\"pos\": [5.45, 1.31, -2.9]` (or tune `y` cleanly if `ph_fly_tying_desk` top sits slightly lower/higher), keep `\"rot_y\": 0` facing the room/camera, `\"snap_ground\": false`, `\"solid\": false`, and keep the exact `interact` block (`{\"id\": \"radio\", \"label\": \"Listen to weather report\", \"radius_m\": 1.9}`).\n\nDo NOT touch any other prop or test file. Verify with `tools/run-tests --filter test_house_radio` (both `test_house_radio` and `test_house_radio_mesh` green, zero `SCRIPT ERROR`s).",
+  "checks": [
+    "python3 -c 'import json; d=json.load(open(\"data/areas/player_house.json\")); r=[p for p in d[\"props\"] if p.get(\"interact\",{}).get(\"id\")==\"radio\"]; assert len(r)==1 and r[0].get(\"model\")==\"res://game/assets/models/ph_radio_b.glb\" and \"color\" not in r[0]'"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

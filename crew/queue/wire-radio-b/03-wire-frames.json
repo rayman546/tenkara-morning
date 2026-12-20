@@ -1,0 +1,23 @@
+{
+  "id": "radio-wire-frames",
+  "title": "Verify ph_radio_b.glb seated on desk in player_house + write look note",
+  "size": "S",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "radio-wire-impl"
+  ],
+  "owns": [
+    "docs/art/look-notes/player-house-radio-b.md"
+  ],
+  "context": [
+    "data/areas/player_house.json",
+    "docs/art/look-notes/ph-radio-b.md"
+  ],
+  "brief": "Capture verification frames in `res://game/scenes/player_house.tscn` into `.crew-scratch/wire-radio-b/` (temporary gshot scenario, not committed):\n1. `01_house_desk_0900.png`: Clock paused at `hour 9.0`, angler standing near the desk (`Vector3(4.5, 0.36, -2.9)`) so the `E Listen to weather report` prompt and `ph_radio_b.glb` on `ph_fly_tying_desk` are both clearly visible.\n2. `02_house_desk_zoom.png`: 3x crop centered on the radio sitting on the desk to verify front orientation (dial/grille/knobs facing room/camera), scale, and contact with the desk surface (note honestly if floating, sunk, or clipping).\n3. `03_house_radio_readout.png`: trigger the radio interact (`E` / `_radio_report_text` via subtitle) so the weather forecast readout is visible.\n\nOpen EVERY frame yourself and write `docs/art/look-notes/player-house-radio-b.md` describing ONLY what the pixels show (no edits to `data/areas/player_house.json` — flag any placement/Y-height offset honestly for followup).",
+  "checks": [
+    "test -f docs/art/look-notes/player-house-radio-b.md && ls .crew-scratch/wire-radio-b/*.png >/dev/null 2>&1"
+  ],
+  "review": true,
+  "max_attempts": 2
+}

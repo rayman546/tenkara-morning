@@ -1,0 +1,21 @@
+{
+  "id": "radio-wire-tests",
+  "title": "Failing tests verifying player_house uses ph_radio_b.glb (not placeholder box)",
+  "size": "S",
+  "worker": "tomato",
+  "owns": [
+    "tests/test_house_radio_mesh.gd"
+  ],
+  "context": [
+    "data/areas/player_house.json",
+    "tests/test_house_radio.gd",
+    "game/scripts/area_base.gd"
+  ],
+  "brief": "Add `tests/test_house_radio_mesh.gd` (synchronous `RefCounted`, no `await`, dynamic access so missing pieces produce `FAIL` not `SCRIPT ERROR`). Tests:\n1. `test_radio_prop_uses_model_glb`: in `data/areas/player_house.json`, the prop with `interact.id == \"radio\"` has `model == \"res://game/assets/models/ph_radio_b.glb\"`, has no placeholder `color` key, keeps `interact.label` and `interact.radius_m == 1.9`, and `res://game/assets/models/ph_radio_b.glb` exists.\n2. `test_radio_model_loads_in_scene`: instantiate `res://game/scenes/player_house.tscn` (save/restore `Clock`/`Weather`/`Game` state like `tests/test_house_radio.gd`), verify `_radio_interact.id == \"radio\"` AND `_radio_pos != Vector3.INF`, AND find a `MeshInstance3D` near `_radio_pos` (within `0.5 m` in XZ) whose mesh is NOT a `BoxMesh` (proving the GLB replaced the placeholder box).\n\nRun `tools/run-tests --filter test_house_radio_mesh` to confirm red FAIL lines (and zero `SCRIPT ERROR`s).",
+  "expect_red": true,
+  "checks": [
+    "test -f tests/test_house_radio_mesh.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
