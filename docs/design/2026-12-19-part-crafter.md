@@ -131,3 +131,17 @@ Why: the original seam check compared bounding boxes, so any child inside its pa
 **Vision pass** (opt-in `--vision`, `critic_vision.py`; never fails a build, never clears a geometric failure): sends the sheet + crops to an OpenAI-compatible endpoint (`PC_VISION_URL`/`PC_VISION_MODEL`/`PC_VISION_KEY`, default OpenRouter `deepseek/deepseek-v4.1-flash-1214`, key from `~/.hermes/.env`; reasoning is switched OFF, the model otherwise burns thousands of tokens thinking). Findings with `severity: warn` become `[vision] ...` warnings. **Measured 2026-12-19: precision fine, recall poor.** It called a strap that pokes up out of its beam like a tab "flush, wraps over it". Use a stronger model for real review (`PC_VISION_MODEL`).
 
 `tools/part-crafter critic <assembly.json> [--vision]` re-reads an existing build's report (and optionally runs the vision pass on it).
+
+## Generation front end (2026-12-19): OmniPart by default, `part-masks`, `part-prep`
+**Default for multi-part props = OmniPart** (Colab L4; recipe in `tenkara-reference/trellis-test/colab/omnipart/`). On the same three 3/4 images PartCrafter failed all three (scattered fragments, slabs; shape only, 112k-749k tris) while OmniPart returned the right parts (about 100k tris, one 1024 px texture per part, peak 16 GB VRAM, 2-3 min). TRELLIS stays the tool for single-piece props. OmniPart needs a part mask (it downsamples it to 37x37, so a part thinner than ~1/37 of the image barely registers):
+
+1. `tools/part-masks SPEC.json` builds `NAME_rgba.png` + `NAME_labels.png` (+ a colour preview to eyeball) from a small spec of rects / polygons / slanted strips / colour rules. No code per prop; the spec is the reviewable record of how a prop was split.
+2. Colab: install + run OmniPart, download one zip.
+3. `tools/part-prep mesh_textured.glb --name N --height H --cutout SRC.png --tris T --split` turns the raw output into game parts: lift textures (one POOLED gamma over every image so part contrast is kept; OmniPart bakes ~40% dark, TRELLIS ~1/3) -> bake-down (weld, decimate, fresh unwrap, colour transfer from the full mesh) -> `pixelify.py` (palette, matte, texture shrink) -> scale to the real height and set the base on the floor. `--split` writes one GLB per OmniPart part, all in the prop's shared frame (place each at part-crafter `pos [0,0,0]`). `NAME_prep_report.json` flags: dark, near-black texels, height, triangle budget.
+4. `tools/part-crafter` assembles/validates as before; the critic checks the result.
+
+**Lessons that cost an afternoon (so they are in the tool, with tests):**
+- glTF import splits vertices at UV seams/flat edges, so `smart_project` on an unwelded low mesh makes one UV island per triangle (a lattice of 1-texel dots). The bake-down welds first.
+- A Cycles selected-to-active bake missed ~80% of texels on OmniPart's noisy meshes; the bake-down is now a deterministic nearest-surface colour transfer (BVH), which cannot miss.
+- Pixelify shrinks atlases 8-16x by averaging, so black padding turns the whole texture dark: the bake bleeds colour 16 px into the padding and fills the rest with the atlas mean.
+- `lift` once touched `images[0]` only (an OmniPart rack's rods stayed dark); it now lifts every image. Judge exported GLBs by their texture stats, not by pixelify's preview renders (which hid all of the above).

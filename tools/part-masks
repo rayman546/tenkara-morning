@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""part-masks: build the RGBA cutout + part-id label image OmniPart needs from a small JSON spec. Pure Python (numpy + PIL).
+
+  tools/part-masks SPEC.json [--out DIR]
+
+SPEC.json:
+  {"name": "signpost", "image": "signpost_34.png",              # path relative to the spec file
+   "background": {"lum_min": 178, "sat_max": 26,                # flood-fill key from the border (grey-ish, bright)
+                  "pockets": {"lum_min": 150, "sat_max": 40, "keep_rects": [[x0,y0,x1,y1]]}},   # optional: enclosed grey holes
+   "parts": [
+     {"id": 1, "name": "post", "base": true},                   # base = every foreground pixel not claimed by another part
+     {"id": 2, "name": "board", "where": [                      # union of clauses; later parts override earlier ones
+        {"rect": [20, 258, 485, 515]},
+        {"polygon": [[10,10],[50,10],[30,60]]},
+        {"strip": {"x0": 240, "y0": 20, "slope": 0.058, "half_width": 15, "y_range": [0, 1010]},
+         "color": {"r": [185,255], "g": [110,255], "b": [0,100], "rb_min": 100}, "grow": 1}]}]}
+
+`color` may also be a LIST of rules (any matches); a rule can use r/g/b [lo,hi] ranges plus rb_min (R-B >=), gb_min (G-B >=)
+and rg_absmax (|R-G| <=). "grow_color": N grows the colour mask BEFORE it is intersected with the shape; "grow": N grows the
+finished clause.
+
+A clause is a shape (rect | polygon | strip; omitted = whole image) AND an optional colour test, optionally grown by N px.
+`strip` is a slanted vertical band: centre x = x0 - slope * (y - y0). Writes NAME_rgba.png, NAME_labels.png (uint8, 0 =
+background), NAME_labels_preview.png (colour overlay) and NAME_masks.json (pixel counts). OmniPart downsamples the mask to
+37x37, so parts thinner than ~1/37 of the image width will barely register. Spec: docs/design/2026-12-19-part-crafter.md.
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from part_masks.cli import main  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

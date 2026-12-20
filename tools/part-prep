@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+"""part-prep: raw image-to-3D GLB (OmniPart / TRELLIS) -> game-ready pixel-art part(s). CPU + headless Blender.
+
+  tools/part-prep IN.glb --name NAME --height 2.1 [--cutout SRC.png | --target-mean 0.35] [--tris 5000]
+                  [--split] [--no-bake-down] [--no-ground] [--bake-px 1024] [--out DIR]
+
+Order: lift textures (pooled gamma to the source brightness) -> bake-down (decimate + fresh UV + colour bake from the
+full mesh) -> pixelify (palette snap, matte, texture shrink) -> scale to real height, centre, base on the floor.
+--split writes one GLB per object (OmniPart: one per part), all left in the prop's shared frame so they stack with
+part-crafter `pos [0,0,0]`. Writes NAME[_partN]_px.glb + .source.json and NAME_prep_report.json (flags: dark, near-black,
+height, tris). Spec: docs/design/2026-12-19-part-crafter.md.
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from part_prep.cli import main  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
