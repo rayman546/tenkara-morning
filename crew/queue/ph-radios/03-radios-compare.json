@@ -6,7 +6,8 @@
   "vision": true,
   "deps": [
     "radio-a-v2",
-    "radio-b-fix"
+    "radio-b-fix",
+    "radio-b-fix-fix"
   ],
   "owns": [
     "docs/art/look-notes/ph-radios-compare.md"
