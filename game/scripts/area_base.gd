@@ -122,6 +122,11 @@ var _last_daylight_hour: float = -1.0
 ## "interact" block is the sleep target; data-driven, never hard-coded.
 var _futon_interact: Dictionary = {}
 var _futon_pos: Vector3 = Vector3.INF
+## Desk radio (G3 section 3, docs/design/2026-12-19-npc-life-g3.md): the
+## area prop with interact "id": "radio"; E reads the weather report as a
+## subtitle. Data-driven, never hard-coded.
+var _radio_interact: Dictionary = {}
+var _radio_pos: Vector3 = Vector3.INF
 var _bank_mat: ShaderMaterial = null
 var _far_bank_mat: ShaderMaterial = null
 var _leaf_mat: Material = null
@@ -405,20 +410,33 @@ func _futon_wake_fade() -> void:
 	tw.tween_callback(fade.queue_free)
 
 
-## The area prop carrying an "interact" block (the futon); stores its position
-## and returns the interact dict, or {} when the area has none.
+## Scan the area props for "interact" blocks and route each to its slot by
+## the interact dict's "id": "radio" -> _radio_interact/_radio_pos (G3),
+## everything else -> _futon_interact/_futon_pos (an omitted "id" stays "futon",
+## the pre-G3 behaviour). Returns the futon interact dict, or {} when the area
+## has none; the radio slots stay empty when there is no radio prop.
 func _find_interact_prop(data: Dictionary) -> Dictionary:
+	var futon: Dictionary = {}
+	_radio_interact = {}
+	_radio_pos = Vector3.INF
 	for raw in data.get("props", []):
 		if typeof(raw) != TYPE_DICTIONARY:
 			continue
 		var p := raw as Dictionary
 		var it: Variant = p.get("interact", null)
-		if it is Dictionary:
-			var pos: Variant = p.get("pos", null)
-			if typeof(pos) == TYPE_ARRAY and (pos as Array).size() == 3:
-				_futon_pos = _arr_vec3(pos as Array)
-			return it as Dictionary
-	return {}
+		if not (it is Dictionary):
+			continue
+		var id := str((it as Dictionary).get("id", "futon"))
+		var pos: Variant = p.get("pos", null)
+		var prop_pos: Vector3 = _arr_vec3(pos as Array) if typeof(pos) == TYPE_ARRAY and (pos as Array).size() == 3 else Vector3.INF
+		if id == "radio":
+			_radio_interact = it as Dictionary
+			_radio_pos = prop_pos
+		else:
+			_futon_interact = it as Dictionary
+			_futon_pos = prop_pos
+			futon = it as Dictionary
+	return futon
 
 
 ## Inside the futon's interact radius (data "radius_m", default 1.8 m).
@@ -430,6 +448,43 @@ func _near_futon() -> bool:
 		_angler.global_position.x - _futon_pos.x,
 		_angler.global_position.z - _futon_pos.z)
 	return d.length() <= radius
+
+
+## Inside the radio's interact radius (data "radius_m", default 1.9 m).
+func _near_radio() -> bool:
+	if _radio_interact.is_empty() or _radio_pos == Vector3.INF or _angler == null:
+		return false
+	var radius := float(_radio_interact.get("radius_m", 1.9))
+	var d := Vector2(
+		_angler.global_position.x - _radio_pos.x,
+		_angler.global_position.z - _radio_pos.z)
+	return d.length() <= radius
+
+
+## The morning weather broadcast the radio reads: today's and tomorrow's
+## forecasts through FactSheet.weather_sentence_for over the live Weather
+## (G3 section 3). Subtitle-only for now; no TTS call yet.
+func _radio_report_text() -> String:
+	var root := get_tree().root if get_tree() != null else null
+	if root == null or not root.has_node("Weather") or not root.has_node("FactSheet"):
+		return ""
+	var today := 0
+	if root.has_node("Clock"):
+		today = int(root.get_node("Clock").get("day"))
+	var weather_node := root.get_node("Weather")
+	var fact_sheet := root.get_node("FactSheet")
+	var want_today := str(fact_sheet.call("weather_sentence_for", weather_node.call("forecast", today) as Array, "today"))
+	var want_tomorrow := str(fact_sheet.call("weather_sentence_for", weather_node.call("forecast", today + 1) as Array, "tomorrow"))
+	return "Morning Weather Report — %s %s" % [want_today, want_tomorrow]
+
+
+## Show the weather report through the subtitle layer (Subtitles.show_line
+## via the AskPanel's subtitle node; its default is 4 s, the two-sentence
+## report gets 6 s). No TTS call yet (G3: subtitles only).
+func _broadcast_weather_report() -> void:
+	if _ask_panel == null or not _ask_panel.has_method("show_subtitle"):
+		return
+	_ask_panel.call("show_subtitle", _radio_report_text(), 6.0)
 
 
 ## Inside the sleep window [sleep_from_hour, sleep_to_hour), wrapping past
@@ -785,6 +840,9 @@ func _update_context_hint(_delta: float) -> void:
 		var tired_label := str(_futon_interact.get("not_tired_text", "Not tired yet"))
 		_hud.call("set_context_hint", "E %s" % (sleep_label if _futon_sleep_window() else tired_label))
 		return
+	if _near_radio():
+		_hud.call("set_context_hint", "E %s" % str(_radio_interact.get("label", "Listen to weather report")))
+		return
 	var sp := _nearest_signpost(2.0)
 	if not sp.is_empty():
 		if str(sp.get("status", "open")) == "closed":
@@ -856,6 +914,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _near_futon():
 			if _futon_sleep_window():
 				_sleep_in_futon()
+			get_viewport().set_input_as_handled()
+			return
+		if _near_radio():
+			_broadcast_weather_report()
 			get_viewport().set_input_as_handled()
 			return
 		if _near_camp_chair():
@@ -1711,12 +1773,20 @@ func _build_props(data: Dictionary) -> void:
 				_add_shade_blob(holder, shade_r, float(p.get("shade_alpha", 0.42)))
 			add_child(holder)
 		else:
-			_add_box(
-				str(p.get("name", "Prop")),
-				_arr_vec3(p.get("pos", [0.0, 0.5, 0.0])),
-				_arr_vec3(p.get("size", [1.0, 1.0, 1.0])),
-				_wrap_occlusion_material(_mat(_arr_color(p.get("color", [0.5, 0.4, 0.3])), 0.9))
-			)
+			# Model-less box prop (e.g. the player-house radio placeholder, G3
+			# section 3): the box rides inside a Prop_<i> holder like the model
+			# props, so direct area children stay holders only.
+			var holder := Node3D.new()
+			holder.name = "Prop_%d" % i
+			holder.position = _arr_vec3(p.get("pos", [0.0, 0.5, 0.0]))
+			var box := MeshInstance3D.new()
+			box.name = str(p.get("name", "Box"))
+			var bm := BoxMesh.new()
+			bm.size = _arr_vec3(p.get("size", [1.0, 1.0, 1.0]))
+			box.mesh = bm
+			box.material_override = _wrap_occlusion_material(_mat(_arr_color(p.get("color", [0.5, 0.4, 0.3])), 0.9))
+			holder.add_child(box)
+			add_child(holder)
 		i += 1
 	# The cached templates were only ever duplicated (the duplicates share their
 	# refcounted meshes/materials); free them so a headless run does not leak
