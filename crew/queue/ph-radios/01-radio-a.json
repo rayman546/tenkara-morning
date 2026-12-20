@@ -6,7 +6,7 @@
   "vision": true,
   "deps": [],
   "owns": [
-    "assets-src/models/ph_radio_a",
+    "assets-src/models/ph_radio_a/**",
     "game/assets/models/ph_radio_a.glb",
     "game/assets/models/ph_radio_a.glb.import",
     "game/assets/models/ph_radio_a.kit.json",

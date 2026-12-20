@@ -8,7 +8,7 @@
     "radio-a"
   ],
   "owns": [
-    "assets-src/models/ph_radio_b",
+    "assets-src/models/ph_radio_b/**",
     "game/assets/models/ph_radio_b.glb",
     "game/assets/models/ph_radio_b.glb.import",
     "game/assets/models/ph_radio_b.kit.json",
