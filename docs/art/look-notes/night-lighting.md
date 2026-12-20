@@ -1,70 +1,76 @@
-# Night lighting review — stream2 dusk/night/dawn (2026-12-19)
+# Night lighting review — stream2 dusk/night/dawn, r2 (2026-12-19)
 
 Scenario `tests/scenarios/night_lighting.json`, run with `GSHOT_FAST=1 tools/gshot`, output in
-`.crew-scratch/night-lighting/` (not copied into the repo). Clock paused, weather forced clear,
-`blend 1.0`, 1.5 s settle before each shot. All five frames opened.
+`.crew-scratch/night-lighting/` (not copied into the repo). Clock paused; weather override set to
+`clear` with a 0.25 s wait so `_process` can reset `blend` on the id change, then `blend` forced to
+1.0 and a 1.5 s settle before each shot (r1 bug: override and `blend` set in the same frame). All
+five frames opened against r2 `data/daylight.json` (the `run.log` in the output dir is stale from
+the r1 run; r2 evidence is the five PNGs themselves).
 
-## 01_stream2_1955_spot — stream2, hour 19.93, angler at (5.72, 1.1, 9.78)
+## 01_stream2_1955_spot — hour 19.93, angler at (5.72, 1.1, 9.78)
 
-- Scene is a cool blue-teal night: dark navy near bank, dark teal water, dim treeline.
-- **Warm spotlight pools: GONE.** The bank and signpost area are uniformly cool/dark; there is no
-  orange pool on the near bank and no warm cone anywhere in frame.
-- **Angler at the 143724 spot:** a dark figure centre-frame, but visible — hat, vest and tan
-  clothing colours come through as a brown/tan dark-lit figure against the navy bank. Not crushed
-  to black; readable at this hour despite the dark scene.
-- Water glitter: dense field of tiny pale dots across the water band; at this exposure it reads
-  as fine sparkle, moderately busy, not blinding.
-- **Thick bright vertical bars dominate this frame** (rain-like streaks over the whole frame,
-  including the sky). They appear ONLY in frames 01 and 02, not in 03/04/05. They dominate 01/02
-  and are far too strong for a forced-`clear` sky: `Weather.set_override("clear")` still shows
-  rain-like streaks at 19:55 in stream2 — worth checking whether the weather override/blend
-  actually takes effect there.
+- Cool blue-teal night: dark navy near bank and a dark navy mass across the background with
+  blurred grey sky patches — no treeline is resolvable at this spot; teal water band below.
+- **Rain streaks: ZERO.** The thick vertical bars that dominated r1's 01/02 are completely gone;
+  the ordering fix worked.
+- **Warm spotlight pools: gone.** The bank and signpost area are uniformly cool/dark — no orange
+  pool, no warm cone anywhere in frame.
+- Angler at the 143724 spot: dark figure centre-frame, hat and vest outline visible, some brown/tan
+  clothing read. Not crushed to pure black, but the dimmest of the three readable-hour frames.
+  A small NPC sprite stands by the water at left, also dark.
+- Water glitter: a darker teal band with sparse, dim pale speckle; the right half of the water
+  is darker still. Fine sparkle, the calmest water read of the set.
 
-## 02_stream2_1955_spawn — stream2, hour 19.93, spawn (2.5, 0.25, 5.0)
+## 02_stream2_1955_spawn — hour 19.93, spawn (2.5, 0.25, 5.0)
 
-- Same cool 19:55 light; still **no warm pools** — the old dusk spotlight look is not here either.
-- **Angler NOT readable:** near-black navy silhouette, darker than the angler in 01 — clothing
-  colours do not come through, only the hat/head outline separates from the ground. This is the
-  darkest angler read of the set. A second NPC sprite stands just left, also dark.
-- The same **thick bright vertical bars** as in 01 fill the frame (they are absent from 03/04/05);
-  same flag: clear-override streaks at 19:55 in stream2.
-- Water glitter: same dense pale speckle as 01; consistent, moderately noticeable at this hour.
+- Same cool 19:55 light, silhouetted conifers, no weather streaks (**rain: zero, confirmed**),
+  no warm pools.
+- **Angler NOT readable:** near-black silhouette — darker than 01; only the hat/head and vest
+  outline separate from the ground, clothing colours do not come through. Darkest angler read of
+  the set.
+- Water glitter: noticeably brighter than 01 — distinctly brighter teal water carrying roughly 4×
+  more and brighter white speckle; distinctly busier and more eye-catching than 01's darker band.
 
-## 03_stream2_2200 — stream2, hour 22.0, spawn
+## 03_stream2_2200 — hour 22.0, spawn
 
-- Night reads clearly: dark blue-grey banks, dim conifers against a lighter sky band, no warm
-  light sources at all, and no vertical bars (unlike 01/02).
-- **Angler clearly readable:** hat, skin, olive vest and tan waders all show real colour; a
-  long soft shadow extends left across the bank. Not a silhouette.
-- **Water glitter:** the most prominent it gets — bright white specks densely cover the water
-  band from edge to edge. At night this is busy; the dots are brighter than the angler's own
-  highlights and pull the eye. Candidate for a night-side dampening pass (out of scope here).
+- Clearly night: dark blue-grey banks, dim conifers, a lighter grey-blue sky band, no warm light
+  sources anywhere.
+- **Angler clearly readable:** hat, skin, vest and waders show real colour; a long, soft-edged
+  shadow extends left across the bank (soft penumbra, not a hard cut-out).
+- **Verdict: reads as cool night, not too bright.** The scene is dark overall with a blue cast;
+  it does NOT read as afternoon. The one hot spot is the water: saturated teal with bright white
+  glitter that is more eye-catching than the angler — water glitter is now the brightest element
+  in the frame.
 
-## 04_stream2_0000 — stream2, hour 0.0, spawn
+## 04_stream2_0000 — hour 0.0, spawn
 
-- Slightly brighter/clearer than 22:00: the angler and far bank read a touch more clearly here;
-  banks dark, sky band dim, no warm light, no vertical bars. Unmistakably night and clearly
-  darker than the 05:30 frame.
-- **Angler readable:** yes — full colour read (hat, vest, waders, face area), shadow visible on
-  the bank. The NPC behind is dim but its shape separates from the water.
-- Water glitter: dense bright speckle again, equally distracting as 22:00.
+- Essentially the same palette as 22:00, marginally *brighter* overall (banks and sky a touch
+  lighter than 03, as in r1); still a blue-cast night read, no afternoon feel.
+- Angler read very close to 03, a touch brighter and more saturated (skin, vest colours); colours
+  come through, long soft shadow to the left.
+- **Water glitter: effectively identical to 22:00** — the same bright white speckle at the same
+  density/brightness (measured ~1600 bright water px in both, same p99.9 ≈ 206); neither frame is
+  uniquely the brightest of the night pair.
 
-## 05_stream2_0530 — stream2, hour 5.5, spawn
+## 05_stream2_0530 — hour 5.5 dawn, spawn
 
-- **Dawn is intact and clearly warm:** near bank is warm tan, tree trunks catch warm light and
-  the foliage has a warm-lit green-yellow cast; no vertical bars. The background behind the trees
-  is dark blue-grey.
-- Water is a lighter morning blue; the glitter speckles are still there but dimmer and less
-  glaring than at 22:00/00:00 because the water surface itself is brighter.
-- Angler reads in warm light with correct colours; NPC visible to the left.
+- Warm dawn: sandy tan bank brightly lit, green conifers, brighter blue water, warm sky gradient.
+  Angler fully lit — tan waders, vest and hat all clearly coloured.
+- Shadow: still leftward like 03/04, but much fainter and low-contrast against the bright tan
+  bank, versus the strong dark shadow in 03/04; shadow sharpness is not comparable between dawn
+  and night here.
+- **Water glitter vs night:** the dawn water is a brighter blue, and the white speckle is still
+  dense and bright — in absolute brightness it looks comparable to 03/04, but against the lighter
+  dawn water the contrast is lower, so the glitter reads slightly less glaring at 05:30 than
+  against the near-black night water. Dawn is not visibly worse than night here; if glitter gets a
+  brightness pass, it should scale down at night too, not only at dawn.
 
-## Answers to the review questions
+## Summary of the r2 questions
 
-- **Warm pools at 19:55:** gone in both spot and spawn shots. ✔
-- **Angler readable at 19:55 / 22:00 / 00:00:** at the 19:55 spot (01) the angler is dark but
-  shows brown/tan clothing — readable. At the 19:55 spawn (02) the angler is a near-black navy
-  silhouette — NOT readable, the darkest of the set. Clearly readable at 22:00 and 00:00
-  (00:00 slightly brighter on the angler than 22:00).
-- **05:30 dawn:** warm bank light present, dawn unchanged/healthy. ✔
-- **Night water glitter:** dense and fairly distracting at 22:00/00:00 — the brightest element in
-  the night frames; flagged for Topher (out of scope for this pass).
+1. Rain in 01/02: **fixed** — zero streaks in both frames after the wait/override ordering fix.
+2. Warm spotlight pools at 19:55: **gone** in 01 and 02.
+3. 22:00 and 00:00 now **read as cool night**, not too bright / not afternoon-like; angler is
+   readable with soft long shadows. The only too-bright element at night is the water glitter
+   (brightest thing in 03/04), which 19:55 (01/02) shares at somewhat lower intensity.
+4. Dawn 05:30 glitter is comparable in absolute brightness to the night frames but less glaring
+   against the brighter water.
