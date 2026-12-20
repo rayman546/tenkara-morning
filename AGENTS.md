@@ -86,7 +86,8 @@ probe script must call `quit()` on every path or it hangs.
 | `tools/tile-install <png\|dir> [--name N] [--replace] [--dry-run]` | Installs 64×64 ground tiles (1 m at 64 px/m) from `~/Games/vibes/tenkara-reference/trellis-test/out/` into `game/assets/textures/tiles/`; checks opaque + palette; writes `.source.json`; then `--import`. |
 | `tools/model-install assets-src/models/<name>` | Copies a blendkit-stamped model into `game/assets/models/<name>.glb` (+ `.kit.json`). |
 | `tools/model-install --external <glb> [--name N] [--kind prop\|terrain\|building] [--source TEXT] [--replace] [--dry-run]` | Installs a Claude/Colab TRELLIS asset from `~/Games/vibes/tenkara-reference/trellis-test/out/`; checks GLB 2.0/size/tri budget, copies `.kit.json`, writes `<name>.source.json`; then `--import`. |
-| `tools/model-shot <file.glb> [--area stream2\|pond\|town] [--material rock\|ground\|gltf] [--at "dx,dz[,rot,scale];..."]` | Renders the model in the REAL area next to the angler (game light/shaders/camera/tilt-shift) to `shots/models/`. `--terrain [SOCKET]` previews a terrain piece with the area ground hidden. Always READ this frame. |
+| `tools/part-crafter <validate\|build\|sheet\|install\|all> <assembly.json> [--out DIR] [--no-sheet] [--install] [--replace] [--dry-run]` | **Multi-part 3D prop assembly** (CPU + headless Blender 5.3, zero GPU contention with Qwen4): combines Colab TRELLIS `.glb` bases with procedural primitives (`box`/`cyl`/`sphere`/`ring`/`plane` w/ Closest-filtered PNGs), resolves `attach_to` bbox anchors/sockets, checks seam gaps (`_report.json`), keeps named animation pivot nodes (`merge: false`), merges provenance into `.source.json`, renders 6-view `_sheet.png`, and installs to `game/assets/models/`. Spec: `docs/design/2026-12-19-part-crafter.md`. **Not for characters** (characters stay 2D `Sprite3D` via `char-build`). |
+| `tools/model-shot <file.glb> [--area <any scene on area_base>] [--snap] [--grounded] [--material rock\|ground\|gltf] [--at "dx,dz[,rot,scale];..."]` | Renders the model in the REAL area next to the angler (game light/shaders/camera/tilt-shift) to `shots/models/`. `--grounded` lifts centered TRELLIS/Colab meshes onto the floor; `--terrain [SOCKET]` previews a terrain piece with the area ground hidden. Always READ this frame. |
 | `tools/terrain-bake` / `tools/terrain-check <file.glb> <checks.json>` / `terrainlib.py` | Bake height grids; measure surface heights at named points, steepest steps along slope lines, `.kit.json` sockets; PASS/FAIL each, then `TERRAIN-CHECK {json}`. |
 | `tools/look_stats.py`, `tools/look_compare.py` | Frame metrics vs HD-2D references; labeled side-by-side sheets. Use these instead of writing PIL scripts, then READ the output. |
 | `tools/anim-chop`, `tools/comfy-repaint`, `tools/strip-batch` | Misc proven pixel utilities. `tools/GODOT-NOTES.md` = blendkit GLB import (forward -Z, up +Y, headless rules). |
@@ -126,12 +127,25 @@ Fishing signals, footsteps, coin sound. `Sfx.play("name", db)`. Files `game/asse
 `tools/sfx-synth.py`; Topher may swap any for a real recording with the same name; ambience loops via
 `.import` `edit/loop_mode=2`. Muted in gshot (`GSHOT_SOUND=1` to hear).
 
-## 3D models (blendkit)
+## 3D models (Colab TRELLIS, `tools/part-crafter`, blendkit)
 
-Rocks, trees, logs, stalls, bank pieces, buildings, terrain are low-poly blendkit models; never meshes
-generated in GDScript. NPCs and the angler stay 2D sprites.
+Rocks, trees, logs, stalls, bank pieces, buildings, terrain are 3D `.glb` models; never meshes
+generated in GDScript. **NPCs, pets, and the angler stay 2D `Sprite3D` sprites (`tools/char-build`)** —
+never glue separate TRELLIS limb meshes together.
 
-- Model dirs in `assets-src/models/<name>/`. Loop for every model: `$BK/bk-start <category> <name>
+- **Single-piece props (rocks, boulders, crates, logs):** prefer **Colab TRELLIS** (keeps Qwen4 live
+  on `:8083`) → `tools/model-install --external` → `godot --headless --path . --import` →
+  `tools/model-shot --grounded` (READ the frame). Use blendkit directly when crisp painted faces or
+  exact geometric shapes matter and GPU is free.
+- **Complex multi-part props (`trail_lantern`, `signpost`, `display_rack`, stalls, carts, moving/swinging
+  parts, crisp painted panels):** generate sculpted bases in Colab TRELLIS, author
+  `assets-src/models/<name>/assembly.json` (spec `docs/design/2026-12-19-part-crafter.md`), and run:
+  `tools/part-crafter all assets-src/models/<name>/assembly.json` (runs CPU + headless Blender 5.3
+  alongside Qwen4). Check `_report.json` seam distances, **OPEN `_sheet.png`**, then
+  `tools/part-crafter install ...` → `godot --headless --path . --import` → `tools/model-shot` (READ).
+  Use `"merge": false, "pivot_anchor": "top"` on swinging/rotating sub-parts so Godot gets a clean
+  pivot node.
+- **Blendkit model dirs** in `assets-src/models/<name>/`. Loop for every blendkit model: `$BK/bk-start <category> <name>
   assets-src/models/<name>` → fill `plan.json` (summary 20+ chars, parts with sizes in metres, budgets)
   BEFORE first run → `$BK/bk-run assets-src/models/<name>/<name>.py` → fix every VERIFY FAIL with its
   numbers → READ `out/draft/<name>_sheet.png` and list visible flaws → `$BK/bk-review assets-src/models/

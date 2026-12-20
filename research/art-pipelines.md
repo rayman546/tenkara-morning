@@ -48,3 +48,14 @@ the archived `docs/archive/GEMINI-SPRITE-RESEARCH.md`.
 
 - Keep-on-Nano-Banana vs move-to-local split (raw 12-12 §6): hero turnarounds/key art on Nano Banana;
   high-volume variants, icons and tileable textures local.
+- **Multi-part 3D props vs characters (2026-12-19 research + Topher decision):**
+  - **Complex props** (thin overhangs, hooks, swinging lanterns, crisp painted panels): split into
+    smaller sub-meshes — generate sculpted/organic bases on **Colab TRELLIS** (keeps Qwen4 live on
+    `:8083`), add crisp primitives/panels/pivots via **`tools/part-crafter`**
+    (`docs/design/2026-12-19-part-crafter.md`). Avoids thin-feature collapse, blurry bakes, and lost
+    back faces seen in `ph_radio_a_tb`.
+  - **Characters (angler, NPCs, pets):** keep as **2D `Sprite3D` via `tools/char-build`** for
+    authentic HD-2D look + easy modular outfit layers. Do **NOT** glue separate plain TRELLIS limb
+    calls together (proportion/seam/lighting mismatch). If 3D characters are ever explored later, use
+    single-shot part-aware generators (**PartCrafter** / **OmniPart**) that emit aligned parts in one
+    shared coordinate frame, then clean/rig in Blender + stepped toon shader (check licensing first).

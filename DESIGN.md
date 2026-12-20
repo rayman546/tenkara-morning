@@ -378,12 +378,23 @@ post-processing"). References (Octopath screenshots) live outside the public rep
   swim (16 frames) + hooked (8 frames, mouth points) for fish; 7 of 12 species are animated so far
   (`~/Projects/sprite-kit/out/`); **install contract undecided** — do not copy output into
   `game/assets/` until Topher decides (J1). Outputs clean: no line/hook/bait/rod baked in.
-- **3D models:** blendkit `~/Games/blender-assets/blendkit/` (Blender 5.3 headless, no rigging/
-  animation): rocks, trees, logs, stalls, bank pieces, buildings, terrain. Model dirs in
-  `assets-src/models/<name>/`. TRELLIS/Colab assets installed via `tools/model-install --external`;
-  always verify in-game with `tools/model-shot` and read the frame.
-  Blendkit axes: metres, forward +Y, up +Z, origin at floor centre; in game forward +Y faces away from
-  camera. Budgets: stone 40–200 tris, boulder 150–800, prop 200–1500, tree 400–3000, <= 4 materials.
+- **3D models:** simple single-piece props (rocks, boulders, logs, crates) use Colab TRELLIS →
+  `tools/model-install --external` (keeps Tomato's GPU free for Qwen4 on `:8083`) or blendkit
+  `~/Games/blender-assets/blendkit/` (Blender 5.3 headless, no rigging/animation).
+  **Complex multi-part props** (`trail_lantern`, `signpost`, `display_rack`, stalls, carts, anything
+  with thin hooks/chains, crisp painted panels, or swinging animation pivots) use **Colab TRELLIS**
+  for sculpted bases + **`tools/part-crafter`** (`assets-src/models/<name>/assembly.json`, spec
+  `docs/design/2026-12-19-part-crafter.md`) to assemble sub-meshes, attach procedural primitives or
+  Closest-filtered panels, check AABB seam gaps, preserve named animation pivot nodes, emit merged
+  `.source.json` provenance, and render a 6-view sheet before `install`.
+  **Characters (angler, NPCs, pets) stay 2D `Sprite3D` via `tools/char-build`** — do NOT glue
+  separate TRELLIS limb meshes together (if 3D characters are ever explored later, use single-shot
+  part-aware generators like PartCrafter/OmniPart).
+  Always verify every installed model in-game with `tools/model-shot` and read the frame.
+  Model dirs in `assets-src/models/<name>/`. Blendkit/part-crafter axes: metres, forward +Y, up +Z,
+  origin at floor centre; in game forward +Y faces away from camera. Budgets: stone 40–200 tris,
+  boulder 150–800, prop 200–1500 (complex assembled props up to spec budget), tree 400–3000, <= 4
+  materials (simple props).
 - **Interiors:** area JSON `room_scene` points at GLB/scene, floor y=0.0, threshold aligned to
   `camera_zones` boxes / `decks`. Occlusion wraps whole RoomShell subtree. Contract details:
   `docs/art/look-notes/m27-camera-zones-interiors.md`.
