@@ -1,12 +1,12 @@
 {
  "name": "ph_radio_a",
  "category": "small_prop",
- "glb_sha": "b470ca3bc32c764400d19623fac0d47c48315fd8677ed67bc4e22111febacbbd",
- "script_sha": "54b88945d2052e5ba07c456b137e9e47527e2a964f6690d320b2742a1e3d0129",
- "plan_sha": "03033831b20ee482d377b614cb76953cd49f373bc07f5099f837fcf34bf347d9",
+ "glb_sha": "b714819050f01d332518a4e13e14c41399c1384037aae651bb15a284af0866dc",
+ "script_sha": "53d40f08ab08780b58084eda6f7359eacb46fe80f5251d512749d5adb08f8cb5",
+ "plan_sha": "f66bfc6b3f77ef3c57a91681d55d2b65866adc601f86e9ec82593f4acd48c09c",
  "reviews": 2,
  "review_mode": "vision",
- "tris": 936,
- "kb": 46,
- "finalized_at": 1797729539.8856566
+ "tris": 1644,
+ "kb": 89,
+ "finalized_at": 1797731374.4726086
 }

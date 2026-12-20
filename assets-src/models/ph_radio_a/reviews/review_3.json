@@ -1,0 +1,9 @@
+{
+ "n": 3,
+ "flaws": "vs radioA ref: cedar reads darker/duller than the ref mid-brown (studio lamp is neutral, albedo kept low per sun_energy 9.5); dial needle small at this framing; cord loop is a simple torus, not a coiled cord like the ref",
+ "fixes": "v2 adds pixel-art textures with closest filtering (cedar streaks tile, cloth weave, dial ticks+needle, rear vents/battery/socket), chamfered cabinet bevel 0.008, stepped knobs, cord loop below rear socket; UV orientation verified on contact sheet front+rear tiles: dial/grille right-side up, rear layout unmirrored as seen from behind",
+ "mode": "vision",
+ "sheet_sha": "340a3131e804fed85c51e63b6a4c2f36d7036f7fa641867c69ecb7d029369062",
+ "script_sha": "814e25595f35623df3640512e4112bea7689ae71ca8fb4d159991fae25f147ea",
+ "time": 1797731059.310106
+}
