@@ -1,0 +1,9 @@
+{
+ "n": 2,
+ "flaws": "remaining differences from radioA reference are lighting/material-render only: studio light washes the cream grille toward sage and brass slats toward gold; battery seam now visible but subtle; cord block small vs the ref coiled cord (block-only by design doc)",
+ "fixes": "no change needed because: geometry now matches the reference proportions in all six views; colour drift is from the neutral studio lamp, albedos are locked by the design spec",
+ "mode": "vision",
+ "sheet_sha": "8fe956b28c548d5c605725b97361bf10a73a38f8c3cf0a8261b3795b94411017",
+ "script_sha": "54b88945d2052e5ba07c456b137e9e47527e2a964f6690d320b2742a1e3d0129",
+ "time": 1797729537.6516938
+}
