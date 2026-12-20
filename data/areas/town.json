@@ -78,16 +78,21 @@
 		{"model": "res://game/assets/models/p_bicycle.glb", "pos": [4.5, 0.3, 18.0], "rot_y": 30, "target_height_m": 1.05, "solid": false},
 		{"model": "res://game/assets/models/p_bicycle.glb", "pos": [22.5, 0.3, -29.5], "rot_y": 210, "target_height_m": 1.05, "solid": false},
 		{"model": "res://game/assets/models/p_laundry_pole.glb", "pos": [13.6, 0.3, 29.0], "rot_y": 0, "target_height_m": 1.9, "solid": false},
-		{"model": "res://game/assets/models/p_laundry_pole.glb", "pos": [30.5, 0.3, 26.5], "rot_y": 90, "target_height_m": 1.9, "solid": false}
+		{"model": "res://game/assets/models/p_laundry_pole.glb", "pos": [30.5, 0.3, 26.5], "rot_y": 90, "target_height_m": 1.9, "solid": false},
+		{"model": "res://game/assets/models/display_rack.glb", "pos": [23.2, 0.3, -2.6], "rot_y": 0, "target_height_m": 1.78, "solid": true},
+		{"model": "res://game/assets/models/trail_lantern.glb", "pos": [-48.5, 0.3, -1.6], "rot_y": 90, "target_height_m": 2.2, "solid": true},
+		{"model": "res://game/assets/models/trail_lantern.glb", "pos": [48.5, 0.3, -1.6], "rot_y": -90, "target_height_m": 2.2, "solid": true}
 	], "lights": [
 		{"pos": [6.0, 3.0, 2.6], "color": [1.0, 0.82, 0.55], "energy": 2.2, "range": 7.0},
 		{"pos": [-6.0, 3.0, -2.6], "color": [1.0, 0.82, 0.55], "energy": 2.2, "range": 7.0},
 		{"pos": [2.6, 3.0, -14.0], "color": [1.0, 0.82, 0.55], "energy": 2.2, "range": 7.0},
 		{"pos": [-2.6, 3.0, 14.0], "color": [1.0, 0.82, 0.55], "energy": 2.2, "range": 7.0},
-		{"pos": [10.0, 3.0, -2.6], "color": [1.0, 0.82, 0.55], "energy": 2.2, "range": 7.0}
+		{"pos": [10.0, 3.0, -2.6], "color": [1.0, 0.82, 0.55], "energy": 2.2, "range": 7.0},
+		{"pos": [-48.5, 1.85, -1.6], "color": [1.0, 0.78, 0.48], "energy": 2.4, "range": 6.0},
+		{"pos": [48.5, 1.85, -1.6], "color": [1.0, 0.78, 0.48], "energy": 2.4, "range": 6.0}
 	], "lanes": [], "signposts": [
-		{"id": "exit_W", "label": "Cedar Brook (upper)", "pos": [-50.0, 0.3, 0.0], "target_area": "stream2", "target_scene": "res://game/scenes/stream2.tscn", "status": "open", "direction": "W", "branch": "running_water"},
-		{"id": "exit_E", "label": "Circumference Pond", "pos": [50.0, 0.3, 0.0], "target_area": "circumference_pond", "target_scene": "res://game/scenes/circumference_pond.tscn", "status": "open", "direction": "E", "branch": "still_water"},
+		{"id": "exit_W", "label": "Cedar Brook (upper)", "pos": [-50.0, 0.3, 0.0], "target_area": "stream2", "target_scene": "res://game/scenes/stream2.tscn", "status": "open", "direction": "W", "branch": "running_water", "model": "res://game/assets/models/signpost.glb", "target_height_m": 2.1, "rot_y": -90},
+		{"id": "exit_E", "label": "Circumference Pond", "pos": [50.0, 0.3, 0.0], "target_area": "circumference_pond", "target_scene": "res://game/scenes/circumference_pond.tscn", "status": "open", "direction": "E", "branch": "still_water", "model": "res://game/assets/models/signpost.glb", "target_height_m": 2.1, "rot_y": 90},
 		{"id": "exit_N", "label": "Alpine Trail", "pos": [0.0, 0.3, -50.0], "target_area": "", "target_scene": "", "status": "closed", "direction": "N", "branch": "alpine", "rot_y": 0.0, "message": "Alpine Trail — not open yet (road crew clearing the pass)"},
 		{"id": "exit_S", "label": "Coast Road", "pos": [0.0, 0.3, 50.0], "target_area": "", "target_scene": "", "status": "closed", "direction": "S", "branch": "coast", "rot_y": 0.0, "message": "Coast Road — not open yet (supply cart parked ahead)"},
 		{"id": "reserved_NE", "label": "Northeast Trail", "pos": [35.57, 0.3, -35.57], "target_area": "", "target_scene": "", "status": "closed", "direction": "NE", "branch": "reserved", "rot_y": 45.0, "message": "Northeast Trail — not open yet"},
