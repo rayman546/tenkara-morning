@@ -1,0 +1,9 @@
+{
+ "n": 6,
+ "flaws": "cord is now a doubled flat coil (two stacked dark rings) - closer to a folded cord but still not the ref's tangled bundle; acceptable at game scale",
+ "fixes": "added second offset cord ring so the loop reads folded; everything else verified on this sheet: warm cedar, pale cream weave, readable dial needle at square 2:1 pixels, dark cord below socket in rear/top/side tiles",
+ "mode": "vision",
+ "sheet_sha": "6c0a29cae04b472ac097c24cd1f5555599b60543ded7dfb95acb80936bf67b50",
+ "script_sha": "53d40f08ab08780b58084eda6f7359eacb46fe80f5251d512749d5adb08f8cb5",
+ "time": 1797731374.4190152
+}

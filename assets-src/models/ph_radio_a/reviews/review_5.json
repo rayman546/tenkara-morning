@@ -1,0 +1,9 @@
+{
+ "n": 5,
+ "flaws": "reviewer fixes landed: cord is dark rubber hanging below socket (rear tile), cedar warm mid-brown, needle readable; remaining: cord loop is a single flat ring, not a coiled bundle; studio lamp still cools colours slightly vs the ref",
+ "fixes": "dial box aspect now 2:1 matching dial_a.png (square pixels); material budget kept at 6 by merging to one brass + dedicated cord_dark rubber; cedar/cloth albedos raised for in-game readability",
+ "mode": "vision",
+ "sheet_sha": "68a791e21c574772f2a0f23eabc17944f9cf7f11dad85b1539bc6c10824fbb44",
+ "script_sha": "6b4fc8958e01f903e1b7ee91f5b2de5a6bd94a36dfdbf5c47b6d713ea1732519",
+ "time": 1797731352.9228995
+}
