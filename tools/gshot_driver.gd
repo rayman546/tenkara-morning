@@ -83,6 +83,14 @@ func _place_model(step: Dictionary) -> String:
 		if a.size() > 2: inst.rotation_degrees.y = float(a[2])
 		if a.size() > 3: inst.scale = Vector3.ONE * float(a[3])
 		holder.add_child(inst)
+		if bool(step.get("grounded", false)):
+			var low := INF
+			for mi in inst.find_children("*", "MeshInstance3D", true, false):
+				var bb := (mi as MeshInstance3D).get_aabb()
+				for c in 8:
+					var corner := bb.position + bb.size * Vector3(c & 1, (c >> 1) & 1, (c >> 2) & 1)
+					low = minf(low, ((mi as MeshInstance3D).global_transform * corner).y)
+			if low < INF: inst.position.y += inst.position.y - low
 		if mat != null:
 			for mi in inst.find_children("*", "MeshInstance3D", true, false):
 				(mi as MeshInstance3D).material_override = mat

@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """model-shot: see a .glb model IN THE GAME (real area, light, shaders, camera, angler for scale). Crew tool.
 
-    tools/model-shot game/assets/models/<name>.glb [--area stream|stream2|pond|hub|town] [--snap] [--material rock|ground|gltf]
+    tools/model-shot game/assets/models/<name>.glb [--area <any scene on area_base>] [--snap] [--grounded] [--material rock|ground|gltf]
                      [--at "dx,dz[,rot_y_deg[,scale]];dx,dz..."] [--out shots/models]
 
-  --area      which area scene to load (default stream2). The camera, sun, tone and tilt-shift are the game's own.
   --material  rock / ground: put the game's rock.gdshader / ground.gdshader on every mesh (how a Blender rock or
               bank piece will really look); gltf (default): keep the materials from the .glb.
   --terrain [SOCKET]  preview a terrain piece: hide the area's own ground, water, rocks, trees and foreground, and place
               ONE copy so the piece's spawn socket (from <name>.kit.json next to the glb: SOCKET, else the first socket
               whose name starts with "spawn", else the piece origin) sits under the angler's feet. Ignores --at.
               The area's water box is hidden too: the frame shows the bare shell (no water plane is in the glb).
+  --area      any game/scenes/*.tscn built on area_base.gd, found automatically, interiors too (default stream2).
+              The camera, sun, tone and tilt-shift are the game's own.
+  --grounded  lift each copy so its lowest vertex touches the floor (use for centred TRELLIS/Colab meshes).
   --snap      sit each copy on the area's terrain (AreaGeo.ground_y at its x,z), e.g. a tree on stream2's far tier.
               Without it every copy sits at the angler's feet height.
   --at        where to put copies, in metres relative to the angler's feet: +x right, -z away from the camera
@@ -27,8 +29,19 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-AREAS = {"stream2": "res://game/scenes/stream2.tscn", "pond": "res://game/scenes/pond.tscn",
-         "town": "res://game/scenes/town.tscn"}   # stream + hub retired 2026-12-13
+
+
+def _discover_areas() -> dict:
+    """Every game/scenes/*.tscn built on area_base.gd is an area (pond, stream2, town, circumference_pond,
+    fish_market, player_house, test_interior, ...): new areas show up here without editing this tool."""
+    out = {}
+    for f in sorted((ROOT / "game/scenes").glob("*.tscn")):
+        if f.stem != "area_base" and "area_base" in f.read_text(errors="ignore"):
+            out[f.stem] = f"res://game/scenes/{f.name}"
+    return out
+
+
+AREAS = _discover_areas()
 
 
 def spawn_socket(glb: Path, name: str):
@@ -55,6 +68,9 @@ def main() -> int:
     ap.add_argument("--at", default="1.6,0.2")
     ap.add_argument("--out", default="shots/models")
     ap.add_argument("--snap", action="store_true")
+    ap.add_argument("--grounded", action="store_true",
+                    help="lift each copy so the lowest point of its mesh sits on the floor (TRELLIS/Colab meshes are "
+                         "centred on their middle, so without this the lower half is buried)")
     ap.add_argument("--terrain", nargs="?", const="", default=None, metavar="SOCKET")
     a = ap.parse_args()
     glb = Path(a.glb).resolve()
@@ -66,7 +82,7 @@ def main() -> int:
         print("FAIL --at entries need at least dx,dz")
         return 1
     shot = f"{glb.stem}_{a.area}"
-    model = {"model": str(glb), "at": at, "material": a.material, "snap": a.snap}
+    model = {"model": str(glb), "at": at, "material": a.material, "snap": a.snap, "grounded": a.grounded}
     steps = [{"wait": 0.4}]
     if a.terrain is not None:
         sock, err = spawn_socket(glb, a.terrain)
