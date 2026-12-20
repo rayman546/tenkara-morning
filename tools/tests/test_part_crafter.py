@@ -261,5 +261,154 @@ class TestPartCrafterSpec(unittest.TestCase):
             self.assertEqual(sheet.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
 
 
+class CriticRulesTest(unittest.TestCase):
+    """Pure-Python verdict rules (no Blender)."""
+
+    def setUp(self) -> None:
+        from part_crafter import critic_rules as r
+        self.r = r
+        self.th = r.thresholds({})
+
+    def test_thresholds_override_and_ignore_junk(self) -> None:
+        th = self.r.thresholds({"critic": {"min_visible": 0.3, "bogus": 1, "warn_visible": "x"}})
+        self.assertEqual(th["min_visible"], 0.3)
+        self.assertEqual(th["warn_visible"], self.r.DEFAULTS["warn_visible"])
+        self.assertNotIn("bogus", th)
+
+    def test_buried_is_an_error_mostly_hidden_a_warning(self) -> None:
+        w, e = self.r.evaluate_part({"id": "strap", "visible_frac": 0.05, "islands": 1, "floaters": []}, self.th)
+        self.assertTrue(e and "buried" in e[0])
+        w, e = self.r.evaluate_part({"id": "strap", "visible_frac": 0.3, "islands": 1, "floaters": []}, self.th)
+        self.assertFalse(e)
+        self.assertTrue(any("mostly hidden" in x for x in w))
+        w, e = self.r.evaluate_part({"id": "strap", "visible_frac": 0.9, "islands": 1, "floaters": []}, self.th)
+        self.assertEqual((w, e), ([], []))
+
+    def test_floating_and_embedded_pairs(self) -> None:
+        pair = {"child": "c", "parent": "p", "surface_gap_m": 0.19, "penetration_max_m": 0.0}
+        w, e = self.r.evaluate_pair(pair, 0.04, self.th)
+        self.assertTrue(any("floating" in x for x in w))
+        pair = {"child": "c", "parent": "p", "surface_gap_m": 0.0, "penetration_max_m": 0.2}
+        w, e = self.r.evaluate_pair(pair, 0.04, self.th)
+        self.assertTrue(any("embedded" in x for x in w))
+        pair = {"child": "c", "parent": "p", "surface_gap_m": 0.01, "penetration_max_m": 0.01}
+        self.assertEqual(self.r.evaluate_pair(pair, 0.04, self.th), ([], []))
+
+    def test_fragmented_vs_floaters(self) -> None:
+        w, _ = self.r.evaluate_part({"id": "cage", "visible_frac": 1.0, "islands": 387, "floaters": [3, 2], "floater_tris": 5}, self.th)
+        self.assertTrue(any("fragmented" in x for x in w) and not any("floaters" in x for x in w))
+        w, _ = self.r.evaluate_part({"id": "frame", "visible_frac": 1.0, "islands": 4, "floaters": [6, 4], "floater_tris": 10}, self.th)
+        self.assertTrue(any("floaters" in x for x in w))
+
+    def test_summarize_empty_and_full(self) -> None:
+        self.assertEqual(self.r.summarize([], [])["min_visible_frac"], 1.0)
+        s = self.r.summarize([{"surface_gap_m": 0.1, "penetration_max_m": 0.0}], [{"visible_frac": 0.4}])
+        self.assertEqual((s["worst_gap_m"], s["min_visible_frac"]), (0.1, 0.4))
+
+
+class CriticVisionTest(unittest.TestCase):
+    """The advisory vision pass: parsing, prompt, warning mapping. No network."""
+
+    def setUp(self) -> None:
+        from part_crafter import critic_vision as cv
+        self.cv = cv
+
+    def test_parse_fenced_and_noisy_json(self) -> None:
+        txt = 'Sure!\n```json\n{"observations":[{"id":"a","note":"touching"}],"overall":"issues","parts":[{"id":"a","issues":[{"type":"floating","severity":"warn","note":"gap"}]}]}\n```\nthanks'
+        r = self.cv.parse_response(txt)
+        self.assertEqual(r["overall"], "issues")
+        self.assertEqual(r["parts"][0]["issues"][0]["type"], "floating")
+        self.assertEqual(r["observations"][0]["id"], "a")
+
+    def test_parse_sanitises_unknown_values_and_junk(self) -> None:
+        r = self.cv.parse_response('{"parts":[{"id":"a","issues":[{"type":"weird","severity":"fatal","note":"x"},{"note":""}]},{"nope":1}]}')
+        i = r["parts"][0]["issues"][0]
+        self.assertEqual((i["type"], i["severity"]), ("other", "info"))
+        self.assertEqual(len(r["parts"]), 1)
+
+    def test_parse_failures_never_raise(self) -> None:
+        for bad in ("", "no json here", "{not json}", "[1,2]"):
+            r = self.cv.parse_response(bad)
+            self.assertEqual(r["parts"], [])
+
+    def test_only_warn_severity_becomes_a_report_warning(self) -> None:
+        res = {"parts": [{"id": "a", "issues": [{"type": "floating", "severity": "warn", "note": "gap"},
+                                                {"type": "other", "severity": "info", "note": "meh"}]}]}
+        self.assertEqual(self.cv.to_warnings(res), ["[vision] a: floating: gap"])
+
+    def test_prompt_lists_parts_and_geometry(self) -> None:
+        spec = {"parts": [{"id": "post", "kind": "glb"}, {"id": "strap", "kind": "prim", "primitive": "box", "attach_to": "post", "anchor": "top"}]}
+        rep = {"size_m": {"width": 1, "depth": 2, "height": 3},
+               "critic": {"parts": [{"id": "strap", "visible_frac": 0.8}], "pairs": [{"child": "strap", "surface_gap_m": 0.012}]}}
+        t = self.cv.build_prompt("thing", spec, rep, ["strap"])
+        self.assertIn("strap: box; attached to post at its top; 80% of surface visible; surface gap to parent 0.012 m", t)
+        self.assertIn("JSON only", t)
+
+    def test_review_without_key_or_sheet_is_a_soft_error(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            r = self.cv.review(Path(td), "x", {}, {}, key="k")
+            self.assertIn("no contact sheet", r["error"])
+            self.assertEqual(r["parts"], [])
+
+
+@unittest.skipUnless(shutil.which("blender"), "blender not installed")
+class CriticGeometryTest(unittest.TestCase):
+    """Seeded-failure assemblies: the critic must catch what the old bounding-box seam check let through."""
+
+    def _build(self, parts: list[dict], **extra) -> dict:
+        with tempfile.TemporaryDirectory() as td:
+            d = Path(td)
+            spec = {"name": "critic_probe", "kind": "prop", "max_gap_m": 0.04,
+                    "materials": {"m": {"color": [0.4, 0.3, 0.2], "metallic": 0.0, "roughness": 0.9}}, "parts": parts}
+            spec.update(extra)
+            (d / "a.json").write_text(json.dumps(spec), encoding="utf-8")
+            rc, data, txt = _run_cli(["build", str(d / "a.json"), "--out", str(d / "out"), "--no-sheet"])
+            rep = json.loads((d / "out" / "critic_probe_report.json").read_text(encoding="utf-8"))
+            return rep
+
+    BEAM = {"id": "beam", "kind": "prim", "primitive": "box", "size": [0.4, 0.2, 0.2], "material": "m"}
+
+    def test_touching_child_is_clean(self) -> None:
+        rep = self._build([self.BEAM, {"id": "c", "kind": "prim", "primitive": "box", "size": [0.1, 0.1, 0.1], "material": "m",
+                                       "attach_to": "beam", "anchor": "top", "offset": [0, 0, 0.05]}])
+        self.assertEqual((rep["warnings"], rep["errors"]), ([], []))
+        pair = rep["critic"]["pairs"][0]
+        self.assertEqual(pair["surface_gap_m"], 0.0)
+
+    def test_floating_child_is_flagged_even_inside_parent_bbox(self) -> None:
+        # Bounding boxes overlap (child centred inside the beam's box) but a hollow-ish gap exists: a ring around a thin post.
+        rep = self._build([
+            {"id": "post", "kind": "prim", "primitive": "cyl", "radius": 0.02, "height": 1.0, "material": "m"},
+            {"id": "ring", "kind": "prim", "primitive": "ring", "radius": 0.15, "tube": 0.01, "material": "m",
+             "attach_to": "post", "anchor": "center"}])
+        pair = rep["critic"]["pairs"][0]
+        self.assertGreater(pair["surface_gap_m"], 0.10)
+        self.assertEqual(pair["surface_gap_m"], rep["seam_checks"][0]["gap_m"])
+        self.assertEqual(rep["seam_checks"][0]["aabb_gap_m"], 0.0)   # what the old check saw
+        self.assertTrue(any("floating" in w for w in rep["warnings"]))
+
+    def test_buried_child_is_an_error(self) -> None:
+        # Synthetic: a part smaller than the beam it is centred inside is swallowed whole. (The real draft strap on the
+        # lantern turned out NOT to be buried: it poked out of the beam like a tab. Geometry cannot call that wrong.)
+        rep = self._build([self.BEAM, {"id": "strap", "kind": "prim", "primitive": "box", "size": [0.06, 0.1, 0.1],
+                                       "material": "m", "attach_to": "beam", "anchor": "center"}])
+        strap = [p for p in rep["critic"]["parts"] if p["id"] == "strap"][0]
+        self.assertLess(strap["visible_frac"], 0.15)
+        self.assertFalse(rep["ok"])
+        self.assertTrue(any("buried" in e for e in rep["errors"]))
+
+    def test_wrapping_strap_larger_than_beam_is_fine(self) -> None:
+        rep = self._build([self.BEAM, {"id": "strap", "kind": "prim", "primitive": "box", "size": [0.06, 0.26, 0.26],
+                                       "material": "m", "attach_to": "beam", "anchor": "center"}])
+        self.assertTrue(rep["ok"], rep["errors"])
+
+    def test_prism_builds(self) -> None:
+        rep = self._build([self.BEAM, {"id": "roof", "kind": "prim", "primitive": "prism", "size": [0.4, 0.3, 0.15],
+                                       "material": "m", "attach_to": "beam", "anchor": "top", "offset": [0, 0, 0.075]}])
+        roof = [p for p in rep["parts"] if p["id"] == "roof"][0]
+        self.assertEqual(roof["tris"], 8)   # 2 triangles + 3 quads (6 tris) = 8
+        self.assertTrue(rep["ok"], rep["errors"])
+
+
 if __name__ == "__main__":
     unittest.main()

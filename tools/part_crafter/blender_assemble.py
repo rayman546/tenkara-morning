@@ -23,6 +23,7 @@ if str(_HERE) not in sys.path:
     sys.path.insert(0, str(_HERE))
 
 import spec as pc_spec  # noqa: E402
+import critic as pc_critic  # noqa: E402
 
 
 def _clear_scene() -> None:
@@ -138,6 +139,14 @@ def _create_primitive(part: dict, materials: dict[str, bpy.types.Material],
     if prim == "box":
         sx, sy, sz = (float(v) for v in part["size"])
         bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((sx, sy, sz, 1.0)))
+    elif prim == "prism":
+        # Triangular prism: triangle in the XZ plane (apex at +Z, base along X), extruded along Y. Gable roofs, arrowheads
+        # (rotate about Y to aim the apex), wedges.
+        sx, sy, sz = (float(v) for v in part["size"])
+        v = [bm.verts.new(c) for c in ((-sx / 2, -sy / 2, -sz / 2), (sx / 2, -sy / 2, -sz / 2), (0.0, -sy / 2, sz / 2),
+                                       (-sx / 2, sy / 2, -sz / 2), (sx / 2, sy / 2, -sz / 2), (0.0, sy / 2, sz / 2))]
+        for idx in ((0, 2, 1), (3, 4, 5), (0, 1, 4, 3), (1, 2, 5, 4), (2, 0, 3, 5)):
+            bm.faces.new([v[i] for i in idx])
     elif prim == "cyl":
         r = float(part["radius"])
         r2 = float(part.get("radius_top", r))
@@ -341,6 +350,66 @@ def _render_sheet(sheet_path: Path, size: tuple[int, int] = (360, 270)) -> None:
     bpy.data.cameras.remove(cam_data)
 
 
+def _render_crops(crops_dir: Path, ordered: list[dict], part_bboxes: dict, size: tuple[int, int] = (384, 288)) -> list[str]:
+    """One zoomed strip per attached child (3/4, front, right; orthographic, framed on the child with context) for the
+    vision critic. Returns the written file paths."""
+    import numpy as np
+
+    kids = [p for p in ordered if p.get("attach_to") and p["id"] in part_bboxes]
+    if not kids:
+        return []
+    crops_dir.mkdir(parents=True, exist_ok=True)
+    sc = bpy.context.scene
+    sc.render.engine = "BLENDER_WORKBENCH"
+    sc.render.resolution_x, sc.render.resolution_y = size
+    sc.render.resolution_percentage = 100
+    sc.render.film_transparent = False
+    sc.display.shading.light = "STUDIO"
+    sc.display.shading.color_type = "TEXTURE"
+    sc.display.shading.show_cavity = True
+    w = sc.world or bpy.data.worlds.new("pc_world")
+    w.color = (0.55, 0.57, 0.60)
+    sc.world = w
+    cam_data = bpy.data.cameras.new("pc_crop_cam")
+    cam_data.type = "ORTHO"
+    cam_data.clip_end = 80.0
+    cam = bpy.data.objects.new("pc_crop_cam", cam_data)
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    views = [Vector((0.8, -0.8, 0.5)).normalized(), Vector((0, -1, 0)), Vector((1, 0, 0))]
+    written: list[str] = []
+    for part in kids:
+        pid = part["id"]
+        lo, hi = part_bboxes[pid]
+        c = (lo + hi) * 0.5
+        ext = max(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z)
+        cam_data.ortho_scale = max(ext * 2.6 + 0.08, 0.30)
+        tiles = []
+        for dv in views:
+            q = (-dv).to_track_quat("-Z", "Y")
+            cam.location = c + dv * 10.0
+            cam.rotation_euler = q.to_euler()
+            tmp = crops_dir / "_tile.png"
+            sc.render.filepath = str(tmp)
+            bpy.ops.render.render(write_still=True)
+            im = bpy.data.images.load(str(tmp))
+            tiles.append(np.array(im.pixels[:], dtype=np.float32).reshape(size[1], size[0], 4))
+            bpy.data.images.remove(im)
+            tmp.unlink(missing_ok=True)
+        strip = np.hstack(tiles)
+        outp = crops_dir / f"{pid}.png"
+        img = bpy.data.images.new("pc_crop", strip.shape[1], strip.shape[0])
+        img.pixels = strip.ravel().tolist()
+        img.filepath_raw = str(outp)
+        img.file_format = "PNG"
+        img.save()
+        bpy.data.images.remove(img)
+        written.append(str(outp))
+    bpy.data.objects.remove(cam, do_unlink=True)
+    bpy.data.cameras.remove(cam_data)
+    return written
+
+
 def run_build(spec_path: Path, out_dir: Path, repo_root: Path, render_sheet: bool) -> dict:
     spec_data = json.loads(spec_path.read_text(encoding="utf-8"))
     spec_dir = spec_path.parent.resolve()
@@ -421,11 +490,14 @@ def run_build(spec_path: Path, out_dir: Path, repo_root: Path, render_sheet: boo
             "bbox_max": [round(hi.x, 4), round(hi.y, 4), round(hi.z, 4)],
         })
 
-    # Seam/contact checks before merging/root shift.
+    # Seam/contact checks before merging/root shift. REAL mesh distances (critic.py), not bounding boxes:
+    # the old AABB test read 0.0 for any child inside its parent's box, however far from actual surface.
     max_gap_m = float(spec_data.get("max_gap_m", 0.02))
     strict_seams = bool(spec_data.get("strict_seams", False))
     seam_checks: list[dict] = []
     warnings: list[str] = []
+    critic_res = pc_critic.run(part_objs, ordered, spec_data, max_gap_m)
+    pair_by_child = {pr["child"]: pr for pr in critic_res["critic"]["pairs"]}
     for part in ordered:
         parent = part.get("attach_to")
         if not parent:
@@ -433,18 +505,20 @@ def run_build(spec_path: Path, out_dir: Path, repo_root: Path, render_sheet: boo
         pid = part["id"]
         clo, chi = part_bboxes[pid]
         plo, phi = part_bboxes[parent]
-        gap = pc_spec.aabb_distance((clo.x, clo.y, clo.z), (chi.x, chi.y, chi.z),
-                                    (plo.x, plo.y, plo.z), (phi.x, phi.y, phi.z))
-        ok = gap <= max_gap_m
+        aabb_gap = pc_spec.aabb_distance((clo.x, clo.y, clo.z), (chi.x, chi.y, chi.z),
+                                         (plo.x, plo.y, plo.z), (phi.x, phi.y, phi.z))
+        pair = pair_by_child.get(pid)
+        gap = pair["surface_gap_m"] if pair else aabb_gap
         seam_checks.append({
             "child": pid,
             "parent": parent,
             "gap_m": gap,
+            "aabb_gap_m": aabb_gap,
+            "penetration_max_m": pair["penetration_max_m"] if pair else None,
             "max_gap_m": max_gap_m,
-            "ok": ok,
+            "ok": gap <= max_gap_m,
         })
-        if not ok:
-            warnings.append(f"seam gap {pid} -> {parent}: {gap:.4f} m > max_gap_m {max_gap_m:.4f} m")
+    warnings += critic_res["warnings"]
 
     # Root grounding (lowest point sits at z=0, XY centered on bbox center unless origin == "keep").
     all_objs = [ob for grp in part_objs.values() for ob in grp]
@@ -514,7 +588,7 @@ def run_build(spec_path: Path, out_dir: Path, repo_root: Path, render_sheet: boo
 
     # Budgets.
     budgets = spec_data.get("budgets", {})
-    budget_failures: list[str] = []
+    budget_failures: list[str] = list(critic_res["errors"])
     if "tris_max" in budgets and total_tris > budgets["tris_max"]:
         budget_failures.append(f"tris {total_tris} > tris_max {budgets['tris_max']}")
     if "mats_max" in budgets and mat_count > budgets["mats_max"]:
@@ -550,8 +624,10 @@ def run_build(spec_path: Path, out_dir: Path, repo_root: Path, render_sheet: boo
 
     # Render contact sheet if requested.
     sheet_path = out_dir / f"{name}_sheet.png"
+    crop_files: list[str] = []
     if render_sheet:
         _render_sheet(sheet_path)
+        crop_files = _render_crops(out_dir / f"{name}_crops", ordered, part_bboxes)
 
     kit_data = {
         "name": name,
@@ -581,6 +657,7 @@ def run_build(spec_path: Path, out_dir: Path, repo_root: Path, render_sheet: boo
         "size_m": {"width": dims[0], "depth": dims[1], "height": dims[2]},
         "parts": per_part_report,
         "seam_checks": seam_checks,
+        "critic": critic_res["critic"],
         "pivots": pivots,
         "sockets": out_sockets,
         "warnings": warnings,
@@ -591,6 +668,7 @@ def run_build(spec_path: Path, out_dir: Path, repo_root: Path, render_sheet: boo
             "kit": str(kit_path),
             "source": str(src_path),
             "sheet": str(sheet_path) if render_sheet else None,
+            "crops": crop_files,
         },
     }
     report_path = out_dir / f"{name}_report.json"

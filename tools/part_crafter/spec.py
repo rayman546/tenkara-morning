@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 ANCHORS = ("top", "bottom", "center", "front", "back", "left", "right")
-PRIMITIVES = ("box", "cyl", "sphere", "ring", "plane")
+PRIMITIVES = ("box", "cyl", "sphere", "ring", "plane", "prism")
 TRI_BUDGET = {"prop": 60000, "building": 60000, "terrain": 150000}
 MAX_BYTES = 24 * 1024 * 1024
 _NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]*$")
@@ -138,7 +138,7 @@ def _validate_prim(part: dict[str, Any], idx: str, spec_dir: Path, repo_root: Pa
     if prim not in PRIMITIVES:
         errors.append(f"{idx}: invalid primitive {prim!r} (allowed: {', '.join(PRIMITIVES)})")
         return
-    if prim == "box":
+    if prim in ("box", "prism"):
         if _check_vec(part.get("size"), 3, f"{idx}.size", errors):
             for s in part["size"]:
                 if s <= 0:

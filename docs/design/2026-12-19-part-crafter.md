@@ -4,7 +4,7 @@ Status: **BUILT & TESTED on `main` `[Topher 2026-12-19]`** (`tools/part-crafter`
 
 ## Why this exists
 - **Colab TRELLIS** generates strong organic/sculpted 3D silhouettes without occupying Tomato's GPU (leaving Qwen4 live on `:8083`), **but** single-mesh generation struggles with thin overhangs (hooks, chains, antennas), crisp painted sub-panels (dials, signboards, grilles), dark back faces, and animated sub-parts (swinging lanterns).
-- **`tools/part-crafter`** is a **100% local CPU + headless Blender 5.3** assembly tool that combines separate `.glb` sub-meshes (Colab TRELLIS, blendkit, or external) and simple procedural primitives (`box`, `cyl`, `prism`, `ring`, `sphere`) into one clean, verified, Godot-ready `.glb` + `.kit.json` + `.source.json` + 6-view contact sheet.
+- **`tools/part-crafter`** is a **100% local CPU + headless Blender 5.3** assembly tool that combines separate `.glb` sub-meshes (Colab TRELLIS, blendkit, or external) and simple procedural primitives (`box`, `cyl`, `prism`, `ring`, `sphere`, `plane`) into one clean, verified, Godot-ready `.glb` + `.kit.json` + `.source.json` + 6-view contact sheet.
 - **No GPU contention:** runs entirely alongside Qwen4 on `:8083`.
 
 ## When to use (and when NOT to use)
@@ -29,7 +29,7 @@ Commands (every command prints one machine-readable `PART-CRAFTER {json}` line o
    - Loads `.glb` sub-parts and creates procedural primitives in **Blender axes** (metres, forward `+Y` away from camera, up `+Z`; glTF export maps to Godot `-Z` forward, `+Y` up).
    - Applies optional `ground: true` (lifts part so its lowest vertex rests at `z=0` before offset — crucial for centered TRELLIS/Colab meshes!), uniform/per-axis `scale`, `rot_deg` (`[rx, ry, rz]`).
    - Resolves `attach_to` placements using the parent's **world-space bbox anchor** (`top`, `bottom`, `center`, `front` (`-Y`), `back` (`+Y`), `left` (`-X`), `right` (`+X`)) OR a named socket declared in the parent's sibling `.kit.json` (`sockets`), plus `offset: [dx, dy, dz]`.
-   - Computes **seam/contact distances** (minimum AABB distance in metres between each child part and its parent). Flags warnings in `_report.json` (and fails if `strict_seams: true` and `gap_m > max_gap_m`, default `0.02` m).
+   - Computes **seam/contact distances** as the REAL surface-to-surface distance between each child mesh and its parent (`gap_m`, 0.0 when triangles intersect; the old bounding-box number is kept as `aabb_gap_m` and is blind to anything inside the parent's box). Flags warnings in `_report.json` (and fails if `strict_seams: true` and `gap_m > max_gap_m`, default `0.02` m). See **Critic** below.
    - **Pivot / animation support:**
      - Parts with `"merge": false` (or `"pivot": [x, y, z]` / `"pivot_anchor": "top"|"bottom"|"center"`) stay **separate named child objects** under the glTF root (origin set to the pivot so Godot can rotate/swing them directly, e.g. `lantern_body` swinging around its top hook!).
      - All remaining static parts are joined cleanly into `<name>_static` to minimize draw calls (unless `"preserve_hierarchy": true` at root).
@@ -104,7 +104,7 @@ Commands (every command prints one machine-readable `PART-CRAFTER {json}` line o
   }
 }
 ```
-Supported primitives (`kind: "prim"`): `box` (`size: [x,y,z]`), `cyl` (`radius`, `height`, optional `radius_top`, `verts`), `sphere` (`radius`, optional `segments`), `ring` (`radius`, `tube`, optional `segments`), `plane` (`size: [x,y]`, optional `texture` PNG path with Closest filtering for crisp painted signboard/dial panels!).
+Supported primitives (`kind: "prim"`): `box` (`size: [x,y,z]`), `prism` (`size: [x,y,z]`; triangle in XZ with the apex at +Z, extruded along Y; rotate about Y to aim an arrowhead, or use as a gable/wedge), `cyl` (`radius`, `height`, optional `radius_top`, `verts`), `sphere` (`radius`, optional `segments`), `ring` (`radius`, `tube`, optional `segments`), `plane` (`size: [x,y]`, optional `texture` PNG path with Closest filtering for crisp painted signboard/dial panels!).
 
 ## Provenance & licensing
 Every `part-crafter` build writes `<name>.source.json` listing:
@@ -117,3 +117,17 @@ Every `part-crafter` build writes `<name>.source.json` listing:
 3. **Open `<out>/<name>_sheet.png`** and inspect every view + `_report.json` seam distances!
 4. Run `tools/part-crafter install assets-src/models/<name>/assembly.json [--replace]`, then `godot --headless --path . --import`.
 5. Run `tools/model-shot game/assets/models/<name>.glb --area <area> [--at "..."]` and **OPEN** the in-game frame!
+
+## Critic (2026-12-19): geometry decides, vision only flags
+Why: the original seam check compared bounding boxes, so any child inside its parent's box read `gap_m: 0.0` whatever its real distance. Research on agentic 3D work also found that a model's own verdict on its renders is unreliable, so the pass/fail checks are numbers measured on the meshes, and the vision model is advisory.
+
+**Geometric critic** (always on, `critic.py` + `critic_rules.py`; unit-tested incl. seeded failures):
+- per attachment: `surface_gap_m` (vertex-to-surface both directions, 0.0 if triangles intersect) and `penetration_max_m` (6-ray majority parity, robust to open meshes). Warnings: `floating` (gap > `max_gap_m`), `embedded` (> `critic.max_penetration_m`, default 0.05).
+- per part: `visible_frac` = share of surface points (triangle centroids + vertices) visible from 26 outside directions against ALL parts. **ERROR `buried`** below `critic.min_visible` (0.15); warning `mostly hidden` below 0.5.
+- per part: mesh islands (welded by position, because glTF splits vertices). Warning `floaters` for small detached bits; `fragmented` when a part is >= 50 islands (lattices, broken bakes).
+- thresholds overridable in `assembly.json` under `"critic": {...}`; results in `_report.json` -> `critic` and `seam_checks[].{gap_m, aabb_gap_m, penetration_max_m}`. Errors fail the build.
+- build (not `--no-sheet`) also renders zoomed 3/4 + front + side strips of every attached child into `<out>/<name>_crops/<part>.png`.
+
+**Vision pass** (opt-in `--vision`, `critic_vision.py`; never fails a build, never clears a geometric failure): sends the sheet + crops to an OpenAI-compatible endpoint (`PC_VISION_URL`/`PC_VISION_MODEL`/`PC_VISION_KEY`, default OpenRouter `deepseek/deepseek-v4.1-flash-1214`, key from `~/.hermes/.env`; reasoning is switched OFF, the model otherwise burns thousands of tokens thinking). Findings with `severity: warn` become `[vision] ...` warnings. **Measured 2026-12-19: precision fine, recall poor.** It called a strap that pokes up out of its beam like a tab "flush, wraps over it". Use a stronger model for real review (`PC_VISION_MODEL`).
+
+`tools/part-crafter critic <assembly.json> [--vision]` re-reads an existing build's report (and optionally runs the vision pass on it).
