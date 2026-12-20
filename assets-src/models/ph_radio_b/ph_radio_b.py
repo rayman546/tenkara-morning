@@ -19,10 +19,11 @@ SPEC = dict(width=(0.34, 0.38), height=(0.33, 0.39), tris_max=2200, mats_max=6)
 b = Builder("ph_radio_b")
 
 # ---- materials: flat fallbacks replaced by packed Closest textures below ----
-CEDAR = b.mat("cedar_wood", (0.22, 0.12, 0.06), 0.0, 0.9)
-CLOTH = b.mat("speaker_cloth", (0.48, 0.42, 0.30), 0.0, 0.95)
-DIAL = b.mat("dial_amber", (0.62, 0.40, 0.14), 0.0, 0.45)
-BRASS = b.mat("brass_dark", (0.36, 0.28, 0.12), 0.4, 0.55)
+# warm mid-brown cedar albedo (matches ph_radio_a / tex ~(108,69,39)) so the cabinet does not collapse to charcoal
+CEDAR = b.mat("cedar_wood", (0.42, 0.27, 0.15), 0.0, 0.9)
+CLOTH = b.mat("speaker_cloth", (0.70, 0.62, 0.46), 0.0, 0.95)
+DIAL = b.mat("dial_amber", (0.62, 0.40, 0.14), 0.0, 0.75)
+BRASS = b.mat("brass_dark", (0.58, 0.43, 0.16), 0.55, 0.38)  # antique gold
 
 def tex_apply(mat, path, rough, emit=None, emit_str=0.0):
     """Pack a CPU pixel-art texture into an existing material: ShaderNodeTexImage, Closest interpolation,
@@ -33,16 +34,18 @@ def tex_apply(mat, path, rough, emit=None, emit_str=0.0):
     t = nt.nodes.new("ShaderNodeTexImage"); t.image = im; t.interpolation = 'Closest'
     nt.links.new(t.outputs["Color"], bsdf.inputs["Base Color"])
     if emit:
+        # link the IMAGE into Emission Color (never a constant RGB: that exports flat solid emission and
+        # wipes out the painted gradient/needle) at a low strength for a warm backlit glow
         try:
-            if "Emission Color" in bsdf.inputs: bsdf.inputs["Emission Color"].default_value = (*emit, 1)
+            if "Emission Color" in bsdf.inputs: nt.links.new(t.outputs["Color"], bsdf.inputs["Emission Color"])
             if "Emission Strength" in bsdf.inputs: bsdf.inputs["Emission Strength"].default_value = emit_str
         except Exception as e:
             print("emission setup skipped:", e)
 
 tex_apply(CEDAR, os.path.join(TEX, "cedar_wood.png"), 0.9)
 tex_apply(CLOTH, os.path.join(TEX, "speaker_cloth.png"), 0.95)
-tex_apply(DIAL, os.path.join(TEX, "dial_b.png"), 0.45, emit=(0.62, 0.40, 0.14), emit_str=0.35)
-REAR = b.mat("rear_panel", (0.22, 0.12, 0.06), 0.0, 0.9)
+tex_apply(DIAL, os.path.join(TEX, "dial_b.png"), 0.75, emit=True, emit_str=0.15)
+REAR = b.mat("rear_panel", (0.42, 0.27, 0.15), 0.0, 0.9)
 tex_apply(REAR, os.path.join(TEX, "rear_b.png"), 0.9)
 
 # ---- UV helpers (mesh coords are world-baked after transform_apply) ----
@@ -88,21 +91,22 @@ grille = b.box("grille", (0.125, 0.014, 0.105), (-0.0725, -0.096, 0.1225), CLOTH
 # --- recessed arch dial (right half, upper): the arch scale, ticks and needle are PAINTED in dial_b.png. ---
 DARCH = [(-0.050, -0.026), (0.050, -0.026), (0.050, 0.004), (0.034, 0.018), (0.0, 0.026), (-0.034, 0.018), (-0.050, 0.004)]
 dial = b.prism("dial", DARCH, 0.010, DIAL, at=(0.076, -0.092, 0.164), axis="y", bevel=0.0)
-# continuous rectangular cedar bezel frame (overlapping bars, no gaps, stands ~5 mm proud of the dial)
+# continuous rectangular BRASS bezel frame (overlapping bars, no gaps): contrasts with the cedar cabinet
+# like the warm brass frame in the reference; stands ~6 mm proud of the cabinet face
 bz = -0.099
-b.box("bezel_bottom", (0.120, 0.008, 0.010), (0.076, bz, 0.132), CEDAR, bevel=0.0)
-b.box("bezel_top", (0.120, 0.008, 0.010), (0.076, bz, 0.196), CEDAR, bevel=0.0)
-b.box("bezel_left", (0.010, 0.008, 0.064), (0.021, bz, 0.164), CEDAR, bevel=0.0)
-b.box("bezel_right", (0.010, 0.008, 0.064), (0.131, bz, 0.164), CEDAR, bevel=0.0)
+b.box("bezel_bottom", (0.120, 0.010, 0.010), (0.076, bz, 0.132), BRASS, bevel=0.0)
+b.box("bezel_top", (0.120, 0.010, 0.010), (0.076, bz, 0.196), BRASS, bevel=0.0)
+b.box("bezel_left", (0.010, 0.010, 0.064), (0.021, bz, 0.164), BRASS, bevel=0.0)
+b.box("bezel_right", (0.010, 0.010, 0.064), (0.131, bz, 0.164), BRASS, bevel=0.0)
 
-# --- two stepped/rimmed brass knobs (right half, lower): dark cedar base collar + beveled brass face ---
-KNOB_DARK = b.mat("knob_collar_dark", (0.10, 0.06, 0.035), 0.0, 0.85)  # near-black base: high-contrast step under the brass
+# --- two stepped/rimmed brass knobs (right half, lower): deep charcoal-brown collar + antique-brass face ---
+KNOB_DARK = b.mat("knob_collar_dark", (0.08, 0.055, 0.04), 0.0, 0.85)  # deep charcoal-brown: sharp dark ring under the brass
 for i, kx in enumerate((0.046, 0.106)):
-    # dark base collar WIDER than the brass (r 0.024 vs 0.016) so a dark ring reads around the face head-on
+    # dark base collar WIDER than the brass (r 0.026 vs 0.015) so a dark ring reads around the face head-on
     b.cyl("knob_base%d" % i, 0.026, 0.012, (kx, -0.0995, 0.078), KNOB_DARK, axis="y", verts=12)
-    # beveled brass step (cone) then a narrower brass face cap, both proud of the dark base
-    b.cyl("knob_step%d" % i, 0.021, 0.008, (kx, -0.1085, 0.078), BRASS, axis="y", verts=12, r2=0.016)
-    b.cyl("knob_face%d" % i, 0.016, 0.008, (kx, -0.1125, 0.078), BRASS, axis="y", verts=12)
+    # stepped brass: cone 0.021 -> 0.015 then a 0.015 face cap, both proud of the dark base
+    b.cyl("knob_step%d" % i, 0.021, 0.008, (kx, -0.1085, 0.078), BRASS, axis="y", verts=12, r2=0.015)
+    b.cyl("knob_face%d" % i, 0.015, 0.008, (kx, -0.1125, 0.078), BRASS, axis="y", verts=12)
 
 # --- four small feet, pulled inside the chamfers (closes the lower-right chamfer/foot gap) ---
 for i, (fx, fy) in enumerate(((-0.118, -0.052), (0.118, -0.052), (-0.118, 0.052), (0.118, 0.052))):
@@ -125,21 +129,31 @@ b.sphere("ant_ball", 0.008, tuple(at[k] + d[k] * 0.004 for k in range(3)), BRASS
 # --- back: one textured panel (rear_b.png = cedar + vent slots upper-right + cord socket lower-left in the
 # REAR view). Socket is painted; the 3D cord coil hangs below it clear of the lower-left foot (world +X, x=0.085). ---
 rear = b.box("back_panel", (0.270, 0.006, 0.180), (0, 0.0965, 0.1225), REAR, bevel=0.0)
-b.box("cord_stub", (0.007, 0.022, 0.007), (0.085, 0.109, 0.078), CEDAR, bevel=0.0)
-# coiled cord: horizontal loops stacked along Z (spring axis vertical, tilted 20 deg) so it reads
-# side-on as a coil from the rear, like the reference -- not three tiny face-on rings
-TILT = math.radians(20); _st, _ct = math.sin(TILT), math.cos(TILT)
-for i, cz in enumerate((0.071, 0.065, 0.059, 0.053)):
-    ro = b.ring("coil%d" % i, 0.010, 0.0035, (0.085, 0.112, cz), CEDAR, axis="z", seg=10)
-    # rotate in place about the ring centre (object origin is baked at 0): location = c - R@c
-    rc = (0.085, 0.112 * _ct - cz * _st, 0.112 * _st + cz * _ct)
-    ro.location = (0.085 - rc[0], 0.112 - rc[1], cz - rc[2])
-    ro.rotation_euler = (TILT, 0, 0)
+b.box("cord_stub", (0.007, 0.022, 0.007), (0.085, 0.109, 0.078), KNOB_DARK, bevel=0.0)
+# coiled cord in dark rubber (KNOB_DARK): 7 loops arcing from the socket at x=0.085, z=0.072 down and
+# across toward x=0.02, z=0.048 (clear of the lower-left foot), each ring perpendicular to the path
+from mathutils import Vector
+
+
+def coil_ring(name, c, d):
+    ro = b.ring(name, 0.0085, 0.0032, c, KNOB_DARK, axis="z", seg=10)
+    q = Vector(d).normalized().to_track_quat('Z', 'Y')  # torus axis (local Z) along the path direction
+    cv = Vector(c)
+    ro.location = cv - q.to_matrix() @ cv  # rotate in place about the ring centre (origin baked at 0)
+    ro.rotation_euler = q.to_euler()
     bpy.context.view_layer.objects.active = ro
     for o in bpy.context.selected_objects: o.select_set(False)
     ro.select_set(True)
     bpy.ops.object.transform_apply(location=True, rotation=True)
-b.box("cord_tail", (0.009, 0.009, 0.016), (0.085, 0.114, 0.040), CEDAR, bevel=0.0)  # longer plug tail: distinct from the bottom loop
+
+
+for i in range(7):
+    t = i / 6.0
+    cx = 0.085 - 0.065 * t
+    cz = 0.072 - 0.024 * t - 0.005 * math.sin(math.pi * t)  # slight hanging sag
+    dz = -0.024 - 0.005 * math.pi * math.cos(math.pi * t)
+    coil_ring("coil%d" % i, (cx, 0.110, cz), (-0.065, 0.0, dz))
+b.cyl("cord_tail", 0.0040, 0.020, (0.010, 0.110, 0.044), KNOB_DARK, axis="x", verts=8)  # plug tail, points toward rear-view right (-X)
 
 # ---- UVs: painted 0..1 fits for the three panels, tiled cedar elsewhere ----
 uv_fit(grille, 0, 2)                       # front (-Y): u = +x, v = +z
