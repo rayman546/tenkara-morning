@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""part-crafter: multi-part 3D prop assembly crew tool (CPU + headless Blender 5.3).
+
+  tools/part-crafter validate <assembly.json>
+  tools/part-crafter build    <assembly.json> [--out DIR] [--no-sheet]
+  tools/part-crafter sheet    <assembly.json> [--out DIR]
+  tools/part-crafter install  <assembly.json> [--out DIR] [--replace] [--dry-run]
+  tools/part-crafter all      <assembly.json> [--out DIR] [--no-sheet] [--install] [--replace]
+
+Spec: docs/design/2026-12-19-part-crafter.md. Implementation: tools/part_crafter/cli.py.
+"""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from part_crafter.cli import main  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

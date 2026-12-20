@@ -1,6 +1,6 @@
 # `tools/part-crafter` — Multi-Part 3D Prop Assembly Crew Tool (2026-12-19)
 
-Status: **Approved spec `[Topher 2026-12-19]`** — queued for Qwen4 crew (`crew/queue/part-crafter/`).
+Status: **BUILT & TESTED on `main` `[Topher 2026-12-19]`** (`tools/part-crafter`, `tools/part_crafter/`, `tools/tests/test_part_crafter.py`).
 
 ## Why this exists
 - **Colab TRELLIS** generates strong organic/sculpted 3D silhouettes without occupying Tomato's GPU (leaving Qwen4 live on `:8083`), **but** single-mesh generation struggles with thin overhangs (hooks, chains, antennas), crisp painted sub-panels (dials, signboards, grilles), dark back faces, and animated sub-parts (swinging lanterns).
