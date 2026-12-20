@@ -1,0 +1,28 @@
+{
+  "scene": "res://game/scenes/stream2.tscn",
+  "steps": [
+    {"wait": 1.0},
+    {"eval": "Clock.set(\"paused\", true)"},
+    {"eval": "Weather.set_override(\"clear\")"},
+    {"wait": 0.25},
+    {"eval": "Weather.set(\"blend\", 1.0)"},
+    {"wait": 1.5},
+    {"eval": "Weather.blend"},
+    {"eval": "Stream2/Angler.set(\"global_position\", Vector3(5.72, 1.1, 9.78))"},
+    {"eval": "Clock.set(\"hour\", 19.93)"},
+    {"wait": 1.5},
+    {"shot": "01_stream2_1955_spot"},
+    {"eval": "Stream2/Angler.set(\"global_position\", Vector3(2.5, 0.25, 5.0))"},
+    {"wait": 1.5},
+    {"shot": "02_stream2_1955_spawn"},
+    {"eval": "Clock.set(\"hour\", 22.0)"},
+    {"wait": 1.5},
+    {"shot": "03_stream2_2200"},
+    {"eval": "Clock.set(\"hour\", 0.0)"},
+    {"wait": 1.5},
+    {"shot": "04_stream2_0000"},
+    {"eval": "Clock.set(\"hour\", 5.5)"},
+    {"wait": 1.5},
+    {"shot": "05_stream2_0530"}
+  ]
+}
