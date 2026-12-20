@@ -1,0 +1,14 @@
+{
+  "id": "signpost-model-test",
+  "title": "Failing test: AreaBase._build_signposts loads optional GLB model",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "expect_red": true,
+  "owns": ["tests/test_omnipart_signpost.gd"],
+  "context": ["game/scripts/area_base.gd", "tests/test_house_radio_mesh.gd"],
+  "brief": "Write tests/test_omnipart_signpost.gd (extends RefCounted, synchronous, no await, no SCRIPT ERROR). Test AreaBase._build_signposts directly on a fresh Node3D/AreaBase instance:\n1. When a signpost dict includes \"model\": \"res://game/assets/models/signpost.glb\" and \"target_height_m\": 2.1, calling _build_signposts creates a node named \"SignPost_<id>\" (NOT two placeholder BoxMesh nodes SignPost_/SignBoard_) containing at least one non-BoxMesh MeshInstance3D.\n2. When a signpost dict omits \"model\", _build_signposts still falls back to creating the placeholder BoxMesh nodes \"SignPost_<id>\" and \"SignBoard_<id>\".\nKeep it under 100 lines. Free created nodes before returning. Use t.assert_true / t.assert_eq matching existing tests.",
+  "checks": ["test:tests/test_omnipart_signpost.gd"],
+  "review": true,
+  "max_attempts": 2
+}

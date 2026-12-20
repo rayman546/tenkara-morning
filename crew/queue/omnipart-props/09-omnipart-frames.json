@@ -1,0 +1,14 @@
+{
+  "id": "omnipart-frames",
+  "title": "Capture gshot review frames for OmniPart props in stream2, pond, and town",
+  "size": "S",
+  "worker": "tomato",
+  "vision": true,
+  "deps": ["signpost-model-impl", "stream2-props-impl", "pond-props-impl", "town-props-impl"],
+  "owns": ["tests/scenarios/omnipart_props_review.json"],
+  "context": ["data/areas/stream2.json", "data/areas/circumference_pond.json", "data/areas/town.json", "tests/scenarios/pond_outlet.json"],
+  "brief": "Create tests/scenarios/omnipart_props_review.json to capture in-game screenshots of the newly wired OmniPart props (trail_lantern, display_rack, signpost) next to the angler:\n- stream2 at spawn (Old Wren + trail_lantern + display_rack)\n- stream2 near to_town signpost (signpost + second trail_lantern)\n- circumference_pond near to_town signpost (signpost + trail_lantern)\n- town near rod shop L4 (display_rack)\nSave frames to ../tenkara-reference/review/2026-12-20-omnipart-in-game/ (use GSHOT_FAST=1 tools/gshot tests/scenarios/omnipart_props_review.json ../tenkara-reference/review/2026-12-20-omnipart-in-game). Open every frame you capture and write one honest line per frame describing what you see (grounding, scale vs angler, facing, clipping, lighting). Do NOT commit anything from ../tenkara-reference/.",
+  "checks": ["exists:tests/scenarios/omnipart_props_review.json", "tools/crew-check gshot tests/scenarios/omnipart_props_review.json --fast"],
+  "review": true,
+  "max_attempts": 2
+}

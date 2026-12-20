@@ -1,0 +1,43 @@
+{
+  "name": "signpost",
+  "kind": "prop",
+  "tris": 5000,
+  "mats": 2,
+  "size_m": {
+    "width": 0.4772,
+    "depth": 1.169,
+    "height": 2.0988
+  },
+  "bbox_min": [
+    -0.2386,
+    -0.5845,
+    0.0
+  ],
+  "bbox_max": [
+    0.2386,
+    0.5845,
+    2.0988
+  ],
+  "parts": [
+    "post",
+    "arrow_board"
+  ],
+  "pivots": {
+    "arrow_board": [
+      0.0788,
+      0.0,
+      1.3073
+    ]
+  },
+  "sockets": {
+    "board_front": [
+      0.0788,
+      -0.5945,
+      1.4744
+    ]
+  },
+  "materials": [
+    "baked",
+    "baked.001"
+  ]
+}

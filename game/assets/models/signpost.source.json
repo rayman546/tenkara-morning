@@ -1,0 +1,21 @@
+{
+  "name": "signpost",
+  "kind": "prop",
+  "tool": "part-crafter",
+  "date": "2026-12-20",
+  "assembly_spec": "/home/tomato/Games/vibes/tenkara-morning/assets-src/models/signpost/assembly.json",
+  "parts": [
+    {
+      "id": "post",
+      "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/op_parts/op_signpost_part0_px.glb",
+      "sha256": "e1d1856ee7cfb1462b365f83e006be626dca03bae5d20fed020874d9c044b9ca",
+      "tris": 3872
+    },
+    {
+      "id": "arrow_board",
+      "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/op_parts/op_signpost_part1_px.glb",
+      "sha256": "784a97c55bb5695f702e4965338bbe75f56038e2fcfd25fb1014ee781a08abbd",
+      "tris": 1128
+    }
+  ]
+}

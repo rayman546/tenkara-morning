@@ -1,0 +1,13 @@
+{
+  "id": "town-props-impl",
+  "title": "Wire display_rack, trail_lantern, signpost into town.json",
+  "size": "S",
+  "worker": "any",
+  "deps": ["town-props-test"],
+  "owns": ["data/areas/town.json"],
+  "context": ["tests/test_omnipart_town.gd", "data/areas/town.json"],
+  "brief": "Edit data/areas/town.json to wire in the installed OmniPart display_rack, trail_lantern, and signpost props without disturbing existing lots, NPC, or barricades:\n1. Add one \"props\" entry for \"res://game/assets/models/display_rack.glb\" with \"solid\": true, \"target_height_m\": 1.78:\n   - Beside rod shop L4 door [21.2, 0.344, -2.33]: pos [23.2, 0.3, -2.6], rot_y 0\n2. Add two \"props\" entries for \"res://game/assets/models/trail_lantern.glb\" with \"solid\": true, \"target_height_m\": 2.2:\n   - West trail entrance: pos [-48.5, 0.3, -1.6], rot_y 90\n   - East trail entrance: pos [48.5, 0.3, -1.6], rot_y -90\n3. Add two matching warm OmniLights to \"lights\":\n   - pos [-48.5, 1.85, -1.6], color [1.0, 0.78, 0.48], energy 2.4, range 6.0\n   - pos [48.5, 1.85, -1.6], color [1.0, 0.78, 0.48], energy 2.4, range 6.0\n4. On \"exit_W\" and \"exit_E\" in \"signposts\", add \"model\": \"res://game/assets/models/signpost.glb\", \"target_height_m\": 2.1 (rot_y -90 on exit_W, rot_y 90 on exit_E).\nDo NOT touch data/areas/player_house.json. Keep JSON formatting valid. Make tests/test_omnipart_town.gd pass.",
+  "checks": ["test:tests/test_omnipart_town.gd"],
+  "review": true,
+  "max_attempts": 2
+}

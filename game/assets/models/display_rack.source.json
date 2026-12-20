@@ -1,0 +1,49 @@
+{
+  "name": "display_rack",
+  "kind": "prop",
+  "tool": "part-crafter",
+  "date": "2026-12-20",
+  "assembly_spec": "/home/tomato/Games/vibes/tenkara-morning/assets-src/models/display_rack/assembly.json",
+  "parts": [
+    {
+      "id": "rack_frame",
+      "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/op_parts/display_rack_part0_px.glb",
+      "sha256": "3ed51a3c78c474873fea7e770bcc7b4599b990920c2fe900e40d7e87a36a585c",
+      "tris": 6416,
+      "source": "part-prep (split lift gamma 0.8324, bake-down, pixelify) from mesh_textured.glb",
+      "notes": "Part for tools/part-crafter; do not install directly to game/assets/models."
+    },
+    {
+      "id": "rod0",
+      "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/op_parts/display_rack_part1_px.glb",
+      "sha256": "4f5c56301c71001cdd7dc358b89df4cd63c37d3817419adccc3686c91a0c4972",
+      "tris": 528,
+      "source": "part-prep (split lift gamma 0.8324, bake-down, pixelify) from mesh_textured.glb",
+      "notes": "Part for tools/part-crafter; do not install directly to game/assets/models."
+    },
+    {
+      "id": "rod1",
+      "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/op_parts/display_rack_part2_px.glb",
+      "sha256": "2866c30942062df125e8c9228ab66a516817c6801e41f841ee22e615bbae17cb",
+      "tris": 753,
+      "source": "part-prep (split lift gamma 0.8324, bake-down, pixelify) from mesh_textured.glb",
+      "notes": "Part for tools/part-crafter; do not install directly to game/assets/models."
+    },
+    {
+      "id": "rod2",
+      "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/op_parts/display_rack_part3_px.glb",
+      "sha256": "902fccf02b98283d4f9689881c7a072a5cb7edf7ba8d8eb03d711f832ed2feee",
+      "tris": 630,
+      "source": "part-prep (split lift gamma 0.8324, bake-down, pixelify) from mesh_textured.glb",
+      "notes": "Part for tools/part-crafter; do not install directly to game/assets/models."
+    },
+    {
+      "id": "rod3",
+      "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/op_parts/display_rack_part4_px.glb",
+      "sha256": "809671ca8229060a08cc0584f6a919ff8aa1878feb7ed2b16272822cd6faebf1",
+      "tris": 670,
+      "source": "part-prep (split lift gamma 0.8324, bake-down, pixelify) from mesh_textured.glb",
+      "notes": "Part for tools/part-crafter; do not install directly to game/assets/models."
+    }
+  ]
+}

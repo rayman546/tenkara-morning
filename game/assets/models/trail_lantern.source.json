@@ -1,0 +1,21 @@
+{
+  "name": "trail_lantern",
+  "kind": "prop",
+  "tool": "part-crafter",
+  "date": "2026-12-20",
+  "assembly_spec": "/home/tomato/Games/vibes/tenkara-morning/assets-src/models/trail_lantern/assembly.json",
+  "parts": [
+    {
+      "id": "post",
+      "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/op_parts/op_trail_lantern_part0_px.glb",
+      "sha256": "0baf573db481c4ae4bb2c52ba2068717b89a508ac6ec54e9b97b039de23af753",
+      "tris": 5718
+    },
+    {
+      "id": "lantern_body",
+      "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/op_parts/op_trail_lantern_part1_px.glb",
+      "sha256": "6d8684958c26c00411dac97f5f79f858e2e0db398f2ee4c75dbbaad8e7dc2e58",
+      "tris": 1780
+    }
+  ]
+}

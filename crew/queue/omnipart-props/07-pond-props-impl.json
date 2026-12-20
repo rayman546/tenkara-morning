@@ -1,0 +1,13 @@
+{
+  "id": "pond-props-impl",
+  "title": "Wire trail_lantern and signpost into circumference_pond.json",
+  "size": "S",
+  "worker": "any",
+  "deps": ["pond-props-test"],
+  "owns": ["data/areas/circumference_pond.json"],
+  "context": ["tests/test_omnipart_pond.gd", "data/areas/circumference_pond.json"],
+  "brief": "Edit data/areas/circumference_pond.json to wire in the installed OmniPart trail_lantern and signpost props without disturbing existing spawn, chair, bridge, or lanes:\n1. Add two \"props\" entries for \"res://game/assets/models/trail_lantern.glb\" with \"solid\": true, \"target_height_m\": 2.2:\n   - Near the to_town signpost: pos [-8.6, 0.3, -0.9], rot_y 90\n   - Near the camp chair: pos [-1.8, 0.3, -12.5], rot_y 0\n2. Add two matching warm OmniLights to \"lights\":\n   - pos [-8.6, 1.85, -0.9], color [1.0, 0.78, 0.48], energy 2.6, range 6.0\n   - pos [-1.8, 1.85, -12.5], color [1.0, 0.78, 0.48], energy 2.6, range 6.0\n3. On the \"to_town\" entry in \"signposts\", add \"model\": \"res://game/assets/models/signpost.glb\", \"target_height_m\": 2.1, \"rot_y\": 90.\nKeep JSON formatting valid. Make tests/test_omnipart_pond.gd pass.",
+  "checks": ["test:tests/test_omnipart_pond.gd"],
+  "review": true,
+  "max_attempts": 2
+}

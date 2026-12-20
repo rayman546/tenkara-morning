@@ -1,0 +1,13 @@
+{
+  "id": "signpost-model-impl",
+  "title": "Load optional GLB model in AreaBase._build_signposts",
+  "size": "S",
+  "worker": "any",
+  "deps": ["signpost-model-test"],
+  "owns": ["game/scripts/area_base.gd"],
+  "context": ["tests/test_omnipart_signpost.gd", "game/scripts/area_base.gd"],
+  "brief": "Update _build_signposts(data) in game/scripts/area_base.gd (around lines 1215-1245) so that when a signpost dictionary includes a non-empty \"model\" string (e.g. \"res://game/assets/models/signpost.glb\"):\n- Load and instantiate the PackedScene from that path.\n- Name the root node \"SignPost_\" + id and add it as a child, positioned at p (ground-snapped just like before).\n- If \"target_height_m\" > 0, scale it uniformly so its vertical AABB height matches target_height_m (reuse the existing helper in area_base.gd if there is one, otherwise keep it clean and typed).\n- If \"rot_y\" is present, apply rotation_degrees.y.\n- Do NOT create the placeholder BoxMesh SignPost_/SignBoard_ nodes when the model loads.\n- When \"model\" is omitted or empty (or fails to load), keep the exact existing placeholder BoxMesh fallback.\nMake tests/test_omnipart_signpost.gd pass with zero SCRIPT ERROR.",
+  "checks": ["test:tests/test_omnipart_signpost.gd"],
+  "review": true,
+  "max_attempts": 3
+}

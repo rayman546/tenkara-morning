@@ -1,0 +1,43 @@
+{
+  "name": "trail_lantern",
+  "kind": "prop",
+  "tris": 7498,
+  "mats": 2,
+  "size_m": {
+    "width": 1.0699,
+    "depth": 0.5124,
+    "height": 2.2003
+  },
+  "bbox_min": [
+    -0.535,
+    -0.2562,
+    0.0
+  ],
+  "bbox_max": [
+    0.535,
+    0.2562,
+    2.2003
+  ],
+  "parts": [
+    "post",
+    "lantern_body"
+  ],
+  "pivots": {
+    "lantern_body": [
+      -0.2678,
+      -0.0009,
+      1.1385
+    ]
+  },
+  "sockets": {
+    "light_origin": [
+      -0.2678,
+      -0.0009,
+      1.4175
+    ]
+  },
+  "materials": [
+    "baked",
+    "baked.001"
+  ]
+}

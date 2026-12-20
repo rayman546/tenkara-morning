@@ -1,0 +1,14 @@
+{
+  "id": "pond-props-test",
+  "title": "Failing test: circumference_pond.json wires trail_lantern and signpost",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "expect_red": true,
+  "owns": ["tests/test_omnipart_pond.gd"],
+  "context": ["data/areas/circumference_pond.json", "tests/test_house_radio_mesh.gd"],
+  "brief": "Write tests/test_omnipart_pond.gd (extends RefCounted, synchronous, JSON-only check, no await). Read res://data/areas/circumference_pond.json and assert:\n1. At least 2 entries in \"props\" use model \"res://game/assets/models/trail_lantern.glb\" with \"solid\": true.\n2. \"lights\" has at least 2 entries (warm OmniLights near the lanterns).\n3. The \"to_town\" entry in \"signposts\" sets \"model\": \"res://game/assets/models/signpost.glb\".\n4. Both GLB paths exist via ResourceLoader.exists().\nKeep it under 80 lines.",
+  "checks": ["test:tests/test_omnipart_pond.gd"],
+  "review": true,
+  "max_attempts": 2
+}
