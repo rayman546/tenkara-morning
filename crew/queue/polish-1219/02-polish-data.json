@@ -1,0 +1,26 @@
+{
+  "id": "polish-data",
+  "title": "Move Old Wren dry on stream2 bank + rotate ph_radio_b to face left",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "polish-tests"
+  ],
+  "owns": [
+    "data/areas/stream2.json",
+    "data/areas/player_house.json"
+  ],
+  "context": [
+    "docs/design/2026-12-19-polish-1219.md",
+    "data/areas/stream2.json",
+    "data/areas/stream2_height.json",
+    "data/areas/player_house.json",
+    "tests/test_polish_1219.gd"
+  ],
+  "brief": "Apply the two data fixes from `docs/design/2026-12-19-polish-1219.md`:\n1. `data/areas/stream2.json`: add `\"npc_overrides\": {\"old_ranger\": {\"pos\": [x, y, z]}}` placing Old Wren on dry bank near the angler spawn `[2.5, 0.25, 5.0]` — sample `data/areas/stream2_height.json` so `z > 5.6` (outside the `lower` water rect!) and `y` matches the real bank height (clear of boulders at `-2.3/-1.6` and ferns at `5.2/5.6/6.6`!). Keep `data/npc/old_ranger.json` untouched.\n2. `data/areas/player_house.json`: change the `radio` prop (`interact.id == \"radio\"`) `rot_y` to `-90` (facing left `-X` toward the room/angler). Keep `pos`, `model`, and `interact` intact.\n\nRun `TEST_ONLY=test_polish_1219.gd godot --headless --path . -s tests/run_tests.gd` (the 2 data tests must pass!) and `TEST_ONLY=test_house_radio.gd,test_house_radio_mesh.gd godot --headless --path . -s tests/run_tests.gd` (must stay green).",
+  "checks": [
+    "python3 -c 'import json; s=json.load(open(\"data/areas/stream2.json\")); h=json.load(open(\"data/areas/player_house.json\")); assert s[\"npc_overrides\"][\"old_ranger\"][\"pos\"][2] > 5.6; r=[p for p in h[\"props\"] if p.get(\"interact\",{}).get(\"id\")==\"radio\"][0]; assert r.get(\"rot_y\") == -90'"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

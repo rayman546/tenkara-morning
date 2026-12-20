@@ -1,0 +1,29 @@
+{
+  "id": "polish-fx",
+  "title": "Dim water.gdshader glitter at night + align slanted rain streaks",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "polish-tests"
+  ],
+  "owns": [
+    "game/shaders/water.gdshader",
+    "game/scripts/world/scene_look.gd",
+    "game/scripts/area_base.gd",
+    "game/scripts/world/weather_fx.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-19-polish-1219.md",
+    "game/shaders/water.gdshader",
+    "game/scripts/world/scene_look.gd",
+    "game/scripts/area_base.gd",
+    "game/scripts/world/weather_fx.gd",
+    "tests/test_polish_1219.gd"
+  ],
+  "brief": "Apply the two visual FX fixes from `docs/design/2026-12-19-polish-1219.md`:\n1. **Night water glitter (`water.gdshader` + `scene_look.gd` + `area_base.gd`):**\n   - In `game/shaders/water.gdshader`, add `uniform float daylight_mul : hint_range(0.0, 2.0) = 1.0;` and multiply BOTH `EMISSION` lines by `daylight_mul` so midnight water stays calm/dark with only faint moonlight shimmer.\n   - In `game/scripts/world/scene_look.gd`, add `static func water_daylight_mul(hour: float) -> float` reading `daylight_blend(hour)`'s `sun_energy`, clamped gently (e.g. `clampf(float(d.get(\"sun_energy\", 1.0)), 0.08, 1.0)` — `<= 0.2` at `00:00`, `>= 0.9` at `12:00`). Track area water `ShaderMaterial`s (e.g. `var water_mats: Array[ShaderMaterial]` on `SceneLook` or `_water_mats` on `area_base.gd`) and update `daylight_mul` inside `apply_daylight(hour)` / `_refresh_daylight()`!\n2. **Slanted rain streaks (`weather_fx.gd`):**\n   - In `_make_rain_process()`, set `m.particle_flag_align_y = true` so rain streaks tilt along the slanted fall vector `Vector3(0.35, -1.0, 0.0)` instead of vertical bars.\n   - Slightly refine rain quad size/alpha (`Vector2(0.025, 0.58)`, alpha `0.48`) while keeping streaks clearly readable.\n\nKeep changes minimal and typed. Verify `TEST_ONLY=test_polish_1219.gd` passes and run the full `tools/run-tests` suite (0 failures, 0 `SCRIPT ERROR`s).",
+  "checks": [
+    "python3 -c 'assert \"daylight_mul\" in open(\"game/shaders/water.gdshader\").read() and \"particle_flag_align_y\" in open(\"game/scripts/world/weather_fx.gd\").read()'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

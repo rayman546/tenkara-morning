@@ -1,0 +1,25 @@
+{
+  "id": "polish-frames",
+  "title": "Capture and verify polish-1219 frames (Old Wren, radio rot, night water, slanted rain)",
+  "size": "S",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "polish-data",
+    "polish-fx"
+  ],
+  "owns": [
+    "docs/art/look-notes/polish-1219.md"
+  ],
+  "context": [
+    "docs/design/2026-12-19-polish-1219.md",
+    "data/areas/stream2.json",
+    "data/areas/player_house.json"
+  ],
+  "brief": "Capture verification frames into `.crew-scratch/polish-1219/` using temporary `gshot` scenarios (not committed; always put `{\"wait\": 0.25}` between `Weather.set_override(...)` and `Weather.set(\"blend\", 1.0)`!):\n1. `01_house_radio_left.png`: `player_house.tscn`, `hour 9.0`, angler near desk (`Vector3(4.5, 0.36, -2.9)`), plus 3x crop `01_radio_zoom.png` showing `ph_radio_b` facing left (`rot_y: -90`) seated on the desk.\n2. `02_stream2_wren_0900.png`: `stream2.tscn`, `hour 9.0`, clear weather — confirm Old Wren stands dry on the bank (NOT waist-deep in water!).\n3. `03_stream2_night_0000.png`: `stream2.tscn`, `hour 0.0`, clear weather — confirm midnight water glitter/reflection is dimmed vs dawn.\n4. `04_stream2_dawn_0530.png`: `stream2.tscn`, `hour 5.5`, clear weather — confirm dawn water shimmer/glitter stays intact.\n5. `05_stream2_rain_1200.png`: `stream2.tscn`, `hour 12.0`, rain weather — confirm rain streaks tilt diagonally instead of vertical bars; also run `python3 tools/weather-frame-check.py` (clear `05_stream2_clear_1200.png` vs rain `05_stream2_rain_1200.png`) and record its exact output.\n\nOpen EVERY frame yourself and write `docs/art/look-notes/polish-1219.md` describing ONLY what the pixels show (honestly flagging any remaining defect!).",
+  "checks": [
+    "test -f docs/art/look-notes/polish-1219.md && ls .crew-scratch/polish-1219/*.png >/dev/null 2>&1"
+  ],
+  "review": true,
+  "max_attempts": 2
+}

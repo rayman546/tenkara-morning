@@ -1,0 +1,24 @@
+{
+  "id": "polish-tests",
+  "title": "Failing unit tests for polish-1219 (Old Wren bank, radio rot, night water, rain tilt)",
+  "size": "S",
+  "worker": "tomato",
+  "owns": [
+    "tests/test_polish_1219.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-19-polish-1219.md",
+    "data/areas/stream2.json",
+    "data/areas/player_house.json",
+    "game/shaders/water.gdshader",
+    "game/scripts/world/weather_fx.gd",
+    "game/scripts/world/scene_look.gd"
+  ],
+  "brief": "Add synchronous `RefCounted` tests in `tests/test_polish_1219.gd` (no `await`, dynamic checks so missing uniforms/keys print `FAIL`, never `SCRIPT ERROR`; save/restore `Clock`/`Weather`/`Game` state). Tests:\n1. `test_old_wren_dry_in_stream2`: in `data/areas/stream2.json`, `npc_overrides.old_ranger.pos` exists, is outside every water rect in `waters` OR sits strictly above that water rect's `level` (for `stream2`, verify `z > 5.6` or `y > 0.05` on dry bank, using `stream2.json` bounds).\n2. `test_radio_faces_left`: in `data/areas/player_house.json`, the prop with `interact.id == \"radio\"` has `rot_y == -90` (facing left `-X` toward the room/angler).\n3. `test_water_shader_daylight_mul`: `res://game/shaders/water.gdshader` text declares `uniform float daylight_mul` AND uses `daylight_mul` on `EMISSION`, AND `SceneLook.water_daylight_mul(0.0)` (or `area_base` helper) is strictly less than `water_daylight_mul(12.0)` (night `<= 0.2`, noon `>= 0.9`).\n4. `test_rain_particles_align_y`: instantiate `WeatherFx`, call `_make_rain_process()`, assert `particle_flag_align_y == true`.\n\nRun `TEST_ONLY=test_polish_1219.gd godot --headless --path . -s tests/run_tests.gd` to confirm red `FAIL` lines and zero `SCRIPT ERROR`s.",
+  "expect_red": true,
+  "checks": [
+    "test -f tests/test_polish_1219.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
