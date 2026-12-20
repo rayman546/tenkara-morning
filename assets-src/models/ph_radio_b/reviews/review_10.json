@@ -1,0 +1,9 @@
+{
+ "n": 10,
+ "flaws": "rear coil + tail now read clearly; front reads as intended (brass bezel, amber arch dial with needle, dark-ringed knobs); remaining nits: cord reads dark-on-dark against the shadowed rear panel at contact-sheet scale, dial needle detail small at this render scale",
+ "fixes": "no change needed because: both nits are contact-sheet scale artifacts only; the fix-up targets (warm cedar, brass bezel, image-linked low-strength emission dial, stepped knobs, readable vents + coiled cord, cone shadow) are all visible and within budget",
+ "mode": "vision",
+ "sheet_sha": "f8ec47609e03fa3bc3f91b44b99dcff7388519aab3bc4fea432a762d421f9579",
+ "script_sha": "fb8dc91c859aaa09a9270a2da7d8c8975e710aca07a9be48c8c8335792a5d52d",
+ "time": 1797733501.3844595
+}

@@ -1,0 +1,9 @@
+{
+ "n": 2,
+ "flaws": "vs radioB.jpeg remaining nits: chamfers read a bit subtle at game scale (acceptable at 0.36 m prop size); knobs still slightly flat against the cabinet; vent louvers now read as dark slots (good) but only faintly from the rear view.",
+ "fixes": "accept: chamfer/knob contrast matches reference closely enough for a chunky 36 cm prop under HD-2D lighting; louvers verified visible in rear frame; no further geometry churn before bk-final",
+ "mode": "vision",
+ "sheet_sha": "fb5744991a41ef45e16200df892edd5b486f0b580e5e1d4155de327d6151b52d",
+ "script_sha": "05e94e96ea427dd87994da17a1f9d8ce0fbd3a66ad0df66d86541ae4639b7daa",
+ "time": 1797730029.8155718
+}

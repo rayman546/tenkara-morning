@@ -1,0 +1,9 @@
+{
+ "n": 9,
+ "flaws": "warm cedar + brass bezel + amber dial read well; coil arc reads thin/small at contact-sheet scale and the cord tail is barely distinct from the last loop; knob faces read a touch pale vs the warm brass antenna",
+ "fixes": "enlarge coil rings slightly (major 0.0085, tube 0.0032) and lengthen the cord tail so the hanging coil reads clearly in the rear view",
+ "mode": "vision",
+ "sheet_sha": "07791e5caf1de0f51d82d0d584c9cd77aba3da64a4974c34a328a80c52190b23",
+ "script_sha": "13a6dd69190a40c5ceecbbce7df624004447681d8f9f1fa080befd70e0c554f1",
+ "time": 1797733480.82161
+}
