@@ -1,0 +1,25 @@
+{
+  "scene": "res://game/scenes/circumference_pond.tscn",
+  "steps": [
+    {"wait": 1.0},
+    {"eval": "Clock.set(\"paused\", true)"},
+    {"eval": "Weather.set_override(\"clear\")"},
+    {"wait": 0.25},
+    {"eval": "Weather.set(\"blend\", 1.0)"},
+    {"eval": "Clock.set(\"hour\", 7.44)"},
+    {"eval": "CircumferencePond/Angler.set(\"global_position\", Vector3(-3.11, 0.3, -0.69))"},
+    {"wait": 1.5},
+    {"eval": "Fishing.set('natural_bites_enabled', false)"},
+    {"eval": "Fishing.cast_to(Vector3(-6.4, 0.0, -4.5))"},
+    {"wait": 1.5},
+    {"eval": "Fishing.get_cast_phase()"},
+    {"wait": 1.5},
+    {"shot": "01_pond_drift_144153"},
+    {"eval": "Fishing.cancel_aim()"},
+    {"eval": "Fishing.state"},
+    {"eval": "Clock.set(\"hour\", 12.0)"},
+    {"eval": "CircumferencePond/Angler.set(\"global_position\", Vector3(-0.5, 0.3, 4.73))"},
+    {"wait": 1.5},
+    {"shot": "02_pond_idle_spawn"}
+  ]
+}
