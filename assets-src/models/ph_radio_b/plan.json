@@ -1,0 +1,15 @@
+{
+ "summary": "ph_radio_b: chamfered 45-degree octagonal-corner cedar cabinet radio (0.36 x 0.20 x 0.22 m incl. feet) matching the radioB turnaround sheet: chamfered octagon front profile, square cream speaker grille with circular ring recess (left), arched amber analog meter dial with angled needle + two chunky brass knobs (right), four small feet, rear-mounted 3-segment brass antenna on a swivel boss at the upper back-left (rear-view) corner with ball tip, back vent slats in two columns + coiled cord stub from a lower socket. 4 matte materials, flat-shaded HD-2D style.",
+ "category": "small_prop",
+ "parts": [
+  {"name": "body_cabinet_octagonal_prism", "size_m": [0.36, 0.19, 0.196]},
+  {"name": "speaker_grille_plus_recess_steps", "size_m": [0.14, 0.014, 0.14]},
+  {"name": "recessed_dial_arch_prism_bezel_needle_ticks", "size_m": [0.14, 0.012, 0.066]},
+  {"name": "brass_knobs_x2", "size_m": [0.044, 0.026, 0.044]},
+  {"name": "feet_x4", "size_m": [0.045, 0.045, 0.03]},
+  {"name": "antenna_swivel_boss_plus_3seg_plus_ball", "size_m": [0.05, 0.06, 0.17]},
+  {"name": "back_vent_panel_and_slats_2cols", "size_m": [0.115, 0.006, 0.075]},
+  {"name": "back_cord_socket_plus_coil", "size_m": [0.03, 0.02, 0.06]}
+ ],
+ "budgets": {"tris": 1400, "materials": 4}
+}
