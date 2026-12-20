@@ -1,0 +1,27 @@
+{
+  "id": "radio-b",
+  "title": "Tier A blendkit: build ph_radio_b matching radioB turnaround sheet",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "radio-a"
+  ],
+  "owns": [
+    "assets-src/models/ph_radio_b",
+    "game/assets/models/ph_radio_b.glb",
+    "game/assets/models/ph_radio_b.glb.import",
+    "game/assets/models/ph_radio_b.kit.json",
+    "docs/art/look-notes/ph-radio-b.md"
+  ],
+  "context": [
+    "docs/design/2026-12-19-ph-radios.md",
+    "AGENTS.md"
+  ],
+  "brief": "Build `ph_radio_b` with blendkit (`BK=~/Games/blender-assets/blendkit`) following `docs/design/2026-12-19-ph-radios.md` and the reference sheet `.crew-scratch/refs/radioB.jpeg` (OPEN it first with the read tool! Never copy it into git!).\n\nFollow the exact blendkit loop (from repo root, never set `BK_ALLOW_UNREVIEWED`, never run `bk-viewport`):\n1. `$BK/bk-start prop ph_radio_b assets-src/models/ph_radio_b` and fill `plan.json` (summary 20+ chars, every part with metre sizes matching `0.36 x 0.20 x 0.22 m` cabinet + antenna, budgets `{\"tris\": 1400, \"materials\": 4}`).\n2. Author `ph_radio_b.py` matching `radioB.jpeg`: **chamfered 45-degree octagonal-corner** cedar cabinet (distinct silhouette from `ph_radio_a`!), left square cream speaker grille with subtle circular recess/ring, right recessed analog meter dial with angled needle + two chunky brass knobs below, 4 small feet, **rear-mounted** telescoping brass antenna on a swivel boss at upper back corner, back two columns of horizontal vent slats + coiled cord stub from lower socket. Keep `<= 4` matte materials with restrained dark albedos (`0.22,0.12,0.06` cedar, `0.48,0.42,0.30` grille, `0.62,0.40,0.14` dial w/ subtle emission, `0.36,0.28,0.12` brass). Face the front toward `-Y` (so in Godot it faces `+Z`, toward the camera!).\n3. `$BK/bk-run assets-src/models/ph_radio_b/ph_radio_b.py` — fix every VERIFY FAIL using its numbers.\n4. OPEN `assets-src/models/ph_radio_b/out/draft/ph_radio_b_sheet.png` against `.crew-scratch/refs/radioB.jpeg`, list every visible flaw, run `$BK/bk-review assets-src/models/ph_radio_b --flaws \"...\" --fixes \"...\"`, edit, re-run, and repeat until `bk-status` says READY (`>= 2` visual reviews).\n5. `$BK/bk-final assets-src/models/ph_radio_b` -> `tools/model-install assets-src/models/ph_radio_b` -> `godot --headless --path . --import`.\n6. Run `tools/model-shot game/assets/models/ph_radio_b.glb --area town --at \"0,0.2,0,3.0;1.5,0.2,180,3.0\"` and OPEN the frame to confirm front/back orientation and material brightness.\n7. Write `docs/art/look-notes/ph-radio-b.md` summarizing dimensions, tri/material counts, review iterations, and what the sheet + `model-shot` pixels actually show.",
+  "checks": [
+    "test -f game/assets/models/ph_radio_b.glb && test -f game/assets/models/ph_radio_b.kit.json && test -f docs/art/look-notes/ph-radio-b.md && ~/Games/blender-assets/blendkit/bk-status assets-src/models/ph_radio_b | grep -qi READY"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

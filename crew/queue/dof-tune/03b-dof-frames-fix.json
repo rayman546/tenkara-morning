@@ -1,0 +1,26 @@
+{
+  "id": "dof-frames-fix",
+  "title": "Fix-up: Review frames: pond drift (144153 angle) and pond idle DOF blur",
+  "size": "S",
+  "worker": "tomato",
+  "owns": [
+    "tests/scenarios/dof_tune.json",
+    "docs/art/look-notes/dof-tune.md"
+  ],
+  "context": [
+    "docs/design/2026-12-19-dof-tune.md",
+    "tests/scenarios/pond_outlet.json",
+    "tests/scenarios/rod_line_v2.json"
+  ],
+  "brief": "The reviewer asked for these changes:\n- `01_pond_drift_144153`: the note overstates the blur \u2014 in the frame the hill's grass/texture clumps are readable well up the slope; softness is mostly a band at the top rim/skyline, not \"mid-slope upward to the top of frame ... strong, not a gentle haze\". There is also no \"tree mass near the skyline\" visible in frame 1 (only a thin dark sliver at the right edge).\n- `01_pond_drift_144153`: no \"ripple ring\" around the orange fly is visible (just the orange fly dot); remove that claim. Also the near/foreground pond water and near bank look sharp, not \"softened noticeably\".\n- `02_pond_idle_spawn`: the claim that hill/horizon blur is \"of similar strength to the drift frame \u2014 frames differ in framing, not in hill/horizon blur strength\" contradicts the pixels: frame 1's hill is clearly textured and sharper, frame 2's hill is visibly a softer blurred gradient. Describe the actual difference.\n- `02_pond_idle_spawn`: the pale ring at the angler is a fairly crisp, thin pale arc crossing water and grass \u2014 not a \"faint, soft, wide pale circle ... not a crisp thin arc\".\n- `02_pond_idle_spawn`: the right willow's hanging branches/strands are individually readable (only slightly soft, trunk/bark crisp); the note's \"smeared \u2014 soft vertical streaks, not individually resolved branches\" overstates it.\n- Fix the Verdict paragraph to match the corrected per-frame observations (frame 1 hill mostly readable, frame 2 hill visibly softer), and quote the HUD correctly (\"Drifting \u00b7 Marsh Edge \u00b7 Sakasa Kebari\").\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nWrite `tests/scenarios/dof_tune.json` for `res://game/scenes/circumference_pond.tscn` (Clock paused; force clear weather cleanly so rain does not leak in: `{\"eval\": \"Weather.set_override(\\\"clear\\\")\"}`, `{\"wait\": 0.25}`, `{\"eval\": \"Weather.set(\\\"blend\\\", 1.0)\"}`, wait 1.5 s before each shot):\n1. `01_pond_drift_144153`: `hour 7.44`, angler `Vector3(-3.11, 0.3, -0.69)`, cast/drift at `marsh_edge` (use the same `Fishing` cast call `tests/scenarios/rod_line_v2.json` uses) so DOF uses the active fishing band.\n2. `02_pond_idle_spawn`: cancel fishing back to IDLE, return angler to spawn `Vector3(-0.5, 0.3, 4.73)`, `hour 12.0`.\nRun `GSHOT_FAST=1 tools/gshot tests/scenarios/dof_tune.json .crew-scratch/dof-tune/`. Open EVERY frame and write `docs/art/look-notes/dof-tune.md` describing ONLY what the pixels show: how readable the far bank, cattails, and north hill are during drifting vs idle, whether the angler/fly/line remain crisp, and whether a gentle foreground/horizon softness remains. Do not copy frames outside the worktree.",
+  "checks": [
+    "test -f docs/art/look-notes/dof-tune.md && ls .crew-scratch/dof-tune/*.png >/dev/null 2>&1"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "dof-impl"
+  ],
+  "vision": true,
+  "base_branch": "crew/dof-tune/dof-frames"
+}

@@ -1,0 +1,26 @@
+{
+  "id": "radios-compare",
+  "title": "Side-by-side in-game frames of ph_radio_a vs ph_radio_b (room + town scale)",
+  "size": "S",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "radio-a",
+    "radio-b"
+  ],
+  "owns": [
+    "docs/art/look-notes/ph-radios-compare.md"
+  ],
+  "context": [
+    "docs/design/2026-12-19-ph-radios.md",
+    "docs/art/look-notes/ph-radio-a.md",
+    "docs/art/look-notes/ph-radio-b.md",
+    "data/areas/player_house.json"
+  ],
+  "brief": "Do NOT edit `data/areas/player_house.json`. Capture side-by-side comparison frames into `.crew-scratch/ph-radios/`:\n1. Ensure imported (`godot --headless --path . --import`).\n2. Run a temporary `gshot` scenario (saved in `.crew-scratch/ph-radios/compare.json`, not committed) in `res://game/scenes/player_house.tscn` (Clock paused at `hour 9.0`, angler at `Vector3(4.5, 0.36, -2.9)`) that uses `eval` to instantiate `res://game/assets/models/ph_radio_a.glb` at `Vector3(5.15, 1.31, -2.9)` (left) and `res://game/assets/models/ph_radio_b.glb` at `Vector3(5.75, 1.31, -2.9)` (right) on `ph_fly_tying_desk`, facing the room/camera, and shoots `01_house_side_by_side`.\n3. Also run a temporary `gshot` scenario in `res://game/scenes/town.tscn` (Clock paused at `hour 10.0`, clear weather with `wait 0.25` before `blend 1.0`) placing `ph_radio_a.glb` (left, scale `3.0`) and `ph_radio_b.glb` (right, scale `3.0`) at the angler's spawn (`-1.0` / `+1.0` X, `+0.4` Z) so the front dials, grilles, knobs, and antennas are big and unmistakable, shooting `02_town_closeup_front` and `03_town_closeup_back` (rotated 180 deg).\n4. Open EVERY frame (plus both `out/draft/*_sheet.png` if helpful) and write `docs/art/look-notes/ph-radios-compare.md` stating ONLY what the pixels show comparing A vs B in silhouette, dial/grille clarity, material tone indoors vs outdoors, and orientation. Do not copy frames outside the worktree.",
+  "checks": [
+    "test -f docs/art/look-notes/ph-radios-compare.md && ls .crew-scratch/ph-radios/*.png >/dev/null 2>&1"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
