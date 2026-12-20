@@ -1,0 +1,25 @@
+{
+  "id": "g3-frames-fix",
+  "title": "Fix-up: Review frames: player-house radio placeholder, prompt, and forecast subtitle",
+  "size": "S",
+  "worker": "tomato",
+  "owns": [
+    "tests/scenarios/house_radio_g3.json",
+    "docs/art/look-notes/house-radio-g3.md"
+  ],
+  "context": [
+    "docs/design/2026-12-19-npc-life-g3.md",
+    "tests/scenarios/m28_player_house_walk.json"
+  ],
+  "brief": "The reviewer asked for these changes:\n- In `docs/art/look-notes/house-radio-g3.md`, the caveat saying all `dbg*.png` are from 05:01/05:02 is false: `dbg.png` shows 09:00 with the prompt (same state as `01_radio_prompt`); only `dbg2.png`/`dbg3.png` show 05:01/05:02. Correct or remove that parenthetical so the notes match the pixels.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nWrite `tests/scenarios/house_radio_g3.json` for `res://game/scenes/player_house.tscn` (Clock paused at `hour 9.0`):\n1. `01_radio_prompt`: angler standing beside `ph_fly_tying_desk` (e.g. `Vector3(4.5, 0.36, -2.9)`), wait 1.5 s, shot (should show placeholder radio box on desk + `E Listen to weather report` context hint).\n2. `02_radio_broadcast`: press action `interact` (key `E`), wait 0.5 s, shot (should show the subtitle weather report with today's and tomorrow's weather).\nRun `GSHOT_FAST=1 tools/gshot tests/scenarios/house_radio_g3.json .crew-scratch/house-radio/`. Open EVERY frame and write `docs/art/look-notes/house-radio-g3.md` stating ONLY what the pixels show: whether the radio box rests cleanly on the desk without floating/clipping, whether the prompt is readable, and whether the subtitle forecast is readable and doesn't cover the player. Do not copy frames outside the worktree.",
+  "checks": [
+    "test -f docs/art/look-notes/house-radio-g3.md && ls .crew-scratch/house-radio/*.png >/dev/null 2>&1"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "g3-radio-impl"
+  ],
+  "vision": true,
+  "base_branch": "crew/npc-life-g3/g3-frames"
+}
