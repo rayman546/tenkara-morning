@@ -27,4 +27,22 @@
 		"She pays by size and tier, and keeps the counter scale level to the last coin.",
 		"Hana remembers every angler's last catch, and will not let anyone leave with a light purse after a good day."
 	],
+	"relationships": [
+		"Dot is Hana's longtime friend who runs the tackle shop; Hana teases that Dot talks every customer into the right rod instead of the pricey one.",
+		"Old Wren is the stubborn old brook guide who still brings Hana quiet morning gossip from the west trail, even though he rarely sells a fish."
+	],
+	"week_events": [
+		"Today Hana is scrubbing down the market's crushed-ice bed.",
+		"Today Hana is humming an old river song while she sets up the counter.",
+		"Today Hana is sharpening her market knife before opening.",
+		"Today Hana is salting the cedar boards along the fish counter.",
+		"Today Hana is waiting on a fresh crate of crushed ice.",
+		"Today Hana is sweeping the market porch before dawn.",
+		"Today Hana is counting her copper coins twice before the morning rush."
+	],
+	"stories": {
+		"spring": "Hana once weighed a golden koi from Circumference Pond right as the lantern swung in the breeze, and swore the scales glowed.",
+		"autumn": "Hana keeps a kettle warm behind the counter on frosty mornings ever since a soaked angler walked in shivering before sunrise."
+	},
+	"forecast_source": "Hana hears today's and tomorrow's weather forecast from the morning radio behind the market counter before opening at 6 AM.",
 	"quest_lines": {"welcome": "Fresh scale, fresh start—set your creel on the counter and I'll take it off your hands."}}

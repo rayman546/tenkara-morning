@@ -262,13 +262,21 @@ func _most_valuable_fish(names: Dictionary, species_map: Dictionary, tier_prices
 # NPC weather fact (docs/design/2026-12-16-weather-core.md): the day's three
 # forecast segments with segment names; equal neighbours merge into one run
 # ("rain all day" when the whole day shares one weather, "rain this morning
-# and this afternoon" for a dawn+day run).
+# and this afternoon" for a dawn+day run). The day label ("today", "tomorrow",
+# docs/design/2026-12-19-npc-life-g3.md) picks the segment names.
 func weather_sentence(forecast: Array) -> String:
+	return weather_sentence_for(forecast, "today")
+
+
+func weather_sentence_for(forecast: Array, day_label: String = "today") -> String:
+	var seg_names: Array[String] = WEATHER_SEGMENT_NAMES
+	if day_label == "tomorrow":
+		seg_names = ["tomorrow morning", "tomorrow afternoon", "tomorrow night"]
 	var segs: Array[String] = []
 	for raw in forecast:
 		segs.append(str(raw))
 	if segs.size() < 3:
-		return "Weather today: unknown."
+		return "Weather %s: unknown." % day_label
 	var parts: Array[String] = []
 	var i := 0
 	while i < segs.size():
@@ -279,11 +287,11 @@ func weather_sentence(forecast: Array) -> String:
 		if run_len >= 3:
 			parts.append("%s all day" % segs[i])
 		elif run_len == 2:
-			parts.append("%s %s and %s" % [segs[i], WEATHER_SEGMENT_NAMES[i], WEATHER_SEGMENT_NAMES[run_end - 1]])
+			parts.append("%s %s and %s" % [segs[i], seg_names[i], seg_names[run_end - 1]])
 		else:
-			parts.append("%s %s" % [segs[i], WEATHER_SEGMENT_NAMES[i]])
+			parts.append("%s %s" % [segs[i], seg_names[i]])
 		i = run_end
-	return "Weather today: " + ", ".join(parts) + "."
+	return "Weather %s: " % day_label + ", ".join(parts) + "."
 
 
 func build(npc_id: String, question_kind: String = "free") -> Dictionary:
@@ -339,14 +347,31 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 	var hatches: Array = _build_hatches()
 
 	var facts: Array[String] = []
-	# Weather core: today's forecast as a plain-language fact for every NPC.
+	var today := 1
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		today = int(get_tree().root.get_node("Clock").day)
+	# Weather core: today's AND tomorrow's forecast as plain-language facts
+	# for every NPC, plus how this NPC knows the weather (forecast_source).
 	if get_tree() != null and get_tree().root.has_node("Weather"):
 		var weather_node := get_tree().root.get_node("Weather")
 		if weather_node.has_method("forecast"):
-			var today := 1
-			if get_tree().root.has_node("Clock"):
-				today = int(get_tree().root.get_node("Clock").day)
-			facts.append(weather_sentence(weather_node.forecast(today) as Array))
+			facts.append(weather_sentence_for(weather_node.forecast(today) as Array, "today"))
+			facts.append(weather_sentence_for(weather_node.forecast(today + 1) as Array, "tomorrow"))
+	var forecast_source := str(npc.get("forecast_source", ""))
+	if forecast_source != "":
+		facts.append(forecast_source)
+	# Relationships: always included so no NPC ever denies the other townsfolk.
+	var relationships: Array = npc.get("relationships", [])
+	for rel in relationships:
+		facts.append(str(rel))
+	# Only today's rotating week event (posmod keeps negative days safe).
+	var week_events: Array = npc.get("week_events", [])
+	if not week_events.is_empty():
+		facts.append(str(week_events[posmod(today, week_events.size())]))
+	# Only the current season's story — never another season's.
+	var stories: Dictionary = npc.get("stories", {})
+	if stories.has(season_id):
+		facts.append(str(stories[season_id]))
 	if shop_role == "tackle":
 		if get_tree() != null and get_tree().root.has_node("Economy"):
 			var cat: Array = get_tree().root.get_node("Economy").shop_catalog()
