@@ -5,8 +5,8 @@
   "worker": "tomato",
   "vision": true,
   "deps": [
-    "radio-a",
-    "radio-b"
+    "radio-a-v2",
+    "radio-b-fix"
   ],
   "owns": [
     "docs/art/look-notes/ph-radios-compare.md"

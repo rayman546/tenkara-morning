@@ -1,0 +1,28 @@
+{
+  "id": "radio-b-fix",
+  "title": "Tier A v2: fix radio-b geometry + textured pixel-art polish",
+  "size": "M",
+  "worker": "tomato",
+  "owns": [
+    "assets-src/models/ph_radio_b/**",
+    "game/assets/models/ph_radio_b.glb",
+    "game/assets/models/ph_radio_b.glb.import",
+    "game/assets/models/ph_radio_b.kit.json",
+    "docs/art/look-notes/ph-radio-b.md"
+  ],
+  "context": [
+    "docs/design/2026-12-19-ph-radios.md",
+    "docs/art/look-notes/ph-radio-b.md"
+  ],
+  "brief": "Fix ALL 6 cloud-reviewer issues on `ph_radio_b` AND upgrade to the **v2 Polish pass** in `docs/design/2026-12-19-ph-radios.md` (compare against `.crew-scratch/refs/radioB.jpeg` — OPEN it first! Never copy it into git!):\n\n1. **Fix all geometry flaws from v1 review:**\n   - **Grille overhang:** shrink and recenter the square grille strictly INSIDE the flat front octagon face (visible cedar margin on all 4 sides, roughly `x -0.135..-0.01, z 0.07..0.175`).\n   - **Grille ring:** REMOVE the bold dark 3D \"O\" ring! Represent the subtle round speaker cone purely as a faint, low-contrast circular shadow inside `speaker_cloth.png`.\n   - **Needle & bezel clip:** paint the curved analog arch dial, ticks, and red-orange needle cleanly inside `dial_b.png` (NO floating 3D bars clipping the bezel!) and build a clean continuous recessed wooden bezel frame around it.\n   - **Knobs:** stepped/rimmed high-contrast brass knobs (dark base collar + warm beveled brass face, chunky protrusion) so they read clearly against the cabinet in both sheet and town shots.\n   - **Rear cord coil & foot gap:** build a clean short coiled cord hanging below the rear socket clear of the lower-left foot, and close the gap at the lower-right chamfer/foot.\n2. **Paint crisp CPU-only Python/PIL pixel-art textures into `assets-src/models/ph_radio_b/tex/`:**\n   - `cedar_wood.png` (64x64): warm dark cedar horizontal grain + subtle chamfer edge wear (restrained low albedo).\n   - `speaker_cloth.png` (64x64): muted cream/tan woven cross-hatch cloth grid + very faint circular inner cone shadow.\n   - `dial_b.png` (128x64): backlit warm amber gradient (`emission ~0.35`), dark bezel border, curved analog arch scale + tick marks + angled red-orange needle.\n   - `rear_b.png` (128x64): cedar wood grain + two columns of horizontal ventilation slots (upper right) + lower-left cord socket.\n   Apply via `ShaderNodeTexImage` (`interpolation = 'Closest'`, proper upright UVs covering 0..1 on grille/dial/rear panels, clean tiling on cabinet) into `Principled BSDF`. Budget: `<= 2200` tris, `<= 6` materials.\n3. `$BK/bk-run` -> fix VERIFY FAILs -> OPEN `out/draft/ph_radio_b_sheet.png` against `.crew-scratch/refs/radioB.jpeg` -> `$BK/bk-review` -> `$BK/bk-final` -> `tools/model-install assets-src/models/ph_radio_b` -> `godot --headless --path . --import`.\n4. Run `tools/model-shot game/assets/models/ph_radio_b.glb --area town --at \"0,0.2,0,3.0;1.5,0.2,180,3.0\"` and OPEN the frame to verify wood grain, cloth grille, dial arch/needle, knob contrast, rear vents, and cord coil.\n5. Update `docs/art/look-notes/ph-radio-b.md` honestly matching the ACTUAL command (`scale 3.0, spacing 1.5`) and ONLY what the v2 pixels show.",
+  "checks": [
+    "test -f game/assets/models/ph_radio_b.glb && ls assets-src/models/ph_radio_b/tex/*.png >/dev/null 2>&1 && ~/Games/blender-assets/blendkit/bk-status assets-src/models/ph_radio_b | grep -qi READY"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "radio-a"
+  ],
+  "vision": true,
+  "base_branch": "crew/ph-radios/radio-b"
+}

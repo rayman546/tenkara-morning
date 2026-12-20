@@ -1,0 +1,27 @@
+{
+  "id": "radio-a-v2",
+  "title": "Tier A v2: textured pixel-art polish for ph_radio_a",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "radio-a"
+  ],
+  "owns": [
+    "assets-src/models/ph_radio_a/**",
+    "game/assets/models/ph_radio_a.glb",
+    "game/assets/models/ph_radio_a.glb.import",
+    "game/assets/models/ph_radio_a.kit.json",
+    "docs/art/look-notes/ph-radio-a.md"
+  ],
+  "context": [
+    "docs/design/2026-12-19-ph-radios.md",
+    "docs/art/look-notes/ph-radio-a.md"
+  ],
+  "brief": "Upgrade `ph_radio_a` per the **v2 Polish pass** section in `docs/design/2026-12-19-ph-radios.md` (compare closely against `.crew-scratch/refs/radioA.jpeg` — OPEN it first! Never copy it into git!). v1 was rejected by Topher as too flat and blocky.\n\n1. Write a small CPU-only Python/PIL texture generator step (either inside `ph_radio_a.py` or a helper `make_tex.py` run before `bk-run`) that paints crisp pixel-art PNGs into `assets-src/models/ph_radio_a/tex/`:\n   - `cedar_wood.png` (64x64): warm dark cedar horizontal plank streaks + subtle darker edge shading/border (low albedo so outdoor sun doesn't blow it white).\n   - `speaker_cloth.png` (64x64): muted warm cream/tan woven cross-hatch cloth grid with subtle outer vignette.\n   - `dial_a.png` (128x64): warm backlit amber gradient, dark bezel border, full horizontal frequency line + fine vertical tick scale + bright red-orange indicator needle.\n   - `rear_a.png` (128x64): cedar wood grain + crisp dark vertical ventilation slots (upper right), battery cover plate outline + screws (lower left), cord plug socket (lower right).\n2. Update `ph_radio_a.py`: apply `ShaderNodeTexImage` (with `interpolation = 'Closest'`, proper face UVs covering 0..1 on the grille/dial/rear panels and tiled cleanly on the cabinet!) into `Principled BSDF` (`Roughness = 0.9`, subtle `Emission` ~0.35 on `dial_a`). Upgrade geometry: softly chamfered cabinet edges (`bevel 0.008`), stepped/rimmed brass knobs (dark base collar + brighter knurled/beveled face), 3-segment stepped telescoping brass antenna with ball tip, and a short **folded cord loop** hanging cleanly below the rear socket (clear of bottom plane/feet). Budget: `<= 2200` tris, `<= 6` materials.\n3. `$BK/bk-run` -> fix VERIFY FAILs -> OPEN `out/draft/ph_radio_a_sheet.png` against `.crew-scratch/refs/radioA.jpeg` -> `$BK/bk-review` (`>= 2` visual rounds on the new v2 script if needed, or at least 1 real post-texture review verifying UV orientation, zero stretched/blank/upside-down textures, crisp dial & grille!) -> `$BK/bk-final` -> `tools/model-install assets-src/models/ph_radio_a` -> `godot --headless --path . --import`.\n4. Run `tools/model-shot game/assets/models/ph_radio_a.glb --area town --at \"0,0.2,0,3.0;1.5,0.2,180,3.0\"` and OPEN the frame to verify wood grain, woven cloth, dial needle, rear vents, and cord all show crisply right-side-up in Godot.\n5. Update `docs/art/look-notes/ph-radio-a.md` honestly describing ONLY what the v2 pixels show.",
+  "checks": [
+    "test -f game/assets/models/ph_radio_a.glb && ls assets-src/models/ph_radio_a/tex/*.png >/dev/null 2>&1 && ~/Games/blender-assets/blendkit/bk-status assets-src/models/ph_radio_a | grep -qi READY"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
