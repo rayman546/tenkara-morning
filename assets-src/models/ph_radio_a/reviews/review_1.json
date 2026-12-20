@@ -1,0 +1,9 @@
+{
+ "n": 1,
+ "flaws": "grille fills too little of the left half vs radioA reference; vent slats protrude too proud and read bright gold; antenna base segment too thin for a chunky look; visible shelf step between beveled body and front rim along top/bottom edges; knobs slightly small vs ref chunkiness",
+ "fixes": "enlarge grille to 0.145x0.145 and dial frame margins; sink vent slats flush (less proud, thinner); thicken antenna segment radii; drop body bevel to reduce rim shelf; widen knobs to r=0.023",
+ "mode": "vision",
+ "sheet_sha": "345812a542e36be0c85e20b11c2eaaf85a6fac0271b4a40bda94daba2c51c598",
+ "script_sha": "333c70205b584fda51831d2ee8abc3e99afcb5abfc2f75bbd3afad63c39973a5",
+ "time": 1797729486.8508189
+}

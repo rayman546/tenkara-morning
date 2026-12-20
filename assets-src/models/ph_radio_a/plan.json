@@ -1,0 +1,18 @@
+{
+ "summary": "ph_radio_a: chunky rectangular cedar cabinet radio (0.36 x 0.20 x 0.22 m incl. feet) matching the radioA turnaround sheet: beveled front frame rim, recessed cream speaker grille (left), recessed amber dial window with dark tick bars plus two chunky brass knobs (right), four small feet, top-back-right 3-segment tilted brass antenna with ball tip, back vent-slot panel + battery plate + cord block. 4 matte materials, flat-shaded HD-2D style.",
+ "category": "small_prop",
+ "parts": [
+  {"name": "body_cabinet", "size_m": [0.356, 0.184, 0.20]},
+  {"name": "front_frame_rim", "size_m": [0.36, 0.022, 0.20]},
+  {"name": "speaker_grille", "size_m": [0.13, 0.016, 0.13]},
+  {"name": "dial_window", "size_m": [0.135, 0.016, 0.055]},
+  {"name": "tick_bars_x3", "size_m": [0.004, 0.004, 0.022]},
+  {"name": "brass_knobs_x2", "size_m": [0.04, 0.03, 0.04]},
+  {"name": "feet_x4", "size_m": [0.045, 0.045, 0.03]},
+  {"name": "antenna_3seg_plus_ball", "size_m": [0.03, 0.05, 0.16]},
+  {"name": "back_vent_panel_plus_slats", "size_m": [0.11, 0.008, 0.08]},
+  {"name": "back_battery_plate", "size_m": [0.10, 0.006, 0.07]},
+  {"name": "back_cord_block", "size_m": [0.032, 0.014, 0.026]}
+ ],
+ "budgets": {"tris": 1400, "materials": 4}
+}
