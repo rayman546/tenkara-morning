@@ -29,6 +29,24 @@
 		"She keeps a tally of everyone's fresh catches on the counter board and never loses count.",
 		"Dot greets every customer by the fish they last caught, even when they tell her they never caught anything."
 	],
+	"relationships": [
+		"Hana is Dot's steady, generous neighbor down the west road; Dot sends every angler her way when their creel fills up.",
+		"Old Wren is the retired brook guide; Dot jokes his mended bamboo rod is older than the plaza cobblestones, and she secretly keeps spare wrapping silk for him."
+	],
+	"week_events": [
+		"Today Dot is oiling rod ferrules behind the counter.",
+		"Today Dot is reorganizing the fly boxes by hatch.",
+		"Today Dot is untangling a customer's donated leader.",
+		"Today Dot is dusting the painted sign in the shop window.",
+		"Today Dot is sorting tippet spools by strength.",
+		"Today Dot is patching a worn wicker creel.",
+		"Today Dot is sweeping sawdust off the front step."
+	],
+	"stories": {
+		"spring": "Dot's first shop sign blew straight into the town pond during a spring gust; a passing angler fished it out with a landing net.",
+		"autumn": "Dot remembers repairing three snapped tippets in one crisp autumn morning when the big brook fish were biting early."
+	},
+	"forecast_source": "Dot hears today's and tomorrow's weather forecast from Hana when Hana passes by on her morning walk.",
 	"quest_lines": {
 		"welcome": "Welcome to Dot's tackle shop! Gear up here whenever you're ready for Circumference Pond, and stop by the fish market on the west road to sell your catch.",
 		"upgrade_hint": "A Keiryu Master Rod and 2X Heavy Tippet will hold those Circumference Pond carp."

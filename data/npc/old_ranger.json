@@ -25,6 +25,24 @@
 		"He keeps a mended bamboo rod from his first season and swears by it.",
 		"Wren dislikes splashy casting. A loud cast scares the fish off the Deep Pool."
 	],
+	"relationships": [
+		"Hana is the only person in Cedar Town who Wren says weighs a fish honestly and wakes up early enough to catch the mist.",
+		"Dot runs the tackle shop; Wren likes that she doesn't push loud gadgets, though he grumbles that folks buy new rods instead of mending old ones."
+	],
+	"week_events": [
+		"Today Old Wren is re-wrapping a loose guide on his bamboo rod.",
+		"Today Old Wren is watching kingfishers along the upper bend.",
+		"Today Old Wren is clearing wet leaves off the brook trail.",
+		"Today Old Wren is airing out his old straw hat in the sun.",
+		"Today Old Wren is checking the moss along the cliff seam.",
+		"Today Old Wren is sharpening his pocket knife by the bank.",
+		"Today Old Wren is sitting quiet beside the water before first light."
+	],
+	"stories": {
+		"spring": "Old Wren once spent a whole foggy spring dawn watching a heron wait motionless by the Cliff Seam — never cast once, and called it his best morning.",
+		"autumn": "The first autumn morning Old Wren saw the Old Cedar Char rise, he forgot to strike because he just stared at the ring fading across the pool."
+	},
+	"forecast_source": "Old Wren tells today's and tomorrow's weather from the sky, the mist, and the brook insects — and claims his bad knee beats any radio.",
 	"shop_directions": "Hana's fish market is right back up the trail in Cedar Town — sell your catch at her porch counter.",
 	"quest_lines": {
 		"welcome": "Keep your line off the fast seam and watch for the rise ring.",
