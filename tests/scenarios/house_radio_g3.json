@@ -1,0 +1,14 @@
+{
+	"scene": "res://game/scenes/player_house.tscn",
+	"steps": [
+		{"wait": 0.7},
+		{"eval": "Clock.set(\"paused\", true)"},
+		{"eval": "Clock.set(\"hour\", 9.0)"},
+		{"eval": "PlayerHouse/Angler.set(\"global_position\", Vector3(4.5, 0.36, -2.9))"},
+		{"wait": 1.5},
+		{"shot": "01_radio_prompt"},
+		{"key": "E", "hold": 0.1},
+		{"wait": 0.5},
+		{"shot": "02_radio_broadcast"}
+	]
+}
