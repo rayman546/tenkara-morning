@@ -1,0 +1,26 @@
+{
+  "id": "g3-facts-tests",
+  "title": "Failing test: G3 NPC relationships, week events, stories, tomorrow forecast",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [],
+  "expect_red": true,
+  "owns": [
+    "tests/test_npc_life_g3.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-19-npc-life-g3.md",
+    "game/scripts/npc/factsheet.gd",
+    "data/npc/fishmonger.json",
+    "data/npc/shopkeeper.json",
+    "data/npc/old_ranger.json",
+    "tests/test_npc_facts_v2.gd",
+    "tests/run_tests.gd"
+  ],
+  "brief": "Write failing `tests/test_npc_life_g3.gd` per `docs/design/2026-12-19-npc-life-g3.md` (NO `await`, typed GDScript with tabs, call `weather_sentence_for` dynamically via `has_method` so missing API is a FAIL line, never SCRIPT ERROR; save/restore Clock and Weather state cleanly).\n- Data checks for `fishmonger`, `shopkeeper`, `old_ranger`:\n  - `relationships` is an Array naming both other NPCs (Hana/Dot/Old Wren).\n  - `week_events` is an Array of length 7, all non-empty strings.\n  - `stories` is a Dictionary with non-empty `spring` and `autumn` strings.\n  - `forecast_source` is a non-empty string mentioning both today and tomorrow (or how the NPC knows the forecast).\n- `FactSheet.weather_sentence_for([\"clear\", \"rain\", \"rain\"], \"tomorrow\")` returns `\"Weather tomorrow: clear tomorrow morning, rain tomorrow afternoon and tomorrow night.\"`.\n- `FactSheet.build()` for each NPC includes `\"Weather today:\"`, `\"Weather tomorrow:\"`, `forecast_source`, both `relationships` strings, **exactly 1** entry from `week_events` (verify changing `Clock.day` changes which event appears!), and **exactly 1** entry from `stories` (verify changing `Clock.season_id` between `spring` and `autumn` switches the story!).\nConfirm red: FAIL lines in `test_npc_life_g3.gd`, zero `SCRIPT ERROR`.",
+  "checks": [
+    "out=$(TEST_ONLY=test_npc_life_g3.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_npc_life_g3.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

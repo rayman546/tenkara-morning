@@ -1,0 +1,26 @@
+{
+  "id": "g3-radio-tests",
+  "title": "Failing test: player-house weather radio interact and forecast readout",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "g3-facts-impl"
+  ],
+  "expect_red": true,
+  "owns": [
+    "tests/test_house_radio.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-19-npc-life-g3.md",
+    "data/areas/player_house.json",
+    "game/scripts/area_base.gd",
+    "tests/test_player_house.gd",
+    "tests/run_tests.gd"
+  ],
+  "brief": "Write failing `tests/test_house_radio.gd` per section 3 of `docs/design/2026-12-19-npc-life-g3.md` (NO `await`, typed GDScript with tabs, dynamic `has_method` checks so missing methods are FAIL lines, never SCRIPT ERROR; save/restore Clock/Weather/Game state and free instantiated scene).\n- `data/areas/player_house.json` keeps the `futon` interact prop AND adds a `radio` interact prop (`interact.id == \"radio\"`).\n- Live `res://game/scenes/player_house.tscn` populates both `_futon_interact` (`id == \"futon\"`) and `_radio_interact` (`id == \"radio\"`) so neither shadows the other.\n- `_near_radio()` is true when the angler stands beside the radio prop and false across the room.\n- `_radio_report_text()` returns a string containing both `\"Weather today:\"` and `\"Weather tomorrow:\"` matching live `FactSheet.weather_sentence_for` on `Weather.forecast(day)` and `Weather.forecast(day + 1)`.\nConfirm red: FAIL lines in `test_house_radio.gd`, zero `SCRIPT ERROR`.",
+  "checks": [
+    "out=$(TEST_ONLY=test_house_radio.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -q 'FAIL test_house_radio.gd::' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

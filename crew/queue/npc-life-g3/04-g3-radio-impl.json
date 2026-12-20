@@ -1,0 +1,29 @@
+{
+  "id": "g3-radio-impl",
+  "title": "Add player-house weather radio placeholder prop and interact readout",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "g3-radio-tests"
+  ],
+  "owns": [
+    "data/areas/player_house.json",
+    "game/scripts/area_base.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-19-npc-life-g3.md",
+    "data/areas/player_house.json",
+    "game/scripts/area_base.gd",
+    "game/scripts/npc/factsheet.gd",
+    "game/scripts/npc/subtitles.gd",
+    "tests/test_house_radio.gd",
+    "tests/test_player_house.gd"
+  ],
+  "brief": "Implement section 3 of `docs/design/2026-12-19-npc-life-g3.md`:\n- In `data/areas/player_house.json`, add a placeholder box prop for the radio resting on `ph_fly_tying_desk` (`pos: [5.45, 1.31, -2.9]`, `size: [0.36, 0.24, 0.22]`, `color: [0.34, 0.22, 0.14]`, `snap_ground: false`, `solid: false`, `interact: {\"id\": \"radio\", \"label\": \"Listen to weather report\", \"radius_m\": 1.9}`). Leave all existing props untouched (if `test_player_house.gd` hard-codes an exact prop count, report a `NEEDS:` line).\n- In `game/scripts/area_base.gd`: extend prop-interact scanning so `_futon_interact`/`_futon_pos` finds `id == \"futon\"` (or omitted `id` for backwards compatibility) AND `_radio_interact`/`_radio_pos` finds `id == \"radio\"` without shadowing either.\n- Add `_near_radio() -> bool`, `_radio_report_text() -> String` (uses `Weather.forecast(today)` + `Weather.forecast(today + 1)` and `FactSheet.weather_sentence_for` -> `\"Morning Weather Report — %s %s\"`), show context hint `\"E %s\"` when `_near_radio()`, and on `interact` show the report via `Subtitles` (subtitle-only, no TTS call; inspect `subtitles.gd` for its exact method name and duration).\nConfirm `test_house_radio.gd` and the full suite pass with no `SCRIPT ERROR`.",
+  "checks": [
+    "out=$(TEST_ONLY=test_house_radio.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

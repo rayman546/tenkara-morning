@@ -1,0 +1,31 @@
+{
+  "id": "g3-facts-impl",
+  "title": "Add G3 NPC life content data and FactSheet tomorrow forecast",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "g3-facts-tests"
+  ],
+  "owns": [
+    "data/npc/fishmonger.json",
+    "data/npc/shopkeeper.json",
+    "data/npc/old_ranger.json",
+    "game/scripts/npc/factsheet.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-19-npc-life-g3.md",
+    "game/scripts/npc/factsheet.gd",
+    "game/scripts/world/weather.gd",
+    "data/npc/fishmonger.json",
+    "data/npc/shopkeeper.json",
+    "data/npc/old_ranger.json",
+    "tests/test_npc_life_g3.gd"
+  ],
+  "brief": "Implement sections 1 and 2 of `docs/design/2026-12-19-npc-life-g3.md`:\n- Add the exact approved `relationships`, `week_events` (7), `stories` (`spring`/`autumn`), and `forecast_source` to `data/npc/fishmonger.json`, `data/npc/shopkeeper.json`, and `data/npc/old_ranger.json`. Leave all existing keys untouched.\n- In `game/scripts/npc/factsheet.gd`, add `weather_sentence_for(forecast: Array, day_label: String = \"today\") -> String` (keeping `weather_sentence(forecast)` delegating to it with `\"today\"`), append `forecast(today + 1)` with `\"tomorrow\"`, `forecast_source`, every `relationships` entry, **only** `week_events[posmod(today, week_events.size())]`, and **only** `stories[season_id]` when present.\n- Do NOT edit any test files. If an existing test disagrees, write a `NEEDS:` line.\nConfirm `test_npc_life_g3.gd` and the full suite pass with no `SCRIPT ERROR`.",
+  "checks": [
+    "out=$(TEST_ONLY=test_npc_life_g3.gd godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
