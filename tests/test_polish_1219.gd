@@ -93,6 +93,15 @@ func test_old_wren_dry_in_stream2(t) -> void:
 	# above it on dry ground.
 	if not (p.z > 5.6 or p.y > 0.05):
 		t.failures.append("old_ranger pos %s is not on the dry stream2 bank (need z > 5.6 or y > 0.05)" % str(posv))
+	# r2 defect (polish-frames): Old Wren must stand clearly BESIDE the angler,
+	# not directly on the spawn sightline (same x -> blocks/overlaps the shot).
+	var spawnv: Variant = data.get("spawn", null)
+	if _vec3_ok(spawnv):
+		var dx := absf(p.x - float(spawnv[0]))
+		t.assert_true(dx >= 1.5,
+				"old_ranger x must sit >= 1.5 m off the spawn sightline (|%.3f - %.3f| = %.3f < 1.5)" % [p.x, float(spawnv[0]), dx])
+	else:
+		t.failures.append("stream2.json needs a numeric [x, y, z] spawn for the sightline test (got %s)" % str(spawnv))
 
 
 # 2) The player-house radio front faces left (-X) toward the room: rot_y -90.
@@ -163,4 +172,26 @@ func test_rain_particles_align_y(t) -> void:
 		return
 	t.assert_true(m.particle_flag_align_y == true,
 			"_make_rain_process() must set particle_flag_align_y = true (slanted rain quads)")
+	fx.free()
+
+
+# 5) r2 defect (polish-frames): particle_flag_align_y + BILLBOARD_PARTICLES
+# draws each quad's length along angle_min..angle_max, so the streaks stay
+# stiff vertical bars unless the material itself carries the slant. The rain
+# process material needs a non-zero tilt on both angle bounds (matching the
+# (0.35, -1) fall direction; sign follows billboard mode, magnitude does not).
+func test_rain_particles_tilted(t) -> void:
+	var fx := WeatherFx.new()
+	if fx == null or not fx.has_method("_make_rain_process"):
+		t.failures.append("WeatherFx._make_rain_process() must exist for the rain-tilt test")
+		return
+	var m: Variant = fx.call("_make_rain_process")
+	if not (m is ParticleProcessMaterial):
+		t.failures.append("_make_rain_process() must return a ParticleProcessMaterial (got %s)" % type_string(typeof(m)))
+		fx.free()
+		return
+	t.assert_true(absf(m.angle_min) >= 12.0,
+			"rain streaks need a slanted quad angle: angle_min must be <= -12 or >= 12 degrees (got %.2f)" % m.angle_min)
+	t.assert_true(absf(m.angle_max) >= 12.0,
+			"rain streaks need a slanted quad angle: angle_max must be <= -12 or >= 12 degrees (got %.2f)" % m.angle_max)
 	fx.free()
