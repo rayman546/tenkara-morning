@@ -1,0 +1,13 @@
+{
+  "id": "fix-town-exits-test",
+  "title": "Update test_town_exits.gd for GLB signpost nodes on exit_W/exit_E",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": ["tests/test_town_exits.gd"],
+  "context": ["tests/test_town_exits.gd", "data/areas/town.json", "game/scripts/area_base.gd"],
+  "brief": "Update lines 167-171 in tests/test_town_exits.gd (test_town_scene_signposts_hints_and_barrier_colliders) so it matches the new optional GLB signpost contract in AreaBase._build_signposts:\n- Look up the signpost dictionary in town.json (already loaded as `area_data` or via helper) by id.\n- If that signpost entry has a non-empty \"model\" string (currently exit_W and exit_E): assert that `SignPost_<id>` exists as a Node3D containing at least one descendant MeshInstance3D (do NOT require a separate SignBoard_<id> placeholder box).\n- Otherwise (signposts without \"model\"): keep the exact existing assertions (`post is MeshInstance3D` and `board is MeshInstance3D`).\nMake TEST_ONLY=tests/test_town_exits.gd pass with zero SCRIPT ERROR. Keep the diff minimal.",
+  "checks": ["test:tests/test_town_exits.gd"],
+  "review": true,
+  "max_attempts": 2
+}
