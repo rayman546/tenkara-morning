@@ -1,0 +1,27 @@
+{
+  "id": "polish-r2-impl",
+  "title": "Move Old Wren off sightline + tilt & slim rain streaks (weather-frame-check pass)",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "polish-r2-tests"
+  ],
+  "base_branch": "crew/polish-1219/integration",
+  "owns": [
+    "data/areas/stream2.json",
+    "game/scripts/world/weather_fx.gd"
+  ],
+  "context": [
+    "tests/test_polish_1219.gd",
+    "data/areas/stream2.json",
+    "data/areas/stream2_height.json",
+    "game/scripts/world/weather_fx.gd",
+    "docs/art/look-notes/polish-1219.md"
+  ],
+  "brief": "Fix both remaining defects from `docs/art/look-notes/polish-1219.md`:\n1. **Old Wren sightline (`data/areas/stream2.json`):** keep Wren dry (`z > 5.6`, height from `stream2_height.json`), clear of boulders (`x -2.3/-1.6`) and ferns (`x 5.2/5.6/6.6`), AND shift him laterally off the angler's spawn `[2.5, 0.25, 5.0]` so `abs(wren_x - 2.5) >= 1.5` (e.g. near `x = 0.2..0.6, z = 5.9..6.2` on dry sand — check `stream2_height.json`!).\n2. **Slanted rain & speck cap (`game/scripts/world/weather_fx.gd`):**\n   - `BILLBOARD_PARTICLES` overrides `particle_flag_align_y` on screen, leaving vertical bars. Keep `BILLBOARD_PARTICLES` AND set `m.angle_min = -19.0` and `m.angle_max = -19.0` (matches `atan2(0.35, 1.0) ≈ 19.3°` along fall direction `(+0.35, -1.0, 0.0)`; confirm sign visually in `polish-r2-frames`!).\n   - Slim rain quad to `Vector2(0.018, 0.50)` and soften alpha to `0.40` (keep readable diagonal rain!) so `tools/weather-frame-check.py` passes cleanly under the `overcast + 2.4pp` cap.\n\nRun `TEST_ONLY=test_polish_1219.gd godot --headless --path . -s tests/run_tests.gd` (all pass, zero `SCRIPT ERROR`s) and check no existing `test_weather*.gd` breaks.",
+  "checks": [
+    "python3 -c 'import json; s=json.load(open(\"data/areas/stream2.json\")); p=s[\"npc_overrides\"][\"old_ranger\"][\"pos\"]; assert p[2]>5.6 and abs(p[0]-2.5)>=1.5; w=open(\"game/scripts/world/weather_fx.gd\").read(); assert \"angle_min\" in w and \"angle_max\" in w'"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

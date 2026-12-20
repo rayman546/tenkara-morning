@@ -1,0 +1,25 @@
+{
+  "id": "polish-r2-frames",
+  "title": "Verify Old Wren off sightline + slanted rain passes weather-frame-check.py",
+  "size": "S",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "polish-r2-impl"
+  ],
+  "base_branch": "crew/polish-1219/integration",
+  "owns": [
+    "docs/art/look-notes/polish-1219.md"
+  ],
+  "context": [
+    "docs/art/look-notes/polish-1219.md",
+    "data/areas/stream2.json",
+    "game/scripts/world/weather_fx.gd"
+  ],
+  "brief": "Recapture verification frames into `.crew-scratch/polish-1219-r2/` (always wait `0.25s` between `Weather.set_override(...)` and `Weather.set(\"blend\", 1.0)`!):\n1. `02_stream2_wren_spawn.png`: `stream2.tscn`, `hour 9.0`, clear weather, **default spawn** — confirm the angler is NOT blocked and Old Wren stands clearly off to the side on dry sand (plus 3× crop `02_wren_zoom.png`).\n2. `05_stream2_clear_1200.png` + `05_stream2_rain_1200.png` + `stream2_overcast.png` + `stream2_snow.png` + `stream2_fog.png` (`hour 12.0`), plus 3× crop `05_rain_zoom.png` — confirm rain streaks are **visibly tilted diagonally** (note which way they lean vs fall direction `+x, -y`!), and run `python3 tools/weather-frame-check.py` (must exit `0` — record exact output!).\n\nOpen EVERY frame yourself and update `docs/art/look-notes/polish-1219.md` honestly with the r2 results (flag immediately if rain tilt sign is backwards or `weather-frame-check.py` still fails!).",
+  "checks": [
+    "test -f docs/art/look-notes/polish-1219.md && ls .crew-scratch/polish-1219-r2/*.png >/dev/null 2>&1"
+  ],
+  "review": true,
+  "max_attempts": 2
+}

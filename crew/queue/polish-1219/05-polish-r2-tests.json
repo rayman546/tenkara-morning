@@ -1,0 +1,22 @@
+{
+  "id": "polish-r2-tests",
+  "title": "Failing tests for polish-1219 r2 (Old Wren off sightline + slanted rain angle)",
+  "size": "S",
+  "worker": "tomato",
+  "base_branch": "crew/polish-1219/integration",
+  "owns": [
+    "tests/test_polish_1219.gd"
+  ],
+  "context": [
+    "tests/test_polish_1219.gd",
+    "data/areas/stream2.json",
+    "game/scripts/world/weather_fx.gd"
+  ],
+  "brief": "Update `tests/test_polish_1219.gd` to catch the two defects found in `polish-frames` (keep all existing passing assertions intact):\n1. In `test_old_wren_dry_in_stream2`, also assert `abs(wren_pos.x - spawn_pos.x) >= 1.5` so Old Wren stands clearly beside the angler instead of directly on the spawn sightline.\n2. In `test_rain_particles_align_y` (or a new `test_rain_particles_tilted`), also assert the rain `ParticleProcessMaterial` has a non-zero slant angle (`abs(m.angle_min) >= 12.0` and `abs(m.angle_max) >= 12.0`, matching the slanted fall direction since `BILLBOARD_PARTICLES` overrides `particle_flag_align_y`).\n\nRun `TEST_ONLY=test_polish_1219.gd godot --headless --path . -s tests/run_tests.gd` to confirm those new checks fail red with zero `SCRIPT ERROR`s.",
+  "expect_red": true,
+  "checks": [
+    "test -f tests/test_polish_1219.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
