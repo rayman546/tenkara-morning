@@ -69,6 +69,7 @@
 		{"model": "res://game/assets/models/ph_card_fish_print.glb", "pos": [5.955, 1.5, -4.4], "rot_y": -90, "snap_ground": false, "alpha_scissor": 0.5},
 		{"model": "res://game/assets/models/ph_card_rod_rack.glb", "pos": [2.0, 1.75, -10.505], "rot_y": 0, "snap_ground": false, "alpha_scissor": 0.5},
 		{"model": "res://game/assets/models/ph_card_hanging_scroll.glb", "pos": [3.4, 1.5, -10.505], "rot_y": 0, "snap_ground": false, "alpha_scissor": 0.5},
-		{"model": "res://game/assets/models/ph_card_landing_net.glb", "pos": [0.645, 1.5, -6.5], "rot_y": 90, "snap_ground": false, "alpha_scissor": 0.5}
+		{"model": "res://game/assets/models/ph_card_landing_net.glb", "pos": [0.645, 1.5, -6.5], "rot_y": 90, "snap_ground": false, "alpha_scissor": 0.5},
+		{"name": "PropRadio", "pos": [5.45, 1.31, -2.9], "size": [0.36, 0.24, 0.22], "color": [0.34, 0.22, 0.14], "snap_ground": false, "solid": false, "interact": {"id": "radio", "label": "Listen to weather report", "radius_m": 1.9}}
 	]
 }
