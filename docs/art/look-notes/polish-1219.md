@@ -79,3 +79,72 @@ high-contrast vertical bars seen in the zoom.
   2. `weather-frame-check.py` exits 1 on the rain speck-density line (2.56% > 2.4pp), same root cause.
 - gshot printed Godot exit-time RID/paged-allocator `ERROR` lines after the last `SHOT` (leaked at
   process exit); no `WARN`/`TIMEOUT` lines were printed.
+
+---
+
+# r2 recapture (`.crew-scratch/polish-1219-r2/`, 1600×900, `GSHOT_FAST=1`, every frame opened)
+
+Scenarios `sc_wren.json` / `sc_weather.json` (scratch copies). Every `Weather.set_override(...)` is
+followed by `wait 0.25` before `Weather.set("blend", 1.0)`. Zoom crops are 3× NEAREST upscales of the
+same PNG. The first-pass frames above (01/03/04 and the old 02/05) are untouched; this section is the
+re-capture of the two items that were still open.
+
+## 02 (r2) — `02_stream2_wren_spawn.png` + `02_wren_zoom.png` (stream2, hour 9.0, clear, **default spawn**)
+
+- No angler move this time: `Stream2/Angler.global_position` evaluates to `(2.5, 0.25, 5.0)` and
+  `Stream2/Npc_old_ranger.global_position` to `(0.4, 0.25, 6.0)` (the r2 `npc_overrides` pos), and the
+  ranger node reports `visible: true`. Both figures are inside the frame at the default camera.
+- Full frame: the angler (red-brown cap, olive vest, waders) stands centre on dry sand, unobstructed —
+  nothing is drawn in front of him; Old Wren stands **clearly to his left, off his sightline**, with a
+  visible gap of bare sand between the two figures. `E talk` prompt on the HUD bar.
+- 3× zoom (`02_wren_zoom.png`): Wren is complete head-to-boots — light flat cap, blue shirt, dark
+  trousers, boots — planted on **dry sand** with his cast shadow on it; the blue water band and its white
+  glitter dashes lie entirely *behind* him, above the sand/water boundary. The angler occupies only the
+  right edge of the crop and no sprite overlaps Wren. **Dry-standing and off-sightline confirmed from
+  pixels; no defect.**
+
+## 05 (r2) — `05_stream2_clear_1200.png` / `05_stream2_rain_1200.png` / `stream2_overcast.png` /
+## `stream2_snow.png` / `stream2_fog.png` (stream2, hour 12.0) + `05_rain_zoom.png`
+
+- Clear: bright blue water, crisp white glitter dashes, sun HUD icon, no particles.
+- Rain: scene darkened/overcast-tinted, rain-cloud HUD icon, and the streaks are **thin slanted
+  needles, not vertical bars** — the first-pass defect is gone. 3× zoom (`05_rain_zoom.png`) resolves
+  individual streaks: each runs **top-left to bottom-right ("\\" shape)** — e.g. the long streak in the
+  left half of the crop drops about 180 px while moving about 70 px to the right. That is the **correct
+  sign**: the fall direction is `Vector3(0.35, -1, 0)`, i.e. +x (screen right) and −y (down), so a
+  down-right lean matches the motion vector. **Tilt sign is NOT backwards.** Streaks are slim
+  (2–4 px wide), alpha-blended, and do not read as slabs.
+- Overcast: flat dim grey-blue light, no particles, water glitter muted — visibly darker than clear.
+- Snow: cool grey-white round flakes over the whole frame, scene dimmed; flakes are discs, not bubbles.
+- Fog: heavy grey veil, cliffs/trees washed out and low-contrast, water band still readable but hazy.
+
+## `tools/weather-frame-check.py` exact output (r2, exit 0)
+
+Run on `.crew-scratch/polish-1219-r2/wfc/` (`05_stream2_clear_1200.png`→`stream2_clear.png`,
+`05_stream2_rain_1200.png`→`stream2_rain.png`, plus the overcast/snow/fog frames from the same run):
+
+```
+/home/tomato/Games/vibes/tm-crew/tomato/tools/weather-frame-check.py:28: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+  return sum(1 for v in diff.getdata() if v > 12) / (im.size[0] * im.size[1])
+ok   tint overcast: mean 60.6 vs clear 75.6 (-19.9%, need <= -6%)
+ok   tint rain: mean 55.8 vs clear 75.6 (-26.2%, need <= -6%)
+ok   tint snow: mean 59.4 vs clear 75.6 (-21.4%, need <= -6%)
+ok   tint fog: mean 70.0 vs clear 75.6 (-7.5%, need <= -6%)
+ok   particles rain: upper-band speck fraction 1.63% (overcast 1.27%, need overcast + 0.08pp .. 2.4pp; more means slabs/bubbles, not rain)
+ok   particles snow: upper-band speck fraction 2.20% (overcast 1.27%, need overcast + 0.08pp .. 2.4pp; more means slabs/bubbles, not rain)
+EXIT=0
+```
+
+All six lines print `ok` and the script exits 0. The first-pass rain-speck `FAIL` (2.56%) is now
+`ok` at 1.63%.
+
+## r2 verdict
+
+- **TESTED (frames opened):** Old Wren off the angler's sightline, fully visible, dry on sand at the
+  default spawn (02 r2); slanted, slim rain streaks leaning top-left→bottom-right, matching the
+  `+x, −y` fall vector (05 r2); overcast tint (05 r2); snow flakes (05 r2); fog veil (05 r2); and
+  `weather-frame-check.py` exit 0 on the recaptured set.
+- **Both first-pass defects are closed:** the vertical-bar rain (now visibly slanted, alpha 0.40 and
+  `angle_min/max = -19`) and the rain-speck `FAIL` line (1.63% inside the 0.08pp..2.4pp window).
+- gshot again printed only exit-time RID/paged-allocator `ERROR` lines after the last `SHOT`; no
+  `WARN` or `TIMEOUT` lines were printed.
