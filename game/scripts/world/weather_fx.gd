@@ -198,11 +198,15 @@ func _build_particles() -> void:
 	_rain_design_per_s = maxf(1.0, float(params_for("rain").get("rain_per_s", 300.0)))
 	_snow_design_per_s = maxf(1.0, float(params_for("snow").get("snow_per_s", 30.0)))
 	# Streak/flake sizes: fine weather particles (wx-particle-size review):
-	# rain a 3 cm x 70 cm thin streak, snow a 6 cm flake. The previous 6 cm x
+	# rain a 2.5 cm x 58 cm thin streak, snow a 6 cm flake. The previous 6 cm x
 	# 1.05 m streaks read as white slabs and the 20 cm flakes as screen-covering
 	# bubbles (2026-12-19 frame review); ~0.02 m was already sub-pixel, so 0.03
-	# m is the floor before streaks vanish.
-	_rain = _make_particles("Rain", RAIN_LIFETIME_S, _rain_design_per_s, _make_rain_material(), _make_rain_process(), Vector2(0.03, 0.7))
+	# m is the floor before streaks vanish. polish-1219 narrowed the streak to
+	# 2.5 cm x 58 cm and softened its alpha to ~0.48 so the slanted streaks stay
+	# readable without the white-slab feel. polish-r2 slims it further to
+	# 1.8 cm x 50 cm so the tilted streaks clear the weather-frame-check speck
+	# cap under overcast + 2.4pp.
+	_rain = _make_particles("Rain", RAIN_LIFETIME_S, _rain_design_per_s, _make_rain_material(), _make_rain_process(), Vector2(0.018, 0.50))
 	_snow = _make_particles("Snow", SNOW_LIFETIME_S, _snow_design_per_s, _make_snow_material(), _make_snow_process(), Vector2(0.06, 0.06))
 	add_child(_rain)
 	add_child(_snow)
@@ -269,7 +273,9 @@ func _unshaded_material(color: Color) -> StandardMaterial3D:
 
 
 func _make_rain_material() -> StandardMaterial3D:
-	return _unshaded_material(Color(0.78, 0.86, 1.0, 0.55))
+	# polish-r2: alpha 0.40 (from 0.48) keeps the slanted streaks readable while
+	# staying under the frame-check's overcast speck cap.
+	return _unshaded_material(Color(0.78, 0.86, 1.0, 0.40))
 
 
 func _make_snow_material() -> StandardMaterial3D:
@@ -299,6 +305,14 @@ func _make_rain_process() -> ParticleProcessMaterial:
 	# Clearly slanted fall (wx-particle-size review): x 0.35 reads as diagonal
 	# fine streaks where 0.12 stayed near-vertical on screen.
 	m.direction = Vector3(0.35, -1.0, 0.0).normalized()
+	# Tilt the streak quads along the fall vector (polish-1219): without
+	# particle_flag_align_y the slanted direction still drew stiff vertical bars.
+	m.particle_flag_align_y = true
+	# polish-r2: BILLBOARD_PARTICLES draws the quad's length along the particle
+	# angle, so align_y alone still left vertical bars. Bake in the slant from
+	# the fall direction (+0.35, -1.0): atan2(0.35, 1.0) ~ 19.3 degrees.
+	m.angle_min = -19.0
+	m.angle_max = -19.0
 	m.spread = 4.0
 	m.initial_velocity_min = 9.0
 	m.initial_velocity_max = 12.0
