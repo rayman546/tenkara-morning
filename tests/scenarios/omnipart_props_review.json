@@ -1,0 +1,25 @@
+{
+  "scene": "res://game/scenes/stream2.tscn",
+  "steps": [
+    {"wait": 1.0},
+    {"eval": "get_tree().current_scene.get('_angler').set_position(Vector3(2.5, 0.25, 5.0))"},
+    {"wait": 2.0},
+    {"shot": "01_stream2_spawn_old_wren_lantern_rack"},
+    {"eval": "get_tree().current_scene.get('_angler').set_position(Vector3(8.6, 0.25, 4.4))"},
+    {"wait": 2.0},
+    {"shot": "02_stream2_to_town_signpost_lantern2"},
+    {"key": "E", "hold": 0.1},
+    {"wait": 2.5},
+    {"eval": "get_tree().current_scene.get('_angler').set_position(Vector3(22.0, 0.3, -1.2))"},
+    {"wait": 2.0},
+    {"shot": "03_town_rod_shop_display_rack"},
+    {"eval": "get_tree().current_scene.get('_angler').set_position(Vector3(48.8, 0.3, 0.4))"},
+    {"wait": 2.0},
+    {"key": "E", "hold": 0.1},
+    {"wait": 2.5},
+    {"eval": "get_tree().current_scene.get('_angler').set_position(Vector3(-9.0, 0.3, 1.8))"},
+    {"wait": 2.0},
+    {"shot": "04_pond_to_town_signpost_lantern"},
+    {"eval": "Game.state_summary()"}
+  ]
+}
