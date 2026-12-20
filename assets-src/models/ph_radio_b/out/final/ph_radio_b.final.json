@@ -1,0 +1,12 @@
+{
+ "name": "ph_radio_b",
+ "category": "small_prop",
+ "glb_sha": "5deb5a30b597a7f88f1b11a326105d52f0999345372c5afb5e369268b6c14d2a",
+ "script_sha": "fb8dc91c859aaa09a9270a2da7d8c8975e710aca07a9be48c8c8335792a5d52d",
+ "plan_sha": "ce44dc330c5d9233f745a4612d5d8bf60bab4958e921f81713fe1645c0a522c5",
+ "reviews": 2,
+ "review_mode": "vision",
+ "tris": 1460,
+ "kb": 112,
+ "finalized_at": 1797733501.438764
+}

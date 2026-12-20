@@ -1,0 +1,9 @@
+{
+ "n": 3,
+ "flaws": "reviewer round: dial panel stuck on (not inset), emission washed dial pale yellow hiding needle, grille torus read as bold O, brass coil read as bright spring, notes claimed pixels not in frame",
+ "fixes": "dial prism now 2mm proud of cabinet with thin cedar bezel frame 8mm proud (true inset read); emission 0.35->0.12; torus replaced by cedar step + cream centre step (subtle recess); socket+coil switched to dark cedar; town shot to be re-shot with both radios in frame",
+ "mode": "vision",
+ "sheet_sha": "a70a19afa6184367fd904deb89386e4964402539640edcb4630523e754198e02",
+ "script_sha": "17d4c4c99acdf056763beebc0a7e14e706476947afc935210bcc2d6945c2ed71",
+ "time": 1797730390.0087316
+}

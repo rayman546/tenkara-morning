@@ -1,0 +1,9 @@
+{
+ "n": 5,
+ "flaws": "v2 polish draft: knobs read as flat discs (dark base collar barely visible against the cabinet), the dial arch top sits close to the bezel top bar so the bezel casts a shadow band, rear vent slots are subtle at contact-sheet scale",
+ "fixes": "v2 fixes vs v1 review: grille shrunk + recentred strictly inside the flat front face with painted faint cone shadow (no 3D ring), needle/ticks/scale painted into dial_b.png inside a continuous cedar bezel (no floating bars), stepped knobs (cedar collar + beveled brass face), coiled cord hangs clear of the lower-left foot, feet pulled inside the chamfers, textured back panel with rear-view-correct vents (upper right) + socket (lower left); cedar grain tiled on the cabinet",
+ "mode": "vision",
+ "sheet_sha": "2f2312ca094d16f2d702371409091647ae1e598a40ec16f5a01f3f0eace03aeb",
+ "script_sha": "768a925f8e7bce83a7970808f4c84a48a9c9a73da6bff193a90cd164de152135",
+ "time": 1797732304.0090444
+}

@@ -1,0 +1,9 @@
+{
+ "n": 1,
+ "flaws": "vs radioB.jpeg: (1) corner chamfers read subtle at game scale; reference has bold 45-degree cuts with visible dark facet. (2) brass knobs render flat/pale, same value as dial; need more protrusion and darker read. (3) dial needle is thin and near-vertical; reference needle is clearly angled ~30deg with visible pivot at dial bottom. (4) back vent slats read as bright brass lines; reference slots are dark recesses.",
+ "fixes": "increase chamfer C to 0.04; lengthen knobs and darken; angle needle more and move pivot to dial bottom centre; swap vent slat material to cedar (dark slots) on a recessed panel",
+ "mode": "vision",
+ "sheet_sha": "1ce2d1828967d477f218c6d95fdc135c4cd1a8c94da10282e5e66b58080496c4",
+ "script_sha": "cf89fce7c9859f699e00d0906eee3c9e8eb9625df57ff89b78c2961d2bde020c",
+ "time": 1797729953.410056
+}

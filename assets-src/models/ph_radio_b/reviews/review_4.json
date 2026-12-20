@@ -1,0 +1,9 @@
+{
+ "n": 4,
+ "flaws": "final nit: dial amber still a touch pale vs the reference's deeper amber meter; emission at 0.12 keeps the needle readable",
+ "fixes": "deepened dial_amber albedo to (0.54,0.33,0.10); accept everything else (bezel shadow band reads as bezel depth)",
+ "mode": "vision",
+ "sheet_sha": "ec0120c847ffbb527b76847c24f28db0389803b51746958c7fe9986455469371",
+ "script_sha": "8c9c4e95e72e3ae858efd4424574935473465e16de9bcd41cb18a12bde615051",
+ "time": 1797730430.4070408
+}
