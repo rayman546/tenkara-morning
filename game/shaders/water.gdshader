@@ -25,6 +25,10 @@ uniform float pond_darken : hint_range(0.0, 1.0) = 0.55;
 uniform float pond_reflect_scale : hint_range(0.0, 1.0) = 0.5;
 uniform float sun_band_strength = 0.0;
 uniform float sun_band_exponent = 6.0;
+// Daylight multiplier on every emission term (polish-1219): SceneLook drives
+// it from the daylight keyframes so midnight water stays calm and dark with
+// only a faint moonlit shimmer. Default 1.0 keeps daytime unchanged.
+uniform float daylight_mul : hint_range(0.0, 2.0) = 1.0;
 
 varying vec3 world_pos;
 varying vec3 cam_pos;
@@ -96,8 +100,8 @@ void fragment() {
 	// Emission carries everything that must not be lit like paint: the sky
 	// reflection, the hot sparkle cells (the glow/DOF pass turns them into
 	// bokeh) and a broad warm sun sheen toward the sun direction.
-	EMISSION = refl_col + sun_color.rgb * sparkle * glitter_strength * sunward * 2.0;
-	EMISSION += sun_color.rgb * pow(max(dot(R, normalize(sun_direction)), 0.0), sun_band_exponent) * sun_band_strength * (0.6 + 0.4 * twinkle);
+	EMISSION = (refl_col + sun_color.rgb * sparkle * glitter_strength * sunward * 2.0) * daylight_mul;
+	EMISSION += sun_color.rgb * pow(max(dot(R, normalize(sun_direction)), 0.0), sun_band_exponent) * sun_band_strength * (0.6 + 0.4 * twinkle) * daylight_mul;
 	ROUGHNESS = surface_roughness;
 	SPECULAR = specular_amount;
 	METALLIC = 0.0;

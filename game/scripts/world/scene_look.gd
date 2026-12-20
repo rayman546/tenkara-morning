@@ -17,6 +17,11 @@ const VIGNETTE_SHADER := preload("res://game/shaders/vignette.gdshader")
 var _look: Dictionary = {}
 var env: Environment = null
 var sun: DirectionalLight3D = null
+## Water-surface ShaderMaterials of this area (area_base registers every
+## material it builds with water_material()); apply_daylight drives their
+## "daylight_mul" parameter from the clock so midnight water stays calm
+## (polish-1219, docs/design/2026-12-19-polish-1219.md).
+var water_mats: Array[ShaderMaterial] = []
 
 ## Per-area patch offset (metres) added to the ground shader's patch/dirt
 ## noise: derived deterministically from the area scene's file path, so the
@@ -620,12 +625,28 @@ static func daylight_blend(hour: float) -> Dictionary:
 	}
 
 
+## The water-shader emission multiplier at `hour` (polish-1219): the daylight
+## keyframe sun_energy clamped into a gentle window, so midnight (sun_energy
+## <= 0.2) keeps a faint moonlit shimmer (clamped to >= 0.08) while midday
+## glitter stays crisp (>= 0.9).
+static func water_daylight_mul(hour: float) -> float:
+	var d := daylight_blend(hour)
+	return clampf(float(d.get("sun_energy", 1.0)), 0.08, 1.0)
+
+
 ## Blend the data/daylight.json keyframes at `hour` on top of the current
 ## season/override palette: the sun and ambient colours are tinted (multiplied
 ## into the base) and their energies scaled by the keyframe multipliers. No-op
 ## without an environment and sun (interiors keep their flat environment); the
 ## sky, fog and season colours themselves stay untouched.
 func apply_daylight(hour: float) -> void:
+	# Water emission follows the clock before the interior early-return:
+	# midnight dims the sky reflection/glitter to a faint moonlit shimmer.
+	if not water_mats.is_empty():
+		var wmul := water_daylight_mul(hour)
+		for wm in water_mats:
+			if wm != null:
+				wm.set_shader_parameter("daylight_mul", wmul)
 	if env == null or sun == null:
 		return
 	var d := daylight_blend(hour)

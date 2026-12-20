@@ -1520,6 +1520,7 @@ func _build_pond_details(data: Dictionary) -> void:
 	if str(data.get("water_shape", "")) != "pond":
 		return
 	var pond_mat := SceneLook.water_material(_arr_color(data.get("water", {}).get("color", [0.16, 0.40, 0.56])), "pond")
+	_look.water_mats.append(pond_mat)
 	for i in range((data.get("pond_lobes", []) as Array).size()):
 		var lobe: Dictionary = data["pond_lobes"][i]
 		var mi := MeshInstance3D.new()
@@ -3464,6 +3465,7 @@ func _build_waters(data: Dictionary) -> void:
 		var max_z := float(w.get("max_z", 0.0))
 		var box_name := "Water_" + str(w.get("id", ""))
 		var mat := SceneLook.water_material(color, "stream")
+		_look.water_mats.append(mat)
 		var level_x: Variant = w.get("level_x", null)
 		if level_x is Array and (level_x as Array).size() >= 2:
 			var l0 := float((level_x as Array)[0])
@@ -3574,7 +3576,9 @@ func _build_terrain(data: Dictionary) -> void:
 		var w: Dictionary = data["water"]
 		var wpos := _arr_vec3(w["pos"])
 		var wsize := _arr_vec3(w["size"])
-		_add_box("Water", wpos, wsize, SceneLook.water_material(_arr_color(w["color"]), "stream"))
+		var stream_mat := SceneLook.water_material(_arr_color(w["color"]), "stream")
+		_look.water_mats.append(stream_mat)
+		_add_box("Water", wpos, wsize, stream_mat)
 	if data.has("far_bank"):
 		var fb: Dictionary = data["far_bank"]
 		_far_bank_mat = SceneLook.ground_material(_arr_color(fb["color"]))
