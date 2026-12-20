@@ -58,7 +58,7 @@
 	},
 	"npcs": ["old_ranger"],
 	"npc_overrides": {
-		"old_ranger": {"pos": [2.5, 0.25, 6.5]}
+		"old_ranger": {"pos": [0.4, 0.25, 6.0]}
 	},
 	"trees": [
 		{"pos": [-16.0, 0.0, -13.6], "scale": 1.26, "rot_y": 15.0, "model": "res://game/assets/models/cedar_tree_hd2d.glb"},
