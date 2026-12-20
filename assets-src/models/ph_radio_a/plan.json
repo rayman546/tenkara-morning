@@ -1,18 +1,16 @@
 {
- "summary": "ph_radio_a: chunky rectangular cedar cabinet radio (0.36 x 0.20 x 0.22 m incl. feet) matching the radioA turnaround sheet: beveled front frame rim, recessed cream speaker grille (left), recessed amber dial window with dark tick bars plus two chunky brass knobs (right), four small feet, top-back-right 3-segment tilted brass antenna with ball tip, back vent-slot panel + battery plate + cord block. 4 matte materials, flat-shaded HD-2D style.",
+ "summary": "ph_radio_a v2 polish pass: chunky rectangular cedar cabinet radio (0.36 x 0.20 x 0.22 m incl. feet) matching the radioA turnaround sheet, now with crisp pixel-art textures (closest filtering): tiled cedar plank streaks on the cabinet/rim/feet, woven cross-hatch cloth on the recessed grille (left), backlit amber dial with tick scale and red needle (right upper), textured rear panel with vent slots / battery cover / cord socket plus a folded cord loop below the socket. Chamfered cabinet (bevel 0.008), stepped brass knobs (dark collar + bright beveled face), 3-segment stepped antenna with ball tip. 6 materials, flat-shaded HD-2D style.",
  "category": "small_prop",
  "parts": [
-  {"name": "body_cabinet", "size_m": [0.356, 0.184, 0.20]},
-  {"name": "front_frame_rim", "size_m": [0.36, 0.022, 0.20]},
-  {"name": "speaker_grille", "size_m": [0.13, 0.016, 0.13]},
-  {"name": "dial_window", "size_m": [0.135, 0.016, 0.055]},
-  {"name": "tick_bars_x3", "size_m": [0.004, 0.004, 0.022]},
-  {"name": "brass_knobs_x2", "size_m": [0.04, 0.03, 0.04]},
+  {"name": "body_cabinet", "size_m": [0.356, 0.184, 0.2]},
+  {"name": "front_frame_rim", "size_m": [0.36, 0.022, 0.2]},
+  {"name": "speaker_grille_textured", "size_m": [0.145, 0.016, 0.145]},
+  {"name": "dial_window_textured", "size_m": [0.135, 0.016, 0.055]},
+  {"name": "stepped_brass_knobs_x2", "size_m": [0.047, 0.03, 0.047]},
   {"name": "feet_x4", "size_m": [0.045, 0.045, 0.03]},
-  {"name": "antenna_3seg_plus_ball", "size_m": [0.03, 0.05, 0.16]},
-  {"name": "back_vent_panel_plus_slats", "size_m": [0.11, 0.008, 0.08]},
-  {"name": "back_battery_plate", "size_m": [0.10, 0.006, 0.07]},
-  {"name": "back_cord_block", "size_m": [0.032, 0.014, 0.026]}
+  {"name": "antenna_3seg_stepped_plus_ball", "size_m": [0.03, 0.05, 0.16]},
+  {"name": "rear_panel_textured", "size_m": [0.34, 0.006, 0.19]},
+  {"name": "cord_loop_folded", "size_m": [0.008, 0.048, 0.048]}
  ],
- "budgets": {"tris": 1400, "materials": 4}
+ "budgets": {"tris": 2200, "materials": 6}
 }
