@@ -1,7 +1,7 @@
 {
  "name": "ph_radio_b",
  "pass": true,
- "islands": 42,
+ "islands": 29,
  "checks": {
   "width_m": {
    "value": 0.36,
@@ -20,13 +20,13 @@
    "ok": true
   },
   "tris": {
-   "value": 1036,
-   "max": 1400,
+   "value": 1084,
+   "max": 2200,
    "ok": true
   },
   "materials": {
-   "value": 4,
-   "max": 4,
+   "value": 6,
+   "max": 6,
    "ok": true
   },
   "detached_islands": {
@@ -35,7 +35,7 @@
    "detail": []
   },
   "forward_is_plus_y": {
-   "value": "y -0.117..0.119",
+   "value": "y -0.116..0.124",
    "ok": true
   },
   "non_manifold_edges": {

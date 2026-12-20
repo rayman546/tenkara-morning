@@ -1,0 +1,9 @@
+{
+ "n": 7,
+ "flaws": "knob dark base ring reads thin at contact-sheet scale; coil loops read dark-on-dark against the shadowed rear panel",
+ "fixes": "reviewer round 2: dark base collar widened to r0.024 (> brass step r0.021) so a dark ring frames the beveled brass step + face head-on; coil re-oriented as horizontal loops stacked on a vertical (20-deg tilted) spring axis, side-on like the reference",
+ "mode": "vision",
+ "sheet_sha": "dc99c6dadf478be3c7f48bd2a63ae9ea1f404b85230ff62fc78c1788973555d1",
+ "script_sha": "6468e5c19d74ae2c90ab2202fbe75ad61539ac1518ea680f4b09a4b3f35ae376",
+ "time": 1797732717.8470888
+}

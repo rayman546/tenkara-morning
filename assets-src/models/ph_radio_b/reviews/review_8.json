@@ -1,0 +1,9 @@
+{
+ "n": 8,
+ "flaws": "knob base ring now clearly frames the brass step head-on; coil tail still merges with the bottom loop in shadow",
+ "fixes": "knob base widened to r0.026; coil tail lengthened to a 16 mm plug stub set 2 mm behind the loops",
+ "mode": "vision",
+ "sheet_sha": "2ed7b3ad34371e5ca33462375c39dfe2a7955e36c6ce4f845214483bb95614ba",
+ "script_sha": "eec5adf7e99562db209790a378ed7c7928c46b5bcad45b516c44b5ff035941bc",
+ "time": 1797732740.374647
+}
