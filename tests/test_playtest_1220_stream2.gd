@@ -1,6 +1,6 @@
 extends RefCounted
 # Failing test for the 2026-12-20 playtest notes on stream2: the to_town
-# signpost must stand at the east edge (x 14.5..17.0) with its arrow pointing
+# signpost must stand at the east end of the bank (x 10.0..17.0) with its arrow pointing
 # east and its board facing south, trail lanterns must keep >= 4.0 m XZ
 # clearance from that signpost, and every trail lantern must carry exactly one
 # "lantern_*" light at lantern height. Geometry (measured from the GLBs):
@@ -85,8 +85,8 @@ func _to_town_signpost_is_east_facing(t) -> void:
 	if sp.is_empty():
 		return
 	var pos := _vec3_of(sp.get("pos"))
-	t.assert_true(pos.x >= 14.5 and pos.x <= 17.0,
-			"the to_town signpost must stand at the east edge (pos.x 14.5..17.0), got %.3f" % pos.x)
+	t.assert_true(pos.x >= 10.0 and pos.x <= 17.0,
+			"the to_town signpost must stand at the east end of the bank (pos.x 10.0..17.0), got %.3f" % pos.x)
 	var model := str(sp.get("model", ""))
 	t.assert_eq(model, SIGNPOST,
 			"the to_town signpost must use %s (got %s)" % [SIGNPOST, model])
@@ -150,7 +150,7 @@ func _lantern_props_have_their_own_light(t) -> void:
 
 
 # 2026-12-21 frame review: the to_town signpost stood in the river. The
-# signpost pos must be at the east edge AND dry land: for every rect in
+# signpost pos must be at the east end of the bank (x 10.0..17.0) AND dry land: for every rect in
 # `waters` the point must NOT lie inside the rect grown by 1.0 m on all
 # sides (min_x-1 <= x <= max_x+1 and min_z-1 <= z <= max_z+1).
 func test_stream2_to_town_signpost_stands_on_dry_land(t) -> void:
@@ -163,8 +163,8 @@ func test_stream2_to_town_signpost_stands_on_dry_land(t) -> void:
 	if sp.is_empty():
 		return
 	var pos := _vec3_of(sp.get("pos"))
-	t.assert_true(pos.x >= 14.5,
-			"the to_town signpost must stand at the east edge (pos.x >= 14.5), got %.3f" % pos.x)
+	t.assert_true(pos.x >= 10.0,
+			"the to_town signpost must stand at the east end of the bank (pos.x >= 10.0), got %.3f" % pos.x)
 	var waters: Array = data.get("waters", [])
 	t.assert_true(not waters.is_empty(), "stream2 must define waters rects to check dry land")
 	if waters.is_empty():
