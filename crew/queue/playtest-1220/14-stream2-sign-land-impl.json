@@ -7,14 +7,15 @@
     "stream2-sign-land-test"
   ],
   "owns": [
-    "data/areas/stream2.json"
+    "data/areas/stream2.json",
+    "tests/test_playtest_1220_stream2.gd"
   ],
   "context": [
     "tests/test_playtest_1220_stream2.gd",
     "tests/test_stream2_return_walk.gd",
     "data/areas/stream2.json"
   ],
-  "brief": "Make tests/test_playtest_1220_stream2.gd pass: in data/areas/stream2.json move the to_town signpost z from 5.8 to 7.4 (x stays 16.2, rot_y stays -90, everything else unchanged). tests/test_stream2_return_walk.gd must stay green: if the walk or ground-height test fails, try z 8.0, then 8.6, keeping x >= 14.5; report the final z in your hand-off. The bounds are z -13.5..13.5.",
+  "brief": "Make the to_town sign stand on dry, walkable ground. Finding from the first attempt: the east side of stream2 (x >= 11) is a 1.1 m ledge above the 0.55 m bank and tests/test_stream2_return_walk.gd (walk from spawn on foot, ground y <= MAX_GROUND_Y) can never pass for x >= 14.5, so the 'x >= 14.5' assertion in tests/test_playtest_1220_stream2.gd is wrong for now (Topher decides later whether to ramp the ledge). Do this: (1) in tests/test_playtest_1220_stream2.gd relax the to_town x assertion from 14.5..17.0 to 10.0..17.0 and keep every other assertion, including the new dry-land test (sign at least 1.0 m clear of every `waters` rect grown by 1.0). (2) In data/areas/stream2.json set the to_town sign to the point nearest the east edge that passes BOTH tests: start at x 10.6, z 7.4 (just west of the ledge foot, south of the water) and try x in 10.6, 10.2, 9.8 and z in 7.4, 8.0, 8.6; keep rot_y -90 and every other field. Report the final x, z in your hand-off and write in a comment-free way: do not edit any other file (do NOT touch stream2_height.json).",
   "checks": [
     "test:tests/test_playtest_1220_stream2.gd",
     "test:tests/test_stream2_return_walk.gd",
