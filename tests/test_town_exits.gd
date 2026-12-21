@@ -1,7 +1,9 @@
 extends RefCounted
 # Failing tests for milestone m18-t3-town-exits (Pillar 1: area chain; Pillar 5:
 # closed exits read as "not open yet", never as a lock). Cedar Town must expose
-# 8 cardinal signposts whose positions come from the terrain kit sockets,
+# 8 cardinal signposts; the six closed/reserved ones sit on the terrain kit
+# sockets, while the two open trail exits (exit_W, exit_E) stand at the map
+# edges north of the E-W road (2026-12-20 playtest layout).
 # exit_W -> stream2 and exit_E -> circumference_pond are open, the other six are
 # closed with a friendly "not open" message, closed exits keep a barrier
 # collider that pushes the angler out but stays clear 1.6 m inward, and
@@ -21,6 +23,13 @@ const ALL_IDS: Array[String] = [
 	"exit_W", "exit_E", "exit_N", "exit_S",
 	"reserved_NE", "reserved_SE", "reserved_SW", "reserved_NW",
 ]
+# The open trail exits stand at the map edges north of the road (moved off the
+# kit sockets in the 2026-12-20 town-layout playtest); the closed/reserved
+# exits still sit on their kit sockets.
+const EDGE_SIGNPOST_POS: Dictionary = {
+	"exit_E": Vector3(57.5, 0.3, -2.8),
+	"exit_W": Vector3(-57.5, 0.3, -2.8),
+}
 
 
 func _game() -> Node:
@@ -110,11 +119,16 @@ func test_town_exits_schema_and_kit_sockets(t) -> void:
 		t.assert_true(not sp.is_empty(), "town.json must have a signpost with id '%s'" % id)
 		if sp.is_empty():
 			continue
-		# The signpost pos must sit on the kit socket (Blender -> Godot axes).
-		var want := _kit_socket_godot(sockets as Dictionary, id)
+		# The signpost pos must sit on the kit socket (Blender -> Godot axes),
+		# except the two open trail exits, which stand at the map edges.
+		var want: Vector3
+		if EDGE_SIGNPOST_POS.has(id):
+			want = EDGE_SIGNPOST_POS[id] as Vector3
+		else:
+			want = _kit_socket_godot(sockets as Dictionary, id)
 		var got := _arr3(sp.get("pos", null))
 		t.assert_near(got.distance_to(want), 0.0, 0.05,
-			"signpost '%s' pos must match its kit socket %s within 0.05 m (got %s)" % [id, str(want), str(got)])
+			"signpost '%s' pos must be %s within 0.05 m (got %s)" % [id, str(want), str(got)])
 	# The two open exits: right targets on the area chain.
 	var west := _signpost_by_id(signposts as Array, "exit_W")
 	if not west.is_empty():

@@ -4,7 +4,7 @@ extends RefCounted
 #   - At least 2 props use "res://game/assets/models/trail_lantern.glb" with
 #     "solid": true (solid trail lanterns ring the pond at night).
 #   - "lights" has at least 2 entries (warm OmniLights near the lanterns).
-#   - The "to_town" signpost uses "res://game/assets/models/signpost.glb".
+#   - The "to_town" signpost uses "res://game/assets/models/signpost_w.glb".
 #   - Both GLB paths exist on disk (ResourceLoader.exists).
 # The runner is synchronous: no await. Everything about the not-yet-changed
 # json is accessed dynamically so a missing piece produces a FAIL line, never
@@ -12,7 +12,7 @@ extends RefCounted
 
 const AREA_JSON := "res://data/areas/circumference_pond.json"
 const LANTERN_MODEL := "res://game/assets/models/trail_lantern.glb"
-const SIGNPOST_MODEL := "res://game/assets/models/signpost.glb"
+const SIGNPOST_MODEL := "res://game/assets/models/signpost_w.glb"
 
 func _load_area_json() -> Dictionary:
 	if not FileAccess.file_exists(AREA_JSON):
