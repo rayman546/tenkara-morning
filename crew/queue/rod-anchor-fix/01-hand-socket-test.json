@@ -1,0 +1,20 @@
+{
+  "id": "hand-socket-test",
+  "title": "Failing test: idle and wade hand_r sockets do not jump between frames",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_angler_hand_sockets.gd"
+  ],
+  "context": [
+    "game/assets/characters/angler/manifest.json",
+    "tests/test_night_lighting.gd"
+  ],
+  "brief": "Write tests/test_angler_hand_sockets.gd (RefCounted, synchronous, `func test_x(t)`, `t.assert_true`; copy the structure of tests/test_night_lighting.gd). Background: the 2026-12-20 rod anchor diagnosis. The drawn rod butt follows manifest `hand_r[anim][view][frame] = [x, y]` (metres); on the idle and wade loops the hand does not move, but a few frames have wrong sockets (idle back34 f3, idle back f3, wade back34 f3, wade back f0), so the rod hops once per second. Read res://game/assets/characters/angler/manifest.json with JSON.parse_string. For every anim in [\"idle\", \"wade\"] and every view present: compute the median x and median y over the frames and assert every frame is within 0.10 m in x and 0.12 m in y of that median (print anim/view/frame in the message). Also assert both anims exist and every view row has the same frame count as its `frames` entry if the manifest has one (skip that part if it does not). It must FAIL today on the four frames above, and fail only through assertion lines.",
+  "checks": [
+    "test -f tests/test_angler_hand_sockets.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

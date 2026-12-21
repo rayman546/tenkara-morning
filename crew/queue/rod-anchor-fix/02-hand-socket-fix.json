@@ -1,0 +1,23 @@
+{
+  "id": "hand-socket-fix",
+  "title": "Fix the four wrong idle/wade hand_r sockets (data only)",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "hand-socket-test"
+  ],
+  "owns": [
+    "art/characters/angler_v2/hand_r.json",
+    "game/assets/characters/angler/manifest.json"
+  ],
+  "context": [
+    "tests/test_angler_hand_sockets.gd"
+  ],
+  "brief": "Make tests/test_angler_hand_sockets.gd pass by editing DATA ONLY, in both files so a later tools/char-build rerun reproduces it: art/characters/angler_v2/hand_r.json (source) and game/assets/characters/angler/manifest.json (built). Replace the outlier frame in each row with the mean of its two neighbouring frames (frames wrap): idle.back34 f3, idle.back f3, wade.back34 f3, wade.back f0. Do not touch any other frame, any other anim (walk/run/cast/hookset/net/fight swing their arms on purpose) or any PNG. Keep the JSON layout/number formatting of each file (same key order, same decimal style); minimal diff. Do NOT run tools/char-build.",
+  "checks": [
+    "test:tests/test_angler_hand_sockets.gd",
+    "test:tests/test_angler_v2.gd"
+  ],
+  "review": true,
+  "max_attempts": 2
+}
