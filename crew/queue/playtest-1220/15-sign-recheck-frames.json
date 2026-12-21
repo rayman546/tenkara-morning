@@ -1,0 +1,25 @@
+{
+  "id": "sign-recheck-frames",
+  "title": "Review frames: stream2 sign on the bank, town west sign close-up",
+  "size": "S",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "stream2-sign-land-impl"
+  ],
+  "owns": [
+    "tests/scenarios/playtest_1220_recheck.json"
+  ],
+  "context": [
+    "tests/scenarios/playtest_1220_review.json",
+    "data/areas/stream2.json",
+    "data/areas/town.json"
+  ],
+  "brief": "Create tests/scenarios/playtest_1220_recheck.json (copy the structure of tests/scenarios/playtest_1220_review.json). Frames into ../tm-crew/tenkara-reference is WRONG: use the path the earlier scenario used but note that from a crew worktree `../tenkara-reference` is NOT Topher's reference folder; save to ./shots/playtest-1220-recheck/ inside the worktree instead and list the files in your hand-off (the orchestrator copies them). Frames: (1) stream2 at 11:00 with the angler standing right next to the to_town sign (east edge) so the whole sign and the ground under it are visible; (2) town at 11:00 with the angler 2 m east of the exit_W sign, camera as normal, sign fully visible and NOT behind foliage (if foliage blur covers it, move the angler to the south side of the road at x -55). OPEN every frame and say honestly: is the sign on grass/sand or in the water, which way is the arrow tip, is the board on the camera side.",
+  "checks": [
+    "exists:tests/scenarios/playtest_1220_recheck.json",
+    "tools/crew-check gshot tests/scenarios/playtest_1220_recheck.json --fast"
+  ],
+  "review": true,
+  "max_attempts": 2
+}

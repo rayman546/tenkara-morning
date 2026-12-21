@@ -1,0 +1,23 @@
+{
+  "id": "stream2-sign-land-test",
+  "title": "Failing test: stream2 to_town sign stands on dry land",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "stream2-layout-impl"
+  ],
+  "owns": [
+    "tests/test_playtest_1220_stream2.gd"
+  ],
+  "context": [
+    "tests/test_playtest_1220_stream2.gd",
+    "data/areas/stream2.json"
+  ],
+  "brief": "Extend tests/test_playtest_1220_stream2.gd with ONE new test function (keep every existing test as is). Playtest frame review 2026-12-21: the to_town sign at [16.2, 0.25, 5.8] stands in the river: stream2.json `waters` has rects (min_x, max_x, min_z, max_z) and the `lower` rect reaches z 5.6 at every x up to 18. Test: read the to_town signpost pos and assert that for EVERY rect in `waters` the point is NOT inside that rect grown by 1.0 m on all sides (min_x-1 <= x <= max_x+1 and min_z-1 <= z <= max_z+1 must be false). Keep the existing x >= 14.5 assertion. It must fail today (5.8 <= 5.6+1.0) only through an assertion line.",
+  "checks": [
+    "test -f tests/test_playtest_1220_stream2.gd",
+    "grep -q \"waters\" tests/test_playtest_1220_stream2.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

@@ -1,0 +1,25 @@
+{
+  "id": "stream2-sign-land-impl",
+  "title": "Stream2: move the to_town sign onto the bank",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "stream2-sign-land-test"
+  ],
+  "owns": [
+    "data/areas/stream2.json"
+  ],
+  "context": [
+    "tests/test_playtest_1220_stream2.gd",
+    "tests/test_stream2_return_walk.gd",
+    "data/areas/stream2.json"
+  ],
+  "brief": "Make tests/test_playtest_1220_stream2.gd pass: in data/areas/stream2.json move the to_town signpost z from 5.8 to 7.4 (x stays 16.2, rot_y stays -90, everything else unchanged). tests/test_stream2_return_walk.gd must stay green: if the walk or ground-height test fails, try z 8.0, then 8.6, keeping x >= 14.5; report the final z in your hand-off. The bounds are z -13.5..13.5.",
+  "checks": [
+    "test:tests/test_playtest_1220_stream2.gd",
+    "test:tests/test_stream2_return_walk.gd",
+    "test:tests/test_omnipart_stream2.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
