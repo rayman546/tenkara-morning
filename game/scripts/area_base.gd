@@ -2041,9 +2041,10 @@ func _model_local_aabb(root: Node) -> AABB:
 ## (hour), applied in _refresh_daylight (0 at night: moon + ambient only).
 var _pool_lights: Array[OmniLight3D] = []
 var _pool_light_base_energy: Array[float] = []
-## Data ids parallel to _pool_lights (shoji job): the interior window lights
-## ("window"-prefixed) follow the window_glow clock block instead of the
-## dawn/dusk pool curve.
+## Data ids parallel to _pool_lights (shoji + lantern-glow jobs): the interior
+## window lights ("window"-prefixed) follow the window_glow clock block instead
+## of the dawn/dusk pool curve; the trail lanterns ("lantern"-prefixed) are
+## named LanternLight_<i> and follow SceneLook.lantern_glow_at instead.
 var _pool_light_ids: Array[String] = []
 
 
@@ -2057,7 +2058,11 @@ func _build_lights(data: Dictionary) -> void:
 			continue
 		var ld := raw as Dictionary
 		var li := OmniLight3D.new()
-		li.name = "PoolLight_%d" % i
+		var lid := str(ld.get("id", ""))
+		if lid.begins_with("lantern"):
+			li.name = "LanternLight_%d" % i
+		else:
+			li.name = "PoolLight_%d" % i
 		li.position = _arr_vec3(ld.get("pos", [0.0, 2.0, 0.0]))
 		li.light_color = _arr_color(ld.get("color", [1.0, 0.85, 0.62]))
 		var base_energy := float(ld.get("energy", 2.0))
@@ -2068,16 +2073,19 @@ func _build_lights(data: Dictionary) -> void:
 		add_child(li)
 		_pool_lights.append(li)
 		_pool_light_base_energy.append(base_energy)
-		_pool_light_ids.append(str(ld.get("id", "")))
+		_pool_light_ids.append(lid)
 
 
-## Scale every pool light by the hour-keyed "pool_light" multiplier (r3 #B):
-## dawn/dusk keep their purpose, full day stays low, night is 0 (moon +
-## ambient only, so the night reads evenly lit instead of a spotlight).
+## Scale every pool light by its hour-keyed multiplier (r3 #B + lantern-glow
+## job): plain lights follow the dawn/dusk "pool_light" curve, "lantern"-
+## prefixed lights follow the "lantern_glow" dusk-to-dawn curve, both at data
+## energy x multiplier (0 for the pools at night: moon + ambient only).
 func _apply_pool_lights(hour: float) -> void:
 	var pool_mul := SceneLook.pool_light_at(hour)
+	var lantern_mul := SceneLook.lantern_glow_at(hour)
 	for i in _pool_lights.size():
-		_pool_lights[i].light_energy = float(_pool_light_base_energy[i]) * pool_mul
+		var mul := lantern_mul if i < _pool_light_ids.size() and _pool_light_ids[i].begins_with("lantern") else pool_mul
+		_pool_lights[i].light_energy = float(_pool_light_base_energy[i]) * mul
 
 
 ## The interior half of the clock (shoji job, docs/design/2026-12-18-shoji-

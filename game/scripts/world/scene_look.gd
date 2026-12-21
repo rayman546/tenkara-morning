@@ -51,6 +51,10 @@ static var _pool_light_frames: Array = []
 ## sorted [{hour, value}], the 0..1 interior window-glow multiplier. Empty
 ## when missing.
 static var _window_glow_frames: Array = []
+## data/daylight.json "lantern_glow" keyframes (lantern-glow job):
+## sorted [{hour, value}], the 0..1 dusk-to-dawn multiplier for the area
+## trail lanterns. Empty when missing.
+static var _lantern_glow_frames: Array = []
 
 
 func _init() -> void:
@@ -425,13 +429,15 @@ static func _load_daylight_frames() -> Array:
 	_sun_path_frames = _parse_sun_path(parsed)
 	_pool_light_frames = _parse_pool_light(parsed, "pool_light")
 	_window_glow_frames = _parse_pool_light(parsed, "window_glow")
+	_lantern_glow_frames = _parse_pool_light(parsed, "lantern_glow")
 	return out
 
 
 ## Parse an hour -> 0..1 keyframe block ("pool_light": docs/design/
 ## 2026-12-17-playtest-r3.md B; "window_glow": docs/design/2026-12-18-shoji-
-## night.md). {hour: 0..1} multiplier. Sorted by hour; junk entries skipped,
-## so an empty Array when the file has no key.
+## night.md; "lantern_glow": lantern-glow job). {hour: 0..1} multiplier.
+## Sorted by hour; junk entries skipped, so an empty Array when the file has
+## no key.
 static func _parse_pool_light(parsed: Dictionary, key: String) -> Array:
 	var pl: Variant = parsed.get(key, null)
 	if not (pl is Dictionary):
@@ -486,6 +492,34 @@ static func window_glow_at(hour: float) -> float:
 	if _window_glow_frames.is_empty():
 		return 1.0
 	var frames := _window_glow_frames
+	var h := fposmod(hour, 24.0)
+	var a: Dictionary = frames[frames.size() - 1]
+	var b: Dictionary = frames[0]
+	for i in frames.size():
+		if float(frames[i]["hour"]) <= h:
+			a = frames[i]
+			b = frames[(i + 1) % frames.size()]
+	var ha := float(a["hour"])
+	var hb := float(b["hour"])
+	if hb <= ha:
+		hb += 24.0
+		if h < ha:
+			h += 24.0
+	var t := clampf((h - ha) / maxf(0.0001, hb - ha), 0.0, 1.0)
+	return lerpf(float(a["value"]), float(b["value"]), t)
+
+
+## The lantern-glow multiplier at `hour`: the same loader and blend scheme as
+## pool_light_at over the data/daylight.json "lantern_glow" keyframes
+## (lantern-glow job): 0 through the day, ramping up at dusk, 1 through the
+## night, ramping down at dawn. Fallback 1.0 when data/daylight.json has no
+## "lantern_glow" key (the lanterns keep their data energies).
+static func lantern_glow_at(hour: float) -> float:
+	if _lantern_glow_frames.is_empty():
+		_load_daylight_frames()
+	if _lantern_glow_frames.is_empty():
+		return 1.0
+	var frames := _lantern_glow_frames
 	var h := fposmod(hour, 24.0)
 	var a: Dictionary = frames[frames.size() - 1]
 	var b: Dictionary = frames[0]
