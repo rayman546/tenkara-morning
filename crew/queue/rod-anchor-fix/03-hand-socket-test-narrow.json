@@ -1,0 +1,20 @@
+{
+  "id": "hand-socket-test-narrow",
+  "title": "Narrow the hand socket test to the static loops (idle, wade.back)",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_angler_hand_sockets.gd"
+  ],
+  "context": [
+    "tests/test_angler_hand_sockets.gd"
+  ],
+  "brief": "Orchestrator review of the merged hand-socket-fix: the wade animation legitimately bobs/swings the hand (wade front, front34, side, back34 rows alternate by 0.05-0.3 m on purpose), so a median-tolerance test over ALL wade views forced the crew to flatten real motion. Edit tests/test_angler_hand_sockets.gd so it checks only: every view of `idle`, and `wade.back` (whose frames are constant by design). Keep the same median tolerances (0.10 m x, 0.12 m y) and the failure messages. Remove the other wade views from the loop and say why in a comment. The test must still pass on the current data. Minimal diff.",
+  "checks": [
+    "test:tests/test_angler_hand_sockets.gd",
+    "grep -q wade.back tests/test_angler_hand_sockets.gd"
+  ],
+  "review": true,
+  "max_attempts": 2
+}

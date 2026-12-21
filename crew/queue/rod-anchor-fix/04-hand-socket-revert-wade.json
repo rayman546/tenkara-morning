@@ -1,0 +1,24 @@
+{
+  "id": "hand-socket-revert-wade",
+  "title": "Revert the four wade frames the crew changed beyond the brief",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "hand-socket-test-narrow"
+  ],
+  "owns": [
+    "art/characters/angler_v2/hand_r.json",
+    "game/assets/characters/angler/manifest.json"
+  ],
+  "context": [
+    "art/characters/angler_v2/hand_r.json",
+    "game/assets/characters/angler/manifest.json"
+  ],
+  "brief": "Orchestrator review of hand-socket-fix: it changed frames the brief said not to touch. In BOTH art/characters/angler_v2/hand_r.json and game/assets/characters/angler/manifest.json restore these four to their original values (exact): wade.front34 frame 2 = [-0.2696, 0.9526]; wade.side frame 4 = [-0.0972, 1.0155]; wade.back34 frame 1 = [-0.1468, 0.7716]; wade.back34 frame 5 = [0.2555, 0.9301]. KEEP the other three fixes as they are (idle.back34 f3, idle.back f3, wade.back f0). Do not change anything else. Same number formatting as the file. The check verifies the four values in both files and the narrowed test.",
+  "checks": [
+    "test:tests/test_angler_hand_sockets.gd",
+    "python3 -c \"import json;m=json.load(open('game/assets/characters/angler/manifest.json'))['hand_r'];s=json.load(open('art/characters/angler_v2/hand_r.json'))['hand_r'] if 'hand_r' in json.load(open('art/characters/angler_v2/hand_r.json')) else json.load(open('art/characters/angler_v2/hand_r.json'));ok=lambda d:d['wade']['front34'][2]==[-0.2696,0.9526] and d['wade']['side'][4]==[-0.0972,1.0155] and d['wade']['back34'][1]==[-0.1468,0.7716] and d['wade']['back34'][5]==[0.2555,0.9301];raise SystemExit(0 if ok(m) and ok(s) else 1)\""
+  ],
+  "review": true,
+  "max_attempts": 2
+}
