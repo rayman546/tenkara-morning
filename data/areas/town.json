@@ -88,11 +88,11 @@
 		{"pos": [2.6, 3.0, -14.0], "color": [1.0, 0.82, 0.55], "energy": 2.2, "range": 7.0},
 		{"pos": [-2.6, 3.0, 14.0], "color": [1.0, 0.82, 0.55], "energy": 2.2, "range": 7.0},
 		{"pos": [10.0, 3.0, -2.6], "color": [1.0, 0.82, 0.55], "energy": 2.2, "range": 7.0},
-		{"pos": [-48.5, 1.85, -1.6], "color": [1.0, 0.78, 0.48], "energy": 2.4, "range": 6.0},
-		{"pos": [48.5, 1.85, -1.6], "color": [1.0, 0.78, 0.48], "energy": 2.4, "range": 6.0}
+		{"id": "lantern_w", "pos": [-48.5, 1.85, -1.6], "color": [1.0, 0.78, 0.48], "energy": 2.4, "range": 6.0},
+		{"id": "lantern_e", "pos": [48.5, 1.85, -1.6], "color": [1.0, 0.78, 0.48], "energy": 2.4, "range": 6.0}
 	], "lanes": [], "signposts": [
-		{"id": "exit_W", "label": "Cedar Brook (upper)", "pos": [-50.0, 0.3, 0.0], "target_area": "stream2", "target_scene": "res://game/scenes/stream2.tscn", "status": "open", "direction": "W", "branch": "running_water", "model": "res://game/assets/models/signpost.glb", "target_height_m": 2.1, "rot_y": -90},
-		{"id": "exit_E", "label": "Circumference Pond", "pos": [50.0, 0.3, 0.0], "target_area": "circumference_pond", "target_scene": "res://game/scenes/circumference_pond.tscn", "status": "open", "direction": "E", "branch": "still_water", "model": "res://game/assets/models/signpost.glb", "target_height_m": 2.1, "rot_y": 90},
+		{"id": "exit_W", "label": "Cedar Brook (upper)", "pos": [-57.5, 0.3, -2.8], "target_area": "stream2", "target_scene": "res://game/scenes/stream2.tscn", "status": "open", "direction": "W", "branch": "running_water", "model": "res://game/assets/models/signpost_w.glb", "target_height_m": 2.1, "rot_y": -90},
+		{"id": "exit_E", "label": "Circumference Pond", "pos": [57.5, 0.3, -2.8], "target_area": "circumference_pond", "target_scene": "res://game/scenes/circumference_pond.tscn", "status": "open", "direction": "E", "branch": "still_water", "model": "res://game/assets/models/signpost.glb", "target_height_m": 2.1, "rot_y": -90},
 		{"id": "exit_N", "label": "Alpine Trail", "pos": [0.0, 0.3, -50.0], "target_area": "", "target_scene": "", "status": "closed", "direction": "N", "branch": "alpine", "rot_y": 0.0, "message": "Alpine Trail — not open yet (road crew clearing the pass)"},
 		{"id": "exit_S", "label": "Coast Road", "pos": [0.0, 0.3, 50.0], "target_area": "", "target_scene": "", "status": "closed", "direction": "S", "branch": "coast", "rot_y": 0.0, "message": "Coast Road — not open yet (supply cart parked ahead)"},
 		{"id": "reserved_NE", "label": "Northeast Trail", "pos": [35.57, 0.3, -35.57], "target_area": "", "target_scene": "", "status": "closed", "direction": "NE", "branch": "reserved", "rot_y": 45.0, "message": "Northeast Trail — not open yet"},
