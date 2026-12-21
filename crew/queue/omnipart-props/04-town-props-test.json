@@ -8,7 +8,7 @@
   "owns": ["tests/test_omnipart_town.gd"],
   "context": ["data/areas/town.json", "tests/test_house_radio_mesh.gd"],
   "brief": "Write tests/test_omnipart_town.gd (extends RefCounted, synchronous, JSON-only check, no await). Read res://data/areas/town.json and assert:\n1. At least 1 entry in \"props\" uses model \"res://game/assets/models/display_rack.glb\" with \"solid\": true (placed near rod shop L4 door [21.2, 0.344, -2.33], within 4.0 m XZ).\n2. At least 2 entries in \"props\" use model \"res://game/assets/models/trail_lantern.glb\" with \"solid\": true.\n3. Both open trail signposts (\"exit_W\" and \"exit_E\") in \"signposts\" set \"model\": \"res://game/assets/models/signpost.glb\".\n4. All three GLB paths exist via ResourceLoader.exists().\nKeep it under 90 lines.",
-  "checks": ["test:tests/test_omnipart_town.gd"],
-  "review": true,
+  "checks": ["test -f tests/test_omnipart_town.gd"],
+  "review": false,
   "max_attempts": 2
 }

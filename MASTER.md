@@ -10,12 +10,14 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 - **Handoff read:** `docs/design/2026-12-20-antigravity-asset-pipeline-handoff.md` (committed `545d319` on top of `2edd3cc`). New CPU-only multi-part prop pipeline: `tools/part-masks` -> Colab OmniPart (Claude) -> `tools/part-prep` -> `tools/part-crafter` (0 errors, geometric critic built in).
 - **Topher approved installing the three OmniPart props (2026-12-20):** reviewed `tenkara-reference/review/2026-12-20-omnipart-assemblies/` (`trail_lantern`, `signpost`, `display_rack`; all 3 sheets opened). Known flaws noted for later polish: minor pale lumps on `trail_lantern` glass faces, wobbly/slightly forked rods + thin top crossbar on `display_rack`, painterly textures on all three.
 - **Installed to `game/assets/models/` and imported in Godot:** `trail_lantern.glb` (7498 tris, 2.20 m, parts `post` + `lantern_body`, socket `light_origin`), `signpost.glb` (5000 tris, 2.10 m, parts `post` + `arrow_board`, socket `board_front`), `display_rack.glb` (8997 tris, 1.78 m, parts `rack_frame` + `rod0..rod3`, socket `front_center`). Untracked `assets-src/models/{trail_lantern,signpost,display_rack}/assembly.json` left untracked (they reference private `../tenkara-reference/` paths). Untracked `ph_radio_a_tb.*` left alone.
-- **Crew milestone `omnipart-props` planned:** 4 parallel S test-first pairs + 1 visual `gshot` frame check (`tomato` + `msi` simultaneously, all disjoint `owns`):
-  - `AreaBase._build_signposts` optional `"model"` GLB path (keeps placeholder boxes when absent).
-  - `data/areas/stream2.json`: `signpost.glb` on `to_town`, 2 `trail_lantern.glb` (near Old Wren & `to_town` lights), 1 `display_rack.glb` near Old Wren.
-  - `data/areas/circumference_pond.json`: `signpost.glb` on `to_town`, 2 `trail_lantern.glb` (+ warm lights) near `to_town` & camp chair.
-  - `data/areas/town.json`: `signpost.glb` on `exit_W`/`exit_E`, 2 `trail_lantern.glb` (+ warm lights) at west/east trail entrances, 1 `display_rack.glb` beside rod shop `L4`.
-  - `data/areas/player_house.json` untouched.
+- **Crew milestone `omnipart-props` MERGED to `main` (Topher OK 2026-12-20; suite `657/0` on `main`):** 10/10 jobs merged (`msi` ran `signpost-model-test`, `signpost-model-impl`, `fix-town-exits-test` in parallel with `tomato` on the 3 area pairs + frames). Report: `crew/reports/omnipart-props.md`. Frames: `tenkara-reference/review/2026-12-20-omnipart-in-game/` (all 4 opened).
+  - `AreaBase._build_signposts` optional `"model"` GLB support (keeps BoxMesh fallback when omitted).
+  - `data/areas/stream2.json`: `signpost.glb` on `to_town`, 2× `trail_lantern.glb`, 1× `display_rack.glb`.
+  - `data/areas/circumference_pond.json`: `signpost.glb` on `to_town`, 2× `trail_lantern.glb` + warm lights.
+  - `data/areas/town.json`: `signpost.glb` on `exit_W`/`exit_E`, 2× `trail_lantern.glb` + warm lights, 1× `display_rack.glb` beside rod shop `L4`.
+  - `tests/test_town_exits.gd` updated for GLB signpost nodes on `exit_W`/`exit_E`. `data/areas/player_house.json` untouched.
+  - **Tool note for Claude (`tools/`):** `tools/crew-check gshot` fails any `stream2` scenario (including `look_stream2.json`) due to benign Godot exit-time `PagedAllocator` / RID / shader leak `ERROR:` lines; whitelist or flush before quit.
+  - **Minor visual follow-ups:** stream2 spawn/signpost frames have the new lanterns just outside the camera edge; pond near lantern slightly overlaps cattails; `display_rack` rods remain slightly wobbly from OmniPart 37×37 mask.
 
 ## 2026-12-19 evening (work order started — Antigravity orchestrator)
 - **Topher confirmed evening work order:** (1) idle-chair fix (`144056`), (2) DOF (`144153`) + night-lighting (`143724`) look notes, (3) G3 NPC life content + forecast + house radio (draft WITH Topher), (4) verify evening handoff item 4 against `main`.

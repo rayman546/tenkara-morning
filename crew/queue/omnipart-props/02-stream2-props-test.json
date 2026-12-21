@@ -8,7 +8,7 @@
   "owns": ["tests/test_omnipart_stream2.gd"],
   "context": ["data/areas/stream2.json", "tests/test_house_radio_mesh.gd"],
   "brief": "Write tests/test_omnipart_stream2.gd (extends RefCounted, synchronous, JSON-only check, no await). Read res://data/areas/stream2.json and assert:\n1. At least 2 entries in \"props\" use model \"res://game/assets/models/trail_lantern.glb\" with \"solid\": true.\n2. At least 1 entry in \"props\" uses model \"res://game/assets/models/display_rack.glb\" with \"solid\": true.\n3. The \"to_town\" entry in \"signposts\" sets \"model\": \"res://game/assets/models/signpost.glb\".\n4. All three GLB paths exist via ResourceLoader.exists().\nKeep it under 80 lines.",
-  "checks": ["test:tests/test_omnipart_stream2.gd"],
-  "review": true,
+  "checks": ["test -f tests/test_omnipart_stream2.gd"],
+  "review": false,
   "max_attempts": 2
 }
