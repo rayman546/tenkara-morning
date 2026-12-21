@@ -1,0 +1,20 @@
+{
+  "id": "stream2-layout-test",
+  "title": "Failing test: stream2 to_town sign at the east edge pointing east, lantern spacing and lights",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_playtest_1220_stream2.gd"
+  ],
+  "context": [
+    "tests/test_omnipart_stream2.gd",
+    "data/areas/stream2.json"
+  ],
+  "brief": "Write tests/test_playtest_1220_stream2.gd reading res://data/areas/stream2.json (loader helpers as in tests/test_omnipart_stream2.gd). Area bounds are x -17.5..17.5, z -13.5..13.5. Sign geometry (measured from the GLBs): signpost.glb has its arrow TIP toward local -Z and the board on its local +X face; signpost_w.glb is the mirror (tip toward local +Z, board still on local +X). Godot rotation_degrees.y = r (radians th): a local (lx, lz) becomes world x = lx*cos(th) + lz*sin(th), z = -lx*sin(th) + lz*cos(th). World +x is EAST, world +z is SOUTH (toward the camera). So the tip direction is local (0,-1) for signpost.glb and (0,+1) for signpost_w.glb, and the board-face direction is local (1,0) for both.\nAssertions:\n1. Signpost \"to_town\": pos.x between 14.5 and 17.0 (all the way to the east edge), model res://game/assets/models/signpost.glb, tip dot (1,0) >= 0.99 (rot_y -90) and board-face z >= 0.99.\n2. Every trail_lantern.glb prop is at least 4.0 m (XZ) from the to_town signpost.\n3. Every trail_lantern.glb prop has exactly one `lights` entry within 0.8 m XZ whose \"id\" starts with \"lantern_\" and y between 1.2 and 2.2.\nDo not re-test walkability: tests/test_stream2_return_walk.gd already covers it. Fail only through assertion lines.",
+  "checks": [
+    "test -f tests/test_playtest_1220_stream2.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

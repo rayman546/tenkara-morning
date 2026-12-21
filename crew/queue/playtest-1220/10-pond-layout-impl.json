@@ -1,0 +1,28 @@
+{
+  "id": "pond-layout-impl",
+  "title": "Pond: to_town sign to the west edge pointing west; near lantern onto the pier spit; lantern lights tagged",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "pond-layout-test"
+  ],
+  "owns": [
+    "data/areas/circumference_pond.json",
+    "tests/test_omnipart_pond.gd"
+  ],
+  "context": [
+    "tests/test_playtest_1220_pond.gd",
+    "tests/test_stream2_return_walk.gd",
+    "tests/test_omnipart_pond.gd",
+    "data/areas/circumference_pond.json"
+  ],
+  "brief": "Make tests/test_playtest_1220_pond.gd pass by editing data/areas/circumference_pond.json. 1) Signpost to_town: pos [-13.0, 0.3, -0.3], model res://game/assets/models/signpost_w.glb, rot_y -90, everything else unchanged (target_spawn included). tests/test_stream2_return_walk.gd also checks the pond sign (inside bounds, clear of the water box and wade_bounds): if it fails move x toward the centre in 0.3 m steps but not past -12.0. 2) The lantern now at [-8.6, 0.3, -0.9] moves onto the narrow spit the angler fishes from (stance_pier [-3.0, 0.3, -1.0]): try [-3.9, 0.3, -1.0] first, then [-3.9, 0.3, -0.2], [-2.1, 0.3, -1.0]; pick the first where the test's ground-height check passes, and keep rot_y so the lamp arm hangs toward the water (rot_y 90 if west of the stance, -90 if east). Its light moves with it (same x/z, y 1.85). 3) For every trail_lantern.glb prop make sure exactly one light in `lights` sits within 0.8 m XZ of it with id \"lantern_<short name>\" (retag an existing nearby light rather than adding a second; if none exists add one: color [1.0, 0.78, 0.48], energy 2.4, range 6.0, y = prop y + 1.55). Lights that are not lantern lights keep their ids. The second lantern at [-1.8, 0.3, -12.5] stays. Update tests/test_omnipart_pond.gd where it pins signpost.glb for the to_town sign (it must accept exactly signpost_w.glb now).",
+  "checks": [
+    "test:tests/test_playtest_1220_pond.gd",
+    "test:tests/test_stream2_return_walk.gd",
+    "test:tests/test_omnipart_pond.gd",
+    "test:tests/test_circumference_pond.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

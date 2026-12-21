@@ -1,0 +1,29 @@
+{
+  "id": "town-layout-impl",
+  "title": "Town: exit signs to the map edge, north of the road, pointing outward; lantern lights tagged",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "town-layout-test"
+  ],
+  "owns": [
+    "data/areas/town.json",
+    "tests/test_omnipart_town.gd",
+    "tests/test_town_exits.gd"
+  ],
+  "context": [
+    "tests/test_playtest_1220_town.gd",
+    "data/areas/town.json",
+    "tests/test_omnipart_town.gd"
+  ],
+  "brief": "Make tests/test_playtest_1220_town.gd pass by editing data/areas/town.json only (plus the two pinned tests below). Signposts: exit_E -> pos [57.5, 0.3, -2.8], model signpost.glb, rot_y -90; exit_W -> pos [-57.5, 0.3, -2.8], model res://game/assets/models/signpost_w.glb, rot_y -90 (keep target_height_m 2.1 and every other field, including target_area, direction, label). Leave exit_N / exit_S alone. The trail lanterns at x +-48.5 stay where they are. For every trail_lantern.glb prop make sure exactly one light in `lights` sits within 0.8 m XZ of it with id \"lantern_<short name>\" (retag an existing nearby light rather than adding a second; if none exists add one: color [1.0, 0.78, 0.48], energy 2.4, range 6.0, y = prop y + 1.55). Lights that are not lantern lights keep their ids. Then update the older tests that pin the old state: tests/test_omnipart_town.gd (exit_W now uses signpost_w.glb, exit_E signpost.glb; accept either model for either exit is NOT enough: assert exactly those) and tests/test_town_exits.gd only if it breaks. Do NOT touch data/areas/player_house.json.",
+  "checks": [
+    "test:tests/test_playtest_1220_town.gd",
+    "test:tests/test_omnipart_town.gd",
+    "test:tests/test_town_exits.gd",
+    "test:tests/test_town_barriers.gd",
+    "test:tests/test_area_town.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

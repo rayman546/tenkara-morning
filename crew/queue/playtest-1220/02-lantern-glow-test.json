@@ -1,0 +1,22 @@
+{
+  "id": "lantern-glow-test",
+  "title": "Failing test: lanterns glow dusk to dawn (own curve), not on the pool-light curve",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_lantern_glow.gd"
+  ],
+  "context": [
+    "tests/test_night_lighting.gd",
+    "game/scripts/world/scene_look.gd",
+    "game/scripts/area_base.gd",
+    "data/daylight.json"
+  ],
+  "brief": "Write tests/test_lantern_glow.gd. Background: trail lanterns' lights are ordinary area `lights`, so they follow the dawn/dusk `pool_light` curve (0 from 19:15): lit at 17:00, dark at 19:39. They need their own clock curve. Load scripts dynamically so a missing function is a FAIL line, never a SCRIPT ERROR: `var sl = load(\"res://game/scripts/world/scene_look.gd\")`, `sl.has_method(\"name\")`, `sl.call(\"name\", arg)`. Copy the structure (RefCounted, `func test_x(t)`, `t.assert_true/assert_eq`, synchronous, no await) from tests/test_night_lighting.gd.\nTests:\n1. `SceneLook.lantern_glow_at(hour: float) -> float` (static, does not exist yet; it will blend data/daylight.json `lantern_glow` keyframes like pool_light_at). Required values (tolerance 0.02): 0.0 at 7.0, 12.0, 16.0, 17.0; between 0.3 and 0.7 at 18.5; 1.0 at 19.65, 20.55, 23.0, 3.0, 5.0; between 0.3 and 0.7 at 5.5.\n2. Routing in AreaBase: `var a := AreaBase.new()`, `a._build_lights({\"lights\": [{\"id\": \"lantern_a\", \"pos\": [0,2,0], \"energy\": 2.0}, {\"pos\": [5,2,0], \"energy\": 2.0}]})`, then `a._apply_pool_lights(h)`. The lantern-id light must be a child named \"LanternLight_0\" and the plain light \"PoolLight_1\". At h=19.65: LanternLight_0.light_energy == 2.0 (tol 0.02) and PoolLight_1.light_energy == 0.0; at h=12.0: LanternLight_0 == 0.0 and PoolLight_1 == 2.0 * SceneLook.pool_light_at(12.0). Free the AreaBase before returning (a.free()) on every path.\nThe test file must parse and run today and FAIL only through assertion lines.",
+  "checks": [
+    "test -f tests/test_lantern_glow.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

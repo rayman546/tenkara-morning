@@ -1,0 +1,21 @@
+{
+  "id": "pond-layout-test",
+  "title": "Failing test: pond to_town sign at the west edge pointing west, near lantern on the spit",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_playtest_1220_pond.gd"
+  ],
+  "context": [
+    "tests/test_omnipart_pond.gd",
+    "tests/test_stream2_return_walk.gd",
+    "data/areas/circumference_pond.json"
+  ],
+  "brief": "Write tests/test_playtest_1220_pond.gd reading res://data/areas/circumference_pond.json (loader helpers as in tests/test_omnipart_pond.gd). Area bounds are x -14..14, z -15..11. Sign geometry (measured from the GLBs): signpost.glb has its arrow TIP toward local -Z and the board on its local +X face; signpost_w.glb is the mirror (tip toward local +Z, board still on local +X). Godot rotation_degrees.y = r (radians th): a local (lx, lz) becomes world x = lx*cos(th) + lz*sin(th), z = -lx*sin(th) + lz*cos(th). World +x is EAST, world +z is SOUTH (toward the camera). So the tip direction is local (0,-1) for signpost.glb and (0,+1) for signpost_w.glb, and the board-face direction is local (1,0) for both.\nAssertions:\n1. Signpost \"to_town\": pos.x between -13.6 and -12.0, model res://game/assets/models/signpost_w.glb, tip dot (-1,0) >= 0.99 (rot_y -90) and board-face z >= 0.99. (The town is WEST of the pond.)\n2. Spit lantern: the pond has a trail_lantern.glb prop within 3.0 m (XZ) of the angler's pier stance, `sockets_note.stance_pier` = [-3.0, 0.3, -1.0], and at least 1.2 m from it (it must not block the stance). Its ground height must be >= 0.2: use `var geo := AreaGeo.for_area(data)` then `geo.ground_y(x, z)` (see tests/test_stream2_return_walk.gd for how it is called headless) so it stands on the spit, not in the water.\n3. No trail_lantern.glb prop is within 2.0 m (XZ) of any prop whose model ends with t_cattail_clump.glb.\n4. Every trail_lantern.glb prop is at least 4.0 m from the to_town signpost.\n5. Every trail_lantern.glb prop has exactly one `lights` entry within 0.8 m XZ whose \"id\" starts with \"lantern_\", y between 1.2 and 2.2.\nFail only through assertion lines.",
+  "checks": [
+    "test -f tests/test_playtest_1220_pond.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

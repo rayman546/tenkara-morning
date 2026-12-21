@@ -1,0 +1,29 @@
+{
+  "id": "lantern-glow-impl",
+  "title": "Lantern lights follow their own dusk-to-dawn curve",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "lantern-glow-test"
+  ],
+  "owns": [
+    "game/scripts/world/scene_look.gd",
+    "game/scripts/area_base.gd",
+    "data/daylight.json"
+  ],
+  "context": [
+    "tests/test_lantern_glow.gd",
+    "game/scripts/world/scene_look.gd#pool_light_at",
+    "game/scripts/area_base.gd#_build_lights",
+    "data/daylight.json"
+  ],
+  "brief": "Make tests/test_lantern_glow.gd pass without breaking the night-lighting and shoji tests.\n1. data/daylight.json: add a `lantern_glow` block shaped like `pool_light` (hour string -> 0..1): {\"5.0\": 1.0, \"6.0\": 0.0, \"18.0\": 0.0, \"19.0\": 1.0}. Mention it in the file's _comment. Do NOT change `pool_light` or `window_glow`.\n2. game/scripts/world/scene_look.gd: static `lantern_glow_at(hour: float) -> float`, same loader pattern and wrap-around blend as pool_light_at (reuse the loader/cache pattern with its own frames array; fallback 1.0 when the key is missing).\n3. game/scripts/area_base.gd `_build_lights`: a light whose data `id` begins with \"lantern\" is named \"LanternLight_%d\" (index in the data list) instead of \"PoolLight_%d\"; it stays in the same _pool_lights arrays. `_apply_pool_lights(hour)` multiplies those by SceneLook.lantern_glow_at(hour) and every other light by pool_light_at(hour) as before. Interior `_apply_interior_daylight` stays untouched. Keep typed GDScript.\nChecks run the new test plus tests/test_night_lighting.gd, tests/test_night_pool_light.gd and tests/test_shoji_night.gd, which must stay green (they iterate PoolLight_* nodes, so the rename keeps lantern lights out of them).",
+  "checks": [
+    "test:tests/test_lantern_glow.gd",
+    "test:tests/test_night_lighting.gd",
+    "test:tests/test_night_pool_light.gd",
+    "test:tests/test_shoji_night.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

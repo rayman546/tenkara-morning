@@ -1,0 +1,20 @@
+{
+  "id": "town-layout-test",
+  "title": "Failing test: town exit signs at the map edge, correct direction, lantern spacing and lantern lights",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_playtest_1220_town.gd"
+  ],
+  "context": [
+    "tests/test_omnipart_town.gd",
+    "data/areas/town.json"
+  ],
+  "brief": "Write tests/test_playtest_1220_town.gd reading res://data/areas/town.json as JSON (copy the loader helpers from tests/test_omnipart_town.gd; RefCounted, synchronous). Sign geometry (measured from the GLBs): signpost.glb has its arrow TIP toward local -Z and the board on its local +X face; signpost_w.glb is the mirror (tip toward local +Z, board still on local +X). Godot rotation_degrees.y = r (radians th): a local (lx, lz) becomes world x = lx*cos(th) + lz*sin(th), z = -lx*sin(th) + lz*cos(th). World +x is EAST, world +z is SOUTH (toward the camera). So the tip direction is local (0,-1) for signpost.glb and (0,+1) for signpost_w.glb, and the board-face direction is local (1,0) for both.\nAssertions:\n1. exit_E: pos.x between 57.0 and 59.5, pos.z between -3.6 and -2.0 (north of the E-W road), model res://game/assets/models/signpost.glb, and tip world direction dot (1,0) >= 0.99 and board-face direction z >= 0.99 (board on the camera side). rot_y is therefore -90.\n2. exit_W: pos.x between -59.5 and -57.0, pos.z between -3.6 and -2.0, model res://game/assets/models/signpost_w.glb, tip dot (-1,0) >= 0.99, board-face z >= 0.99.\n3. Both GLBs exist (ResourceLoader.exists).\n4. Every prop using trail_lantern.glb is at least 4.0 m (XZ) from every signpost.\n5. Every trail_lantern.glb prop has exactly one entry in `lights` within 0.8 m XZ whose \"id\" starts with \"lantern_\", with y between 1.2 and 2.2.\nImplement the tip/face math in a small static helper inside the test. It must fail today only through assertion lines.",
+  "checks": [
+    "test -f tests/test_playtest_1220_town.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

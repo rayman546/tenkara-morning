@@ -1,0 +1,21 @@
+{
+  "id": "window-glow-test",
+  "title": "Failing test: the shoji window glow follows the sunset",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_window_glow_sunset.gd"
+  ],
+  "context": [
+    "tests/test_shoji_night.gd",
+    "game/scripts/world/scene_look.gd",
+    "data/daylight.json"
+  ],
+  "brief": "Write tests/test_window_glow_sunset.gd. Background (Topher 2026-12-20): the house shoji window did not go dark when the sun went down outside. Outdoors is dark by 19:15 (pool_light 0 from 19.25) but window_glow still reads 0.4 at 18.5 and only reaches 0.05 at 20.0. Load scripts dynamically so a missing function is a FAIL line, never a SCRIPT ERROR: `var sl = load(\"res://game/scripts/world/scene_look.gd\")`, `sl.has_method(\"name\")`, `sl.call(\"name\", arg)`. Copy the structure (RefCounted, `func test_x(t)`, `t.assert_true/assert_eq`, synchronous, no await) from tests/test_night_lighting.gd.\nTests for `SceneLook.window_glow_at(hour)` (tolerance 0.02 unless a range is given): 1.0 at 8.0, 12.0 and 17.0; between 0.35 and 0.55 at 18.0; <= 0.06 at 19.25, 19.93, 21.0 and 23.0; between 0.5 and 0.7 at 6.0; <= 0.06 at 4.5. Also a relation test: for every h in 19.25, 19.5, ... 23.0 (step 0.25), window_glow_at(h) <= 0.06. These values must FAIL today (window_glow_at(19.25) is about 0.2) and fail only through assertions.",
+  "checks": [
+    "test -f tests/test_window_glow_sunset.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

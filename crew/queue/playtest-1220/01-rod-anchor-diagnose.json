@@ -1,0 +1,26 @@
+{
+  "id": "rod-anchor-diagnose",
+  "title": "Diagnose why the rod base jumps between body centre and hand while drifting (back view)",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "kind": "doc",
+  "deps": [],
+  "owns": [
+    "docs/art/look-notes/rod-anchor-drift.md",
+    "tests/scenarios/rod_anchor_drift.json"
+  ],
+  "context": [
+    "tests/scenarios/omnipart_props_review.json",
+    "AGENTS.md#Tools",
+    "docs/art/look-notes/angler-v2.md"
+  ],
+  "brief": "Topher (playtest 2026-12-20, frame tenkara-reference/playtest-notes/2026-12-20_223652-marked.png, stream2, fishing state DRIFTING, angler seen from behind): \"the rod is jumping horizontally between the center of the player and his hand\". Find out why. Do NOT change game code in this job; this is a diagnosis.\n1. Find where the rod base / rod tip anchor is placed each frame: grep game/scripts for hand_r, rod_base, rod_anchor, socket in the angler and fishing-visual code, and the angler sprite manifest / socket JSON (grep -rn hand_r data game/assets | head). Note which animation/direction frames have a hand_r socket and which fall back to something else (sprite centre?).\n2. Write tests/scenarios/rod_anchor_drift.json (gshot scenario, see tests/scenarios/omnipart_props_review.json and AGENTS.md for the step syntax): stream2, cast and drift facing north (back view), take 6 shots about 0.15 s apart while DRIFTING, and end with an eval step that returns a JSON dict with the rod anchor world/screen position per shot if the code exposes it. Run it with GSHOT_FAST=0 tools/gshot ... into ../tenkara-reference/review/2026-12-20-rod-anchor/ . OPEN every frame you capture and describe honestly where the rod base is relative to the hand in each.\n3. Write docs/art/look-notes/rod-anchor-drift.md (300-600 words): the cause with file:line evidence, which frames/directions are affected, what you saw in the frames, and a concrete proposed fix (data or code) with the files it would touch. If you cannot reproduce it, say so and list what you tried.\nDo NOT commit anything from ../tenkara-reference/. Never touch the real save: gshot already isolates it.",
+  "checks": [
+    "exists:docs/art/look-notes/rod-anchor-drift.md",
+    "words:docs/art/look-notes/rod-anchor-drift.md:250-700",
+    "tools/crew-check gshot tests/scenarios/rod_anchor_drift.json"
+  ],
+  "review": true,
+  "max_attempts": 2
+}

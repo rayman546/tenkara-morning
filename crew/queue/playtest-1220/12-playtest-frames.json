@@ -1,0 +1,30 @@
+{
+  "id": "playtest-frames",
+  "title": "Review frames for the playtest fixes (signs, lanterns, glow times, shoji)",
+  "size": "S",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "town-layout-impl",
+    "stream2-layout-impl",
+    "pond-layout-impl",
+    "lantern-glow-impl",
+    "window-glow-impl"
+  ],
+  "owns": [
+    "tests/scenarios/playtest_1220_review.json"
+  ],
+  "context": [
+    "tests/scenarios/omnipart_props_review.json",
+    "data/areas/town.json",
+    "data/areas/stream2.json",
+    "data/areas/circumference_pond.json"
+  ],
+  "brief": "Create tests/scenarios/playtest_1220_review.json (gshot scenario; copy the structure of tests/scenarios/omnipart_props_review.json; to set the game clock look at how other scenarios do it: grep -l 'Clock' tests/scenarios/*.json | head). Save frames to ../tenkara-reference/review/2026-12-20-playtest-fixes/ and run it with GSHOT_FAST=1 tools/gshot tests/scenarios/playtest_1220_review.json ../tenkara-reference/review/2026-12-20-playtest-fixes . Frames (angler beside each, camera as normal): town exit_E sign at 11:00; town exit_W sign at 11:00; town east lantern at 17:00 (must be OFF), 18.5 (half) and 19.65 (ON); stream2 to_town sign at the east edge at 11:00 and the lantern at 20:30; pond to_town sign at the west edge at 11:00; pond spit lantern at 20:30; player_house shoji window at 12:00, 18:00, 19.5 and 20.5. OPEN every frame and write one honest line each: what you see (arrow direction, board on the camera side or not, sign on the road or beside it, lantern lit or not, window bright or dark). Do NOT commit anything from ../tenkara-reference/.",
+  "checks": [
+    "exists:tests/scenarios/playtest_1220_review.json",
+    "tools/crew-check gshot tests/scenarios/playtest_1220_review.json --fast"
+  ],
+  "review": true,
+  "max_attempts": 2
+}

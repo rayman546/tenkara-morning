@@ -1,0 +1,26 @@
+{
+  "id": "window-glow-impl",
+  "title": "Shoji window glow follows the sunset",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "window-glow-test",
+    "lantern-glow-impl"
+  ],
+  "owns": [
+    "data/daylight.json",
+    "tests/test_shoji_night.gd"
+  ],
+  "context": [
+    "tests/test_window_glow_sunset.gd",
+    "tests/test_shoji_night.gd",
+    "data/daylight.json"
+  ],
+  "brief": "Make tests/test_window_glow_sunset.gd pass. In data/daylight.json replace ONLY the `window_glow` keyframes with {\"4.5\": 0.05, \"6.0\": 0.6, \"8.0\": 1.0, \"17.0\": 1.0, \"18.0\": 0.45, \"19.25\": 0.05} (a `lantern_glow` block was just added by the previous job: leave it and `pool_light` alone). Then fix tests/test_shoji_night.gd only where it pins the old window_glow values (old keys 18.5 -> 0.4, 20.0 -> 0.05): minimal edits, same intent (glow high by day, near zero at night).",
+  "checks": [
+    "test:tests/test_window_glow_sunset.gd",
+    "test:tests/test_shoji_night.gd"
+  ],
+  "review": true,
+  "max_attempts": 2
+}
