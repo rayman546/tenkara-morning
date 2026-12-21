@@ -1,5 +1,5 @@
 {
-	"_comment": "Living-world day/night look: hour-keyed keyframes blended by Clock.hour on top of the season palette (SceneLook). sun/ambient colors are TINTS multiplied into the season (or area-override) base colors; energies are multipliers on the look.json / area-override sun_energy and ambient_energy. Daylight (5.5-12) keeps multipliers at 1.0 so the base look.json energies stand there; night is darker and cooler, dawn/dusk warm golden by colour. sun_path: hour-keyed sun direction [elevation, azimuth] (compass deg clockwise from north); 'anchor' = the area's own sun_rotation_deg (elevation -x, azimuth 180-y), 'anchor_mirror' = same elevation, azimuth 360-az. Interpolated linearly, azimuth wraps the short way (docs/design/2026-12-16-sun-path.md). pool_light: 0..1 energy multiplier for the area dawn/dusk light pools (SceneLook.pool_light_at), 1.0 at dawn/dusk, low midday, 0 at night 21:00-04:30 (docs/design/2026-12-17-playtest-r3.md B). window_glow: same shape as pool_light — the 0..1 interior window-glow multiplier (SceneLook.window_glow_at): the two window lights, the interior ambient and the hm_shoji albedos follow the clock with it (docs/design/2026-12-18-shoji-night.md).",
+	"_comment": "Living-world day/night look: hour-keyed keyframes blended by Clock.hour on top of the season palette (SceneLook). sun/ambient colors are TINTS multiplied into the season (or area-override) base colors; energies are multipliers on the look.json / area-override sun_energy and ambient_energy. Daylight (5.5-12) keeps multipliers at 1.0 so the base look.json energies stand there; night is darker and cooler, dawn/dusk warm golden by colour. sun_path: hour-keyed sun direction [elevation, azimuth] (compass deg clockwise from north); 'anchor' = the area's own sun_rotation_deg (elevation -x, azimuth 180-y), 'anchor_mirror' = same elevation, azimuth 360-az. Interpolated linearly, azimuth wraps the short way (docs/design/2026-12-16-sun-path.md). pool_light: 0..1 energy multiplier for the area dawn/dusk light pools (SceneLook.pool_light_at), 1.0 at dawn/dusk, low midday, 0 at night 21:00-04:30 (docs/design/2026-12-17-playtest-r3.md B). window_glow: same shape as pool_light — the 0..1 interior window-glow multiplier (SceneLook.window_glow_at): the two window lights, the interior ambient and the hm_shoji albedos follow the clock with it (docs/design/2026-12-18-shoji-night.md). lantern_glow: same shape as pool_light — the 0..1 dusk-to-dawn multiplier for the area trail lanterns (SceneLook.lantern_glow_at): 0 through the day, ramping up at dusk, 1 through the night, ramping down at dawn.",
 	"sun_path": {
 		"2.0": [35, 180],
 		"5.0": [10, 90],
@@ -26,6 +26,12 @@
 		"17.0": 1.0,
 		"18.5": 0.4,
 		"20.0": 0.05
+	},
+	"lantern_glow": {
+		"5.0": 1.0,
+		"6.0": 0.0,
+		"18.0": 0.0,
+		"19.0": 1.0
 	},
 	"keyframes": {
 		"0": {
