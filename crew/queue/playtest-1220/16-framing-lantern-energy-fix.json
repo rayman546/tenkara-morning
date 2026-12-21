@@ -1,0 +1,23 @@
+{
+  "id": "framing-lantern-energy-fix",
+  "title": "test_stream2_framing: lantern light energy is clock-dependent (>= 0, not > 0)",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "stream2-layout-impl"
+  ],
+  "owns": [
+    "tests/test_stream2_framing.gd"
+  ],
+  "context": [
+    "tests/test_stream2_framing.gd",
+    "tests/test_lantern_glow.gd"
+  ],
+  "brief": "Full-suite failure on the integration branch: test_stream2_framing.gd::test_stream2_has_warm_light_pools passes alone (the default clock hour is dawn, lantern glow 1.0) but fails in the full suite because an earlier test leaves Clock at a daytime hour where SceneLook.lantern_glow_at(hour) is 0, so a LanternLight_<i> node legitimately has light_energy 0. In that one test, for nodes named LanternLight_<i> assert `omni.light_energy >= 0.0` instead of `> 0.0` (keep `> 0.0` for PoolLight_<i>, which is NOT hour-independent either but passed; do not change it). Update the comment to say why. Minimal diff, nothing else. To prove the fix reproduce the order dependence: run `godot --headless --path . -s tests/run_tests.gd` for the whole suite is too slow for you, so instead the check below runs the test alone; the orchestrator verifies the full suite.",
+  "checks": [
+    "test:tests/test_stream2_framing.gd",
+    "grep -q 'light_energy >= 0.0' tests/test_stream2_framing.gd"
+  ],
+  "review": true,
+  "max_attempts": 2
+}
