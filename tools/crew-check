@@ -7,15 +7,32 @@
 --expect forms: key:true, key:false, key:12, key:>=10, key:<=3, key:text
 Fails when gshot exits non-zero, prints no JSON verdict, any line contains
 "SCRIPT ERROR" or "ERROR:", or an expectation does not hold.
+Godot prints a few harmless "ERROR:" lines while quitting (renderer allocator pages, shaders and RIDs "leaked at
+exit"); those exact message shapes are ignored, every other ERROR line still fails the check.
 """
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+# Engine teardown noise, printed on quit after the scene has already run. Keep this list narrow and exact.
+EXIT_LEAK = re.compile(
+    r"^ERROR: (Pages in use exist at exit in PagedAllocator: "
+    r"|\d+ shaders? of type \w+ (was|were) never freed"
+    r"|\d+ RID allocations? of type '[^']+' (was|were) leaked at exit)"
+)
+
+
+def real_errors(out: str) -> list[str]:
+    """ERROR / SCRIPT ERROR lines that are not exit-time leak noise."""
+    return [l for l in out.splitlines()
+            if ("SCRIPT ERROR" in l or "ERROR:" in l) and not EXIT_LEAK.match(l.strip())]
 
 
 def verdict(out: str):
@@ -68,7 +85,7 @@ def main() -> int:
     problems = []
     if p.returncode != 0:
         problems.append(f"gshot exited {p.returncode}")
-    errs = [l for l in out.splitlines() if "SCRIPT ERROR" in l or "ERROR:" in l]
+    errs = real_errors(out)
     problems += [f"error line: {e.strip()}" for e in errs[:5]]
     v = verdict(out)
     if v is None:
