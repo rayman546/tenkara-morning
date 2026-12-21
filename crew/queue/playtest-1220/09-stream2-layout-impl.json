@@ -8,14 +8,16 @@
   ],
   "owns": [
     "data/areas/stream2.json",
-    "tests/test_omnipart_stream2.gd"
+    "tests/test_omnipart_stream2.gd",
+    "tests/test_stream2_framing.gd"
   ],
   "context": [
     "tests/test_playtest_1220_stream2.gd",
     "tests/test_stream2_return_walk.gd",
-    "data/areas/stream2.json"
+    "data/areas/stream2.json",
+    "tests/test_stream2_framing.gd"
   ],
-  "brief": "Make tests/test_playtest_1220_stream2.gd pass by editing data/areas/stream2.json. Signpost to_town: set pos x to 16.2 (keep z 5.8 for now), rot_y -90, keep model signpost.glb and every other field. If tests/test_stream2_return_walk.gd then fails (the spot must be walkable on foot, ground y <= its MAX_GROUND_Y), slide x down in 0.3 m steps (not below 14.5) and/or move z toward the spawn side until it passes: keep x as large as the walk test allows and report the final value in your hand-off. The lantern at [8.1, 0.25, 6.4] is now far from the sign; leave both lanterns where they are. For every trail_lantern.glb prop make sure exactly one light in `lights` sits within 0.8 m XZ of it with id \"lantern_<short name>\" (retag an existing nearby light rather than adding a second; if none exists add one: color [1.0, 0.78, 0.48], energy 2.4, range 6.0, y = prop y + 1.55). Lights that are not lantern lights keep their ids. Keep tests/test_omnipart_stream2.gd green (edit it only if it pins something this change breaks).",
+  "brief": "Make tests/test_playtest_1220_stream2.gd pass by editing data/areas/stream2.json. Signpost to_town: set pos x to 16.2 (keep z 5.8 for now), rot_y -90, keep model signpost.glb and every other field. If tests/test_stream2_return_walk.gd then fails (the spot must be walkable on foot, ground y <= its MAX_GROUND_Y), slide x down in 0.3 m steps (not below 14.5) and/or move z toward the spawn side until it passes: keep x as large as the walk test allows and report the final value in your hand-off. The lantern at [8.1, 0.25, 6.4] is now far from the sign; leave both lanterns where they are. For every trail_lantern.glb prop make sure exactly one light in `lights` sits within 0.8 m XZ of it with id \"lantern_<short name>\" (retag an existing nearby light rather than adding a second; if none exists add one: color [1.0, 0.78, 0.48], energy 2.4, range 6.0, y = prop y + 1.55). Lights that are not lantern lights keep their ids. Keep tests/test_omnipart_stream2.gd green (edit it only if it pins something this change breaks). ALSO: tests/test_stream2_framing.gd (test_stream2_has_warm_light_pools) expects a node PoolLight_<i> for every light index; since the lantern-glow job, lights whose data id begins with \"lantern\" are named LanternLight_<i> instead. Update that test to expect LanternLight_<i> for those ids and PoolLight_<i> for the rest (same intent: every light has a node).",
   "checks": [
     "test:tests/test_playtest_1220_stream2.gd",
     "test:tests/test_stream2_return_walk.gd",
