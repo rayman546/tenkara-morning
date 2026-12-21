@@ -1,10 +1,16 @@
 # MASTER — Tenkara Morning state, queue, and history
 
 **The only "where are we" file. Edited ONLY by the orchestrator (never by crew agents).**
-Topher owns every decision. Last updated: **2026-12-19 evening (day-1218 MERGED, main d74c437, suite 619/0; handoff to a fresh orchestrator: docs/design/2026-12-19-evening-handoff-prompt.md)**; older line: 2026-12-18 evening (npc-guardrails merged, 602/0; npc-spirit BUILT on `crew/npc-spirit/integration` @ `b01fb0f` (602/0, awaiting Topher OK to merge); weather visuals right after; see "Topher 2026-12-18 evening"). The "Current state (2026-12-16)" block below is older history.
+Topher owns every decision. Last updated: **2026-12-20 (Claude took over orchestration from Antigravity; main bc9a259)**; before that 2026-12-19 evening (day-1218 MERGED, main d74c437, suite 619/0; handoff to a fresh orchestrator: docs/design/2026-12-19-evening-handoff-prompt.md)**; older line: 2026-12-18 evening (npc-guardrails merged, 602/0; npc-spirit BUILT on `crew/npc-spirit/integration` @ `b01fb0f` (602/0, awaiting Topher OK to merge); weather visuals right after; see "Topher 2026-12-18 evening"). The "Current state (2026-12-16)" block below is older history.
 
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
+
+## 2026-12-20 (Claude takes over orchestration from Antigravity — Topher's call)
+- **State at takeover:** `main` = `origin/main` = `bc9a259` (omnipart-props `b81834e`, 657/0, + my `tools/crew-check` fix). Crew idle, machine lock free, Qwen4 on `:8083` untouched. Handoff docs: `docs/design/2026-12-20-antigravity-asset-pipeline-handoff.md` (prop pipeline, now Claude-run end to end, no handoff needed).
+- **`tools/crew-check` leak noise FIXED and pushed (`bc9a259`):** the exit-time Godot `PagedAllocator` / shader / RID "leaked at exit" lines are ignored (3 exact message shapes, tests in `tools/tests/test_crew_check.py`); every other `ERROR:`/`SCRIPT ERROR` still fails. A scenario with no `EVAL` step still fails "no JSON verdict" by design: look-only scenarios run with plain `tools/gshot`.
+- **Brief rule from Antigravity's run (keep):** red-test jobs use `test -f <test_file>` + `review: false` (not `test:<file>`), otherwise the agent blocks with NEEDS on the expected red failure.
+- **Open small items (none started; each needs Topher's OK to schedule):** (a) stream2 lanterns just outside the spawn/signpost camera frame; (b) pond near lantern overlaps cattails; (c) `display_rack` rods wobbly (needs a Colab OmniPart regenerate, on hold per Topher); (d) leftover crew flag `wire-radio-b/radio-wire-frames` `needs-orchestrator` (frames job only; the radio wiring is merged, harmless); (e) assemblies in `assets-src/models/{trail_lantern,signpost,display_rack}/` stay untracked on purpose (private paths); `ph_radio_a_tb.*` untracked, Topher decides.
 
 ## 2026-12-20 (OmniPart props installed & wiring queued — Antigravity orchestrator)
 - **Handoff read:** `docs/design/2026-12-20-antigravity-asset-pipeline-handoff.md` (committed `545d319` on top of `2edd3cc`). New CPU-only multi-part prop pipeline: `tools/part-masks` -> Colab OmniPart (Claude) -> `tools/part-prep` -> `tools/part-crafter` (0 errors, geometric critic built in).
