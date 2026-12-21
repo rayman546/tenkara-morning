@@ -1217,18 +1217,38 @@ func _build_signposts(data: Dictionary) -> void:
 	var post_mat := _mat(Color(0.42, 0.28, 0.15), 0.9)
 	var board_mat := _mat(Color(0.68, 0.54, 0.34), 0.85)
 	var geo := AreaGeo.for_area(data)
+	var model_cache: Dictionary = {}
 	for raw in data.get("signposts", []):
 		if typeof(raw) != TYPE_DICTIONARY:
 			continue
 		var sp := raw as Dictionary
+		var id := str(sp.get("id", ""))
 		var p := _arr_vec3(sp.get("pos", [0.0, 0.0, 1.5]))
 		# Snap the post to the terrain surface (json pos[1] is the fallback).
 		if geo.has_terrain():
 			var gy := geo.ground_y(p.x, p.z)
 			if is_finite(gy):
 				p.y = gy
-		_add_box("SignPost_" + str(sp.get("id", "")), p + Vector3(0.0, 0.45, 0.0), Vector3(0.12, 0.9, 0.12), post_mat)
-		_add_box("SignBoard_" + str(sp.get("id", "")), p + Vector3(0.0, 0.82, 0.0), Vector3(0.75, 0.28, 0.08), board_mat)
+		# Optional "model": a GLB replaces the two placeholder boxes (same
+		# load/cache pattern as _build_props and _build_lots).
+		var model_node: Node3D = _signpost_model(model_cache, str(sp.get("model", "")))
+		if model_node != null:
+			model_node.name = "SignPost_" + id
+			model_node.position = p
+			var target_h := float(sp.get("target_height_m", 0.0))
+			if target_h > 0.0:
+				# Same real-AABB uniform scaling and base-drop as _build_lots:
+				# the model's height becomes target_height_m and its base lands
+				# on the snapped ground.
+				var aabb := _model_local_aabb(model_node)
+				var s := target_h / maxf(0.001, aabb.size.y)
+				model_node.scale = Vector3.ONE * s
+				model_node.position.y = p.y - aabb.position.y * s
+			model_node.rotation_degrees.y = float(sp.get("rot_y", 0.0))
+			add_child(model_node)
+		else:
+			_add_box("SignPost_" + id, p + Vector3(0.0, 0.45, 0.0), Vector3(0.12, 0.9, 0.12), post_mat)
+			_add_box("SignBoard_" + id, p + Vector3(0.0, 0.82, 0.0), Vector3(0.75, 0.28, 0.08), board_mat)
 		var entry := sp.duplicate(true)
 		entry["world_pos"] = p
 		# Optional "target_spawn": a 3-element Array the travel handler turns into
@@ -1240,6 +1260,34 @@ func _build_signposts(data: Dictionary) -> void:
 		else:
 			entry.erase("target_spawn")
 		_signposts.append(entry)
+	# The cached templates were only ever duplicated (the duplicates share their
+	# refcounted meshes/materials); free them so a headless run does not leak
+	# their renderer RIDs at exit (same as _build_props / _build_lots).
+	for k in model_cache.keys():
+		(model_cache[k] as Node).free()
+
+
+## Loads the signpost GLB at `path` (cached per path in `model_cache`, the same
+## GLTFDocument pattern as _build_props / _build_lots). Returns null when the
+## path is empty or the load fails, so the caller can keep the placeholder.
+func _signpost_model(model_cache: Dictionary, path: String) -> Node3D:
+	if path == "":
+		return null
+	var cached: Node3D = null
+	if model_cache.has(path):
+		cached = model_cache[path] as Node3D
+	else:
+		var doc := GLTFDocument.new()
+		var state := GLTFState.new()
+		if doc.append_from_file(ProjectSettings.globalize_path(path), state) != OK:
+			push_error("AreaBase: cannot load signpost model " + path)
+			return null
+		cached = doc.generate_scene(state) as Node3D
+		if cached == null:
+			push_error("AreaBase: empty signpost scene in " + path)
+			return null
+		model_cache[path] = cached
+	return cached.duplicate() as Node3D
 
 
 ## True when the area data marks it "kind": "interior" (indoor rooms: no sky,

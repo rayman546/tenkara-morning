@@ -75,7 +75,10 @@
 		{"model": "res://game/assets/models/bank_boulders_mossy.glb", "pos": [-1.6, 0.0, 5.9], "scale": 0.6, "rot_y": -55.0, "solid": false},
 		{"model": "res://game/assets/models/fern_clump.glb", "pos": [5.6, 0.0, 6.2], "scale": 1.15, "rot_y": 30.0, "solid": false},
 		{"model": "res://game/assets/models/fern_clump.glb", "pos": [6.6, 0.0, 6.0], "scale": 0.8, "rot_y": -25.0, "solid": false},
-		{"model": "res://game/assets/models/fern_clump.glb", "pos": [5.2, 0.0, 5.9], "scale": 0.65, "rot_y": 110.0, "solid": false}
+		{"model": "res://game/assets/models/fern_clump.glb", "pos": [5.2, 0.0, 5.9], "scale": 0.65, "rot_y": 110.0, "solid": false},
+		{"model": "res://game/assets/models/trail_lantern.glb", "pos": [1.1, 0.25, 6.2], "rot_y": 0.0, "solid": true, "target_height_m": 2.2},
+		{"model": "res://game/assets/models/trail_lantern.glb", "pos": [8.1, 0.25, 6.4], "rot_y": 180.0, "solid": true, "target_height_m": 2.2},
+		{"model": "res://game/assets/models/display_rack.glb", "pos": [-0.8, 0.25, 6.3], "rot_y": 180.0, "solid": true, "target_height_m": 1.78}
 	],
 	"lights": [
 		{"pos": [0.8, 2.0, 5.8], "color": [1.0, 0.74, 0.42], "energy": 3.8, "range": 6.0},
@@ -197,6 +200,6 @@
 		"end_hour": 8.0
 	},
 	"signposts": [
-		{"id": "to_town", "label": "Cedar Town", "pos": [9.0, 0.25, 5.8], "target_area": "town", "target_scene": "res://game/scenes/town.tscn"}
+		{"id": "to_town", "label": "Cedar Town", "pos": [9.0, 0.25, 5.8], "target_area": "town", "target_scene": "res://game/scenes/town.tscn", "model": "res://game/assets/models/signpost.glb", "target_height_m": 2.1, "rot_y": 0.0}
 	]
 }
