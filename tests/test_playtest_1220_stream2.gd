@@ -149,6 +149,43 @@ func _lantern_props_have_their_own_light(t) -> void:
 				% [str(p.get("pos")), matching])
 
 
+# 2026-12-21 frame review: the to_town signpost stood in the river. The
+# signpost pos must be at the east edge AND dry land: for every rect in
+# `waters` the point must NOT lie inside the rect grown by 1.0 m on all
+# sides (min_x-1 <= x <= max_x+1 and min_z-1 <= z <= max_z+1).
+func test_stream2_to_town_signpost_stands_on_dry_land(t) -> void:
+	var data := _load_area_json()
+	t.assert_true(not data.is_empty(), "data/areas/stream2.json must exist and parse")
+	if data.is_empty():
+		return
+	var sp := _find_to_town(data)
+	t.assert_true(not sp.is_empty(), "stream2 must keep a signposts entry with id \"to_town\"")
+	if sp.is_empty():
+		return
+	var pos := _vec3_of(sp.get("pos"))
+	t.assert_true(pos.x >= 14.5,
+			"the to_town signpost must stand at the east edge (pos.x >= 14.5), got %.3f" % pos.x)
+	var waters: Array = data.get("waters", [])
+	t.assert_true(not waters.is_empty(), "stream2 must define waters rects to check dry land")
+	if waters.is_empty():
+		return
+	for raw in waters:
+		if not (raw is Dictionary):
+			continue
+		var rect := raw as Dictionary
+		var rect_id := str(rect.get("id", "?"))
+		var min_x := float(rect.get("min_x", 0.0))
+		var max_x := float(rect.get("max_x", 0.0))
+		var min_z := float(rect.get("min_z", 0.0))
+		var max_z := float(rect.get("max_z", 0.0))
+		var grown_x := pos.x >= min_x - 1.0 and pos.x <= max_x + 1.0
+		var grown_z := pos.z >= min_z - 1.0 and pos.z <= max_z + 1.0
+		var inside_grown := grown_x and grown_z
+		t.assert_true(not inside_grown,
+				"the to_town signpost at (%.2f, %.2f) must stand on dry land: not inside waters rect '%s' (%.2f..%.2f x %.2f..%.2f) grown by 1.0 m (x in grown rect: %s, z in grown rect: %s)"
+				% [pos.x, pos.z, rect_id, min_x, max_x, min_z, max_z, str(grown_x), str(grown_z)])
+
+
 func test_stream2_to_town_signpost_lanterns(t) -> void:
 	_to_town_signpost_is_east_facing(t)
 	_lanterns_keep_clear_of_signpost(t)
