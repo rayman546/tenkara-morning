@@ -16,7 +16,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 PALETTE_PATH = REPO_ROOT / "data" / "palette_master.gpl"
 SIZE = 64
 
-KINDS = ("stone_course", "cobble_path", "grass_top", "shore_dirt", "moss_stone")
+KINDS = ("stone_course", "cobble_path", "grass_top", "shore_dirt", "moss_stone",
+         "fieldstone")
 
 
 # --------------------------------------------------------------------------
@@ -182,6 +183,65 @@ def _shore_dirt(rng: random.Random, palette: list[tuple[tuple[int, int, int], st
     return buf
 
 
+def _fieldstone(rng: random.Random, palette: list[tuple[tuple[int, int, int], str]]
+                ) -> list[list[tuple[int, int, int]]]:
+    """Irregular rounded fieldstones packed on a jittered 4x4 grid (16 stones).
+
+    Each stone is an ellipse (wrapped coordinates, so the tile repeats) shaded
+    in three tones with light from the top-left plus a per-stone tone jitter of
+    1-2 palette steps; gaps stay dark 1-2 px mortar. ~35% of stones get moss on
+    their top two rows, plus isolated green pixels in the mortar.
+    """
+    mortar = _by_name(palette, "cnc 03")
+    tones = [_by_name(palette, name) for name in
+             ("slate dark", "cnc 15", "stone mid", "stone light", "stone pale")]
+    moss = _by_name(palette, "moss dark")
+    # Jittered grid: every cell gets a stone.
+    cells = [(x, y) for y in range(4) for x in range(4)]
+    rng.shuffle(cells)
+    stones: list[tuple[float, float, float, float, int, bool]] = []
+    for cx0, cy0 in cells:
+        cx = cx0 * 16 + 8 + rng.uniform(-3.0, 3.0)
+        cy = cy0 * 16 + 8 + rng.uniform(-3.0, 3.0)
+        rx = rng.uniform(7.0, 9.0)
+        ry = rng.uniform(7.5, 9.0)
+        base = rng.randrange(1, 4)  # start mid-palette, jitter 1-2 steps
+        jitter = rng.choice((-2, -1, 1, 2))
+        stones.append((cx, cy, rx, ry, max(0, min(len(tones) - 1, base + jitter)),
+                       rng.random() < 0.35))
+    buf: list[list[tuple[int, int, int]]] = [[mortar] * SIZE for _ in range(SIZE)]
+    for y in range(SIZE):
+        for x in range(SIZE):
+            colour = mortar
+            if x not in (0, SIZE - 1) and y not in (0, SIZE - 1):
+                # outermost ring stays mortar so the wrap seam is quiet
+                for cx, cy, rx, ry, tone, mossy in stones:
+                    dx = ((x - cx + SIZE / 2) % SIZE) - SIZE / 2
+                    dy = ((y - cy + SIZE / 2) % SIZE) - SIZE / 2
+                    u = dx / rx
+                    v = dy / ry
+                    if u * u + v * v <= 1.0:
+                        s = u + v  # light from the top-left
+                        if s < -0.45:
+                            idx = min(tone + 1, len(tones) - 1)
+                        elif s > 0.5:
+                            idx = max(tone - 1, 0)
+                        else:
+                            idx = tone
+                        colour = tones[idx]
+                        if mossy and dy + ry < 2.0:  # top two rows of the stone
+                            colour = moss
+                        break
+            buf[y][x] = colour
+    # A few isolated moss pixels in the mortar.
+    for _ in range(750):
+        px = rng.randrange(SIZE)
+        py = rng.randrange(SIZE)
+        if buf[py][px] == mortar:
+            buf[py][px] = moss
+    return buf
+
+
 def _build(kind: str, rng: random.Random,
            palette: list[tuple[tuple[int, int, int], str]]) -> list[list[tuple[int, int, int]]]:
     if kind == "stone_course":
@@ -194,6 +254,8 @@ def _build(kind: str, rng: random.Random,
         return _grass_top(rng, palette)
     if kind == "shore_dirt":
         return _shore_dirt(rng, palette)
+    if kind == "fieldstone":
+        return _fieldstone(rng, palette)
     raise ValueError(f"unknown tile kind: {kind!r}")
 
 
@@ -214,7 +276,7 @@ def make_tile(kind: str, seed: int) -> Image.Image:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", required=True, type=Path,
-                        help="directory to write the five PNG tiles into")
+                        help="directory to write the PNG tiles into")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     for kind in KINDS:
