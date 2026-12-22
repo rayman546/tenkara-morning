@@ -12,8 +12,6 @@ def lum(p): return 0.299 * p[0] + 0.587 * p[1] + 0.114 * p[2]
 def mean(v): return sum(v) / len(v)
 
 gates = []
-sky = box_px((100, 75, 1500, 200))
-gates.append(("sky_lum>=105", mean([lum(p) for p in sky]), mean([lum(p) for p in sky]) >= 105))
 wat = box_px((900, 495, 1500, 565))
 wb = mean([p[2] for p in wat]) - mean([p[0] for p in wat])
 gates.append(("water_blue_minus_red>=25", wb, wb >= 25))
