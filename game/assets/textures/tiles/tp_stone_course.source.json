@@ -1,0 +1,7 @@
+{
+ "name": "tp_stone_course",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/terraced_pool_tiles/stone_course.png",
+ "sha256": "3f944eaddb466ad9bb097e57aebeb30a2a28f5def16c711efe2f1fd4e4d47d8c",
+ "source": "procedural (make_tiles.py) or Nano Banana (nano_import.py): see tiles_final/README.md",
+ "installed_by": "tools/tile-install"
+}

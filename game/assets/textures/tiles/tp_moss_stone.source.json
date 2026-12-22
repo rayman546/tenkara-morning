@@ -1,0 +1,7 @@
+{
+ "name": "tp_moss_stone",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/terraced_pool_tiles/moss_stone.png",
+ "sha256": "f63967715e59972085fc5de792e9ad4ea9add0a14a843ad0b7b295cde630c7be",
+ "source": "procedural (make_tiles.py) or Nano Banana (nano_import.py): see tiles_final/README.md",
+ "installed_by": "tools/tile-install"
+}

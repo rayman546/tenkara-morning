@@ -1,0 +1,7 @@
+{
+ "name": "tp_cobble_path",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/terraced_pool_tiles/cobble_path.png",
+ "sha256": "da258461ba2200851d6dfae18748c54e2a823528d33be51b9bb6bc27300ca8a5",
+ "source": "procedural (make_tiles.py) or Nano Banana (nano_import.py): see tiles_final/README.md",
+ "installed_by": "tools/tile-install"
+}
