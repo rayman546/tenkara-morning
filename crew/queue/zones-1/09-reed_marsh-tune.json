@@ -1,0 +1,21 @@
+{
+  "id": "reed_marsh-tune",
+  "title": "Tune reed_marsh look into the gate band",
+  "size": "L",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "data/areas/reed_marsh.json"
+  ],
+  "context": [
+    "tools/terraced_pool/zone_gates.py",
+    "data/areas/reed_marsh.json"
+  ],
+  "brief": "Your ONLY editable file is data/areas/reed_marsh.json (one-line JSON: load with python3, change keys, json.dump back). Do not touch any other file. Do not change trees, props, lights, bridges, waters, terrain, spawn, bounds, sun_rotation_deg.\n\nGOAL: the zone reed_marsh already has the tuned Octopath look copied from another zone; two gates still fail: the 08:00 frame needs more contrast (std >= 50 while bright 1-8%, dark 18-42%, sat 90-140) and the 17:00 frame needs std >= 35. It is a few points short on each. 17:00 must stay warmer and moodier than 08:00.\n\nMEASURE (after every change, one render at a time):\n  S=shots/rm ; rm -rf $S ; mkdir -p $S\n  for h in 0800 1700 night; do tools/gshot tests/scenarios/reed_marsh_$h.json $S/out ; done\n  python3 tools/terraced_pool/zone_gates.py $S/out reed_marsh        (must exit 0; it prints PASS/FAIL per gate)\nKeep a log of (change -> gate numbers) in $S/pi.log.\n\nLEVERS (inside \"look\"): more LIT-FACE brightness and deeper shadows: sun_energy (cap 4.0), sun_color warmth, cliff_light_tone, ground_light_tone, ground_highlight_amount, ground_dark_tone (lower = deeper shadow), gravel_light_tone, rock_light_tone, ambient_energy (keep >= 0.1), glow_bloom. HARD CAPS: vignette_strength <= 0.9, glow_intensity <= 1.0, glow_bloom <= 0.12, glow_hdr_threshold >= 1.0, sprite_light_scale <= 0.65, sun_energy*sprite_light_scale <= 2.4, ground_saturation <= 1.5, mist_density >= 0.15, mist_emission_energy >= 0.05. Change two or three keys at a time. Do not touch the water_* keys.\n\nFINISH: run `TEST_ONLY=tests/test_reed_marsh.gd godot --headless --path . -s tests/run_tests.gd` (0 failed). Print the final gate lines and the list of keys you changed. Stop after 10 attempts with the best numbers if a gate cannot be reached.\n",
+  "checks": [
+    "rm -rf shots/rm; mkdir -p shots/rm; for h in 0800 1700 night; do tools/gshot tests/scenarios/reed_marsh_$h.json shots/rm >/dev/null || exit 1; done; python3 tools/terraced_pool/zone_gates.py shots/rm reed_marsh",
+    "test:tests/test_reed_marsh.gd"
+  ],
+  "review": false,
+  "max_attempts": 3
+}
