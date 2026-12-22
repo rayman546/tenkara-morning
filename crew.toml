@@ -17,4 +17,4 @@ bin = "crew/bin"
 
 [pause]
 # Topher is playing (a windowed Godot): Tomato's GPU is his
-tomato = "pgrep -af 'godot --path' | grep -v -- --headless"
+tomato = "pgrep -af 'godot --path' | grep -v -- --headless | grep -v -- --editor"
