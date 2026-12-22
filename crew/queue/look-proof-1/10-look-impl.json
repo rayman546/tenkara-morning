@@ -4,7 +4,8 @@
   "size": "M",
   "worker": "any",
   "deps": [
-    "look-test"
+    "look-test",
+    "dressing-impl"
   ],
   "owns": [
     "data/areas/terraced_pool.json"
