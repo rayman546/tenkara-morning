@@ -65,6 +65,11 @@ def height(x, z):
     # south bank outer hedge rim (hide the edge): rises past z = 7.5
     rim_s = np.clip((z - 7.6) / 2.4, 0, 1)
     h = np.where(south, np.maximum(h, BANK + rim_s * rim_s * 1.4), h)
+    # shore shelf: the south bank ramps into the water over 1.8 m so the angler can wade in (wade contract:
+    # bank-connected shallows, depth 0 < d <= 0.55)
+    edge = BED + 0.28
+    sh = np.clip((dz - hw) / 1.8, 0, 1)
+    h = np.where(south & (dz < hw + 1.8), np.minimum(h, edge + (BANK - edge) * sh), h)
 
     # --- far (north) side: shore strip at BANK, then a stepped stone wall up to FAR with a jagged lip,
     #     a 5-step stair at x 4.4..6.0, far terrace flat at FAR, back rim rising at the north edge

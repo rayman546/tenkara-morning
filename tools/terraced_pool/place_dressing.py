@@ -306,7 +306,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--height", default=str(ROOT / "data/areas/terraced_pool_height.json"))
     ap.add_argument("--seed", type=int, default=7)
-    ap.add_argument("--out", default=str(ROOT / "data/areas/terraced_pool_dressing.json"))
+    ap.add_argument("--out", default=str(ROOT / "tools/terraced_pool/data/terraced_pool_dressing.json"))
     ap.add_argument("--area", default=str(ROOT / "data/areas/terraced_pool.json"))
     args = ap.parse_args()
 
