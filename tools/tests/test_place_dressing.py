@@ -375,11 +375,16 @@ class ZoneSpecTests(unittest.TestCase):
                 zlo = 2.0 * j
                 if zlo < REGION_FULL["min_z"] or zlo + 2.0 > REGION_FULL["max_z"]:
                     continue
+                gx_lo = math.ceil((xlo - FIELD_X0) / FIELD_CELL - 1e-9)
+                gx_hi = math.floor((xlo + 2.0 - FIELD_X0) / FIELD_CELL + 1e-9)
+                gz_lo = math.ceil((zlo - FIELD_Z0) / FIELD_CELL - 1e-9)
+                gz_hi = math.floor((zlo + 2.0 - FIELD_Z0) / FIELD_CELL + 1e-9)
+                if (gx_lo < 0 or gz_lo < 0
+                        or gx_hi >= FIELD_NX or gz_hi >= FIELD_NZ):
+                    continue  # cell extends past the last grid point
                 ok, n = True, 0
-                for gx in range(math.ceil((xlo - FIELD_X0) / FIELD_CELL - 1e-9),
-                                math.floor((xlo + 2.0 - FIELD_X0) / FIELD_CELL + 1e-9) + 1):
-                    for gz in range(math.ceil((zlo - FIELD_Z0) / FIELD_CELL - 1e-9),
-                                    math.floor((zlo + 2.0 - FIELD_Z0) / FIELD_CELL + 1e-9) + 1):
+                for gx in range(gx_lo, gx_hi + 1):
+                    for gz in range(gz_lo, gz_hi + 1):
                         hv = self.hm["h"][gz][gx]
                         if hv is None or abs(hv - FIELD_LEVEL) > 0.1:
                             ok = False
