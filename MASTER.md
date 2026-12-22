@@ -6,6 +6,10 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-22 afternoon (more proof zones, branch `look-proof/more-zones` off the proof branch; orchestrator: Claude)
+- **Topher (12:40):** judge the first proof zone this evening; meanwhile build "a couple more different zones" with the same concepts (stepped Blender kit + 64 px/m tiles + dressing + forest backdrop + measured look gates), work until ~16:30. Standalone zones again: not linked, existing areas untouched, nothing merged to `main`. Crew hold lifted (crew watch rewrite landed, 89e77f6).
+- **Zones chosen (my call):** (1) `cascade_steps`: a gorge stream stepping down three stone ledges into a plunge pool, mist at the pool, moss-heavy walls; (2) `reed_marsh`: open shallow marsh/lake with a plank boardwalk pier, reed beds and a low stone edge, no big walls. Different forms from Terraced Pool on purpose.
+
 ## 2026-12-22 (Octopath proof zone "Terraced Pool" IN PROGRESS on `look-proof/terraced-pool`; orchestrator: Claude)
 - **Topher's ask (2026-12-21):** the look is too far from Octopath. Decided: build ONE new standalone proof zone (stream2, pond, town untouched), judge it, only then apply to real areas. Spec `docs/superpowers/specs/2026-12-21-octopath-proof-zone-design.md`, plan `docs/superpowers/plans/2026-12-21-octopath-proof-zone.md`, branch/worktree `look-proof/terraced-pool` / `~/Games/vibes/tm-look-proof`. Nothing merged to `main`.
 - **Diagnostic (verified by render):** stream2's dark far cliff is the cliff MATERIAL (`cliff_base_color` ~0.12, light_tone 1.0), not the sun angle. Per-area `look.sun_rotation_deg` already feeds the 08:00/16:00 sun anchors (no new key). 64 px/m is canon; the 32 px/m line in `tools/GODOT-NOTES.md` was stale and is corrected; `game/shaders/rock.gdshader` still defaults `texel_density = 32` (not used by the zone's triplanar tile path).

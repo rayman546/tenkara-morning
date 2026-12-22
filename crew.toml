@@ -1,7 +1,7 @@
 # crew (~/Projects/crew): the local Qwen4 crew's settings for this project. Playbook: ~/Projects/crew/ORCHESTRATING.md
 name = "tenkara-morning"
 about = "a Godot 4.7.2 tenkara fishing game; GDScript, typed"
-worktree_root = "../tm-crew-look"
+worktree_root = "../tm-crew-zones"
 
 [setup]
 # $CREW_REPO's copy, not the worktree's: milestone branches cut before a setup change still get the current one
