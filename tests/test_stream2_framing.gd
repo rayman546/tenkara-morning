@@ -171,8 +171,13 @@ func test_stream2_has_water_mist(t) -> void:
 	inst.free()
 
 
-# 3) stream2.json's "lights" (1-4 entries) each build an OmniLight3D
-# "PoolLight_<i>" with positive energy and range and no shadows.
+# 3) stream2.json's "lights" (1-4 entries) each build an OmniLight3D with
+# energy >= 0, range and no shadows: "PoolLight_<i>" for ordinary lights,
+# "LanternLight_<i>" for lights whose data id begins with "lantern" (the
+# lantern-glow job renamed those; every light still gets its own node).
+# Pool lights keep a strictly positive energy check; lantern energy is
+# clock-dependent (SceneLook.lantern_glow_at(hour) is 0 at daytime hours),
+# so a LanternLight may legitimately read 0 and only needs >= 0.
 func test_stream2_has_warm_light_pools(t) -> void:
 	var data := _json_file(t, "res://data/areas/stream2.json")
 	if data.is_empty():
@@ -197,13 +202,20 @@ func test_stream2_has_warm_light_pools(t) -> void:
 		t.assert_true(entry is Dictionary, "every stream2 light entry must be an object")
 		if not (entry is Dictionary):
 			continue
-		var light := inst.get_node_or_null("PoolLight_%d" % i)
-		t.assert_true(light != null, "stream2 scene must have a child named 'PoolLight_%d'" % i)
+		var lid := str(entry.get("id", ""))
+		var node_name := ("LanternLight_%d" if lid.begins_with("lantern") else "PoolLight_%d") % i
+		var light := inst.get_node_or_null(node_name)
+		t.assert_true(light != null, "stream2 scene must have a child named '%s'" % node_name)
 		var omni := light as OmniLight3D
 		if omni == null:
-			t.assert_true(false, "'PoolLight_%d' must be an OmniLight3D" % i)
+			t.assert_true(false, "'%s' must be an OmniLight3D" % node_name)
 			continue
-		t.assert_true(omni.light_energy > 0.0, "'PoolLight_%d' light_energy must be > 0 (got %s)" % [i, str(omni.light_energy)])
-		t.assert_true(omni.omni_range > 0.0, "'PoolLight_%d' omni_range must be > 0 (got %s)" % [i, str(omni.omni_range)])
-		t.assert_true(not omni.shadow_enabled, "'PoolLight_%d' must have shadow_enabled == false" % i)
+		if node_name.begins_with("Lantern"):
+			# Lantern energy follows the clock curve (0 in daylight), so
+			# only require >= 0; an earlier test can leave the Clock daytime.
+			t.assert_true(omni.light_energy >= 0.0, "'%s' light_energy must be >= 0 (got %s)" % [node_name, str(omni.light_energy)])
+		else:
+			t.assert_true(omni.light_energy > 0.0, "'%s' light_energy must be > 0 (got %s)" % [node_name, str(omni.light_energy)])
+		t.assert_true(omni.omni_range > 0.0, "'%s' omni_range must be > 0 (got %s)" % [node_name, str(omni.omni_range)])
+		t.assert_true(not omni.shadow_enabled, "'%s' must have shadow_enabled == false" % node_name)
 	inst.free()
