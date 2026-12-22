@@ -4,7 +4,7 @@
   "size": "L",
   "worker": "any",
   "deps": [
-    "look-tune"
+    "look-retune"
   ],
   "owns": [
     "data/areas/terraced_pool.json"
