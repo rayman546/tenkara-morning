@@ -1,0 +1,24 @@
+{
+  "id": "look-impl",
+  "title": "Foreground strip, mist, vignette and lantern for the terraced pool",
+  "size": "M",
+  "worker": "any",
+  "deps": [
+    "look-test"
+  ],
+  "owns": [
+    "data/areas/terraced_pool.json"
+  ],
+  "context": [
+    "tests/test_terraced_pool_look.gd",
+    "data/areas/pond.json",
+    "data/areas/town.json"
+  ],
+  "brief": "Edit data/areas/terraced_pool.json only: add a `foreground` block copied from data/areas/pond.json (kinds [\"grass\",\"reeds\",\"fern\"], spacing_m 1.15); in `look` set mist_density 0.22 and mist_emission_energy 0.08 if absent or lower, vignette_strength 0.85, glow_intensity 0.7; add one trail_lantern prop on the near bank at pos [-6.5, 0.55, 3.0] (copy the prop schema of the trail_lantern entry in data/areas/town.json, snapped to ground) and one warm light with id `lantern_a` next to it (copy the light schema of the `lantern_*` lights in data/areas/town.json, y about 2.0 above the ground, position within 1 m of the prop). Make tests/test_terraced_pool_look.gd pass; do not edit it.",
+  "checks": [
+    "test:tests/test_terraced_pool_look.gd",
+    "test:tests/test_terraced_pool.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

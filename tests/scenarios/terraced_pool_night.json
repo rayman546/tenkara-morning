@@ -1,0 +1,1 @@
+{"scene": "res://game/scenes/terraced_pool.tscn", "steps": [{"wait": 1.0}, {"eval": "Clock.set(\"paused\", true)"}, {"eval": "Weather.set_override(\"clear\")"}, {"wait": 0.3}, {"eval": "Weather.set(\"blend\", 1.0)"}, {"eval": "Clock.set(\"hour\", 21.0)"}, {"eval": "Fishing.set('natural_bites_enabled', false)"}, {"wait": 2.0}, {"shot": "tp_night"}]}
