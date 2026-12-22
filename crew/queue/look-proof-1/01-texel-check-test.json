@@ -1,0 +1,20 @@
+{
+  "id": "texel-check-test",
+  "title": "Failing test: texel-check CLI",
+  "size": "S",
+  "worker": "msi",
+  "deps": [],
+  "owns": [
+    "tools/tests/test_texel_check.py"
+  ],
+  "context": [
+    "tools/part_prep/glbio.py",
+    "tools/tests/test_crew_check.py"
+  ],
+  "brief": "Write tools/tests/test_texel_check.py (stdlib unittest; import the module with sys.path.insert(0, <repo>/tools) then `import texel_check`; build test GLBs in a tempdir with a tiny helper that writes a minimal glTF binary: one mesh primitive of a flat quad with POSITION and TEXCOORD_0, and one embedded PNG texture; use PIL and struct only). Tests: (1) test_density_on_synthetic_quad: a 2 m x 2 m quad, UV 0..1, texture 128x128 -> texel_check.texel_density(path)[0]['texels_per_m'] is 64.0 within 1%; a 256x256 texture gives 128.0 within 1%. (2) test_cli_exit_codes: run `python3 tools/texel-check <glb> --ppm 64` via subprocess; the 128x128 quad exits 0, the 256x256 quad exits 1 and prints the primitive name. (3) test_small_primitives_ignored: a 0.2 m x 0.2 m quad (area 0.04 m2, under the 0.5 m2 floor) with a wildly wrong density still exits 0. The tests must FAIL today because tools/texel_check.py does not exist, and fail only through ImportError/assertion lines.",
+  "checks": [
+    "test -f tools/tests/test_texel_check.py"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

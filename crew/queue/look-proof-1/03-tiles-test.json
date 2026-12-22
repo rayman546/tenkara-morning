@@ -1,0 +1,20 @@
+{
+  "id": "tiles-test",
+  "title": "Failing test: terraced-pool tile generator",
+  "size": "S",
+  "worker": "msi",
+  "deps": [],
+  "owns": [
+    "tools/tests/test_make_tiles.py"
+  ],
+  "context": [
+    "data/palette_master.gpl",
+    "tools/tests/test_crew_check.py"
+  ],
+  "brief": "Write tools/tests/test_make_tiles.py (stdlib unittest; sys.path.insert(0, <repo>/tools/terraced_pool); `import make_tiles`). Tests for make_tiles.make_tile(kind, seed) -> PIL.Image for kind in ['stone_course','cobble_path','grass_top','shore_dirt','moss_stone']: (1) size is exactly 64x64 and mode RGB or RGBA with alpha all 255; (2) EVERY colour is in data/palette_master.gpl (parse the GIMP palette file: lines of 'R G B name'); (3) at most 16 distinct colours; (4) tileable: mean abs difference between the left column and right column, and between top row and bottom row, is below 1.5x the mean abs difference between horizontally adjacent interior columns (compute on luminance); (5) deterministic: same seed twice gives identical bytes, different seeds differ; (6) stone_course luminance standard deviation (0..1 scale) >= 0.12. FAIL today because tools/terraced_pool/make_tiles.py does not exist.",
+  "checks": [
+    "test -f tools/tests/test_make_tiles.py"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

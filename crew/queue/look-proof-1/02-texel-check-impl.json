@@ -1,0 +1,23 @@
+{
+  "id": "texel-check-impl",
+  "title": "tools/texel-check: texels per metre of a GLB",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "texel-check-test"
+  ],
+  "owns": [
+    "tools/texel_check.py",
+    "tools/texel-check"
+  ],
+  "context": [
+    "tools/tests/test_texel_check.py",
+    "tools/part_prep/glbio.py"
+  ],
+  "brief": "Create tools/texel_check.py and the executable wrapper tools/texel-check (python3 shebang, calls texel_check.main()). API: `texel_density(glb_path: str) -> list[dict]` returning one dict per mesh primitive: {'name': str, 'texels_per_m': float, 'world_area_m2': float}. Method: read the GLB with tools/part_prep/glbio.py (read_glb gives json + bin), get POSITION, TEXCOORD_0 and indices, take the baseColorTexture image width in pixels; per triangle compute world area A and uv area U; texels per metre = texture_width * sqrt(U / A); the primitive value is the area-weighted mean. Primitives with no texcoords or no texture are reported with texels_per_m = None and skipped by the check. CLI: `tools/texel-check <glb> [--ppm 64] [--tol 0.35]` prints one line per primitive and exits 1 if any primitive with world_area_m2 > 0.5 has texels_per_m outside ppm*(1-tol)..ppm*(1+tol); exit 0 otherwise. Do not edit the test.",
+  "checks": [
+    "python3 -m unittest discover -s tools/tests -p test_texel_check.py"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
