@@ -1,0 +1,27 @@
+{
+  "id": "reed_marsh-dress",
+  "title": "Dress, forest, frame and light the reed_marsh zone",
+  "size": "L",
+  "worker": "any",
+  "deps": [
+    "reed_marsh-test",
+    "dressing-spec-impl"
+  ],
+  "owns": [
+    "data/areas/reed_marsh.json",
+    "tools/terraced_pool/zones/reed_marsh_spec.json",
+    "tools/terraced_pool/data/reed_marsh_dressing.json"
+  ],
+  "context": [
+    "tests/test_reed_marsh.gd",
+    "data/areas/terraced_pool.json",
+    "tools/terraced_pool/place_dressing.py",
+    "game/scripts/area_base.gd"
+  ],
+  "brief": "Make tests/test_reed_marsh.gd pass by editing data/areas/reed_marsh.json only (plus creating tools/terraced_pool/zones/reed_marsh_spec.json). Steps: (a) create tools/terraced_pool/zones/reed_marsh_spec.json with this content: {\"region\": {\"min_x\": -12.0, \"max_x\": 12.0, \"min_z\": 3.0, \"max_z\": 7.6}, \"water_level\": 0.0, \"walk_levels\": [0.55, 0.77, 0.99], \"exclusions\": [{\"type\": \"polyline\", \"points\": [[-5.0, 7.0], [-5.0, 3.0]], \"radius\": 1.2}], \"models\": [\"res://game/assets/models/fern_clump.glb\", \"res://game/assets/models/p_flowerbed.glb\", \"res://game/assets/models/bank_boulders_mossy.glb\", \"res://game/assets/models/t_cattail_clump.glb\"]} ; (b) run `python3 tools/terraced_pool/place_dressing.py --height data/areas/reed_marsh_height.json --seed 7 --spec tools/terraced_pool/zones/reed_marsh_spec.json --out tools/terraced_pool/data/reed_marsh_dressing.json` and convert the cards into `props` entries using the same prop schema as in data/areas/terraced_pool.json (read two fern_clump entries first; keep `solid` false); (c) `trees`: about 45 trees: a back row z in [-13.8,-12.4], x from -15 to 15 spaced 1.3 m (+-0.35 jitter), a second row z in [-11.2,-10.6] only where x < -9 or x > 9, and side columns x in [-15.0,-13.6] and [13.6,15.0], z from -10 to 6 spaced 2 m using model res://game/assets/models/cedar_tree_hd2d.glb, scale 1.1-1.5 random, rot_y random -60..60, pos y 0.0 (snapped at load), seeded with python random.Random(11); (d) add `foreground` {\"kinds\": [\"grass\",\"reeds\",\"fern\"], \"spacing_m\": 1.15}; (e) copy the whole `look` block from data/areas/terraced_pool.json (it already has the tuned Octopath look) but keep sun_rotation_deg [-30.0, 28.0, 0.0]; (f) add one trail_lantern prop and a light {\"id\": \"lantern_a\", \"pos\": [x, y+1.45, z], \"color\": [1.0, 0.78, 0.48], \"energy\": 8.0, \"range\": 10.0} at (-8.0, ground y 0.55, 5.0); Also add a `bridges` entry {{\"id\": \"pier\", \"model\": \"res://game/assets/models/p_footbridge_walk.glb\", \"pos\": [-5.0, 0.3, 0.8], \"rot_y\": 0.0, \"length\": 6.02, \"width\": 1.7, \"deck_height\": 0.28, \"ramp_len\": 1.3}} (read AreaBase._build_bridges first and adjust pos/length so the deck meets the bank at z about 3.6 and runs north over the shallows; the test walks x = -5 from z 4.5 to -1.5), and for each reed island centre (-6.5,-5.0), (-2.5,-7.8), (3.8,-4.2), (7.5,-7.0), (0.5,-2.0) add 5 t_cattail_clump props scattered within 0.9 m of the centre (snap_ground true). Do not edit the test.",
+  "checks": [
+    "test:tests/test_reed_marsh.gd"
+  ],
+  "review": false,
+  "max_attempts": 3
+}

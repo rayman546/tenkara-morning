@@ -1,0 +1,27 @@
+{
+  "id": "cascade_steps-dress",
+  "title": "Dress, forest, frame and light the cascade_steps zone",
+  "size": "L",
+  "worker": "any",
+  "deps": [
+    "cascade_steps-test",
+    "dressing-spec-impl"
+  ],
+  "owns": [
+    "data/areas/cascade_steps.json",
+    "tools/terraced_pool/zones/cascade_steps_spec.json",
+    "tools/terraced_pool/data/cascade_steps_dressing.json"
+  ],
+  "context": [
+    "tests/test_cascade_steps.gd",
+    "data/areas/terraced_pool.json",
+    "tools/terraced_pool/place_dressing.py",
+    "game/scripts/area_base.gd"
+  ],
+  "brief": "Make tests/test_cascade_steps.gd pass by editing data/areas/cascade_steps.json only (plus creating tools/terraced_pool/zones/cascade_steps_spec.json). Steps: (a) create tools/terraced_pool/zones/cascade_steps_spec.json with this content: {\"region\": {\"min_x\": -8.0, \"max_x\": 8.0, \"min_z\": -3.0, \"max_z\": 8.0}, \"water_level\": 0.0, \"walk_levels\": [0.55], \"exclusions\": [{\"type\": \"polyline\", \"points\": [[0.0, 6.2], [0.0, 3.0]], \"radius\": 1.0}], \"models\": [\"res://game/assets/models/fern_clump.glb\", \"res://game/assets/models/p_flowerbed.glb\", \"res://game/assets/models/bank_boulders_mossy.glb\", \"res://game/assets/models/t_cattail_clump.glb\"]} ; (b) run `python3 tools/terraced_pool/place_dressing.py --height data/areas/cascade_steps_height.json --seed 7 --spec tools/terraced_pool/zones/cascade_steps_spec.json --out tools/terraced_pool/data/cascade_steps_dressing.json` and convert the cards into `props` entries using the same prop schema as in data/areas/terraced_pool.json (read two fern_clump entries first; keep `solid` false); (c) `trees`: about 40 trees: two columns on the gorge rims, x in [-12.0,-8.8] and [8.8,12.0], z from -12.0 to 2.0 spaced about 1.5 m with +-0.4 jitter (so ~20 per side), plus a back row at z in [-13.6,-13.0], x from -7 to 7 spaced 1.4 m using model res://game/assets/models/cedar_tree_hd2d.glb, scale 1.1-1.5 random, rot_y random -60..60, pos y 0.0 (snapped at load), seeded with python random.Random(11); (d) add `foreground` {\"kinds\": [\"grass\",\"reeds\",\"fern\"], \"spacing_m\": 1.15}; (e) copy the whole `look` block from data/areas/terraced_pool.json (it already has the tuned Octopath look) but keep sun_rotation_deg [-30.0, 28.0, 0.0]; (f) add one trail_lantern prop and a light {\"id\": \"lantern_a\", \"pos\": [x, y+1.45, z], \"color\": [1.0, 0.78, 0.48], \"energy\": 8.0, \"range\": 10.0} at (-6.2, ground y 0.55, 4.8); Also keep the four `waters` entries untouched. Do not edit the test.",
+  "checks": [
+    "test:tests/test_cascade_steps.gd"
+  ],
+  "review": false,
+  "max_attempts": 3
+}
