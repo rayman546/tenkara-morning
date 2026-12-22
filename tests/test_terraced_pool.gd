@@ -155,7 +155,7 @@ func test_walk_route(t) -> void:
 	_walk_polyline(t, geo, route, "terraced_pool walk route spawn -> island -> far shore")
 
 
-# 4) The far stairs: along x = 5.2 from z = -5.6 to z = -8.0 the ground rises
+# 4) The far stairs: along x = 5.2 from z = -4.2 to z = -7.2 the ground rises
 # from ~0.55 (bank) to ~1.65 (far terrace) in steps of at most 0.35 m.
 func test_far_stairs(t) -> void:
 	var data := _json_file(t, AREA_JSON)
@@ -166,16 +166,16 @@ func test_far_stairs(t) -> void:
 	if not geo.has_terrain():
 		return
 	var x := 5.2
-	var start_gy := geo.ground_y(x, -5.6)
-	var end_gy := geo.ground_y(x, -8.0)
+	var start_gy := geo.ground_y(x, -4.2)
+	var end_gy := geo.ground_y(x, -7.2)
 	t.assert_near(start_gy, SPAWN_Y, 0.05,
-		"the far stairs must start on the ~%.2f bank at (5.2, -5.6) (got %s)" % [SPAWN_Y, str(start_gy)])
+		"the far stairs must start on the ~%.2f bank at (5.2, -4.2) (got %s)" % [SPAWN_Y, str(start_gy)])
 	t.assert_near(end_gy, FAR_TERRACE_Y, 0.05,
-		"the far stairs must end on the ~%.2f terrace at (5.2, -8.0) (got %s)" % [FAR_TERRACE_Y, str(end_gy)])
+		"the far stairs must end on the ~%.2f terrace at (5.2, -7.2) (got %s)" % [FAR_TERRACE_Y, str(end_gy)])
 	var stairs: Array[Vector2] = []
-	var z := -5.6
-	while z > -8.0 + 0.001:
+	var z := -4.2
+	while z > -7.2 + 0.001:
 		stairs.append(Vector2(x, z))
 		z -= STEP_M
-	stairs.append(Vector2(x, -8.0))
+	stairs.append(Vector2(x, -7.2))
 	_walk_polyline(t, geo, stairs, "terraced_pool far stairs")
