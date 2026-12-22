@@ -15,7 +15,7 @@
   ],
   "brief": "Extend tools/tests/test_make_tiles.py (add a NEW test class `FieldstoneTests`; leave the existing tests untouched) for a new kind 'fieldstone' in make_tiles.make_tile(kind, seed): (1) 64x64, RGB/RGBA opaque; (2) every colour in data/palette_master.gpl; (3) at most 14 distinct colours; (4) tileable using the same wrap-edge criterion as the existing tileable test; (5) deterministic per seed and different across seeds; (6) luminance std (0..1) >= 0.14; (7) mortar share: the fraction of pixels with luminance < 0.25 is between 0.10 and 0.30; (8) moss share: the fraction of pixels whose green channel exceeds both red and blue by >= 12 is between 0.04 and 0.20. It must FAIL today because 'fieldstone' is not a known kind, and only through assertion lines or the module's unknown-kind error.",
   "checks": [
-    "test -f tools/tests/test_make_tiles.py"
+    "grep -q FieldstoneTests tools/tests/test_make_tiles.py"
   ],
   "review": false,
   "max_attempts": 2
