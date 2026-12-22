@@ -203,8 +203,19 @@ def _qualifying_cells(hm: dict) -> list[tuple[float, float]]:
     return out
 
 
-def place(height: dict, seed: int) -> list[dict]:
-    """Deterministic dressing cards for the terraced-pool heightmap."""
+def place(height: dict, seed: int, spec: dict | None = None) -> list[dict]:
+    """Deterministic dressing cards for the terraced-pool heightmap.
+
+    ``spec=None`` keeps today's terraced-pool behaviour byte-identical;
+    a dict honours the per-zone keys (exclusions / region / water_level /
+    walk_levels / models) per tools/tests/test_place_dressing.py.
+    """
+    if spec is None:
+        return _place_default(height, seed)
+    return _place_with_spec(height, seed, spec)
+
+
+def _place_default(height: dict, seed: int) -> list[dict]:
     rng = random.Random(seed)
     hm = height
     lips = [p for p in _lip_points(hm)
@@ -291,6 +302,211 @@ def place(height: dict, seed: int) -> list[dict]:
 
 
 # --------------------------------------------------------------------------
+# zone-spec mode (place(height, seed, spec=...))
+# --------------------------------------------------------------------------
+
+SPEC_CELL = 2.0               # coverage cells in spec mode
+SPEC_EXCLUDE_MARGIN = 0.01    # keep exclusions strictly satisfied
+
+
+def _spec_walkable(hv: float | None, walk_levels: list[float],
+                   water_level: float | None) -> bool:
+    if hv is None:
+        return False
+    if water_level is not None and hv < float(water_level):
+        return False
+    return any(abs(hv - float(lv)) <= TERRACE_TOL for lv in walk_levels)
+
+
+def _spec_excluded(x: float, z: float, exclusions: list[dict]) -> bool:
+    for ex in exclusions:
+        kind = ex.get("type")
+        if kind == "polyline":
+            pts = ex.get("points") or []
+            radius = float(ex.get("radius", 0.0)) + SPEC_EXCLUDE_MARGIN
+            if len(pts) >= 2:
+                d = min(_dist_point_seg(x, z, ax, az, bx, bz)
+                        for (ax, az), (bx, bz) in zip(pts, pts[1:]))
+                if d <= radius:
+                    return True
+        elif kind == "rect":
+            if (ex["min_x"] - SPEC_EXCLUDE_MARGIN <= x <= ex["max_x"] + SPEC_EXCLUDE_MARGIN
+                    and ex["min_z"] - SPEC_EXCLUDE_MARGIN <= z <= ex["max_z"] + SPEC_EXCLUDE_MARGIN):
+                return True
+    return False
+
+
+def _spec_pick_model(rng: random.Random, models: list[str]) -> str:
+    """70/20/10-style weights by index: first model dominant, later rarer."""
+    weights = [70.0 * (0.2 ** i) for i in range(len(models))]
+    r = rng.random() * sum(weights)
+    acc = 0.0
+    for name, w in zip(models, weights):
+        acc += w
+        if r < acc:
+            return name
+    return models[-1]
+
+
+def _spec_scale(model: str, rng: random.Random) -> float:
+    name = model.rsplit("/", 1)[-1]
+    if name == "bank_boulders_mossy.glb":
+        return min(rng.uniform(*BOULDER_SCALE), 0.35)  # cap wherever it appears
+    if name == "p_flowerbed.glb":
+        return rng.uniform(*FLOWER_SCALE)
+    return rng.uniform(*FERN_SCALE)
+
+
+def _spec_cells(hm: dict, region: dict, walk_levels: list[float],
+                water_level: float | None,
+                exclusions: list[dict]) -> list[tuple[float, float]]:
+    """2 m x 2 m cells fully inside the region, dry (walk-level) and clear."""
+    x0, z0, cell = hm["x0"], hm["z0"], hm["cell"]
+    nx, nz = hm["nx"], hm["nz"]
+    out: list[tuple[float, float]] = []
+    for i in range(math.floor(region["min_x"] / SPEC_CELL),
+                   math.ceil(region["max_x"] / SPEC_CELL) + 1):
+        xlo = SPEC_CELL * i
+        if xlo < region["min_x"] or xlo + SPEC_CELL > region["max_x"]:
+            continue
+        gx_lo = math.ceil((xlo - x0) / cell - 1e-9)
+        gx_hi = math.floor((xlo + SPEC_CELL - x0) / cell + 1e-9)
+        if gx_lo < 0 or gx_hi >= nx:
+            continue  # cell extends past the last grid point
+        for j in range(math.floor(region["min_z"] / SPEC_CELL),
+                       math.ceil(region["max_z"] / SPEC_CELL) + 1):
+            zlo = SPEC_CELL * j
+            if zlo < region["min_z"] or zlo + SPEC_CELL > region["max_z"]:
+                continue
+            gz_lo = math.ceil((zlo - z0) / cell - 1e-9)
+            gz_hi = math.floor((zlo + SPEC_CELL - z0) / cell + 1e-9)
+            if gz_lo < 0 or gz_hi >= nz:
+                continue  # cell extends past the last grid point
+            ok, n = True, 0
+            for gz in range(gz_lo, gz_hi + 1):
+                for gx in range(gx_lo, gx_hi + 1):
+                    hv = hm["h"][gz][gx]
+                    px, pz = x0 + gx * cell, z0 + gz * cell
+                    if (hv is None
+                            or not _spec_walkable(hv, walk_levels, water_level)
+                            or _spec_excluded(px, pz, exclusions)):
+                        ok = False
+                        break
+                    n += 1
+                if not ok:
+                    break
+            if ok and n > 0:
+                out.append((xlo, zlo))
+    return out
+
+
+def _place_with_spec(height: dict, seed: int, spec: dict) -> list[dict]:
+    rng = random.Random(seed)
+    hm = height
+    exclusions: list[dict] = list(spec.get("exclusions") or [])
+    region: dict = spec.get("region") or {
+        "min_x": hm["x0"],
+        "max_x": hm["x0"] + (hm["nx"] - 1) * hm["cell"],
+        "min_z": hm["z0"],
+        "max_z": hm["z0"] + (hm["nz"] - 1) * hm["cell"],
+    }
+    water_level = spec.get("water_level")
+    walk_levels: list[float] = list(spec.get("walk_levels") or TERRACE_LEVELS)
+    models: list[str] = list(spec.get("models") or ["fern_clump.glb"])
+    fringe_model = ("fern_clump.glb" if "fern_clump.glb" in models
+                    else models[0])
+
+    def in_region(x: float, z: float) -> bool:
+        return (region["min_x"] <= x <= region["max_x"]
+                and region["min_z"] <= z <= region["max_z"])
+
+    def accept(sx: float, sz: float, hv: float) -> bool:
+        return (in_region(sx, sz)
+                and _spec_walkable(hv, walk_levels, water_level)
+                and not _spec_excluded(sx, sz, exclusions))
+
+    lips = [p for p in _lip_points(hm) if in_region(p[0], p[1])]
+    cards: list[dict] = []
+    seen: set[tuple[float, float]] = set()
+
+    def emit(model: str, x: float, y: float, z: float, rot: float,
+             scale: float) -> None:
+        cards.append(_card(model, x, y, z, rot, scale))
+
+    # -- dense fringe along every ledge lip inside the region --------------
+    for lx, lz in lips:
+        for _ in range(FRINGE_TRIES_PER_LIP):
+            if len(cards) >= FRINGE_MAX:
+                break
+            for _attempt in range(8):
+                ang = rng.uniform(0.0, 2.0 * math.pi)
+                rad = rng.uniform(0.06, FRINGE_M - 0.02)
+                snapped = _snap(hm, lx + rad * math.cos(ang),
+                                lz + rad * math.sin(ang))
+                if snapped is None:
+                    continue
+                sx, sz, hv = snapped
+                if hv is None or not accept(sx, sz, hv):
+                    continue
+                key = (round(sx, 3), round(sz, 3))
+                if key in seen:
+                    continue
+                seen.add(key)
+                emit(fringe_model, sx, hv + CARD_LIFT, sz,
+                     rng.uniform(-180.0, 180.0),
+                     rng.uniform(*FRINGE_SCALE) if fringe_model == "fern_clump.glb"
+                     else _spec_scale(fringe_model, rng))
+                break
+
+    # -- jittered scatter over the region, ~1 card per SCATTER_AREA_M2 ------
+    nx_cells = int((region["max_x"] - region["min_x"]) / SCATTER_STEP)
+    nz_cells = int((region["max_z"] - region["min_z"]) / SCATTER_STEP)
+    for ci in range(nx_cells):
+        for cj in range(nz_cells):
+            if rng.random() > SCATTER_ACCEPT:
+                continue
+            x = region["min_x"] + (ci + rng.uniform(0.15, 0.85)) * SCATTER_STEP
+            z = region["min_z"] + (cj + rng.uniform(0.15, 0.85)) * SCATTER_STEP
+            snapped = _snap(hm, x, z)
+            if snapped is None:
+                continue
+            sx, sz, hv = snapped
+            if hv is None or not accept(sx, sz, hv):
+                continue
+            model = _spec_pick_model(rng, models)
+            emit(model, sx, hv + CARD_LIFT, sz,
+                 rng.uniform(-180.0, 180.0), _spec_scale(model, rng))
+
+    # -- guarantee coverage: >= MIN_CARDS_PER_COV_CELL per qualifying cell --
+    for xlo, zlo in _spec_cells(hm, region, walk_levels, water_level,
+                                exclusions):
+        have = sum(1 for c in cards
+                   if math.floor(c["pos"][0] / SPEC_CELL) * SPEC_CELL == xlo
+                   and math.floor(c["pos"][2] / SPEC_CELL) * SPEC_CELL == zlo)
+        tries = 0
+        while have < MIN_CARDS_PER_COV_CELL and tries < COV_FILL_TRIES:
+            tries += 1
+            x = rng.uniform(xlo + 0.1, xlo + SPEC_CELL - 0.1)
+            z = rng.uniform(zlo + 0.1, zlo + SPEC_CELL - 0.1)
+            snapped = _snap(hm, x, z)
+            if snapped is None:
+                continue
+            sx, sz, hv = snapped
+            if hv is None or not accept(sx, sz, hv):
+                continue
+            key = (round(sx, 3), round(sz, 3))
+            if key in seen:
+                continue
+            seen.add(key)
+            model = _spec_pick_model(rng, models)
+            emit(model, sx, hv + CARD_LIFT, sz,
+                 rng.uniform(-180.0, 180.0), _spec_scale(model, rng))
+            have += 1
+
+    return cards
+
+
+# --------------------------------------------------------------------------
 # main
 # --------------------------------------------------------------------------
 
@@ -308,11 +524,17 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--out", default=str(ROOT / "tools/terraced_pool/data/terraced_pool_dressing.json"))
     ap.add_argument("--area", default=str(ROOT / "data/areas/terraced_pool.json"))
+    ap.add_argument("--spec", default=None,
+                    help="optional zone-spec JSON file (dict for place(spec=...))")
     args = ap.parse_args()
 
     with open(args.height) as fh:
         height = json.load(fh)
-    cards = place(height, args.seed)
+    spec = None
+    if args.spec:
+        with open(args.spec) as fh:
+            spec = json.load(fh)
+    cards = place(height, args.seed, spec=spec)
 
     Path(args.out).write_text(json.dumps(cards, indent=2) + "\n")
 

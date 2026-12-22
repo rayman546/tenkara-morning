@@ -242,5 +242,177 @@ class PlaceDressingTest(unittest.TestCase):
         self.assertNotEqual(self.cards, other, "place() ignores the seed")
 
 
+# --------------------------------------------------------------------------
+# Zone-spec placement: place(height, seed, spec=None)
+# --------------------------------------------------------------------------
+
+# Synthetic tenkara-heightmap-1 field: 24 m x 16 m flat at 0.30 m with a
+# rectangular pond of -0.30 m in the middle (x -3..3, z -2..2).
+FIELD_X0, FIELD_Z0 = -12.0, -8.0
+FIELD_NX, FIELD_NZ = 96, 64            # 96 * 0.25 = 24 m; 64 * 0.25 = 16 m
+FIELD_CELL = 0.25
+FIELD_LEVEL = 0.30
+POND_MIN_X, POND_MAX_X = -3.0, 3.0
+POND_MIN_Z, POND_MAX_Z = -2.0, 2.0
+POND_LEVEL = -0.30
+
+REGION_FULL: dict = {"min_x": -12.0, "max_x": 12.0, "min_z": -8.0, "max_z": 8.0}
+
+# A polyline crossing the DRY strip at z = 4 (the pond ends at z = 2).
+POLYLINE: list[tuple[float, float]] = [(-10.0, 4.0), (0.0, 4.0), (10.0, 4.0)]
+
+
+def make_zone_heightmap() -> dict:
+    """Flat 24 x 16 m field at 0.30 m with a rectangular pond in the middle."""
+    h: list[list[float]] = []
+    for iz in range(FIELD_NZ):
+        z = FIELD_Z0 + iz * FIELD_CELL
+        row: list[float] = []
+        for ix in range(FIELD_NX):
+            x = FIELD_X0 + ix * FIELD_CELL
+            if POND_MIN_X <= x <= POND_MAX_X and POND_MIN_Z <= z <= POND_MAX_Z:
+                row.append(POND_LEVEL)
+            else:
+                row.append(FIELD_LEVEL)
+        h.append(row)
+    return {"format": "tenkara-heightmap-1", "x0": FIELD_X0, "z0": FIELD_Z0,
+            "cell": FIELD_CELL, "nx": FIELD_NX, "nz": FIELD_NZ, "h": h}
+
+
+def zone_spec(**overrides: object) -> dict:
+    spec: dict = {
+        "exclusions": [],
+        "region": REGION_FULL,
+        "water_level": 0.0,
+        "walk_levels": [0.30],
+        "models": ["fern_clump.glb"],
+    }
+    spec.update(overrides)
+    return spec
+
+
+def dist_to_polyline(x: float, z: float, points: list[tuple[float, float]]) -> float:
+    return min(_dist_point_seg(x, z, ax, az, bx, bz)
+               for (ax, az), (bx, bz) in zip(points, points[1:]))
+
+
+class ZoneSpecTests(unittest.TestCase):
+    """place(height, seed, spec=None) honours a per-zone spec dict; with
+    spec=None the behaviour must stay exactly today's. These tests must
+    FAIL today (place() has no ``spec`` parameter)."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.hm = make_zone_heightmap()
+        cls.mod = importlib.import_module("place_dressing")
+
+    # -- (1) polyline exclusion ------------------------------------------
+
+    def test_polyline_exclusion(self) -> None:
+        cards = self.mod.place(self.hm, 5, spec=zone_spec(
+            exclusions=[{"type": "polyline", "points": POLYLINE, "radius": 1.0}]))
+        self.assertTrue(cards, "no cards placed at all")
+        for c in cards:
+            x, _y, z = c["pos"]
+            d = dist_to_polyline(x, z, POLYLINE)
+            self.assertGreaterEqual(
+                d, 1.0,
+                f"card at ({x}, {z}) within 1.0 m of the polyline exclusion")
+
+    # -- (2) rect exclusion -------------------------------------------------
+
+    def test_rect_exclusion(self) -> None:
+        rect = {"type": "rect", "min_x": 4.0, "max_x": 9.0,
+                "min_z": 2.0, "max_z": 6.0}
+        cards = self.mod.place(self.hm, 6, spec=zone_spec(exclusions=[rect]))
+        self.assertTrue(cards, "no cards placed at all")
+        for c in cards:
+            x, _y, z = c["pos"]
+            self.assertFalse(
+                rect["min_x"] <= x <= rect["max_x"] and rect["min_z"] <= z <= rect["max_z"],
+                f"card at ({x}, {z}) lies inside the rect exclusion")
+
+    # -- (3) walk levels / pond -------------------------------------------
+
+    def test_walk_levels_and_pond(self) -> None:
+        cards = self.mod.place(self.hm, 7,
+                               spec=zone_spec(walk_levels=[0.30], region=REGION_FULL))
+        self.assertTrue(cards, "no cards placed at all")
+        for c in cards:
+            x, _y, z = c["pos"]
+            gy = grid_height(self.hm, x, z)
+            self.assertIsNotNone(gy, f"card at ({x}, {z}) off the height grid")
+            self.assertLessEqual(abs(gy - 0.30), 0.1,
+                                 f"card at ({x}, {z}) on height {gy}, not within 0.1 of 0.30")
+            self.assertGreaterEqual(gy, 0.2,
+                                    f"card at ({x}, {z}) over the pond (height {gy})")
+
+    # -- (4) models list ----------------------------------------------------
+
+    def test_models_list_respected(self) -> None:
+        allowed = ["fern_clump.glb", "p_flowerbed.glb"]
+        cards = self.mod.place(self.hm, 8, spec=zone_spec(models=allowed))
+        self.assertTrue(cards, "no cards placed at all")
+        for c in cards:
+            self.assertIn(_model_name(str(c["model"])), allowed,
+                          f"model {c['model']!r} not in the spec's models list")
+
+    # -- (5) coverage -------------------------------------------------------
+
+    def test_coverage_of_dry_cells(self) -> None:
+        cards = self.mod.place(self.hm, 9, spec=zone_spec())
+        self.assertTrue(cards, "no cards placed at all")
+        # every 2 m x 2 m cell fully inside the region, dry (all grid heights
+        # within 0.1 of the walk level) and outside exclusions (none here).
+        cells: list[tuple[float, float]] = []
+        for i in range(math.floor(REGION_FULL["min_x"] / 2.0),
+                       math.ceil(REGION_FULL["max_x"] / 2.0) + 1):
+            xlo = 2.0 * i
+            if xlo < REGION_FULL["min_x"] or xlo + 2.0 > REGION_FULL["max_x"]:
+                continue
+            for j in range(math.floor(REGION_FULL["min_z"] / 2.0),
+                           math.ceil(REGION_FULL["max_z"] / 2.0) + 1):
+                zlo = 2.0 * j
+                if zlo < REGION_FULL["min_z"] or zlo + 2.0 > REGION_FULL["max_z"]:
+                    continue
+                gx_lo = math.ceil((xlo - FIELD_X0) / FIELD_CELL - 1e-9)
+                gx_hi = math.floor((xlo + 2.0 - FIELD_X0) / FIELD_CELL + 1e-9)
+                gz_lo = math.ceil((zlo - FIELD_Z0) / FIELD_CELL - 1e-9)
+                gz_hi = math.floor((zlo + 2.0 - FIELD_Z0) / FIELD_CELL + 1e-9)
+                if (gx_lo < 0 or gz_lo < 0
+                        or gx_hi >= FIELD_NX or gz_hi >= FIELD_NZ):
+                    continue  # cell extends past the last grid point
+                ok, n = True, 0
+                for gx in range(gx_lo, gx_hi + 1):
+                    for gz in range(gz_lo, gz_hi + 1):
+                        hv = self.hm["h"][gz][gx]
+                        if hv is None or abs(hv - FIELD_LEVEL) > 0.1:
+                            ok = False
+                            break
+                        n += 1
+                    if not ok:
+                        break
+                if ok and n > 0:
+                    cells.append((xlo, zlo))
+        self.assertTrue(cells, "no qualifying dry cells in the synthetic field")
+        for xlo, zlo in cells:
+            have = sum(1 for c in cards
+                       if math.floor(c["pos"][0] / 2.0) * 2.0 == xlo
+                       and math.floor(c["pos"][2] / 2.0) * 2.0 == zlo)
+            self.assertGreaterEqual(
+                have, 3,
+                f"dry cell ({xlo}, {zlo}) holds {have} cards, need 3")
+
+    # -- (6) determinism -----------------------------------------------------
+
+    def test_determinism(self) -> None:
+        spec = zone_spec()
+        a = self.mod.place(self.hm, 11, spec=spec)
+        b = self.mod.place(self.hm, 11, spec=spec)
+        self.assertEqual(a, b, "place() with a spec is not deterministic for the same seed")
+        other = self.mod.place(self.hm, 12, spec=spec)
+        self.assertNotEqual(a, other, "place() with a spec ignores the seed")
+
+
 if __name__ == "__main__":
     unittest.main()

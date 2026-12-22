@@ -1,0 +1,722 @@
+[
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -7.75,
+      0.87,
+      -2.5
+    ],
+    "rot_y": 12.92,
+    "scale": 0.683
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -7.5,
+      0.828,
+      -2.0
+    ],
+    "rot_y": -154.85,
+    "scale": 0.545
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -7.75,
+      0.84,
+      2.75
+    ],
+    "rot_y": -45.94,
+    "scale": 0.774
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -7.75,
+      0.87,
+      3.5
+    ],
+    "rot_y": -26.07,
+    "scale": 0.657
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -7.75,
+      0.87,
+      4.25
+    ],
+    "rot_y": 71.64,
+    "scale": 0.622
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -7.5,
+      0.87,
+      5.25
+    ],
+    "rot_y": -76.34,
+    "scale": 0.99
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -7.75,
+      0.87,
+      6.0
+    ],
+    "rot_y": -3.97,
+    "scale": 0.52
+  },
+  {
+    "model": "res://game/assets/models/p_flowerbed.glb",
+    "pos": [
+      -7.5,
+      0.87,
+      6.75
+    ],
+    "rot_y": -67.05,
+    "scale": 0.878
+  },
+  {
+    "model": "res://game/assets/models/p_flowerbed.glb",
+    "pos": [
+      -7.5,
+      0.87,
+      7.5
+    ],
+    "rot_y": 160.09,
+    "scale": 0.79
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -7.0,
+      0.829,
+      -2.5
+    ],
+    "rot_y": 177.51,
+    "scale": 0.911
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -6.75,
+      0.841,
+      3.75
+    ],
+    "rot_y": -116.56,
+    "scale": 0.616
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -6.75,
+      0.87,
+      4.5
+    ],
+    "rot_y": -178.53,
+    "scale": 0.709
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -6.75,
+      0.87,
+      5.5
+    ],
+    "rot_y": 5.58,
+    "scale": 0.809
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -7.0,
+      0.87,
+      6.0
+    ],
+    "rot_y": 134.82,
+    "scale": 0.899
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -7.0,
+      0.87,
+      6.5
+    ],
+    "rot_y": -157.59,
+    "scale": 0.534
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -7.0,
+      0.87,
+      7.25
+    ],
+    "rot_y": -179.92,
+    "scale": 0.576
+  },
+  {
+    "model": "res://game/assets/models/p_flowerbed.glb",
+    "pos": [
+      -6.0,
+      0.87,
+      4.5
+    ],
+    "rot_y": 70.63,
+    "scale": 0.704
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -6.25,
+      0.87,
+      5.25
+    ],
+    "rot_y": 100.46,
+    "scale": 0.665
+  },
+  {
+    "model": "res://game/assets/models/p_flowerbed.glb",
+    "pos": [
+      -6.0,
+      0.87,
+      6.25
+    ],
+    "rot_y": 110.19,
+    "scale": 0.927
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -6.25,
+      0.87,
+      6.75
+    ],
+    "rot_y": -169.57,
+    "scale": 0.514
+  },
+  {
+    "model": "res://game/assets/models/p_flowerbed.glb",
+    "pos": [
+      -6.25,
+      0.87,
+      7.5
+    ],
+    "rot_y": -19.0,
+    "scale": 0.975
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -5.25,
+      0.87,
+      5.5
+    ],
+    "rot_y": -118.8,
+    "scale": 0.564
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -5.0,
+      0.87,
+      6.0
+    ],
+    "rot_y": 117.54,
+    "scale": 0.99
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -5.25,
+      0.87,
+      6.75
+    ],
+    "rot_y": -174.87,
+    "scale": 0.985
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -5.25,
+      0.87,
+      7.75
+    ],
+    "rot_y": 133.83,
+    "scale": 0.913
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -4.75,
+      0.87,
+      5.25
+    ],
+    "rot_y": -80.31,
+    "scale": 0.886
+  },
+  {
+    "model": "res://game/assets/models/p_flowerbed.glb",
+    "pos": [
+      -4.5,
+      0.87,
+      6.0
+    ],
+    "rot_y": -20.43,
+    "scale": 0.845
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -4.5,
+      0.87,
+      6.75
+    ],
+    "rot_y": 11.98,
+    "scale": 0.739
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -3.75,
+      0.849,
+      5.25
+    ],
+    "rot_y": -109.53,
+    "scale": 0.659
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -4.0,
+      0.87,
+      6.0
+    ],
+    "rot_y": -173.49,
+    "scale": 0.666
+  },
+  {
+    "model": "res://game/assets/models/bank_boulders_mossy.glb",
+    "pos": [
+      -3.75,
+      0.87,
+      6.5
+    ],
+    "rot_y": 103.81,
+    "scale": 0.346
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -3.75,
+      0.87,
+      7.25
+    ],
+    "rot_y": -82.64,
+    "scale": 0.565
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -2.75,
+      0.87,
+      5.75
+    ],
+    "rot_y": -115.96,
+    "scale": 0.674
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -3.0,
+      0.87,
+      6.5
+    ],
+    "rot_y": 18.38,
+    "scale": 0.595
+  },
+  {
+    "model": "res://game/assets/models/p_flowerbed.glb",
+    "pos": [
+      -2.75,
+      0.87,
+      7.25
+    ],
+    "rot_y": -24.42,
+    "scale": 0.798
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -2.25,
+      0.804,
+      5.5
+    ],
+    "rot_y": -51.63,
+    "scale": 0.501
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -2.25,
+      0.87,
+      6.0
+    ],
+    "rot_y": 1.7,
+    "scale": 0.502
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -2.5,
+      0.87,
+      6.75
+    ],
+    "rot_y": -171.9,
+    "scale": 0.652
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -2.25,
+      0.87,
+      7.5
+    ],
+    "rot_y": 56.72,
+    "scale": 0.858
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -1.25,
+      0.87,
+      6.0
+    ],
+    "rot_y": 107.17,
+    "scale": 0.874
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -1.5,
+      0.87,
+      6.75
+    ],
+    "rot_y": 85.24,
+    "scale": 0.626
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      -1.5,
+      0.87,
+      7.5
+    ],
+    "rot_y": 86.34,
+    "scale": 0.988
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      0.0,
+      0.87,
+      7.75
+    ],
+    "rot_y": -84.34,
+    "scale": 0.755
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      0.75,
+      0.87,
+      7.25
+    ],
+    "rot_y": -56.9,
+    "scale": 0.546
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      1.75,
+      0.87,
+      5.75
+    ],
+    "rot_y": 153.66,
+    "scale": 0.913
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      2.0,
+      0.87,
+      6.5
+    ],
+    "rot_y": -124.42,
+    "scale": 0.761
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      2.0,
+      0.87,
+      7.5
+    ],
+    "rot_y": 95.33,
+    "scale": 0.729
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      2.5,
+      0.87,
+      5.75
+    ],
+    "rot_y": 60.25,
+    "scale": 0.963
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      2.25,
+      0.87,
+      6.5
+    ],
+    "rot_y": 65.72,
+    "scale": 0.599
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      2.5,
+      0.87,
+      7.5
+    ],
+    "rot_y": 169.15,
+    "scale": 0.656
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      3.25,
+      0.87,
+      5.75
+    ],
+    "rot_y": -178.97,
+    "scale": 0.64
+  },
+  {
+    "model": "res://game/assets/models/bank_boulders_mossy.glb",
+    "pos": [
+      3.5,
+      0.87,
+      6.5
+    ],
+    "rot_y": -105.34,
+    "scale": 0.253
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      3.5,
+      0.87,
+      7.5
+    ],
+    "rot_y": -9.55,
+    "scale": 0.686
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      3.75,
+      0.87,
+      7.5
+    ],
+    "rot_y": 154.12,
+    "scale": 0.591
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      5.0,
+      0.87,
+      5.25
+    ],
+    "rot_y": 122.71,
+    "scale": 0.647
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      4.75,
+      0.87,
+      6.0
+    ],
+    "rot_y": -90.93,
+    "scale": 0.623
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      5.0,
+      0.87,
+      6.75
+    ],
+    "rot_y": -37.41,
+    "scale": 0.996
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      4.75,
+      0.87,
+      7.5
+    ],
+    "rot_y": 176.74,
+    "scale": 0.551
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      5.5,
+      0.87,
+      5.0
+    ],
+    "rot_y": 106.3,
+    "scale": 0.774
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      5.25,
+      0.87,
+      5.75
+    ],
+    "rot_y": 50.11,
+    "scale": 0.546
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      5.75,
+      0.87,
+      6.75
+    ],
+    "rot_y": -69.27,
+    "scale": 0.977
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      5.5,
+      0.87,
+      7.5
+    ],
+    "rot_y": 131.13,
+    "scale": 0.998
+  },
+  {
+    "model": "res://game/assets/models/bank_boulders_mossy.glb",
+    "pos": [
+      6.25,
+      0.87,
+      5.25
+    ],
+    "rot_y": -6.21,
+    "scale": 0.208
+  },
+  {
+    "model": "res://game/assets/models/p_flowerbed.glb",
+    "pos": [
+      6.5,
+      0.87,
+      6.75
+    ],
+    "rot_y": -122.3,
+    "scale": 0.914
+  },
+  {
+    "model": "res://game/assets/models/p_flowerbed.glb",
+    "pos": [
+      6.25,
+      0.87,
+      7.75
+    ],
+    "rot_y": -114.13,
+    "scale": 0.687
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      7.0,
+      0.87,
+      -2.75
+    ],
+    "rot_y": -91.06,
+    "scale": 0.862
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      7.25,
+      0.87,
+      3.5
+    ],
+    "rot_y": -9.64,
+    "scale": 0.554
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      7.0,
+      0.87,
+      4.25
+    ],
+    "rot_y": 3.66,
+    "scale": 0.52
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      7.0,
+      0.87,
+      5.25
+    ],
+    "rot_y": 4.13,
+    "scale": 0.527
+  },
+  {
+    "model": "res://game/assets/models/fern_clump.glb",
+    "pos": [
+      7.0,
+      0.87,
+      6.25
+    ],
+    "rot_y": 128.55,
+    "scale": 0.998
+  },
+  {
+    "model": "res://game/assets/models/bank_boulders_mossy.glb",
+    "pos": [
+      7.25,
+      0.87,
+      6.5
+    ],
+    "rot_y": -2.93,
+    "scale": 0.343
+  },
+  {
+    "model": "res://game/assets/models/p_flowerbed.glb",
+    "pos": [
+      7.0,
+      0.87,
+      7.5
+    ],
+    "rot_y": -156.41,
+    "scale": 0.74
+  }
+]
