@@ -37,7 +37,7 @@ ROUTE: list[tuple[float, float]] = [
     (-1.6, -6.0),
 ]
 STAIR_X: tuple[float, float] = (4.4, 6.0)
-STAIR_Z: tuple[float, float] = (-8.0, -5.0)
+STAIR_Z: tuple[float, float] = (-7.5, -4.0)
 EXCLUDE_M = 1.0            # no card within 1.0 m of route / stair strip
 MIN_GROUND_Y = 0.45        # ground under a card must be >= 0.45
 MIN_CLEARANCE = 0.30       # card y must be >= ground + 0.30
