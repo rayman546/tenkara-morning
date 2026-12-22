@@ -1,0 +1,21 @@
+{
+  "id": "zone-walk-test",
+  "title": "Failing test: terraced pool loads and is walkable",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_terraced_pool.gd"
+  ],
+  "context": [
+    "tests/test_stream2_return_walk.gd",
+    "data/areas/terraced_pool.json",
+    "data/areas/circumference_pond.json"
+  ],
+  "brief": "Write tests/test_terraced_pool.gd (RefCounted, synchronous, `func test_x(t)`, `t.assert_true`; copy the structure of tests/test_stream2_return_walk.gd and reuse its ground/walkability helper and the way it instantiates an area scene). Scene: res://game/scenes/terraced_pool.tscn (area data data/areas/terraced_pool.json, baked height data/areas/terraced_pool_height.json; already in the repo). Facts: Godot axes, x right, z toward the camera, y up; water level 0.0; near bank y 0.55; far terrace y 1.65; an island at about (-1.6, 0.55, -1.9) ~2.7 m x 1.15 m radii; river centre line z = -2.4 + 1.9*sin(0.21*x + 0.6), half width ~3.0-3.9. Tests: (1) test_zone_loads: instantiate, AreaGeo has_terrain() true, spawn [0, 0.55, 6.0] ground_y within 0.05 of 0.55. (2) test_bridges_cross_water: data `bridges` has >= 2 entries; entry A spans the south shore to the island along x = -1.6 (its pos z between 1.5 and -0.75 span), entry B spans the island's north edge to the far shore strip (z -3.05 to -5.3); each has model res://game/assets/models/p_footbridge_walk.glb. (3) test_walk_route: the angler can walk the polyline (0,6) -> (-1.6,1.9) -> (-1.6,-0.2) -> (-1.6,-4.0) -> (-1.6,-6.0) in 0.25 m steps with each step's ground height change <= 0.35 m (use the same bridge-deck-aware ground helper the stream2 return-walk test uses). (4) test_far_stairs: along x = 5.2 from z = -5.6 to z = -8.0 the ground rises from about 0.55 to 1.65 in steps of <= 0.35 m. It must FAIL today (no bridges in the area data yet) through assertion lines only.",
+  "checks": [
+    "test -f tests/test_terraced_pool.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

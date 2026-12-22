@@ -2,7 +2,7 @@
   "id": "tiles-impl",
   "title": "make_tiles.py: 64x64 seeded stone/ground tiles",
   "size": "M",
-  "worker": "tomato",
+  "worker": "any",
   "deps": [
     "tiles-test"
   ],

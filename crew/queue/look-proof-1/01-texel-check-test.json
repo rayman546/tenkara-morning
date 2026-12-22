@@ -2,7 +2,7 @@
   "id": "texel-check-test",
   "title": "Failing test: texel-check CLI",
   "size": "S",
-  "worker": "msi",
+  "worker": "any",
   "deps": [],
   "owns": [
     "tools/tests/test_texel_check.py"

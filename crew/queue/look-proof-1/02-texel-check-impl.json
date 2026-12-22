@@ -2,7 +2,7 @@
   "id": "texel-check-impl",
   "title": "tools/texel-check: texels per metre of a GLB",
   "size": "M",
-  "worker": "tomato",
+  "worker": "any",
   "deps": [
     "texel-check-test"
   ],

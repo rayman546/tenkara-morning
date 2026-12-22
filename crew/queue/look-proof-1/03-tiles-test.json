@@ -2,7 +2,7 @@
   "id": "tiles-test",
   "title": "Failing test: terraced-pool tile generator",
   "size": "S",
-  "worker": "msi",
+  "worker": "any",
   "deps": [],
   "owns": [
     "tools/tests/test_make_tiles.py"

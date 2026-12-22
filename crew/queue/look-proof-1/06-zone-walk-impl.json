@@ -1,0 +1,23 @@
+{
+  "id": "zone-walk-impl",
+  "title": "Bridges for the terraced pool",
+  "size": "M",
+  "worker": "any",
+  "deps": [
+    "zone-walk-test"
+  ],
+  "owns": [
+    "data/areas/terraced_pool.json"
+  ],
+  "context": [
+    "tests/test_terraced_pool.gd",
+    "game/scripts/area_base.gd",
+    "data/areas/circumference_pond.json"
+  ],
+  "brief": "Edit data/areas/terraced_pool.json: add a `bridges` array with two entries modelled on the `inlet` entry of data/areas/circumference_pond.json (keys id, model, pos, rot_y, length, width, deck_height, ramp_len). First read how AreaBase._build_bridges in game/scripts/area_base.gd places and scales the GLB (pos, rot_y, length) so the deck lines up with ground height 0.55 at both ends. Bridge `south` crosses from the south shore (z 1.5) to the island south edge (z -0.75) along x = -1.6; bridge `north` from the island north edge (z -3.05) to the far shore strip (z -5.3) along x = -1.6. Model res://game/assets/models/p_footbridge_walk.glb, width 1.7. Fix pos/length until tests/test_terraced_pool.gd passes. Do not edit the test; if a test assertion looks physically impossible, say so in NEEDS rather than weakening it.",
+  "checks": [
+    "test:tests/test_terraced_pool.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
