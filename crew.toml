@@ -2,6 +2,7 @@
 name = "tenkara-morning"
 about = "a Godot 4.7.2 tenkara fishing game; GDScript, typed"
 worktree_root = "../tm-crew-zones"
+integration_base = "look-proof/more-zones"   # milestone branches are cut from this (default main would miss the proof-zone tools)
 
 [setup]
 # $CREW_REPO's copy, not the worktree's: milestone branches cut before a setup change still get the current one
