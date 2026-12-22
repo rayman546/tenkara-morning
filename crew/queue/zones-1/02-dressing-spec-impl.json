@@ -1,0 +1,22 @@
+{
+  "id": "dressing-spec-impl",
+  "title": "place_dressing: per-zone spec (exclusions, region, levels, models)",
+  "size": "M",
+  "worker": "any",
+  "deps": [
+    "dressing-spec-test"
+  ],
+  "owns": [
+    "tools/terraced_pool/place_dressing.py"
+  ],
+  "context": [
+    "tools/tests/test_place_dressing.py",
+    "tools/terraced_pool/place_dressing.py"
+  ],
+  "brief": "Implement the optional `spec` parameter of place_dressing.place in tools/terraced_pool/place_dressing.py per tools/tests/test_place_dressing.py (class ZoneSpecTests), keeping `spec=None` output byte-identical to today (the existing tests must still pass, run the whole file). Also extend main(): add `--spec <json file>` (the same dict as the spec) and keep all existing flags and defaults. When `spec['models']` is given, split cards across those models with the same 70/20/10 style weights by index (first model dominant, later ones rarer; the bank_boulders_mossy model keeps its scale <= 0.35 rule wherever it appears). Do not edit the tests.",
+  "checks": [
+    "python3 -m unittest discover -s tools/tests -p test_place_dressing.py"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
