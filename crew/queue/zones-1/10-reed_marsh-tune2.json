@@ -1,0 +1,21 @@
+{
+  "id": "reed_marsh-tune2",
+  "title": "Re-tune reed_marsh: remove the over-warm, over-saturated cast",
+  "size": "L",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "data/areas/reed_marsh.json"
+  ],
+  "context": [
+    "tools/terraced_pool/zone_gates.py",
+    "data/areas/reed_marsh.json"
+  ],
+  "brief": "The previous tune passed the old gates by over-saturating the frame: mean R-B warm cast 49 and saturation 142, everything orange-gold. Fix that. NEW GATES (zone_gates now also checks): 08:00 saturation <= 130 and mean (R - B) over the frame between 20 and 42 (the Octopath sunlit-steps reference is 34.6; the cascade zone is 36). All earlier gates must still pass (08:00 std >= 50, bright 1-8%, dark 18-42%, corner lum >= 28, angler maxchan <= 205 and clip <= 0.01; 17:00 std >= 35; night lantern pixels and frame mean). Reach the contrast with LIT FACES and cooler shadows, not saturation or a global orange cast: make sun_color less orange (e.g. toward [1.1,0.95,0.78]), keep ambient_color a clearer cool blue so shadows are cool (R-B of the shadows should be near 0 or negative), lower ground_saturation (cap 1.3 here), keep cliff_light_tone / rock_light_tone for bright stone. Do not touch water_* keys, trees, props, lights, bridges, waters, terrain, spawn, bounds, sun_rotation_deg. Hard caps unchanged: vignette_strength <= 0.9, glow_intensity <= 1.0, glow_bloom <= 0.12, glow_hdr_threshold >= 1.0, sprite_light_scale <= 0.65, sun_energy*sprite_light_scale <= 2.4, mist_density >= 0.15, mist_emission_energy >= 0.05. Loop: render the three scenarios into shots/rm and run `python3 tools/terraced_pool/zone_gates.py shots/rm reed_marsh` (exit 0 required), one render at a time; log (change -> numbers) in shots/rm/tune.log. Edit only data/areas/reed_marsh.json.",
+  "checks": [
+    "rm -rf shots/rm; mkdir -p shots/rm; for h in 0800 1700 night; do tools/gshot tests/scenarios/reed_marsh_$h.json shots/rm >/dev/null || exit 1; done; python3 tools/terraced_pool/zone_gates.py shots/rm reed_marsh",
+    "test:tests/test_reed_marsh.gd"
+  ],
+  "review": false,
+  "max_attempts": 3
+}
