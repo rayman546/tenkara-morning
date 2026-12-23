@@ -6,6 +6,11 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-22 late night (two-view camera + fish shadows: SPEC DRAFT, awaiting Topher's OK; nothing queued)
+- **Topher (via design session, handoff `tenkara-reference/handoff/2026-12-22-two-view-camera-fish-shadows.md`):** low walking camera; camera swings overhead when the rod is out; dark shapes are real fish, shadow size = landed size; unseen fish still bite now and then. Prove on Heron Reach first.
+- **Spec:** `docs/design/2026-12-22-two-view-camera-fish-shadows.md`. Open: price normalisation (rolled sizes would cut income 12-22%), wading scatters shadows.
+- **Playtest after wiring (notes `2026-12-22_230847..231031`):** cascade pools read as flat shelves (rectangle water); Cloudstep north bridge overshoots the far bank, so it cannot be left sideways (walk test missed it); water stops 12.5 m out while terrain runs to 16 m; cliff tile repeats as a grid. Not yet queued.
+
 ## 2026-12-22 night, last (three zones WIRED into the world on `main`; suite 710/0; NOT pushed; orchestrator: Claude)
 - **Topher:** push, then wire the zones so they are reachable from the Super+Space launcher. Earlier push done (`9a3b49d..dc750a3`).
 - **Links:** town north gate <-> Cloudstep Pool (`terraced_pool`); stream2 far west edge <-> Stairstep Falls (`cascade_steps`); circumference_pond far east edge <-> Heron Reach (`reed_marsh`). Display names changed; ids unchanged. Zones removed from `SHELVED`; DESIGN.md world map updated. Old north roadblock props removed; `test_town_barriers` covers five closed exits.
