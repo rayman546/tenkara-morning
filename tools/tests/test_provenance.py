@@ -9,6 +9,10 @@ nothing here touches the real repo. Contract under test:
      no evidence -> tool "-" and licence state "unknown" (never guessed);
   3. licence states: placeholder patterns (Qwen-Image-2.1, RMBG, FLUX.2-klein-9B) win over
      ok patterns (Blender, FLUX.2-klein-4B, Qwen-Image-2512, Qwen4, Godot, blendkit);
+  3b. "repo script" evidence: when a listed generator script (tools/sfx-synth.py,
+     tools/terraced_pool/make_tiles.py) names the output file — parsed from its source —
+     the row's tool is "repo script: <script path>" and the state is ok; everything else
+     (scripts absent from the repo, assets the scripts do not name) stays as before;
   4. dates come from git log (author date, YYYY-MM-DD); grouped rows take the newest;
   5. absolute paths and out-of-repo references are replaced with "private source";
   6. --check exits 1 when docs/provenance.md is out of date, 0 when up to date.
@@ -42,6 +46,35 @@ def git(root: Path, *args: str) -> None:
 def write(path: Path, text: str = "x") -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
+
+
+# Fixture generator scripts for the "repo script" evidence type; the provenance tool
+# parses their sources (dict keys + range-bound f-strings; KINDS tuple + f"{kind}.png").
+SFX_FIXTURE = '''\
+import os
+
+
+def main():
+    out = os.path.join("game", "assets", "audio")
+    sounds = {"ping": 1, "dong": 2}
+    sounds["hum"] = 3
+    for i in range(2):
+        sounds[f"step_{i}"] = i
+    for k, v in sounds.items():
+        os.path.join(out, k + ".wav")
+
+
+main()
+'''
+
+TILES_FIXTURE = '''\
+KINDS = ("test_tile", "test_wide")
+
+
+def main():
+    for kind in KINDS:
+        print(f"{kind}.png")
+'''
 
 
 def run_tool(root: Path, out: Path, *extra: str) -> subprocess.CompletedProcess[str]:
@@ -83,6 +116,7 @@ class ProvenanceTest(unittest.TestCase):
               json.dumps({"name": "secret",
                           "source": "made at /home/alice/private/secret.glb (Claude)"}))
         # Audio/UI: no evidence -> unknown; the .import sidecar is not an asset.
+        # beep.wav is NOT named by the fixture sfx-synth.py below, so it stays unknown.
         write(self.root / "game/assets/audio/beep.wav")
         write(self.root / "game/assets/ui/icon.png")
         write(self.root / "game/assets/ui/icon.png.import", "[params]\n")
@@ -91,6 +125,11 @@ class ProvenanceTest(unittest.TestCase):
         write(self.root / "assets-src/prompts/tex_batch.json", json.dumps([
             {"name": "tex_grass", "model": "FLUX.2-klein-4B", "desc": "grass turf"},
         ]))
+        # Repo-script evidence: scripts in the repo that name their own outputs.
+        write(self.root / "tools" / "sfx-synth.py", SFX_FIXTURE)
+        write(self.root / "game/assets/audio/ping.wav")   # named -> ok
+        write(self.root / "tools" / "terraced_pool" / "make_tiles.py", TILES_FIXTURE)
+        write(self.root / "game/assets/textures/tiles/tp_test_tile.png")  # suffix match -> ok
         git(self.root, "add", "-A")
         git(self.root, "commit", "-q", "-m", "fixture")
 
@@ -103,13 +142,14 @@ class ProvenanceTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         text = self.out.read_text(encoding="utf-8")
 
-        # Summary: ok 2 (box, tex_grass); placeholder 4 rows / 6 files (hero x3, lamp,
-        # lamp_pixel_tex, mix); unknown 4 rows / 4 files (run_0, beep, icon, secret);
-        # 10 rows / 12 files total. .import and .json files are not rows.
-        self.assertIn("| ok | 2 | 2 |", text)
+        # Summary: ok 4 rows / 4 files (box, tex_grass, ping, tp_test_tile); placeholder
+        # 4 rows / 6 files (hero x3, lamp, lamp_pixel_tex, mix); unknown 4 rows / 4 files
+        # (run_0, beep, icon, secret); 12 rows / 14 files total. .import and .json files
+        # are not rows.
+        self.assertIn("| ok | 4 | 4 |", text)
         self.assertIn("| placeholder | 4 | 6 |", text)
         self.assertIn("| unknown | 4 | 4 |", text)
-        self.assertIn("| **total** | 10 | 12 |", text)
+        self.assertIn("| **total** | 12 | 14 |", text)
 
         # Grouped character frames: one row, newest date, placeholder wins, edits shown.
         hero = [ln for ln in self.rows(text) if ln.startswith("| idle_*.png")][0]
@@ -131,9 +171,17 @@ class ProvenanceTest(unittest.TestCase):
         tex = [ln for ln in self.rows(text) if ln.startswith("| tex_grass.png")][0]
         self.assertIn("FLUX.2-klein-4B", tex)
         self.assertIn("| ok |", tex)
-        # No evidence -> "-" tool and unknown state.
+        # No evidence -> "-" tool and unknown state (beep.wav is not named by the
+        # fixture sfx-synth.py, so the repo-script rule does not reach it).
         beep = [ln for ln in self.rows(text) if ln.startswith("| beep.wav")][0]
         self.assertIn("| - | unknown |", beep)
+        # Repo script that names the output file -> ok, tool = the script path.
+        ping = [ln for ln in self.rows(text) if ln.startswith("| ping.wav")][0]
+        self.assertIn("repo script: tools/sfx-synth.py", ping)
+        self.assertIn("| ok |", ping)
+        tp = [ln for ln in self.rows(text) if ln.startswith("| tp_test_tile.png")][0]
+        self.assertIn("repo script: tools/terraced_pool/make_tiles.py", tp)
+        self.assertIn("| ok |", tp)
         # Privacy: no absolute path or username; replaced with "private source".
         self.assertNotIn("/home/", text)
         self.assertNotIn("alice", text)
