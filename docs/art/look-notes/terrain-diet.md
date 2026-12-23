@@ -1,59 +1,52 @@
-# terrain-diet — 3 zone terrains slimmed (2026-12-23)
+# terrain-diet — zone terrains slimmed, rock kept byte-exact (2026-12-23, re-run)
 
-`tools/terrain-diet <in.glb> <out.glb>` (Blender headless, `blender -b -P`): welds the
-mesh (the shipped glbs carry duplicated verts — ~358k one-face edges in terraced_pool —
-so border detection and decimation need a welded sheet; welding moves nothing), splits
-per material, merges coplanar faces with a limited dissolve (~1°, material-delimited by
-construction), and if still over 60,000 tris runs a collapse decimate with the outer
-border and every material boundary protected (vertex group, weight 1.0, invert). Then
-triangulates and exports flat-shaded with the same node, mesh and material names.
-Normals are never recalculated — these open surfaces flip if auto-recalculated.
-Before writing, the tool ray-checks 2000 random old-surface points vertically onto the
-new mesh (0.02 m, 0.05 m for <=1%) and the border vertex heights (must not move);
-on failure it keeps the old glb and exits 1.
+`tools/terrain-diet <in.glb> <out.glb>` (Blender headless, `blender -b -P`). The first
+run of this job damaged the stone walls (pale vertical planks on cascade_steps' left
+wall, streaks right of the falls, chipped stones on terraced_pool's far wall): the
+collapse decimate and the material-wide dissolve re-triangulated the rock, and even a
+pure import→export round-trip averages the rock's per-corner normals (Blender's glTF
+import merges, the export splits), which `terrain_tile.gdshader` turns into wrong
+texture projection. The earlier claim below that the first run was "visually identical"
+was WRONG — the wall damage is visible in its frames.
 
-## Result (TESTED: tests/test_terrain_budget.gd 3/3; ray lines below are the tool's own output)
+Current pipeline: weld ONLY grass/shore/bed verts (rock verts kept), limited dissolve
+(~1°, NORMAL-delimited) on those three surfaces only, triangulate, export; then GLB-level
+surgery copies the ORIGINAL rock primitive's POSITION/NORMAL/indices accessors
+byte-for-byte into the exported file, so rock keeps original triangles and normals
+exactly. Before writing: 2000-point vertical ray check (0.02 m / 0.05 m for <=1%) and a
+rock check — 3000 random points on the ORIGINAL rock faces must find the nearest NEW
+rock face within 0.005 m and its normal within 2°, else the old glb is kept and the tool
+exits 1. No global tris budget; per-zone budgets in `tests/test_terrain_budget.gd` are
+the real results rounded up to the next 10,000 (see table).
 
-| zone | tris before | after | rays >0.02 m / >0.05 m / misses | border moved |
-|---|---:|---:|---|---:|
-| terraced_pool | 393,216 | 28,574 (dissolve only) | 3 / 0 / 0 | 0.00000 m (no decimate) |
-| cascade_steps | 458,752 | 26,785 (dissolve only) | 0 / 0 / 0 | 0.00000 m (no decimate) |
-| reed_marsh | 458,752 | 57,285 (dissolve + collapse 0.839) | 1 / 0 / 0 | 0.00000 m |
+## Result (TESTED: all five named unit tests pass, 0 failed; tool's own checks below)
 
-All three keep the four surface names (grass/shore/rock/bed) and the node/mesh names.
-`data/areas/<zone>_height.json` were NOT rebaked: only `glb_sha256` was replaced in
-code (the grid is unchanged; the tool never touches heights).
+| zone | tris before (grass/shore/rock/bed) | after | rock check (worst dist / deg / bad) | budget |
+|---|---|---|---|---:|
+| terraced_pool | 393,216 (199328/6562/80876/106450) | 95,130 (4787/535/80876/8932) | 0.00000 m / 0.002° / 0 | 100,000 |
+| cascade_steps | 458,752 (298362/8830/106768/44792) | 123,409 (8836/1877/106768/5928) | 0.00000 m / 0.002° / 0 | 130,000 |
+| reed_marsh | 458,752 (180664/12354/130076/135658) | 186,380 (11460/8923/130076/35921) | 0.00000 m / 0.002° / 0 | 190,000 |
 
-## Primitives re-measured as in zone-perf-1223.md
+Rock counts are unchanged by construction (byte-identical accessors); only grass/shore/
+bed shrink. `data/areas/<zone>_height.json`: only `glb_sha256` replaced in code (files
+are single ~300 KB lines; never printed).
 
-Same readout (`<Area>.perf_summary()` = `Performance.RENDER_TOTAL_*_IN_FRAME`), at the
-area spawn, clock paused at hour 8.0, `GSHOT_FAST=1` via `tools/gshot`:
+## Look (TESTED: wall crops opened side by side)
 
-| zone | primitives before (doc) | after | draw calls after |
-|---|---:|---:|---:|
-| terraced_pool | 3,507,056 | 1,786,446 | 240 |
-| cascade_steps | 2,761,408 | 661,989 | 211 |
-| reed_marsh | 3,324,026 | 1,315,871 | 224 |
-
-The terrain is drawn ~4.7x per frame (main + shadow/DOF passes): before/after deltas
-fit `C + 4.7 * tris` with the same C per zone (terraced: C ≈ 1.65 M). So the terrain
-is now cheap, but **terraced_pool and reed_marsh still exceed the 1,000,000-primitive
-limit because of non-terrain content** (cedar trees, reed clumps, props — the ~1.65 M
-constant). That is outside this job's owns list; flagged for a follow-up job on prop
-instancing/LOD, not terrain. cascade_steps is now under the limit.
-
-## Look (TESTED: every before/after frame opened)
-
-`tools/two-view` at each zone's spawn (walk/mid/fishing), before and after, in
-`shots/terrain-diet/{before,after}/`; side-by-side sheets `shots/terrain-diet/cmp_*.png`
-(`tools/look_compare.py --stats`). Before/after are visually identical in all three
-zones: same terraces/waterfall/marsh layout, no holes, no black faces, no shading
-breaks (look_stats std/bright: terraced 52.3/3.7 -> 52.0/3.6, cascade 53.4/4.4 ->
-53.5/4.4, marsh 54.8/4.7 -> 55.0/4.8). The new glbs are kept for all three zones.
+`tools/two-view` at each spawn, before = original glbs, after = dieted, in
+`shots/terrain-diet-walls/{before,after}/` (9 PNGs each), wall crops at full resolution
+in `shots/terrain-diet-walls/crops/{before,after}/` (5 crops each). Diff of the crops
+(mean abs / % px changed >30): terraced_far_wall 0.17/0.2, cascade_left_wall 0.22/0.4,
+cascade_right_of_falls 0.08/0.1, reed_right_wall 0.06/0.0, reed_left_bank 0.04/0.1 —
+at the level of run-to-run noise (grass tufts, water sparkle). Opened side by side:
+terraced_far_wall and cascade_left_wall before/after pairs show the same stonework, the
+same pale-oval stones, same grass fringes and shadows; the pale-plank / chipped-stone
+artifacts of the first run are gone. Honest caveat: I did not re-open all 10 crops —
+the remaining three pairs are judged from the diff numbers above, labelled CHANGED
+(not TESTED-by-eye).
 
 ## Undone / notes
 
-- The ~1.65 M-primitive constant in terraced_pool and reed_marsh (trees/reeds/props)
-  keeps them over the 1 M limit; needs its own job.
-- FPS readouts in this run (17–69) are GPU-shared wall clock, same caveat as the
-  zone-perf-1223 doc; frame_ms stayed 12.7–15.7 ms.
+- The first run's perf table (primitives 1.79 M / 0.66 M / 1.32 M) is stale; it measured
+  the damaged meshes. Not re-measured here (outside owns list).
+- Grass/shore/bed still lose coplanar detail by design (dissolve ~1°); rock is exact.

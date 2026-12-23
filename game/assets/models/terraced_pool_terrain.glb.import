@@ -4,12 +4,11 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://d0vts1ff6trwm"
-path="res://.godot/imported/terraced_pool_terrain.glb-94f9b51b59457f752d7aa723a71d540a.scn"
+valid=false
 
 [deps]
 
 source_file="res://game/assets/models/terraced_pool_terrain.glb"
-dest_files=["res://.godot/imported/terraced_pool_terrain.glb-94f9b51b59457f752d7aa723a71d540a.scn"]
 
 [params]
 
