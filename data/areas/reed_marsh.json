@@ -11,7 +11,7 @@
     "min_x": -13.0,
     "max_x": 13.0,
     "min_z": -9.5,
-    "max_z": 8.0
+    "max_z": 14.0
   },
   "terrain": {
     "model": "res://game/assets/models/reed_marsh_terrain.glb",
