@@ -1,0 +1,32 @@
+{
+  "id": "cliff-repeat",
+  "title": "Cliff stone no longer repeats as a grid",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "pitch-renders-2",
+    "zone-exits-impl"
+  ],
+  "owns": [
+    "game/shaders/terrain_tile.gdshader",
+    "game/scripts/area_base.gd",
+    "data/areas/terraced_pool.json",
+    "data/areas/cascade_steps.json",
+    "data/areas/reed_marsh.json",
+    "tests/test_wall_detile.gd",
+    "docs/art/look-notes/cliff-repeat.md"
+  ],
+  "context": [
+    "game/shaders/terrain_tile.gdshader",
+    "game/scripts/area_base.gd",
+    "data/areas/cascade_steps.json",
+    "tools/two-view"
+  ],
+  "brief": "Playtest note: on big cliffs in the three zones the `rock` surface (tile tp_fieldstone.png, use_triplanar) shows the same 1 m tile in an obvious grid. Add an opt-in uniform `use_wall_detile` (default false) to game/shaders/terrain_tile.gdshader, passed through from the area json `terrain.tiles.<surface>` like use_detile, and set it true for `rock` in the three zones. On triplanar wall faces only: (a) shift each 1 m high row sideways by a hashed whole number of texels (n/64 m), so rows no longer line up; (b) multiply by a soft large-scale brightness variation of about 0.82 to 1.08 with 2-4 m patches, computed on the 1/64 m texel grid so pixels stay crisp. Never rotate the stone, never blur, never blend two texture samples. Without the flag the output is identical. Do NOT touch water.gdshader. Write tests/test_wall_detile.gd first (extends RefCounted, func test_x(t)): the shader has the uniform, the three zones set it on rock, other areas do not, and the material built for the zone carries it. Then save frames before and after your change with tools/two-view for cascade_steps at (0, 6.2) and terraced_pool at (0, 6.0) into ./shots/cliff-repeat/before and /after, open them, and write docs/art/look-notes/cliff-repeat.md saying honestly whether the grid is still visible and whether rows now show a seam.",
+  "checks": [
+    "test:tests/test_wall_detile.gd",
+    "bash -c 'test $(ls shots/cliff-repeat/after/*.png | wc -l) -ge 4'"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
