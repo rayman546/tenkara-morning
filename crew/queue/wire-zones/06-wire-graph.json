@@ -2,7 +2,7 @@
   "id": "wire-graph",
   "title": "Un-shelve the zones in the reachability guard and update DESIGN",
   "size": "S",
-  "worker": "any",
+  "worker": "tomato",
   "deps": [
     "wire-town",
     "wire-stream2",
@@ -11,13 +11,15 @@
   ],
   "owns": [
     "tests/test_area_reachability.gd",
-    "DESIGN.md"
+    "DESIGN.md",
+    "data/areas/cascade_steps.json"
   ],
   "context": [
     "tests/test_area_reachability.gd",
-    "DESIGN.md"
+    "DESIGN.md",
+    "data/areas/stream2.json"
   ],
-  "brief": "In tests/test_area_reachability.gd remove terraced_pool, cascade_steps and reed_marsh from SHELVED and delete the comment sentence about terraced_pool being a standalone proof zone (the rest of the file unchanged). In DESIGN.md section 'World map (current, Topher 2026-12-13)': N now leads to **Cloudstep Pool** (terraced_pool, area 3, alpine), W continues beyond upper Cedar Brook to **Stairstep Falls** (cascade_steps, running water, harder), E continues beyond Circumference Pond to **Heron Reach** (reed_marsh, still water); S (Coast Road) stays closed; ids unchanged, names are placeholders until Topher renames; ecology borrowed from the pond for now. Run the full area graph test.",
+  "brief": "In tests/test_area_reachability.gd remove terraced_pool, cascade_steps and reed_marsh from SHELVED and delete the comment sentence about terraced_pool being a standalone proof zone (the rest of the file unchanged). In DESIGN.md section 'World map (current, Topher 2026-12-13)': N now leads to **Cloudstep Pool** (terraced_pool, area 3, alpine), W continues beyond upper Cedar Brook to **Stairstep Falls** (cascade_steps, running water, harder), E continues beyond Circumference Pond to **Heron Reach** (reed_marsh, still water); S (Coast Road) stays closed; ids unchanged, names are placeholders until Topher renames; ecology borrowed from the pond for now. Run the full area graph test. CORRECTION (orchestrator): you also own data/areas/cascade_steps.json. The arrival point I gave for its `to_stream2` return sign, target_spawn [-15.5, 0.25, 0.0], is in water. Change ONLY that target_spawn: pick dry walkable ground in stream2 (ground_y finite, water depth <= 0, y = ground_y there, inside stream2 bounds) near stream2's `to_stairstep_falls` sign (read its pos in data/areas/stream2.json) and at least 1.5 m from it, reachable on foot from that sign, so the angler arrives beside the sign he would use to go back.",
   "checks": [
     "test:tests/test_area_reachability.gd",
     "test:tests/test_zone_wiring.gd"
