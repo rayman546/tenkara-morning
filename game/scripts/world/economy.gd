@@ -65,15 +65,33 @@ func base_price(species_id: String) -> int:
 	return tier_price(int(sp.get("tier", 1)), bool(sp.get("trophy", false)), _tier_prices())
 
 
+## The size factor behind a fish's price (docs/design/
+## 2026-12-22-two-view-camera-fish-shadows.md, "Size and money"). Without
+## `rolled` it is today's formula: clampf(length_cm / max_cm, 0.2, 1.5).
+## For rolled fish (caught on waters with shadows) it is today's factor at the
+## 0.55 midpoint scaled by length_cm / mean rolled length, so the average over
+## the r^2.5 size roll equals today's factor and average sale income is
+## unchanged; only a 0.05 floor applies (big fish clearly pay more).
+func size_factor(fish: Dictionary) -> float:
+	var sp_id := str(fish.get("species_id", ""))
+	var sp: Dictionary = _species_by_id.get(sp_id, {})
+	var max_cm := maxf(1.0, float(sp.get("max_cm", 30.0)))
+	var len_cm := float(fish.get("length_cm", max_cm * 0.5))
+	if not bool(fish.get("rolled", false)):
+		return clampf(len_cm / max_cm, 0.2, 1.5)
+	var min_cm := float(sp.get("min_cm", 0.0))
+	var rolled_max := maxf(min_cm + 1.0, max_cm)
+	var today := clampf((min_cm + 0.55 * (rolled_max - min_cm)) / rolled_max, 0.2, 1.5)
+	var mean_len := min_cm + (rolled_max - min_cm) / 3.5
+	return maxf(0.05, today * len_cm / maxf(0.001, mean_len))
+
+
 func sell_price(fish: Dictionary) -> int:
 	var sp_id := str(fish.get("species_id", ""))
 	var sp: Dictionary = _species_by_id.get(sp_id, {})
 	# Unknown species (old saves, fixtures): fall back to the fish's own tier.
 	var bp := base_price(sp_id) if not sp.is_empty() else tier_price(int(fish.get("tier", 1)), false, _tier_prices())
-	var max_cm := maxf(1.0, float(sp.get("max_cm", 30.0)))
-	var len_cm := float(fish.get("length_cm", max_cm * 0.5))
-	var size_factor := clampf(len_cm / max_cm, 0.2, 1.5)
-	var raw_price := float(bp) * size_factor
+	var raw_price := float(bp) * size_factor(fish)
 	if get_tree() != null and get_tree().root.has_node("Modifiers"):
 		raw_price = get_tree().root.get_node("Modifiers").get_stat("sell_price", raw_price)
 	return maxi(1, int(roundf(raw_price)))
