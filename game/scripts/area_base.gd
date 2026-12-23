@@ -2780,14 +2780,19 @@ func _update_fishing_visuals(delta: float) -> void:
 			# The fight shadow rides the water surface (every area), sized by the
 			# fish's rolled length when one exists (tier scale as the fallback).
 			var fwy := float(f.call("water_y_at", fp.x, fp.z))
-			_fish_shadow.position = Vector3(fp.x, fwy, fp.z)
-			var rolled_len_cm := float(f.get("_rolled_length_cm"))
-			if rolled_len_cm > 0.0:
-				var fight_len := FishShadows.shadow_length_m(rolled_len_cm) / 0.44
-				_fish_shadow.scale = Vector3(fight_len, 1.0, fight_len * 0.44)
+			if not is_finite(fwy):
+				# Dry spot under the fish (clamp fallback): hide instead of
+				# writing a NaN transform the renderer rejects every frame.
+				_fish_shadow.visible = false
 			else:
-				var sc_f := 1.0 + 0.25 * float(maxi(0, f.fight.fish_tier - 1))
-				_fish_shadow.scale = Vector3(1.6 * sc_f, 1.0, 0.7 * sc_f)
+				_fish_shadow.position = Vector3(fp.x, fwy, fp.z)
+				var rolled_len_cm := float(f.get("_rolled_length_cm"))
+				if rolled_len_cm > 0.0:
+					var fight_len := FishShadows.shadow_length_m(rolled_len_cm) / 0.44
+					_fish_shadow.scale = Vector3(fight_len, 1.0, fight_len * 0.44)
+				else:
+					var sc_f := 1.0 + 0.25 * float(maxi(0, f.fight.fish_tier - 1))
+					_fish_shadow.scale = Vector3(1.6 * sc_f, 1.0, 0.7 * sc_f)
 
 	if _surge_ring != null:
 		_surge_ring.visible = (st == "FIGHTING" and f.is_fish_surging())
@@ -4577,6 +4582,13 @@ func _update_shadow_visuals(delta: float) -> void:
 			node.visible = true
 			var p: Vector3 = s["pos"]
 			var wy := float(f.call("water_y_at", p.x, p.z))
+			if not is_finite(wy):
+				# No finite water surface here (dry bank, or a shadow wandered
+				# under a bridge deck, where ground_y is the deck and water_level
+				# reads dry): hide instead of writing a NaN transform (the
+				# renderer rejects it every frame otherwise).
+				node.visible = false
+				continue
 			var len_m := FishShadows.shadow_length_m(float(s["length_cm"]))
 			var dir: Vector3 = s["dir"]
 			# Face the shadow's dir; a slight yaw wiggle reads as a tail beat.
@@ -4668,3 +4680,16 @@ func _shadow_night_alpha() -> float:
 	if get_tree() != null and get_tree().root.has_node("Clock"):
 		hour = float(get_tree().root.get_node("Clock").get("hour"))
 	return 0.5 if (hour >= 18.0 or hour < 6.0) else 1.0
+
+
+## Diagnostic (nonfinite-2 job): paths of every Node3D in the tree whose
+## global_transform is not finite (the renderer's instance_set_transform check).
+func debug_nonfinite_nodes() -> Array:
+	var out: Array = []
+	if get_tree() == null:
+		return out
+	for n in get_tree().root.find_children("*", "Node3D", true, false):
+		var n3 := n as Node3D
+		if n3 != null and not n3.global_transform.is_finite():
+			out.append(str(n3.get_path()))
+	return out
