@@ -2,10 +2,15 @@
 # zone-play <zone_id>   open ONE area scene windowed for hand-playtesting, with a PRIVATE save dir (never Topher's real save).
 #   zone ids: terraced_pool  cascade_steps  reed_marsh   (any game/scenes/<id>.tscn works)
 #   Save lives in ~/.local/share/tenkara-zone-play (delete it any time). Close the window to quit.
+#   Launches through the same path gshot uses (title scene -> scene change), because opening an area scene as the
+#   main scene fails with "add_child() failed".
 set -eu
 ZONE="${1:?usage: zone-play <zone_id>   (terraced_pool | cascade_steps | reed_marsh)}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 [ -f "$ROOT/game/scenes/$ZONE.tscn" ] || { echo "no scene game/scenes/$ZONE.tscn" >&2; exit 2; }
 export XDG_DATA_HOME="${ZONE_PLAY_DATA:-$HOME/.local/share/tenkara-zone-play}"
 mkdir -p "$XDG_DATA_HOME"
-exec godot --path "$ROOT" "res://game/scenes/$ZONE.tscn"
+SC="$(mktemp --suffix=.json)"; OUT="$(mktemp -d)"
+trap 'rm -rf "$SC" "$OUT"' EXIT
+echo "{\"scene\":\"res://game/scenes/$ZONE.tscn\",\"steps\":[{\"wait\":86400}]}" > "$SC"
+godot --path "$ROOT" --resolution 1600x900 -- "$SC" "$OUT"
