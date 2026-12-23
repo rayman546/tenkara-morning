@@ -32,6 +32,9 @@ func _ready() -> void:
 	var quit_btn := get_node_or_null("PauseBox/VBox/QuitButton") as Button
 	if quit_btn != null:
 		quit_btn.pressed.connect(func() -> void: get_tree().quit(0))
+	# Volume row (Volume < n >): left/right keys and mouse clicks change the saved
+	# master volume, applied and saved at once through GameSettings.set_volume.
+	_build_volume_row()
 	var gauge_btn := get_node_or_null("PauseBox/VBox/FightGaugeButton") as Button
 	if gauge_btn != null:
 		gauge_btn.pressed.connect(_on_fight_gauge_pressed)
@@ -62,6 +65,59 @@ func _ready() -> void:
 			next_am_btn.text = "Dev: Next Morning"
 			next_am_btn.pressed.connect(_on_dev_next_morning)
 			vbox.add_child(next_am_btn)
+
+
+## Builds the "Volume < n >" row under the pause menu's VBox, styled like the
+## other rows: label + < / > buttons around the value, all in one HBoxContainer.
+func _build_volume_row() -> void:
+	var vbox := get_node_or_null("PauseBox/VBox") as VBoxContainer
+	if vbox == null:
+		return
+	var row := HBoxContainer.new()
+	row.name = "VolumeRow"
+	var label := Label.new()
+	label.name = "VolumeLabel"
+	label.text = "Volume"
+	var down_btn := Button.new()
+	down_btn.name = "VolumeDownButton"
+	down_btn.text = "<"
+	var value_lbl := Label.new()
+	value_lbl.name = "VolumeValueLabel"
+	value_lbl.text = str(GameSettings.volume())
+	var up_btn := Button.new()
+	up_btn.name = "VolumeUpButton"
+	up_btn.text = ">"
+	row.add_child(label)
+	row.add_child(down_btn)
+	row.add_child(value_lbl)
+	row.add_child(up_btn)
+	down_btn.pressed.connect(func() -> void: change_volume(-1))
+	up_btn.pressed.connect(func() -> void: change_volume(1))
+	vbox.add_child(row)
+
+
+## Changes the master volume by delta, clamped to 0..10, and saves+applies it
+## at once (GameSettings.set_volume). 0 and 10 are the stops.
+func change_volume(delta: int) -> void:
+	var v := clampi(GameSettings.volume() + delta, 0, 10)
+	GameSettings.set_volume(v)
+	var lbl := get_node_or_null("PauseBox/VBox/VolumeRow/VolumeValueLabel") as Label
+	if lbl != null:
+		lbl.text = str(v)
+
+
+## Left/right adjust the volume row while the menu is open.
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_open:
+		return
+	if event.is_action_pressed("ui_left"):
+		change_volume(-1)
+		if get_viewport() != null:
+			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_right"):
+		change_volume(1)
+		if get_viewport() != null:
+			get_viewport().set_input_as_handled()
 
 
 func toggle() -> void:
@@ -95,6 +151,9 @@ func open() -> void:
 	var gauge_btn := get_node_or_null("PauseBox/VBox/FightGaugeButton") as Button
 	if gauge_btn != null and get_tree() != null and get_tree().root.has_node("Game"):
 		gauge_btn.text = gauge_label(str(get_tree().root.get_node("Game").tuning.get("fight_gauge", "arc")))
+	var vol_lbl := get_node_or_null("PauseBox/VBox/VolumeRow/VolumeValueLabel") as Label
+	if vol_lbl != null:
+		vol_lbl.text = str(GameSettings.volume())
 	if get_tree() != null and get_tree().root.has_node("Clock"):
 		get_tree().root.get_node("Clock").paused = true
 
