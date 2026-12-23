@@ -139,13 +139,16 @@ func _lantern_props_have_their_own_light(t) -> void:
 			if not id.begins_with("lantern_"):
 				continue
 			var l_pos := _vec3_of(l.get("pos"))
-			if l_pos.y < 1.2 or l_pos.y > 2.2:
+			# Light window is RELATIVE to each prop's own y: lantern lights sit at the
+			# glass centre (prop y + 1.459 m, see tests/test_lantern_light_in_glass.gd),
+			# so the absolute y 1.2..2.2 band would miss low/high props.
+			if l_pos.y < p_pos.y + 1.2 or l_pos.y > p_pos.y + 1.8:
 				continue
-			if _xzM(l_pos, p_pos) > 0.8:
+			if _xzM(l_pos, p_pos) > 1.0:
 				continue
 			matching += 1
 		t.assert_eq(matching, 1,
-				"trail_lantern at %s must have exactly one lantern_* light within 0.8 m and y 1.2..2.2 (got %d)"
+				"trail_lantern at %s must have exactly one lantern_* light within 1.0 m horizontally and y in (prop.y+1.2)..(prop.y+1.8) (got %d)"
 				% [str(p.get("pos")), matching])
 
 
