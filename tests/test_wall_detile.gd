@@ -208,27 +208,6 @@ func test_zone_materials_carry_tile_a_metres(t) -> void:
 				"town rock material must NOT carry tile_a_metres 4.0 (wide tile is cliff-only)")
 
 
-## Sloped side banks (|ny| up to 0.55, faces leaning ~20-35 deg off vertical)
-## smeared stones into streaks: the wall uv was the raw world-axis projection
-## (world_pos.zy / .xy), which foreshortens along the slope by h = the length
-## of the horizontal normal. On use_wall_detile wall faces the shader must
-## measure uv in the face's own basis (horizontal in-face dir f, steepest
-## in-face dir t) so a metre of face always means a metre of texture; on
-## vertical faces that reduces to the old world-axis uv exactly.
-func test_shader_measures_uv_along_slope_on_wall_faces(t) -> void:
-	var shader_text := _text(t, SHADER_PATH)
-	t.assert_true(shader_text.contains("length(vec2(world_nrm.x, world_nrm.z))"),
-		"%s wall branch must compute h = length(vec2(world_nrm.x, world_nrm.z)) (along-slope metric)" % SHADER_PATH)
-	t.assert_true(shader_text.contains("vec3 f = vec3(-world_nrm.z, 0.0, world_nrm.x)"),
-		"%s wall branch must use a continuous in-face horizontal axis f (no |nx|-vs-|nz| plane flip)" % SHADER_PATH)
-	t.assert_true(shader_text.contains("world_pos.y / max(h, 0.001)"),
-		"%s wall faces must divide the vertical uv by h (measure along the slope)" % SHADER_PATH)
-	t.assert_true(shader_text.contains("(h * ny)"),
-		"%s floor-branch sloped faces must divide the along-slope uv by h * ny" % SHADER_PATH)
-	t.assert_true(shader_text.contains("if (use_wall_detile && use_triplanar) {"),
-		"%s the slope-aware uv must be gated on use_wall_detile (other areas identical)" % SHADER_PATH)
-
-
 ## Mirrors AreaBase._apply_tile_materials for one 'rock' surface: a bare
 ## MeshInstance3D whose surface material is named "rock" goes through the real
 ## AreaBase code path, returning the built override ShaderMaterial (null on

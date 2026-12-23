@@ -97,20 +97,16 @@ double-sided copy of `terrain_tile.gdshader` in `area_base.gd`; the frames below
   outward, south corners covered) is covered by `tests/test_edge_apron.gd`.
 - reed_marsh has no `edge_apron` field and no apron nodes; its notes above are unchanged.
 
-## slope-stone: sloped side banks no longer smear (terraced_pool, before/after)
+## slope-stone: the slope-aware projection was undone (terraced_pool side-slope streaks remain open)
 
-Opened every corner and side frame in `shots/slope-stone/before` and `/after` (terraced_pool,
-`tools/edge-frames`, 08:00 clear). **Before:** corner_minx_minz and side_minx_midz show the west
-bank's sloped face smeared into long diagonal stone streaks, and the water-line ramp streaks the
-same way; the near-vertical west wall reads as clean round fieldstones. **After:** the ramp and the
-leaning bank faces show whole stones that follow the slope (pattern rotated to the face, size and
-shape kept — no streaks); the west wall's stones stay whole but the pattern is rotated where the
-bank normal is diagonal, which reads slightly "chiselled" at frame distance — accepted, it is the
-slope-following projection, not a smear. Debug renders (`.crew-scratch`, not shipped) confirmed the
-cause: the fixed |ny| <= 0.55 plane pick flips the projection mid-face on diagonal banks and both
-picks foreshorten the face by h = length(vec2(nx, nz)); the fix (terrain_tile.gdshader, gated on
-`use_wall_detile` only) measures uv with a continuous in-face horizontal axis and divides the
-vertical coordinate by h on wall faces (by h*ny on floor-branch slopes), world-space only so nothing
-swims, still quantized to the 1/64 m texel grid. Other areas are untouched (flag off). Full suite:
-815 passed, 4 failed — the 4 are pre-existing `test_edge_apron.gd` zone-data failures, unrelated to
-this change (this job's files are the shader, this test, and these notes).
+The slope-stone attempt (a90c9ee) replaced the wall uv on `use_wall_detile` surfaces with a
+slope-aware per-fragment projection (continuous in-face axis, vertical coordinate divided by
+h = length(vec2(nx, nz))). It was **undone**: the zone walls are bumpy, so neighbouring facets
+carry different normals and the projection jumps between them, shattering the rounded stones into
+sharp shards (terraced_pool corner_minx_minz: whole rounded stones before, rubble after). The
+shader block was removed so uv is again the pre-a90c9ee world-axis projection, and the test that
+asserted it was dropped. Re-rendered `tools/edge-frames terraced_pool` into
+`shots/slope-stone-undo/` and opened corner_minx_minz / corner_minx_maxz: the front-wall stones
+are whole and rounded again. The original stone streaks on the sloped side banks (e.g.
+side_minx_midz, the water-line ramp) remain an open look problem; a future fix must not shatter
+the near-vertical walls the way this projection did.
