@@ -1,0 +1,24 @@
+{
+  "id": "camera-test",
+  "title": "Failing test: two-view camera",
+  "size": "M",
+  "worker": "any",
+  "deps": [
+    "sprite-impl"
+  ],
+  "owns": [
+    "tests/test_two_view_camera.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md",
+    "tests/test_stream2_camera.gd",
+    "game/scripts/area_base.gd",
+    "data/areas/reed_marsh.json"
+  ],
+  "brief": "Read docs/design/2026-12-22-two-view-camera-fish-shadows.md first. Camera two views in game/scripts/area_base.gd (_process and the camera setup at the end of the file). Area data: `camera.fishing = {pitch_deg: 50, distance_m: 12, fov: 32}`; areas without it behave exactly as today. Fishing view offset = (0, distance*sin(pitch), distance*cos(pitch)) rotated by camera yaw, look target = midpoint of angler and aim point (angler while FIGHTING uses the fish). Engage when Fishing state leaves IDLE (AIMING onward); stay engaged while IDLE and the angler has not moved since; disengage when the angler moves while IDLE or the aim is cancelled. Blend 0.7 s smoothstep, position and fov and look target. Methods: `set_view_override(v: String)` with '', 'walk', 'fishing', 'mid' (snaps immediately, holds); `view_blend() -> float` 0..1. Each frame call the angler sprite's set_view_pitch(current pitch, Game.tuning 'fishing_sprite_mode' default 'stretch'). Hide the foreground strip when blend > 0.5 and disable near-camera fade issues for it. Test with the reed_marsh scene (copy how tests/test_stream2_camera.gd instantiates an area and steps _process): walk view unchanged in IDLE; blend reaches 1 after fishing starts and camera pitch is 50 within 1 deg; stays after returning to IDLE without moving; returns after the angler moves; cancel returns; override values; a stream2 scene (no camera.fishing) never changes. Write the test as `extends RefCounted` with synchronous `func test_x(t)` methods using t.assert_true/assert_eq/assert_near (copy the structure of tests/test_eco_bite_area.gd). Reach not-yet-existing APIs dynamically (has_method / load() then assert) so it fails through assertion lines, not parse errors. It must FAIL today.",
+  "checks": [
+    "test -f tests/test_two_view_camera.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

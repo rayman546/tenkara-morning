@@ -1,0 +1,26 @@
+{
+  "id": "bots-shadows",
+  "title": "Autoplay and keybot aim at shadows",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "visuals-impl"
+  ],
+  "owns": [
+    "game/scripts/autoplay.gd",
+    "game/scripts/keybot.gd",
+    "tests/test_autoplay_shadows.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md",
+    "game/scripts/fishing/fishing.gd",
+    "tests/test_autoplay_audit.gd"
+  ],
+  "brief": "Read docs/design/2026-12-22-two-view-camera-fish-shadows.md first. When Fishing.shadows is active, the natural autoplay (autoplay.gd _run_natural) and keybot (_pick_aim_target) aim at the nearest visible shadow within reach, falling back to lanes as today. Write tests/test_autoplay_shadows.gd: Autoplay.run for area 'natural' behaviour stays green, and on reed_marsh the chosen aim target is within 0.6 m of a shadow. Do not change behaviour on waters without shadows.",
+  "checks": [
+    "test:tests/test_autoplay_shadows.gd",
+    "test:tests/test_autoplay_audit.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

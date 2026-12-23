@@ -1,0 +1,25 @@
+{
+  "id": "two-view-tool",
+  "title": "tools/two-view: save walking, mid and fishing frames",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "visuals-impl"
+  ],
+  "owns": [
+    "tools/two-view"
+  ],
+  "context": [
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md",
+    "tools/gshot",
+    "tools/gshot_driver.gd",
+    "game/scripts/area_base.gd"
+  ],
+  "brief": "Read docs/design/2026-12-22-two-view-camera-fish-shadows.md first. Write tools/two-view (bash or python, executable): `tools/two-view <area_id> <x> <z> <outdir> [--pitch N] [--sprite stretch|tilt] [--hour H]`. It builds a gshot scenario for res://game/scenes/<area_id>.tscn: wait, teleport the angler to (x, ground, z) with eval get_tree().current_scene.get('_angler'), then for each of walk, mid, fishing call current_scene.set_view_override(view), wait 0.5 s, shot <area_id>_<view>. --pitch/--sprite set Game.tuning or the area camera.fishing before the shots (add nothing to area_base: use existing fields/tuning via eval). Use tools/gshot (it isolates saves). Verify by running it for reed_marsh -5 5.5 into ./shots/two-view-tool/, look at the three PNGs and report what you see.",
+  "checks": [
+    "test -x tools/two-view",
+    "bash -c 'out=$(mktemp -d); tools/two-view reed_marsh -5 5.5 $out >/dev/null 2>&1; test $(ls $out/*.png | wc -l) -ge 3'"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

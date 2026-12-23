@@ -1,0 +1,22 @@
+{
+  "id": "shadow-test",
+  "title": "Failing test: fish shadow model",
+  "size": "M",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_fish_shadows.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md",
+    "tests/test_eco_bite_area.gd",
+    "data/species.json",
+    "data/areas/reed_marsh.json"
+  ],
+  "brief": "Read docs/design/2026-12-22-two-view-camera-fish-shadows.md first. API contract (game/scripts/fishing/fish_shadows.gd, `extends RefCounted`, loaded with load(), pure logic, no scene tree): `setup(area: Dictionary, species_by_id: Dictionary, picker: Callable, seed_val: int)`; picker.call(lane_id) returns a species id String. `shadows() -> Array` of Dictionaries {id:int, lane_id:String, species_id:String, length_cm:float, pos:Vector3 (y=0), dir:Vector3, visible:bool}. `roll_length(species: Dictionary) -> float` = snappedf(min_cm + (max_cm-min_cm) * r^2.5, 0.1). `static shadow_length_m(length_cm) -> float` = 0.10 + 1.15*length_cm/100. `step(dt_seconds: float, dt_game_hours: float)` moves fish slowly inside their lane (never farther than lane width/2 from the lane polyline), ends scares and refills, and re-rolls one random visible fish per game hour. `nearest(pos: Vector3, radius: float) -> Dictionary` (horizontal distance, visible fish only, {} if none). `scare(id: int, seconds: float)`; `scare_near(pos, radius, seconds)`; scared fish are visible=false until the time ends. `kept(id: int)`: that fish is removed; its spot refills after 2.0 game hours, EXCEPT when it was the lane's last fish, then it refills after 11 s. Count per lane = clampi(lane.shadows, 1, 3), default 2. Stock never changes the count. Test: counts per lane and clamping; every lane has >=1 after setup; same seed same result; size skew (mean of 4000 rolls within 3% of min+(max-min)/3.5); shadow_length_m strictly increasing with 8 cm -> 0.192; wander stays inside the lane; nearest radius; scare and scare_near hide then return; kept refill timing including the last-fish rule; a fixed picker species is honoured. Write the test as `extends RefCounted` with synchronous `func test_x(t)` methods using t.assert_true/assert_eq/assert_near (copy the structure of tests/test_eco_bite_area.gd). Reach not-yet-existing APIs dynamically (has_method / load() then assert) so it fails through assertion lines, not parse errors. It must FAIL today.",
+  "checks": [
+    "test -f tests/test_fish_shadows.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

@@ -1,0 +1,23 @@
+{
+  "id": "sprite-impl",
+  "title": "Sprite height correction for the overhead view",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "sprite-test"
+  ],
+  "owns": [
+    "game/scripts/character_sprite.gd",
+    "tests/test_sprite_view_pitch.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md",
+    "tests/test_sprite_view_pitch.gd"
+  ],
+  "brief": "Read docs/design/2026-12-22-two-view-camera-fish-shadows.md first. From above, a BILLBOARD_FIXED_Y sprite looks squashed (cos pitch). Add to game/scripts/character_sprite.gd: `set_view_pitch(pitch_deg: float, mode: String)`. mode 'stretch': scale.y = 1/cos(pitch) measured relative to the walking pitch 13.3 deg (so 13.3 gives 1.0), feet stay on the ground (the sprite origin/offset must keep the bottom pixel row at the same world point); mode 'tilt': scale 1, lean the sprite back toward the camera around its feet by (pitch - 13.3) deg instead of a full billboard. hand_position() must return the point on the drawn hand in both modes (stretch multiplies the hand height; tilt rotates it about the feet). Check how the wading `water_y` clipping behaves under stretch and keep the waterline at the same world height. Implement it. You own the test file too: fix it only if it is wrong against the spec, never weaken an assertion.",
+  "checks": [
+    "test:tests/test_sprite_view_pitch.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

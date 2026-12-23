@@ -1,0 +1,29 @@
+{
+  "id": "camera-impl",
+  "title": "Two-view camera on Heron Reach",
+  "size": "L",
+  "worker": "tomato",
+  "deps": [
+    "camera-test",
+    "lanes-impl"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "data/areas/reed_marsh.json",
+    "tests/test_two_view_camera.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md",
+    "tests/test_two_view_camera.gd",
+    "game/scripts/character_sprite.gd"
+  ],
+  "brief": "Read docs/design/2026-12-22-two-view-camera-fish-shadows.md first. Camera two views in game/scripts/area_base.gd (_process and the camera setup at the end of the file). Area data: `camera.fishing = {pitch_deg: 50, distance_m: 12, fov: 32}`; areas without it behave exactly as today. Fishing view offset = (0, distance*sin(pitch), distance*cos(pitch)) rotated by camera yaw, look target = midpoint of angler and aim point (angler while FIGHTING uses the fish). Engage when Fishing state leaves IDLE (AIMING onward); stay engaged while IDLE and the angler has not moved since; disengage when the angler moves while IDLE or the aim is cancelled. Blend 0.7 s smoothstep, position and fov and look target. Methods: `set_view_override(v: String)` with '', 'walk', 'fishing', 'mid' (snaps immediately, holds); `view_blend() -> float` 0..1. Each frame call the angler sprite's set_view_pitch(current pitch, Game.tuning 'fishing_sprite_mode' default 'stretch'). Hide the foreground strip when blend > 0.5 and disable near-camera fade issues for it. Implement it and add camera.fishing to data/areas/reed_marsh.json. You own the test file too: fix it only if it is wrong against the spec, never weaken an assertion.",
+  "checks": [
+    "test:tests/test_two_view_camera.gd",
+    "test:tests/test_stream2_camera.gd",
+    "test:tests/test_camera_zones.gd",
+    "test:tests/test_look_dof_idle.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

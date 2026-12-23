@@ -1,0 +1,32 @@
+{
+  "id": "bite-impl",
+  "title": "Shadows drive the bite",
+  "size": "L",
+  "worker": "tomato",
+  "deps": [
+    "bite-test",
+    "price-impl"
+  ],
+  "owns": [
+    "game/scripts/fishing/fishing.gd",
+    "data/tuning.json",
+    "tests/test_shadow_bite.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md",
+    "tests/test_shadow_bite.gd",
+    "game/scripts/fishing/fish_shadows.gd",
+    "game/scripts/fishing/net.gd"
+  ],
+  "brief": "Read docs/design/2026-12-22-two-view-camera-fish-shadows.md first. Wire game/scripts/fishing/fish_shadows.gd into game/scripts/fishing/fishing.gd, active only when the area data has `fish_shadows: true`. Public: `var shadows` (null when inactive) and `ensure_shadows(area: Dictionary)` (builds once per area id; picker uses _pick_natural_species with that lane active). advance_time steps shadows (dt, and the game hours from Clock). When _drift_bite_timer expires while DRIFTING: if a visible shadow is within tuning shadow_take_radius_m (0.6) of drift.fly_pos, that fish rises (its species and length); else with probability tuning hidden_bite_chance (0.333) a hidden fish rises (species from the normal picker, length from shadows.roll_length); else CALL _schedule_natural_bite() AGAIN and stay DRIFTING, so a drift never goes dead. complete_net uses the rolled length (build_catch size_ratio = (len-min)/(max-min)) and sets current_catch.rolled = true. keep -> shadows.kept(id); release or missed strike -> scare(id, shadow_scare_s 11); hook slip / escape that spooks the lane -> scare that lane's fish for the lane spook time. Add the tuning keys to data/tuning.json. Areas without the flag behave exactly as before. You own the test file too: fix it only if it is wrong against the spec, never weaken an assertion.",
+  "checks": [
+    "test:tests/test_shadow_bite.gd",
+    "test:tests/test_fishing_loop.gd",
+    "test:tests/test_eco_bite_area.gd",
+    "test:tests/test_fish_loss.gd",
+    "test:tests/test_stream2_fishing.gd",
+    "test:tests/test_idle_chair.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

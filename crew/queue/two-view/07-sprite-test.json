@@ -1,0 +1,21 @@
+{
+  "id": "sprite-test",
+  "title": "Failing test: sprite height correction and hand anchor",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_sprite_view_pitch.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md",
+    "game/scripts/character_sprite.gd",
+    "tests/test_eco_bite_area.gd"
+  ],
+  "brief": "Read docs/design/2026-12-22-two-view-camera-fish-shadows.md first. From above, a BILLBOARD_FIXED_Y sprite looks squashed (cos pitch). Add to game/scripts/character_sprite.gd: `set_view_pitch(pitch_deg: float, mode: String)`. mode 'stretch': scale.y = 1/cos(pitch) measured relative to the walking pitch 13.3 deg (so 13.3 gives 1.0), feet stay on the ground (the sprite origin/offset must keep the bottom pixel row at the same world point); mode 'tilt': scale 1, lean the sprite back toward the camera around its feet by (pitch - 13.3) deg instead of a full billboard. hand_position() must return the point on the drawn hand in both modes (stretch multiplies the hand height; tilt rotates it about the feet). Check how the wading `water_y` clipping behaves under stretch and keep the waterline at the same world height. Test on a CharacterSprite instance (set up as other tests or CharacterSprite users do): pitch 13.3 is identity; 50 deg stretch scale.y = cos(13.3)/cos(50) within 0.01; the feet world position is unchanged; hand_position height follows in stretch; tilt keeps scale 1 and moves the hand toward the camera. Write the test as `extends RefCounted` with synchronous `func test_x(t)` methods using t.assert_true/assert_eq/assert_near (copy the structure of tests/test_eco_bite_area.gd). Reach not-yet-existing APIs dynamically (has_method / load() then assert) so it fails through assertion lines, not parse errors. It must FAIL today.",
+  "checks": [
+    "test -f tests/test_sprite_view_pitch.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

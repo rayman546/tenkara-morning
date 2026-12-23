@@ -1,0 +1,26 @@
+{
+  "id": "lanes-impl",
+  "title": "Own lanes for Heron Reach",
+  "size": "M",
+  "worker": "any",
+  "deps": [
+    "lanes-test"
+  ],
+  "owns": [
+    "data/areas/reed_marsh.json",
+    "tests/test_reed_marsh_lanes.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md",
+    "tests/test_reed_marsh_lanes.gd",
+    "data/areas/reed_marsh_height.json"
+  ],
+  "brief": "Read docs/design/2026-12-22-two-view-camera-fish-shadows.md first. Heron Reach (data/areas/reed_marsh.json) has lanes copied from the pond; several points are on dry ground. Lane ids must stay (species preferred_lanes use them): riffle_run, marsh_edge, island_drop, willow_deep, pier_drop, idle_shallows. Water is the `waters` rect at level 0; depth = level - AreaGeo.ground_y; casting reach is 3.6 m; the pier in `bridges` is walkable. Re-place the lane pos/points (compute depths from data/areas/reed_marsh_height.json with a script) and add `shadows` 1..3 per lane. Change only `lanes`. You own the test file too: fix it only if it is wrong against the spec, never weaken an assertion.",
+  "checks": [
+    "test:tests/test_reed_marsh_lanes.gd",
+    "test:tests/test_reed_marsh.gd",
+    "test:tests/test_zone_wiring.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

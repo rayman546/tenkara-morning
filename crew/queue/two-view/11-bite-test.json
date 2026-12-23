@@ -1,0 +1,25 @@
+{
+  "id": "bite-test",
+  "title": "Failing test: shadows drive the bite",
+  "size": "M",
+  "worker": "any",
+  "deps": [
+    "shadow-impl"
+  ],
+  "owns": [
+    "tests/test_shadow_bite.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md",
+    "tests/test_eco_bite_area.gd",
+    "tests/test_fishing_loop.gd",
+    "game/scripts/fishing/fishing.gd",
+    "game/scripts/fishing/fish_shadows.gd"
+  ],
+  "brief": "Read docs/design/2026-12-22-two-view-camera-fish-shadows.md first. Wire game/scripts/fishing/fish_shadows.gd into game/scripts/fishing/fishing.gd, active only when the area data has `fish_shadows: true`. Public: `var shadows` (null when inactive) and `ensure_shadows(area: Dictionary)` (builds once per area id; picker uses _pick_natural_species with that lane active). advance_time steps shadows (dt, and the game hours from Clock). When _drift_bite_timer expires while DRIFTING: if a visible shadow is within tuning shadow_take_radius_m (0.6) of drift.fly_pos, that fish rises (its species and length); else with probability tuning hidden_bite_chance (0.333) a hidden fish rises (species from the normal picker, length from shadows.roll_length); else CALL _schedule_natural_bite() AGAIN and stay DRIFTING, so a drift never goes dead. complete_net uses the rolled length (build_catch size_ratio = (len-min)/(max-min)) and sets current_catch.rolled = true. keep -> shadows.kept(id); release or missed strike -> scare(id, shadow_scare_s 11); hook slip / escape that spooks the lane -> scare that lane's fish for the lane spook time. Add the tuning keys to data/tuning.json. Areas without the flag behave exactly as before. Test via the Fishing autoload with an area dictionary copied from reed_marsh plus fish_shadows true: shadow within radius is the fish landed (species and length, rolled=true); hidden bite happens with chance 1.0 and never with 0.0; REQUIRED test_drift_never_goes_dead: with chance 0.0 and no shadow near, advance well past several timer periods and assert state stays DRIFTING and _drift_bite_timer > 0 after each expiry, then set chance 1.0 and assert a rise follows; keep and release change the shadow; an area without the flag keeps size_ratio 0.55. Write the test as `extends RefCounted` with synchronous `func test_x(t)` methods using t.assert_true/assert_eq/assert_near (copy the structure of tests/test_eco_bite_area.gd). Reach not-yet-existing APIs dynamically (has_method / load() then assert) so it fails through assertion lines, not parse errors. It must FAIL today.",
+  "checks": [
+    "test -f tests/test_shadow_bite.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

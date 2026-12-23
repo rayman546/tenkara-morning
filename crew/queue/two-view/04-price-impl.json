@@ -1,0 +1,25 @@
+{
+  "id": "price-impl",
+  "title": "Price normalisation for rolled sizes",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "price-test"
+  ],
+  "owns": [
+    "game/scripts/world/economy.gd",
+    "tests/test_rolled_size_price.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md",
+    "tests/test_rolled_size_price.gd"
+  ],
+  "brief": "Read docs/design/2026-12-22-two-view-camera-fish-shadows.md first. Sizes roll only for fish caught on waters with shadows; those catch dictionaries carry `rolled: true`. Add `Economy.size_factor(fish: Dictionary) -> float` in game/scripts/world/economy.gd and use it inside sell_price. For fish without `rolled` it returns exactly today's clampf(length_cm/max_cm, 0.2, 1.5). For rolled fish: today = clampf((min_cm + 0.55*(max_cm-min_cm))/max_cm, 0.2, 1.5); mean_len = min_cm + (max_cm-min_cm)/3.5; factor = today * length_cm / mean_len (no 0.2/1.5 clamp on rolled fish beyond a floor of 0.05). So the average over the r^2.5 size roll equals today's factor. Implement it. You own the test file too: fix it only if it is wrong against the spec, never weaken an assertion.",
+  "checks": [
+    "test:tests/test_rolled_size_price.gd",
+    "test:tests/test_living_world_economy.gd",
+    "test:tests/test_fish_market_economy.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

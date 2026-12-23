@@ -1,0 +1,23 @@
+{
+  "id": "pitch-renders",
+  "title": "Renders for the camera pitch pick",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "two-view-tool",
+    "bots-shadows"
+  ],
+  "owns": [
+    "docs/art/look-notes/two-view-pitch.md"
+  ],
+  "context": [
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md",
+    "tools/two-view"
+  ],
+  "brief": "Read docs/design/2026-12-22-two-view-camera-fish-shadows.md first. Run tools/two-view on reed_marsh from the bank spot -5 5.5 at --pitch 35, 45 and 55, each with --sprite stretch and --sprite tilt, into ./shots/pitch-renders/<pitch>_<sprite>/. Write docs/art/look-notes/two-view-pitch.md listing the frames and, only from frames you actually opened, what looks wrong in each (void, cards turning into lines, angler shape, shadows readable, anything covering water). Do not fix anything.",
+  "checks": [
+    "test -f docs/art/look-notes/two-view-pitch.md"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

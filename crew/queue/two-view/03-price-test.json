@@ -1,0 +1,22 @@
+{
+  "id": "price-test",
+  "title": "Failing test: rolled sizes keep average income",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_rolled_size_price.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md",
+    "game/scripts/world/economy.gd",
+    "tests/test_living_world_economy.gd",
+    "data/species.json"
+  ],
+  "brief": "Read docs/design/2026-12-22-two-view-camera-fish-shadows.md first. Sizes roll only for fish caught on waters with shadows; those catch dictionaries carry `rolled: true`. Add `Economy.size_factor(fish: Dictionary) -> float` in game/scripts/world/economy.gd and use it inside sell_price. For fish without `rolled` it returns exactly today's clampf(length_cm/max_cm, 0.2, 1.5). For rolled fish: today = clampf((min_cm + 0.55*(max_cm-min_cm))/max_cm, 0.2, 1.5); mean_len = min_cm + (max_cm-min_cm)/3.5; factor = today * length_cm / mean_len (no 0.2/1.5 clamp on rolled fish beyond a floor of 0.05). So the average over the r^2.5 size roll equals today's factor. Test for every species in data/species.json: mean size_factor over 2000 midpoint rolls r=(i+0.5)/2000, length = min+(max-min)*r^2.5, is within 2% of the unrolled factor at 0.55; factor increases with length; unrolled fish unchanged. Write the test as `extends RefCounted` with synchronous `func test_x(t)` methods using t.assert_true/assert_eq/assert_near (copy the structure of tests/test_eco_bite_area.gd). Reach not-yet-existing APIs dynamically (has_method / load() then assert) so it fails through assertion lines, not parse errors. It must FAIL today.",
+  "checks": [
+    "test -f tests/test_rolled_size_price.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
