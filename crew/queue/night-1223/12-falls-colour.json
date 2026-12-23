@@ -1,0 +1,28 @@
+{
+  "id": "falls-colour",
+  "title": "Waterfall colour matches the pools in sunlight",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "falls-look",
+    "two-view-steady"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "tests/test_cascade_falls.gd",
+    "docs/art/look-notes/falls-look.md"
+  ],
+  "context": [
+    "tests/test_cascade_falls.gd",
+    "docs/art/look-notes/falls-look.md",
+    "game/shaders/water.gdshader",
+    "tools/two-view"
+  ],
+  "brief": "In Stairstep Falls at 08:00 the falling sheets (area_base.gd _fall_material / _streak_texture) look OLIVE GREEN beside the blue pools, because the warm sun tints the lit teal base. Read how water.gdshader (read only, never edit it) keeps the pools blue, then make the sheet match on screen: for example reduce the diffuse share and add a base-colour emission scaled by the area's daylight, or a bluer albedo that compensates the warm light. It must still darken at night: no glowing sheet at 22:00. Target, measured on tools/two-view cascade_steps 0 5.8 walk frames: the median colour of non-streak sheet pixels has blue greater than red by at least 25 and blue not lower than green at 08:00, and at 22:00 its brightness is at most 1.5 times the pool beside it. Streaks stay near white, not cream. Save before, after and night frames into ./shots/falls-colour/, open them, and add the measured numbers and what you see to docs/art/look-notes/falls-look.md.",
+  "checks": [
+    "test:tests/test_cascade_falls.gd",
+    "bash -c 'test $(find shots/falls-colour -name \"*walk.png\" | wc -l) -ge 3'"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
