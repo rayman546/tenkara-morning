@@ -1,0 +1,32 @@
+{
+  "id": "apron-look",
+  "title": "Map edges: no floating trees, no grey at the bottom",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "slope-stone-undo"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "data/areas/terraced_pool.json",
+    "data/areas/cascade_steps.json",
+    "tests/test_edge_apron.gd",
+    "tests/test_terraced_pool.gd",
+    "tests/test_cascade_steps.gd",
+    "docs/art/look-notes/edge-frames.md"
+  ],
+  "context": [
+    "tests/test_edge_apron.gd",
+    "docs/art/look-notes/edge-frames.md",
+    "tools/edge-frames"
+  ],
+  "brief": "Mid-job frames of the edge aprons still showed (a) in terraced_pool, cedars hanging in the grey sky beyond the left and right edges with no ground visible under them, and (b) in both zones a flat grey band along the bottom of the screen at the south edge. First render tools/edge-frames for both zones into ./shots/apron-look/before/<area>/ and open every walk frame to see what is still true. Then find each cause by measuring, not guessing: does the EdgeApron mesh exist in the running scene, is it visible, is its front face up (culling), what are its bounds, and what is the ground height under each apron tree. Fix the causes: every apron tree must stand on the apron surface (within 0.1 m), and the south apron must be visible below the angler at the south edge. Add both as assertions in tests/test_edge_apron.gd (tree base height against apron height at that x,z; triangle winding faces up). Do not change walking bounds, AreaGeo, the camera or reed_marsh. Render again into ./shots/apron-look/after/<area>/, open every walk frame, and update docs/art/look-notes/edge-frames.md with what is fixed and what is still wrong. If the before frames are already clean, add the assertions only and say so. WARNING: data/areas/*_height.json are one 280 KB line each: never print, cat, grep or git-diff them; load them in code only.",
+  "checks": [
+    "test:tests/test_edge_apron.gd",
+    "test:tests/test_terraced_pool.gd",
+    "test:tests/test_cascade_steps.gd",
+    "bash -c 'test $(find shots/apron-look/after -name \"*.png\" | wc -l) -ge 14'"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
