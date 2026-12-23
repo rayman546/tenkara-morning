@@ -18,11 +18,16 @@ import sys
 import unittest
 from pathlib import Path
 
+from PIL import Image
+
 REPO = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO / "tools" / "terraced_pool"))
 import make_tiles  # noqa: E402  (must be missing today -> this file fails at import)
 
 KINDS = ("stone_course", "cobble_path", "grass_top", "shore_dirt", "moss_stone")
+
+# The seed make_tiles.main() bakes into the committed assets (2026-12-20).
+COMMITTED_SEED = 20261220
 
 
 def load_palette() -> set[tuple[int, int, int]]:
@@ -343,6 +348,46 @@ class FieldstoneWideTests(unittest.TestCase):
         self.assertGreater(moss, 50, "fieldstone_wide: no mossy stones")
         share = moss / (w * h)
         self.assertLessEqual(share, 0.25, "fieldstone_wide: too much moss")
+
+    def test_wide_tile_is_256x256(self) -> None:
+        self.assertEqual(self._img(COMMITTED_SEED).size, (256, 256),
+                         "fieldstone_wide: the wide tile must be 256x256 px")
+
+    def test_no_glaring_bright_pixels(self) -> None:
+        """At most 2% of the wide tile may glare: max channel above 190.
+
+        The palest cliff stones used to sit at 'stone pale' (206) and read
+        white next to the brown stones in sunlit frames; the tone ramp for
+        this kind is now capped so no stone base exceeds 175.
+        """
+        rgb = self._img(COMMITTED_SEED).convert("RGB")
+        px = rgb.load()
+        w, h = rgb.size
+        bright = 0
+        for y in range(h):
+            for x in range(w):
+                r, g, b = px[x, y]
+                if max(r, g, b) > 190:
+                    bright += 1
+        share = bright / (w * h)
+        self.assertLessEqual(share, 0.02,
+                             f"fieldstone_wide: {share:.3f} of pixels glare (max channel > 190) > 0.02")
+
+
+class FieldstoneCommittedTest(unittest.TestCase):
+    """The 1 m fieldstone tile must stay byte-identical to the committed asset.
+
+    The wide-tile tone fix must not touch the 64x64 'fieldstone' kind.
+    """
+
+    def test_fieldstone_matches_committed_tile(self) -> None:
+        path = REPO / "game" / "assets" / "textures" / "tiles" / "tp_fieldstone.png"
+        self.assertTrue(path.exists(), f"committed tile missing: {path}")
+        img = make_tiles.make_tile("fieldstone", COMMITTED_SEED).convert("RGB")
+        committed = Image.open(path).convert("RGB")
+        self.assertEqual(img.size, (64, 64))
+        self.assertEqual(img.tobytes(), committed.tobytes(),
+                         "fieldstone: regenerated tile differs from the committed tp_fieldstone.png")
 
 
 if __name__ == "__main__":
