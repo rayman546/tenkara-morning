@@ -140,8 +140,17 @@ func _apron_vertices(mi: MeshInstance3D) -> PackedVector3Array:
 	if mi == null or mi.mesh == null:
 		return out
 	for s in mi.mesh.get_surface_count():
-		for j in mi.mesh.surface_get_vertex_count(s):
-			out.append(mi.global_transform * mi.mesh.surface_get_vertex(s, j))
+		# This engine build does not bind Mesh.surface_get_vertex_count() /
+		# surface_get_vertex() to GDScript (same gap as the documented
+		# ImmediateMesh.surface_get_primitive_type), so read the surface's
+		# vertex array directly — same vertices, same contract.
+		var arrays: Array = mi.mesh.surface_get_arrays(s)
+		if arrays.size() <= Mesh.ARRAY_VERTEX:
+			continue
+		var verts: Variant = arrays[Mesh.ARRAY_VERTEX]
+		if verts is PackedVector3Array:
+			for v in verts as PackedVector3Array:
+				out.append(mi.global_transform * v)
 	return out
 
 

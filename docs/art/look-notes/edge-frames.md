@@ -73,6 +73,30 @@ Recurring problems across areas:
   right at a dark slope.
 - side_midx_maxz: top band is a blown-out orange blurred tree line (reads like a wall of fire —
   DOF-blurred sunlit trunks at the far edge); right side dark; pond/bridge read fine.
+## edge_apron (terraced_pool, cascade_steps): the camera-side void band is gone
+
+Opt-in `edge_apron` in the two area JSONs adds `EdgeApron_w/_e/_s` shelves (AreaBase,
+scenery only). 16 frames in `shots/apron/<area>/` (08:00 clear, walking view), **every one opened**.
+First apron pass still showed the south grey band: the shelves were backface-culled (the shared
+terrain shader is `cull_back` and one winding deleted a whole side). Fixed with a cached
+double-sided copy of `terrain_tile.gdshader` in `area_base.gd`; the frames below are post-fix.
+
+- **terraced_pool** — south void band GONE: `side_midx_maxz` and all three maxz corners now show
+  a DOF-blurred grass shelf where the flat grey strip was. West/east edges: the hard cuts at
+  `side_minx_midz` / `side_maxx_midz` / `corner_minx_maxz` / `corner_maxx_maxz` no longer show grey
+  void beyond (slope, water and dark banks fill those pixels now); the teal sliver at the left of
+  `corner_minx_maxz` is pool water past the west slope, not void. REMAINS: flat grey environment
+  patches above the tree line in the north corners and top corners of the south views (sky below
+  the horizon, not a ground-edge void; the apron is ground-level scenery and does not touch it).
+- **cascade_steps** — south void band GONE in `side_midx_maxz` and both maxz corners (blurred grass
+  shelf under the falls/pond). REMAINS: the grey patch top-right of `corner_maxx_minz` (sky above
+  the tree line, same class as above); the stretched pale wall-stone ellipses and the leaf
+  occluders noted earlier are untouched by this job.
+- The w/e shelf tops are not directly visible in these frames (terrain slopes and foreground
+  occluders hide them from the walk camera); their geometry (exact terrain edge heights, level
+  outward, south corners covered) is covered by `tests/test_edge_apron.gd`.
+- reed_marsh has no `edge_apron` field and no apron nodes; its notes above are unchanged.
+
 ## slope-stone: sloped side banks no longer smear (terraced_pool, before/after)
 
 Opened every corner and side frame in `shots/slope-stone/before` and `/after` (terraced_pool,

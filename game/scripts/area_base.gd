@@ -248,6 +248,7 @@ func _ready() -> void:
 	else:
 		_build_environment()
 		_build_terrain(data)
+		_build_edge_aprons(data)
 		_build_pond_details(data)
 		_build_water_mist(data)
 		_build_weather_fx()
@@ -4222,6 +4223,150 @@ func _build_terrain(data: Dictionary) -> void:
 		crown.material_override = _leaf_mat
 		crown.position = p + Vector3(0.0, 2.4 * s, 0.0)
 		add_child(crown)
+
+
+## Edge apron (opt-in per area via data "edge_apron": {metres, sides, tile}).
+## For each opted-in side one MeshInstance3D EdgeApron_w / _e / _s is built
+## just OUTSIDE the terrain grid: its inner edge carries the grid's own edge
+## node heights (AreaGeo's baked grid, so there is no crack) and those heights
+## continue level outward for "metres"; the s apron spans the full grid width,
+## covering both south corners. Scenery only: walking bounds and the AreaGeo
+## grid are untouched, and areas without the field build no apron nodes.
+func _build_edge_aprons(data: Dictionary) -> void:
+	var ap: Variant = data.get("edge_apron", null)
+	if not (ap is Dictionary):
+		return
+	var geo := AreaGeo.for_area(data)
+	if not geo.has_terrain():
+		return
+	var metres := float((ap as Dictionary).get("metres", 12.0))
+	if metres <= 0.0:
+		return
+	var sides: Variant = (ap as Dictionary).get("sides", [])
+	if not (sides is Array):
+		return
+	var tex := _tile_texture(str((ap as Dictionary).get("tile", "tp_grass_top.png")))
+	for raw in sides as Array:
+		var side := str(raw)
+		if side != "w" and side != "e" and side != "s":
+			push_warning("AreaBase: edge_apron unknown side '%s' (want w/e/s)" % side)
+			continue
+		_build_edge_apron(geo, side, metres, tex)
+
+
+## Inward subdivisions of one apron (the level rows from the terrain edge out).
+const EDGE_APRON_INWARD_STEPS := 16
+
+## Cached double-sided copy of terrain_tile.gdshader (see _build_edge_apron).
+static var _apron_shader: Shader = null
+
+
+func _build_edge_apron(geo: AreaGeo, side: String, metres: float, tex: Texture2D) -> void:
+	var x0 := geo._x0
+	var z0 := geo._z0
+	var cell := geo._cell
+	var nx := geo._nx
+	var nz := geo._nz
+	var plane: float
+	var outward: float
+	var along_n: int
+	match side:
+		"w":
+			plane = x0
+			outward = -1.0
+			along_n = nz
+		"e":
+			plane = x0 + float(nx - 1) * cell
+			outward = 1.0
+			along_n = nz
+		_:
+			# "s": camera-side edge; the along axis spans the full grid width,
+			# so the apron also covers both south corners.
+			plane = z0 + float(nz - 1) * cell
+			outward = 1.0
+			along_n = nx
+	# Along-edge node heights: the grid's own edge values (a null edge cell
+	# falls back to a finite value in the same grid row/column).
+	var hs := PackedFloat32Array()
+	hs.resize(along_n)
+	for i in along_n:
+		hs[i] = _edge_apron_edge_height(geo, side, i, nx, nz)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts := PackedVector3Array()
+	for j in range(EDGE_APRON_INWARD_STEPS):
+		var d0 := metres * float(j) / float(EDGE_APRON_INWARD_STEPS)
+		var d1 := metres * float(j + 1) / float(EDGE_APRON_INWARD_STEPS)
+		for i in along_n - 1:
+			var p00 := _edge_apron_vertex(side, plane, outward, x0, z0, cell, i, d0, hs[i])
+			var p10 := _edge_apron_vertex(side, plane, outward, x0, z0, cell, i + 1, d0, hs[i + 1])
+			var p01 := _edge_apron_vertex(side, plane, outward, x0, z0, cell, i, d1, hs[i])
+			var p11 := _edge_apron_vertex(side, plane, outward, x0, z0, cell, i + 1, d1, hs[i + 1])
+			# Wind each quad so its normal points up (+y), whichever way the
+			# apron runs (SurfaceTool takes vertices in triangle order).
+			if (p10 - p00).cross(p01 - p00).y >= 0.0:
+				for v in [p00, p10, p11, p00, p11, p01]:
+					st.add_vertex(v)
+			else:
+				for v in [p00, p11, p10, p00, p01, p11]:
+					st.add_vertex(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "EdgeApron_%s" % side
+	mi.mesh = st.commit()
+	# Same world-space ground tile the terrain's grass surface uses, but
+	# double-sided: the shared terrain shader culls back faces, and one flipped
+	# winding on one side would delete that strip from view entirely.
+	if _apron_shader == null:
+		var src := (load(TERRAIN_TILE_SHADER) as Shader).code
+		_apron_shader = Shader.new()
+		_apron_shader.code = src.replace("render_mode cull_back;", "render_mode cull_disabled;")
+	var sm := ShaderMaterial.new()
+	sm.shader = _apron_shader
+	sm.set_shader_parameter("tile_a", tex)
+	mi.material_override = sm
+	add_child(mi)
+
+
+## One apron vertex: `along` runs along the terrain edge (z for w/e, x for s),
+## `d` is the distance outward from the edge plane, `h` the (level) height.
+func _edge_apron_vertex(side: String, plane: float, outward: float, x0: float, z0: float, cell: float, i: int, d: float, h: float) -> Vector3:
+	var along := (x0 if side == "s" else z0) + float(i) * cell
+	if side == "s":
+		return Vector3(along, h, plane + outward * d)
+	return Vector3(plane + outward * d, h, along)
+
+
+## The grid's own height at an edge node of one apron side (node i along the
+## edge). Null edge cells fall back to the nearest finite value in the same
+## grid row/column (scenery only; a crack there would be no worse than the
+## null cell itself).
+func _edge_apron_edge_height(geo: AreaGeo, side: String, i: int, nx: int, nz: int) -> float:
+	var ix: int
+	var iz: int
+	if side == "s":
+		ix = i
+		iz = nz - 1
+	elif side == "w":
+		ix = 0
+		iz = i
+	else:
+		ix = nx - 1
+		iz = i
+	var h := geo._h[iz * nx + ix]
+	if not is_nan(h):
+		return h
+	if side == "s":
+		for k in range(maxi(ix - 24, 0), mini(ix + 24, nx - 1) + 1):
+			h = geo._h[iz * nx + k]
+			if not is_nan(h):
+				return h
+	else:
+		for k in range(maxi(iz - 24, 0), mini(iz + 24, nz - 1) + 1):
+			h = geo._h[k * nx + ix]
+			if not is_nan(h):
+				return h
+	return 0.0
 
 
 func _spawn_angler(data: Dictionary) -> void:
