@@ -1,76 +1,109 @@
-# Two-view pitch renders — reed_marsh bank spot (-5, 5.5)
+# Two-view pitch renders — reed_marsh, bank + pier, clear-morning rerun
 
-2026-12-23, crew job `pitch-renders`. Renders for Topher's pitch pick
-(`docs/design/2026-12-22-two-view-camera-fish-shadows.md`, gate: 35 / 45 / 55 deg).
-Rainy dawn (05:0x), rain on, hidden window, real renderer. Every frame below was opened
-and is described from what I saw.
+2026-12-23, crew job `pitch-renders-2`. Rerun of `pitch-renders` with the fixed `tools/two-view`
+(`--pitch` now overrides `_cam_fishing` with a literal fov; no more hand-written gshot scenarios).
+Two spots on reed_marsh: bank (-5, 5.5) and pier (-5, 0.0); pitches 35 / 45 / 55; `--sprite
+stretch` and `tilt` each; `--hour 8 --weather clear`; hidden window, real renderer. Every frame
+below was opened and is described from what I saw. Nothing was fixed.
 
-**Tool note:** `tools/two-view --pitch` is broken: its pitch eval embeds `Game.tuning.get(...)`
-mid-expression, which gshot's `_eval` cannot resolve (only a *leading* autoload name is stripped),
-so the override fails with `Invalid named index 'Game'` and frames render at the area default 50 deg.
-Frames here were produced with `tools/gshot` directly using equivalent scenarios
-(`.crew-scratch/two_view_<pitch>_<sprite>.json`, pitch eval rewritten with a literal fov 32.0).
-`tools/two-view` itself was not touched.
+**Weather note (seen, not fixed):** 5 of the 12 runs still show rain streaks over land and water
+despite `--weather clear`: `bank_35_stretch`, `bank_55_tilt`, `pier_35_stretch`, `pier_45_stretch`,
+`pier_55_tilt` (all three views of each). The other 7 runs are dry. Rain is per-run (same spot and
+pitch appear both ways across sprite modes), so it looks like the weather override/blend not always
+landing before the shots, not a pitch/sprite/spot effect.
 
-## Frames (all opened)
+## Frames (all 36 opened)
 
-- `shots/pitch-renders/35_stretch/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
-- `shots/pitch-renders/35_tilt/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
-- `shots/pitch-renders/45_stretch/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
-- `shots/pitch-renders/45_tilt/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
-- `shots/pitch-renders/55_stretch/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
-- `shots/pitch-renders/55_tilt/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
+- `shots/pitch-renders-2/bank_35_stretch/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
+- `shots/pitch-renders-2/bank_35_tilt/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
+- `shots/pitch-renders-2/bank_45_stretch/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
+- `shots/pitch-renders-2/bank_45_tilt/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
+- `shots/pitch-renders-2/bank_55_stretch/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
+- `shots/pitch-renders-2/bank_55_tilt/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
+- `shots/pitch-renders-2/pier_35_stretch/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
+- `shots/pitch-renders-2/pier_35_tilt/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
+- `shots/pitch-renders-2/pier_45_stretch/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
+- `shots/pitch-renders-2/pier_45_tilt/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
+- `shots/pitch-renders-2/pier_55_stretch/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
+- `shots/pitch-renders-2/pier_55_tilt/reed_marsh_walk.png` / `_mid.png` / `_fishing.png`
 
-The six `walk` frames are the unchanged low camera and look the same in every set: pier, pond,
-backdrop trees, no voids. They carry no pitch/sprite information, so the notes below are about the
-`mid` and `fishing` frames.
+The twelve `walk` frames are the unchanged low camera (pier, pond, backdrop trees, bank grass);
+they carry no pitch/sprite information. They were opened and show no voids; rain streaks appear in
+exactly the five rainy runs listed above. Notes below are about the `mid` and `fishing` frames.
 
 ## What looks wrong, per set (from the frames I opened)
 
-### 35_stretch
-- fishing: water reads well (top ~40% of frame, edges run past frame, no grey void); angler is
-  vertically stretched (~1/cos 35) — torso and hat read elongated but still a person; hat edge is
-  slightly soft/blurry. Reed clumps right of the pier read as clumps from above, not lines.
-  White cast-range arc and fly swirl visible on the water; nothing covers the water except rain.
+### bank_35_stretch (rain)
+- fishing: water band top ~45%, runs past frame edges, no void. Angler stretched (~1/cos 35),
+  still a person; hat edge soft. White cast arc + fly swirl read on the water. Rain streaks cover
+  the water. No fish shadows. Left-edge foreground plants a soft pale blur.
 
-### 35_tilt
-- fishing: water reads best of the 35 pair (widest water band); angler tilts toward camera and
-  reads as a crouched stub — hat nearly gone, silhouette much weaker than stretch. Same arc/swirl,
-  no voids, reeds fine.
+### bank_35_tilt (dry)
+- fishing: widest water band of the bank pair; angler tilts toward camera, reads as a crouched
+  stub but hat + vest survive. Strong tilt-shift blur: pale foreground blob left, right reeds soft.
+  Arc + swirl fine; no rain; no fish shadows.
 
-### 45_stretch
-- fishing: water band narrower; angler clearly stretched (wide hat, long torso) but unmistakably
-  a person standing at the bank. Pier deck and side rails read from above; reed clumps fine;
-  no voids; arc and swirl visible.
+### bank_45_stretch (dry)
+- fishing: water band ~40%; angler stretched, unmistakably a person at the bank. Arc + swirl fine;
+  left foreground blur blob; reeds clumps; no rain; no fish shadows.
 
-### 45_tilt
-- fishing: water band wide and clean; **angler is nearly invisible** — a flat dark smudge on the
-  grass where he stands, not readable as a person. This is the first set where tilt loses the
-  character entirely. No voids elsewhere.
+### bank_45_tilt (dry)
+- fishing: water band wide and clean; angler now reads as a tilted person (hat, vest, legs) — much
+  better than the old rainy run's smudge. Arc + swirl fine; left blur blob; no fish shadows.
 
-### 55_stretch
-- fishing: water band narrow (top ~25%); angler stretched with a soft double-image/ghost above the
-  hat (stretch artifact), silhouette still readable. Pier, arc, swirl fine; reeds fine; no voids.
+### bank_55_stretch (dry)
+- fishing: water band ~35%; angler stretched but readable, no double-image ghost this time.
+  Arc + swirl fine; right reeds soft from tilt-shift; no fish shadows.
 
-### 55_tilt
-- fishing: **angler effectively invisible** — a tiny dark dot/smudge on the grass; water, pier,
-  arc and swirl are the only readable elements. This run also spammed renderer
-  `ERROR: Condition "!v.is_finite()" is true.` lines in both mid and fishing shots (tilt math
-  producing non-finite values at this pitch); frames still saved.
+### bank_55_tilt (rain)
+- fishing: water band narrow; angler tilted, still readable as a person. Rain streaks over water
+  and grass; arc + swirl fine; no fish shadows.
+
+### pier_35_stretch (rain)
+- fishing: camera high over the pier; angler stretched, readable. Big white aim circle rings the
+  pier. A blurred orange railing blob sits bottom-centre and covers water there. Rain streaks.
+  Small dark fish-like slivers on the water left and right of the pier — visible but tiny.
+
+### pier_35_tilt (dry)
+- fishing: angler tilts, reads as a stub-person; white circle; blurred orange railing blob bottom
+  covers water; no rain; no readable fish shadows (water otherwise clean sparkle).
+
+### pier_45_stretch (rain)
+- fishing: pier runs to the bottom edge with the blurred orange railing blob covering water bottom;
+  angler stretched, readable at top; big circle; rain streaks; one small dark fish sliver left of
+  the pier.
+
+### pier_45_tilt (dry)
+- fishing: railing blob bottom covers water; angler tilted, readable; swirl at bottom inside the
+  circle; no rain. The `mid` frame shows two small dark fish shapes right of the pier — the only
+  clearly fish-readable shadows I opened at this pitch.
+
+### pier_55_stretch (dry)
+- fishing: top-down along the pier; angler stretched, head near the top frame edge; big circle +
+  swirl; no railing blob (grass at bottom). Dark fish shapes visible on the water left and right
+  of the pier in both `mid` and `fishing` — visible, small, readable as fish in `mid`.
+
+### pier_55_tilt (rain)
+- fishing: angler readable at top, tilted; circle + swirl; rain streaks over water; small dark
+  fish sliver left of the pier; blurred grass bottom.
 
 ## Cross-cutting observations (only what the frames show)
 
-- **Void / see-through:** none in any fishing or mid frame; ground, water and bank run past the
-  frame edges in every view.
-- **Cards turning into lines:** the right-bank reeds and grass stay readable clumps from above in
-  all six fishing frames (crossed/tilted cards working); the dark backdrop trees are only in the
-  walk view and read as backdrop blobs, fine there.
-- **Angler shape:** stretch keeps a readable (if elongated, slightly soft-hatted) person at 35 and
-  45, with a hat ghost at 55; tilt degrades fast — stub at 35, smudge at 45, dot at 55.
-- **Shadows readable:** not judgeable — no fish shadows exist in these builds yet (shadow visuals
-  are build-order item 6). The only dark water shapes are the fly swirl and the white aim/cast
-  arc, which read as UI, not fish.
-- **Anything covering water:** nothing but rain streaks; no tree/signpost/foreground strip over
-  the water or angler in any fishing frame.
+- **Void / see-through:** none in any mid or fishing frame; ground, water and bank run past the
+  frame edges everywhere.
+- **Cards turning into lines:** reed clumps and bank grass stay readable clumps from above in all
+  twelve fishing frames; no sheet-edge line artifacts anywhere.
+- **Angler shape/blur:** stretch stays a readable (elongated, hat slightly soft at 35) person at
+  all three pitches; tilt is readable at 35 and 45 (stub-person) and acceptable at 55 — the old
+  "invisible at 45/55" failure did not reproduce in the dry runs. Tilt-shift blur is strong at the
+  frame edges in every fishing frame (left foreground blob on the bank spot; railing/grass blob at
+  the bottom on the pier spot).
+- **Fish shadows:** bank spot shows none in any frame (water band too far/edge-on). Pier spot shows
+  small dark fish silhouettes in several runs (`pier_35_stretch`, `pier_45_tilt` mid,
+  `pier_55_stretch`, `pier_55_tilt`): visible but tiny, and in `fishing` frames partly crossed by
+  the white aim circle or rain. Readable as fish only in the closer `mid` views.
+- **Anything covering water:** the blurred out-of-focus pier railing blob covers the bottom water
+  in most pier fishing frames; rain streaks cover water in the five rainy runs; the white aim
+  circle and fly swirl read as UI. No tree/signpost strips over the water.
 
 Nothing was fixed; this note only lists frames and observations.
