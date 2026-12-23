@@ -4194,6 +4194,10 @@ func _build_terrain(data: Dictionary) -> void:
 			holder.position = p
 			if geo.has_terrain():
 				var tgy := geo.ground_y(p.x, p.z)
+				if is_nan(tgy):
+					# Off the baked grid (an edge-apron tree): stand it on the
+					# apron surface, not on the JSON y, or it floats over the shelf.
+					tgy = _edge_apron_surface_height(data, geo, p)
 				if not is_nan(tgy):
 					holder.position.y = tgy
 			holder.scale = Vector3.ONE * s
@@ -4335,6 +4339,55 @@ func _edge_apron_vertex(side: String, plane: float, outward: float, x0: float, z
 	if side == "s":
 		return Vector3(along, h, plane + outward * d)
 	return Vector3(plane + outward * d, h, along)
+
+
+## Apron surface height at (x,z): the mesh is piecewise linear between two
+## along-edge node rows (each row level outward), so interpolate the two edge
+## node heights at the fractional along-position. NAN when (x,z) is off every
+## built apron strip (then the tree is not an apron tree).
+func _edge_apron_surface_height(data: Dictionary, geo: AreaGeo, p: Vector3) -> float:
+	var ap: Variant = data.get("edge_apron", null)
+	if not (ap is Dictionary):
+		return NAN
+	var metres := float((ap as Dictionary).get("metres", 0.0))
+	var sides: Variant = (ap as Dictionary).get("sides", [])
+	if metres <= 0.0 or not (sides is Array):
+		return NAN
+	var x0 := geo._x0
+	var z0 := geo._z0
+	var cell := geo._cell
+	var nx := geo._nx
+	var nz := geo._nz
+	var x1 := x0 + float(nx - 1) * cell
+	var z1 := z0 + float(nz - 1) * cell
+	for raw in sides as Array:
+		var side := str(raw)
+		var t: float
+		var i0: int
+		match side:
+			"w":
+				if p.x >= x0 or p.x < x0 - metres or p.z < z0 or p.z > z1:
+					continue
+				t = (p.z - z0) / cell
+				i0 = clampi(int(floor(t)), 0, nz - 2)
+			"e":
+				if p.x <= x1 or p.x > x1 + metres or p.z < z0 or p.z > z1:
+					continue
+				t = (p.z - z0) / cell
+				i0 = clampi(int(floor(t)), 0, nz - 2)
+			"s":
+				if p.z <= z1 or p.z > z1 + metres or p.x < x0 or p.x > x1:
+					continue
+				t = (p.x - x0) / cell
+				i0 = clampi(int(floor(t)), 0, nx - 2)
+			_:
+				continue
+		var h0 := _edge_apron_edge_height(geo, side, i0, nx, nz)
+		var h1 := _edge_apron_edge_height(geo, side, i0 + 1, nx, nz)
+		if is_nan(h0) or is_nan(h1):
+			return NAN
+		return lerpf(h0, h1, clampf(t - float(i0), 0.0, 1.0))
+	return NAN
 
 
 ## The grid's own height at an edge node of one apron side (node i along the
