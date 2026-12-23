@@ -1,0 +1,26 @@
+{
+  "id": "zone-exits-impl",
+  "title": "Cloudstep: water to the map edge, bridges that fit",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "zone-exits-test"
+  ],
+  "owns": [
+    "data/areas/terraced_pool.json",
+    "tests/test_zone_bridge_exits.gd",
+    "tests/test_terraced_pool.gd"
+  ],
+  "context": [
+    "tests/test_zone_bridge_exits.gd",
+    "tests/test_zones_walkable.gd"
+  ],
+  "brief": "Playtest bugs in Cloudstep Pool (data/areas/terraced_pool.json). (1) The river bed runs to the terrain edges x=-16 and x=16 but the `waters` pool rect stops at +-12.5, so water ends in mid-air: it must span x -16..16. (2) Each footbridge is 6.02 m long over a 2.5-3 m channel, so together they cover the whole island and the far bank, and a 0.28 m deck cannot be left sideways (step limit 0.12 m). Set the pool rect to x -16..16. Measured bridge values: south pos z 1.25, length 5.0 (spans z 3.75..-1.25); north pos z -4.25, length 3.4 (spans z -2.55..-5.95); keep x -1.6, y 0.55, rot_y 0 and the other fields; add `\"fit_length\": true` to both (another job makes the renderer use it). Change nothing else in the json. Update tests/test_terraced_pool.gd only where it asserts the old bridge or water numbers. You own the test too: fix it only if it is wrong against this brief, never weaken an assertion.",
+  "checks": [
+    "test:tests/test_zone_bridge_exits.gd",
+    "test:tests/test_zones_walkable.gd",
+    "test:tests/test_terraced_pool.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

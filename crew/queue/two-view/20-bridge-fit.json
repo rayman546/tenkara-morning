@@ -1,0 +1,24 @@
+{
+  "id": "bridge-fit",
+  "title": "Bridges can be fitted to their length",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "visuals-impl"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "tests/test_bridge_fit.gd"
+  ],
+  "context": [
+    "game/scripts/area_base.gd",
+    "tests/test_town_bridge_dressing.gd"
+  ],
+  "brief": "In game/scripts/area_base.gd _build_bridges: when a `bridges` entry has `fit_length: true`, scale the Bridge_<id> holder along its local z by length / 6.02 (the native length of p_footbridge_walk.glb, which has no textures). Without the flag nothing changes. Write tests/test_bridge_fit.gd first (extends RefCounted, func test_x(t)): with the flag and length 3.4 the holder scale.z is 3.4/6.02 within 0.001 and x/y are 1; without the flag scale is 1. Then implement.",
+  "checks": [
+    "test:tests/test_bridge_fit.gd",
+    "test:tests/test_town_bridge_dressing.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

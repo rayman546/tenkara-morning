@@ -1,0 +1,21 @@
+{
+  "id": "falls-test",
+  "title": "Failing test: cascade waterfalls",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_cascade_falls.gd"
+  ],
+  "context": [
+    "tests/test_cascade_steps.gd",
+    "data/areas/cascade_steps.json",
+    "game/scripts/area_base.gd"
+  ],
+  "brief": "Playtest bug in Stairstep Falls (data/areas/cascade_steps.json): the pools read as floating flat shelves. The channel is only about x -1.75..1.75, but the upper, mid and low `waters` rects span x -2.4..2.4 and hang over the path, and nothing joins the levels. Fix: narrow those three rects to x -1.8..1.8 (leave the plunge pool), and add a `falls` array, one per drop: upper_mid {x0:-1.8,x1:1.8,z:-10.0,top:1.65,bottom:1.1}, mid_low {same x,z:-6.5,top:1.1,bottom:0.55}, low_pool {same x,z:-3.3,top:0.55,bottom:0.0}. AreaBase builds a Node3D `Fall_<id>` per entry: a falling sheet facing +z that starts at the top level, curves forward about 0.25 m and ends at the bottom level, plus a flat foam strip about 0.4 m deep on the lower water. Do NOT edit any existing shader, especially water.gdshader. Test: the three rects are x -1.8..1.8; every pair of touching rects with different levels has a `falls` entry whose z, top and bottom match; in the scene each Fall_<id> exists and its mesh bounds reach from bottom to top within 0.05 m and x0..x1; an area without `falls` has no Fall_ nodes. Write it as `extends RefCounted` with synchronous `func test_x(t)` methods using t.assert_true/assert_eq/assert_near. Reach fields that do not exist yet dynamically so it fails through assertion lines, not parse errors. It must FAIL today.",
+  "checks": [
+    "test -f tests/test_cascade_falls.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

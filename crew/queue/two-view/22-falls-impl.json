@@ -1,0 +1,28 @@
+{
+  "id": "falls-impl",
+  "title": "Cascade waterfalls",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "falls-test",
+    "bridge-fit"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "data/areas/cascade_steps.json",
+    "tests/test_cascade_falls.gd",
+    "tests/test_cascade_steps.gd"
+  ],
+  "context": [
+    "tests/test_cascade_falls.gd",
+    "game/scripts/world/scene_look.gd"
+  ],
+  "brief": "Playtest bug in Stairstep Falls (data/areas/cascade_steps.json): the pools read as floating flat shelves. The channel is only about x -1.75..1.75, but the upper, mid and low `waters` rects span x -2.4..2.4 and hang over the path, and nothing joins the levels. Fix: narrow those three rects to x -1.8..1.8 (leave the plunge pool), and add a `falls` array, one per drop: upper_mid {x0:-1.8,x1:1.8,z:-10.0,top:1.65,bottom:1.1}, mid_low {same x,z:-6.5,top:1.1,bottom:0.55}, low_pool {same x,z:-3.3,top:0.55,bottom:0.0}. AreaBase builds a Node3D `Fall_<id>` per entry: a falling sheet facing +z that starts at the top level, curves forward about 0.25 m and ends at the bottom level, plus a flat foam strip about 0.4 m deep on the lower water. Do NOT edit any existing shader, especially water.gdshader. Implement it in code: vertical pale-blue and white streaks from a small generated texture at 64 px/m, nearest filter, scrolling downward, alpha about 0.8, darkening at night like the rest of the scene (lit, not unshaded). Update tests/test_cascade_steps.gd only where it asserts the old rect widths. You own the test too: fix it only if it is wrong against this brief, never weaken an assertion.",
+  "checks": [
+    "test:tests/test_cascade_falls.gd",
+    "test:tests/test_cascade_steps.gd",
+    "test:tests/test_zones_walkable.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

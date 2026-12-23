@@ -6,6 +6,11 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-23 00:2x (Topher: work through the night)
+- **Topher:** after this run keep going on the project until ~9 AM, knock out more milestones; playtests in batches. Topher then leaves for Pratt with the MSI and playtests over Sunshine/Moonlight.
+- Orchestrator limits: decisions stay Topher's (camera pitch pick is open); nothing pushed; MSI leaves in the morning, so no job may be left mid-flight on it.
+- Power cut ~00:05: run `two-view` re-queued itself and resumed at 00:14; nothing lost.
+
 ## 2026-12-23 early (two-view camera + fish shadows APPROVED and queued; orchestrator: Claude)
 - **Topher:** approved; average sale income unchanged; wading scatters shadows; fix: a failed hidden-fish roll restarts the bite timer (tested).
 - Crew milestone `two-view` (`crew/queue/two-view/`), ends at the pitch renders (35/45/55 deg, stretch vs tilt): **Topher's gate**. Heron scenery pass to the both-views art rules is queued only after the pick. Nothing merged yet.

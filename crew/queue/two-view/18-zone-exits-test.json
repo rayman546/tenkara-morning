@@ -1,0 +1,21 @@
+{
+  "id": "zone-exits-test",
+  "title": "Failing test: Cloudstep water span and bridge exits",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_zone_bridge_exits.gd"
+  ],
+  "context": [
+    "tests/test_zones_walkable.gd",
+    "data/areas/terraced_pool.json",
+    "game/scripts/world/area_geo.gd"
+  ],
+  "brief": "Playtest bugs in Cloudstep Pool (data/areas/terraced_pool.json). (1) The river bed runs to the terrain edges x=-16 and x=16 but the `waters` pool rect stops at +-12.5, so water ends in mid-air: it must span x -16..16. (2) Each footbridge is 6.02 m long over a 2.5-3 m channel, so together they cover the whole island and the far bank, and a 0.28 m deck cannot be left sideways (step limit 0.12 m). Test with AreaGeo.for_area (no scene): the pool rect covers x -16..16; every grid column at x in {-15.5,-14,14,15.5} that has ground below level 0 for z in -8..4 lies inside the rect; walking x=-1.6 north in 0.1 m AreaGeo.move steps from z=4.5 reaches z=-6.2; from the island at (-1.6,-1.9) the angler can walk sideways 1.0 m to x=-2.6 and to x=-0.6; from the far bank at (-1.6,-6.3) the angler can walk sideways 1.0 m both ways; both bridge entries have `fit_length` true. Write it as `extends RefCounted` with synchronous `func test_x(t)` methods using t.assert_true/assert_eq/assert_near. Reach fields that do not exist yet dynamically so it fails through assertion lines, not parse errors. It must FAIL today.",
+  "checks": [
+    "test -f tests/test_zone_bridge_exits.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
