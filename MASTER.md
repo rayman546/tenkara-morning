@@ -6,6 +6,13 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-23 09:3x (`zones-fish` merged to local `main` except terrain-diet; suite 821/0; NOT pushed; orchestrator: Claude)
+- **Built:** fishing lanes in the water at Stairstep Falls and Cloudstep Pool, ground/water/trees past the map edge in both (`edge_apron`), save and continue in the new zones tested, all three new roads walked both ways.
+- **Undone:** the slope-stone shader fix shattered the walls; reverted. Streaks on side slopes stay OPEN.
+- **OPEN, not reproduced:** 25 `!v.is_finite()` engine errors seen once on Heron Reach -> pond (45 min hunt, nothing found).
+- **OPEN:** zones draw 2.8-3.5M primitives (limit 1M), `terrain-diet` running on tomato; Heron Reach has no edge apron and a near-black NE corner at 08:00; blurred trees or grass block the view at some map edges; streaked grass cliff at Cloudstep's west edge.
+- **Topher decides:** the list in the 06:0x entry below, unchanged.
+
 ## 2026-12-23 06:0x (`night-1223` MERGED to local `main`, suite 794/0; NOT pushed; orchestrator: Claude)
 - **Built:** 4 m cliff stone tile (grid gone), waterfalls that read as water, master volume in the pause menu, creel-full message, `docs/provenance.md` + `tools/provenance`, `tools/zone-sweep`, steady light in tools/two-view, `--autoplay natural:<area>`.
 - **Shadow fishing proven in the running game:** Heron Reach, 3 seeds, 60 fish landed, 31 from visible shadows, 0 mismatches (`docs/art/look-notes/shadow-play.md`).
