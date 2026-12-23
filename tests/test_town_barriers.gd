@@ -1,6 +1,6 @@
 extends RefCounted
 # Failing tests for milestone m21-t3b-barrier-visuals (pillar 3 A diorama; pillar 5
-# "unhurried, never punished": friendly road-crew barriers at the six closed exits,
+# "unhurried, never punished": friendly road-crew barriers at the five closed exits,
 # never locked gates). Three checks:
 #   1) the four barrier props (fence, sawhorse, cart of crates, notice board) are
 #      installed as GLBs with a source stamp (kind prop, tools/model-install) and a
@@ -15,7 +15,7 @@ extends RefCounted
 # These tests fail cleanly while game/assets/models has no p_road_barricade_*.glb,
 # town.json 'props' is empty and _build_props ignores "target_height_m".
 #
-# AXES: Godot x right, y up, z toward the camera. The six closed-exit sockets below
+# AXES: Godot x right, y up, z toward the camera. The five closed-exit sockets below
 # are already converted from the terrain kit sockets (Blender -> Godot).
 
 const MODELS_DIR := "res://game/assets/models/"
@@ -29,7 +29,6 @@ const BARRIER_MODELS: Array[String] = [
 
 # Closed-exit sockets in Godot coords (kit sockets converted: Godot = (bx, bz, -by)).
 const CLOSED_EXIT_SOCKETS := {
-	"exit_N": Vector3(0.0, 0.3, -50.0),
 	"exit_S": Vector3(0.0, 0.3, 50.0),
 	"reserved_NE": Vector3(35.57, 0.3, -35.57),
 	"reserved_SE": Vector3(35.57, 0.3, 35.57),
@@ -241,19 +240,19 @@ func test_four_barrier_props_installed_with_source(t) -> void:
 			"%s model must contain a mesh with a non-empty AABB (got %s)" % [name, str(aabb.size)])
 
 
-# 2) data/areas/town.json carries >= 18 prop entries and every closed exit socket
+# 2) data/areas/town.json carries >= 15 prop entries and every closed exit socket
 # gets its friendly road-crew assembly: a fence or sawhorse (target height ~1.2),
 # a cart of crates (~1.3) and a notice board (~1.4) nearby. Both barricade
 # models must appear somewhere in town so the exit lines stay varied.
-func test_town_json_places_barriers_at_all_six_closed_exits(t) -> void:
+func test_town_json_places_barriers_at_five_closed_exits(t) -> void:
 	var area := _load_area(t, "town")
 	var props: Variant = area.get("props")
 	if not (props is Array):
 		t.assert_true(false, "the town area must have a 'props' array")
 		_restore_stream(t)
 		return
-	t.assert_true((props as Array).size() >= 18,
-		"town.json must place at least 18 barrier props (3 per closed exit, got %d)" % (props as Array).size())
+	t.assert_true((props as Array).size() >= 15,
+		"town.json must place at least 15 barrier props (3 per closed exit, got %d)" % (props as Array).size())
 
 	var used_fence := false
 	var used_sawhorse := false
