@@ -143,6 +143,71 @@ func test_zone_materials_carry_use_wall_detile(t) -> void:
 				"town rock material must NOT carry use_wall_detile (opt-in only)")
 
 
+## stone-wide: the shader carries tile_a_metres (default 1.0 = identical
+## output; uv divided by it before sampling tile_a/tile_b), and the wall
+## detile skips its 1 m row shift when tile_a_metres > 1 so whole stones are
+## never cut in half. area_base passes tile_a_metres through from the area
+## json like the other float parameters.
+func test_shader_and_area_base_carry_tile_a_metres(t) -> void:
+	var shader_text := _text(t, SHADER_PATH)
+	t.assert_true(shader_text.contains("uniform float tile_a_metres = 1.0;"),
+		"%s must declare 'uniform float tile_a_metres = 1.0;' (default 1 m = identical output)"
+		% SHADER_PATH)
+	t.assert_true(shader_text.contains("uv / tile_a_metres"),
+		"%s must divide uv by tile_a_metres before sampling tile_a/tile_b" % SHADER_PATH)
+	t.assert_true(shader_text.contains("if (tile_a_metres <= 1.0)"),
+		"%s must guard the wall-detile row shift with tile_a_metres <= 1.0 (no cut stones)"
+		% SHADER_PATH)
+
+	var base_text := _text(t, AREA_BASE_PATH)
+	var passthrough := false
+	for raw_line in base_text.split("\n"):
+		var line := raw_line.strip_edges()
+		if line.begins_with("if spec.has(\"tile_a_metres\"):"):
+			passthrough = true
+	t.assert_true(passthrough,
+		"%s _apply_tile_materials must pass tile_a_metres through from the area json"
+		% AREA_BASE_PATH)
+
+
+## The rock surface of each cliff zone uses the 4 m wide fieldstone tile with
+## tile_a_metres 4.0 (the whole point of the stone-wide job).
+func test_three_zones_use_wide_tile_on_rock(t) -> void:
+	for zone in DETILE_ZONES:
+		var tiles := _area_tiles(t, zone)
+		if tiles.is_empty():
+			continue
+		var rock: Variant = tiles.get("rock", null)
+		t.assert_true(rock is Dictionary, "%s terrain.tiles must have a rock surface" % zone)
+		if rock is not Dictionary:
+			continue
+		t.assert_eq((rock as Dictionary).get("tile_a", null), "tp_fieldstone_wide.png",
+			"%s rock must use tp_fieldstone_wide.png" % zone)
+		t.assert_eq((rock as Dictionary).get("tile_a_metres", null), 4.0,
+			"%s rock must set tile_a_metres 4.0" % zone)
+
+
+## The built rock materials carry tile_a_metres 4.0 for the three cliff zones;
+## town (and everything else) keeps the 1.0 default.
+func test_zone_materials_carry_tile_a_metres(t) -> void:
+	for zone in DETILE_ZONES:
+		var tiles := _area_tiles(t, zone)
+		if tiles.is_empty() or not tiles.has("rock"):
+			continue
+		var mat := _build_rock_material(t, tiles)
+		if mat == null:
+			continue
+		t.assert_eq(mat.get_shader_parameter("tile_a_metres"), 4.0,
+			"%s built rock material must carry tile_a_metres 4.0" % zone)
+
+	var town_tiles := _area_tiles(t, "town")
+	if not town_tiles.is_empty():
+		var town_mat := _build_rock_material(t, town_tiles)
+		if town_mat != null:
+			t.assert_true(town_mat.get_shader_parameter("tile_a_metres") != 4.0,
+				"town rock material must NOT carry tile_a_metres 4.0 (wide tile is cliff-only)")
+
+
 ## Mirrors AreaBase._apply_tile_materials for one 'rock' surface: a bare
 ## MeshInstance3D whose surface material is named "rock" goes through the real
 ## AreaBase code path, returning the built override ShaderMaterial (null on

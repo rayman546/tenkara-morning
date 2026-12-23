@@ -27,7 +27,8 @@
         "use_detile": false
       },
       "rock": {
-        "tile_a": "tp_fieldstone.png",
+        "tile_a": "tp_fieldstone_wide.png",
+        "tile_a_metres": 4.0,
         "use_triplanar": true,
         "use_detile": false,
         "use_wall_detile": true
