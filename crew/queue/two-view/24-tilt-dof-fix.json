@@ -1,0 +1,30 @@
+{
+  "id": "tilt-dof-fix",
+  "title": "Tilted sprite faces the camera; no blur on the angler",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "shadow-bite-fix"
+  ],
+  "owns": [
+    "game/scripts/character_sprite.gd",
+    "game/scripts/area_base.gd",
+    "tests/test_sprite_view_pitch.gd",
+    "tests/test_two_view_camera.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md",
+    "tests/test_sprite_view_pitch.gd",
+    "tests/test_two_view_camera.gd",
+    "game/scripts/character_sprite.gd",
+    "game/scripts/area_base.gd"
+  ],
+  "brief": "Two bugs seen in the fishing-view frames. (1) character_sprite.gd set_view_pitch mode 'tilt' leans the sprite the WRONG way, so it is seen edge-on (at 55 deg nearly invisible). To face a camera above, the top must lean AWAY from the camera: with camera yaw 0 rotation.x is NEGATIVE, -(pitch - 13.3) deg, about the feet, and the sprite must also turn to the camera yaw since the billboard is off. The old test asserted the wrong direction (hand.z > 0.05): correct it to hand.z < -0.05, and add: the dot product of the sprite's facing normal (+z axis) with the direction to a camera at that pitch is greater than 0.95 at 35, 45 and 55 deg. Make sure hand_position() follows and no value is ever non-finite. (2) In the fishing view the depth-of-field blurs the angler's hat at 55 deg: in area_base.gd, while view_blend() > 0 the sharp band must cover the whole angler (feet to hat) and the aim point/fly; the walking view stays as it is. Add a test for the band in tests/test_two_view_camera.gd.",
+  "checks": [
+    "test:tests/test_sprite_view_pitch.gd",
+    "test:tests/test_two_view_camera.gd",
+    "test:tests/test_look_dof_idle.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

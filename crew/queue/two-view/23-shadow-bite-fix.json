@@ -1,0 +1,27 @@
+{
+  "id": "shadow-bite-fix",
+  "title": "Shadow bite tests run on the real Heron Reach",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "falls-impl"
+  ],
+  "owns": [
+    "tests/test_shadow_bite.gd",
+    "game/scripts/fishing/fishing.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md",
+    "tests/test_shadow_bite.gd",
+    "game/scripts/fishing/fishing.gd",
+    "tests/test_shadow_visuals.gd"
+  ],
+  "brief": "4 tests in tests/test_shadow_bite.gd fail: they use made-up area ids (shadow_near_area, ...) with no json file, and Fishing.cast() now calls ensure_shadows(_area_data()), which reloads the area by id, finds no file and drops the shadows. Rework the test setup to use the real area id reed_marsh (its json now has fish_shadows: true and new lane positions; take lane positions from the data, never hard-code them), forcing a fresh model per test by clearing Fishing.shadows and Fishing._shadow_area_id first, and restoring the previous area and tuning afterwards. Keep every existing assertion, above all test_drift_never_goes_dead (chance 0.0, no shadow near: still DRIFTING with a positive bite timer after EVERY expiry, then chance 1.0 gives a rise). The no-flag test may use stream2. Only change fishing.gd if a test on the real area exposes a real bug, and say so in the hand-off.",
+  "checks": [
+    "test:tests/test_shadow_bite.gd",
+    "test:tests/test_shadow_visuals.gd",
+    "test:tests/test_fishing_loop.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

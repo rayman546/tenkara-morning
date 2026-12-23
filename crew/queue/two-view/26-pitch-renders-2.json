@@ -1,0 +1,22 @@
+{
+  "id": "pitch-renders-2",
+  "title": "Clear-morning renders for the camera pitch pick",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "tilt-dof-fix",
+    "two-view-tool-fix"
+  ],
+  "owns": [
+    "docs/art/look-notes/two-view-pitch.md"
+  ],
+  "context": [
+    "tools/two-view"
+  ],
+  "brief": "Repeat the pitch renders with the fixed tool at 08:00 in clear weather. Two spots on reed_marsh: the bank (-5, 5.5) and the pier (-5, 0.0). Pitches 35, 45, 55, each with --sprite stretch and tilt, into ./shots/pitch-renders-2/<bank|pier>_<pitch>_<sprite>/. Rewrite docs/art/look-notes/two-view-pitch.md: list the frames and, only from frames you opened, what looks wrong in each (void, cards turning into lines, angler shape and blur, whether fish shadows are visible and readable, anything covering water). Do not fix anything.",
+  "checks": [
+    "bash -c 'test $(ls shots/pitch-renders-2/*/*.png | wc -l) -ge 36'"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

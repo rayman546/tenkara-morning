@@ -1,0 +1,24 @@
+{
+  "id": "two-view-tool-fix",
+  "title": "tools/two-view: pitch works, clear morning by default",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "shadow-bite-fix"
+  ],
+  "owns": [
+    "tools/two-view"
+  ],
+  "context": [
+    "tools/two-view",
+    "docs/art/look-notes/two-view-pitch.md",
+    "tools/gshot_driver.gd",
+    "game/scripts/world/weather.gd"
+  ],
+  "brief": "Fix tools/two-view. (1) --pitch fails because Game.tuning.get(...) sits inside the expression; use a literal fov of 32.0. (2) Frames came out at 05:00 in the rain: default to 08:00 and clear weather (add --weather, default clear, through the Weather autoload's set_override with the clear weather's id), and apply them before the shots with enough wait for the light to settle. (3) Exit non-zero if any eval fails. Verify with --pitch 35 and --pitch 55 into ./shots/two-view-fix/: open the frames and confirm they differ, show 08:00 in the top bar and no rain.",
+  "checks": [
+    "bash -c 'o=$(mktemp -d); tools/two-view reed_marsh -5 5.5 $o/a --pitch 35 >/dev/null && tools/two-view reed_marsh -5 5.5 $o/b --pitch 55 >/dev/null && ! cmp -s $o/a/reed_marsh_fishing.png $o/b/reed_marsh_fishing.png'"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
