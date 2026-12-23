@@ -1,0 +1,21 @@
+{
+  "id": "stone-tone",
+  "title": "Palest cliff stones stop glaring",
+  "size": "S",
+  "worker": "msi",
+  "deps": [],
+  "owns": [
+    "tools/terraced_pool/make_tiles.py",
+    "tools/tests/test_make_tiles.py",
+    "game/assets/textures/tiles/tp_fieldstone_wide.png"
+  ],
+  "context": [
+    "tools/tests/test_make_tiles.py"
+  ],
+  "brief": "In sunlit frames the palest stones of the tile kind `fieldstone_wide` (tools/terraced_pool/make_tiles.py) glare white beside the brown ones. For this kind only: no stone's base colour may have a max channel above 175, and the spread between the darkest and lightest stone base stays at least 50, so the wall keeps variety. Colours still come from the master palette. Regenerate game/assets/textures/tiles/tp_fieldstone_wide.png with the same seed as now. Add a test in tools/tests/test_make_tiles.py: at most 2% of the pixels of the wide tile have a max channel above 190, the size is 256x256, and `fieldstone` (the 1 m tile) is byte-identical to the committed one.",
+  "checks": [
+    "python3 -m unittest tools/tests/test_make_tiles.py"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

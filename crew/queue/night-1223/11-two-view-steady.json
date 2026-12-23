@@ -1,0 +1,23 @@
+{
+  "id": "two-view-steady",
+  "title": "tools/two-view gives the same light every run",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [
+    "falls-look"
+  ],
+  "owns": [
+    "tools/two-view"
+  ],
+  "context": [
+    "tools/two-view",
+    "game/scripts/world/weather.gd",
+    "game/scripts/world/scene_look.gd"
+  ],
+  "brief": "Two runs of tools/two-view with the same arguments (08:00, clear) sometimes come out dim and cool, sometimes bright and warm, so before/after frames cannot be compared. Likely the weather blend has not finished moving from the random start weather to the clear override, or the clock runs on. Find the cause, then fix it in the tool only: set the override, force the blend to its end (or wait for it), freeze the clock at the hour. Do not change game code. Verify with 4 runs of `tools/two-view cascade_steps 0 5.8`: the mean brightness of the walk frame must agree within 3%.",
+  "checks": [
+    "bash -c 'o=$(mktemp -d); for i in 1 2 3 4; do tools/two-view cascade_steps 0 5.8 $o/$i >/dev/null || exit 1; done; python3 -c \"import sys;from PIL import Image,ImageStat;m=[ImageStat.Stat(Image.open(sys.argv[1]+f\\\"/{i}/cascade_steps_walk.png\\\").convert(\\\"L\\\")).mean[0] for i in (1,2,3,4)];print(m);sys.exit(max(m)>min(m)*1.03)\" $o'"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
