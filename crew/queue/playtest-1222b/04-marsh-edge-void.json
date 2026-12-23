@@ -2,7 +2,7 @@
   "id": "marsh-edge-void",
   "title": "Heron Reach: no grey void band at the bottom of the frame",
   "size": "S",
-  "worker": "any",
+  "worker": "tomato",
   "deps": [],
   "owns": [
     "data/areas/reed_marsh.json"
