@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""two-view: save walking, mid-swing and fishing frames of one spot from one area. Crew tool.
+
+    tools/two-view <area_id> <x> <z> <outdir> [--pitch N] [--sprite stretch|tilt] [--hour H]
+
+Teleports the angler to (x, ground, z) in res://game/scenes/<area_id>.tscn, then forces each of the three
+camera views (area_base.set_view_override: "walk" / "mid" / "fishing"), waits 0.5 s per view and saves
+<outdir>/<area_id>_<view>.png through tools/gshot (hidden window, save-isolated, always kills Godot).
+
+  --pitch N    set the area camera.fishing pitch_deg before the shots (the area's _cam_fishing field via
+               eval; nothing is added to area_base, only existing fields/tuning are touched).
+               Defaults: the area's own camera.fishing data.
+  --sprite     the sprite compensation mode for the fishing view ("stretch" | "tilt"; Game.tuning
+               "fishing_sprite_mode", default "stretch").
+  --hour H     set Clock.hour before the shots (light/ambience follow the hour).
+"""
+import argparse
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+VIEWS = ("walk", "mid", "fishing")
+
+
+def _run_gshot(scenario: dict, outdir: Path) -> int:
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump(scenario, f)
+        name = f.name
+    try:
+        p = subprocess.run([str(ROOT / "tools/gshot"), name, str(outdir)],
+                           capture_output=True, text=True, cwd=ROOT)
+    finally:
+        Path(name).unlink(missing_ok=True)
+    out = (p.stdout + p.stderr).strip()
+    if out:
+        print(out)
+    for line in p.stdout.splitlines():
+        if line.startswith("EVAL ") and '"error"' in line:
+            print(f"FAIL eval error in scenario: {line}")
+            return 1
+    if p.returncode != 0:
+        print(f"FAIL gshot exit {p.returncode}")
+        return 1
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("area_id")
+    ap.add_argument("x", type=float)
+    ap.add_argument("z", type=float)
+    ap.add_argument("outdir")
+    ap.add_argument("--pitch", type=float, default=None)
+    ap.add_argument("--sprite", choices=("stretch", "tilt"), default=None)
+    ap.add_argument("--hour", type=float, default=None)
+    a = ap.parse_args()
+    if not (ROOT / "game/scenes" / f"{a.area_id}.tscn").is_file():
+        print(f"FAIL no scene game/scenes/{a.area_id}.tscn")
+        return 1
+    outdir = Path(a.outdir)
+    if not outdir.is_absolute():
+        outdir = ROOT / outdir
+    outdir.mkdir(parents=True, exist_ok=True)
+
+    steps: list[dict] = [{"wait": 0.5}]
+    # Tuning/overrides first, all via eval on existing fields (nothing added to area_base).
+    # Evals are plain method calls: GDScript Expression neither declares vars nor assigns
+    # through a chained call, so everything goes through set(...)/method calls.
+    if a.sprite is not None:
+        steps.append({"eval": f"Game.tuning.set('fishing_sprite_mode', '{a.sprite}')"})
+    if a.pitch is not None:
+        steps.append({"eval":
+                      "get_tree().current_scene.set('_cam_fishing', {'pitch_deg': %s, "
+                      "'distance_m': 12.0, 'fov': Game.tuning.get('cam_fov', 32.0)})" % a.pitch})
+    if a.hour is not None:
+        steps.append({"eval": f"Clock.set('hour', {a.hour})"})
+    # Teleport the angler onto the spot (ground height from the area's own terrain).
+    steps.append({"eval":
+                  "get_tree().current_scene.get('_angler').set('position', "
+                  f"Vector3({a.x}, get_tree().current_scene.get('_angler').geo.ground_y({a.x}, {a.z}), {a.z}))"})
+    steps.append({"wait": 0.5})
+    for view in VIEWS:
+        steps.append({"eval": f"get_tree().current_scene.set_view_override('{view}')"})
+        steps.append({"wait": 0.5})
+        steps.append({"shot": f"{a.area_id}_{view}"})
+    rc = _run_gshot({"scene": f"res://game/scenes/{a.area_id}.tscn", "steps": steps}, outdir)
+    if rc != 0:
+        return rc
+    for view in VIEWS:
+        png = outdir / f"{a.area_id}_{view}.png"
+        if not png.is_file():
+            print(f"FAIL missing {png}")
+            return 1
+        print(f"TWO-VIEW {png}  <- READ it")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
