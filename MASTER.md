@@ -6,10 +6,16 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-23 14:4x (`stuck-fix` MERGED to local `main`, suite 831/0; NOT pushed; crew idle; orchestrator: Claude)
+- Heron notch cell repaired; `AreaGeo` lets a truly boxed-in angler step out in the pressed direction (never at ordinary walls); replayed Topher's exact spot with real keys: frozen on the old build, walks free on the new one.
+- `!v.is_finite()` flood solved: a refilled fish shadow under the pier got no water height and a NaN position; now hidden there (1029 errors -> 0).
+- Lesson: `crew run` stalls at start when the MSI is offline; use `--workers tomato`.
+- **Waiting on Topher:** push; camera (liked the swing at Heron's 50 deg) and stretch vs tilt; casts outside lanes; trophies; unreachable spots.
+
 ## 2026-12-23 12:1x (Topher playtest; main pushed `da24438`; orchestrator: Claude)
 - **Topher:** got stuck for good while wading in at Heron Reach (-0.11, 3.57), could not continue. Fish shadows work; the camera swing "feels pretty dang good".
 - Cause: one-cell notch in the height grid at the bank edge; the pothole guard misses edges. The same log shows the `!v.is_finite()` flood that last night's hunt could not reproduce.
-- **Running:** `crew/queue/stuck-fix/` (no-traps, nonfinite-2), tomato only; Topher travels to Pratt with the MSI.
+- Queued as `crew/queue/stuck-fix/`, tomato only; Topher travels to Pratt with the MSI.
 
 ## 2026-12-23 10:5x (`terrain-diet` MERGED to local `main`, suite 824/0; NOT pushed; crew idle; orchestrator: Claude)
 - Zone ground slimmed, rock kept byte-exact (first try damaged the walls and was redone). Primitives at spawn, 08:00: Cloudstep 3.51M -> 2.12M, Stairstep 2.76M -> 1.14M, Heron 3.32M -> 1.96M. Still over the 1M limit: rest is rock plus ferns, flowerbeds and trees (instancing/LOD job, not queued).
