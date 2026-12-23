@@ -55,7 +55,12 @@
   "camera": {
     "offset_y": 5.0,
     "offset_z": 11.0,
-    "look_y": 2.4
+    "look_y": 2.4,
+    "fishing": {
+      "pitch_deg": 50.0,
+      "distance_m": 12.0,
+      "fov": 32.0
+    }
   },
   "look": {
     "dof_band_far_m": 9.0,

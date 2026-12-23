@@ -189,8 +189,10 @@ func test_blend_holds_idle_no_move_and_releases_on_move(t) -> void:
 	_engage(f, area, REED_AIM)
 	_settle(area)
 	t.assert_near(float(area.call("view_blend")), 1.0, 0.01, "setup: blend must reach 1")
-	# Back to IDLE with no movement: the fishing view must hold.
-	f.call("_set_state", "IDLE")
+	# Back to IDLE with no movement: the fishing view must hold. reset() is the
+	# real "return to IDLE" path (Game.load_area uses it; it clears the aim),
+	# while cancel_aim keeps the aim locked — that fingerprint is what releases.
+	f.call("reset")
 	_settle(area, 30)
 	t.assert_near(float(area.call("view_blend")), 1.0, 0.01,
 			"returning to IDLE without moving must stay engaged")
@@ -274,6 +276,9 @@ func test_stream2_without_fishing_camera_never_changes(t) -> void:
 	var cam_d: Dictionary = DataLoader.load_area("stream2").get("camera", {})
 	t.assert_true(not cam_d.has("fishing"), "stream2 must keep its camera data without 'fishing'")
 	g.call("load_area", "stream2")
+	# Clean Fishing state first: a previous test may have left it AIMING, and
+	# the walk-view baseline below must not see that residue.
+	f.call("reset")
 	var area := _spawn_area(STREAM2_SCENE)
 	if area == null:
 		t.assert_true(false, "stream2 must instantiate")

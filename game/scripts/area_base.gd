@@ -8,6 +8,8 @@ const _LineChainScript := preload("res://game/scripts/fishing/line_chain.gd")
 const _FightCuesScript := preload("res://game/scripts/fishing/fight_cues.gd")
 const _WeatherFxScript := preload("res://game/scripts/world/weather_fx.gd")
 const _ROD_LINE_CFG_PATH := "res://data/rod_line.json"
+## Two-view swing duration (design: "blend about 0.7 s, smoothstep").
+const _VIEW_BLEND_S := 0.7
 
 
 ## Camera-facing ribbon mesh. This engine build does NOT bind
@@ -32,6 +34,24 @@ var _angler: Angler = null
 var _camera: Camera3D = null
 var _cam_offset: Vector3 = Vector3(0.0, 4.2, 6.0)
 var _cam_look_y: float = 0.85
+## Two-view camera (docs/design/2026-12-22-two-view-camera-fish-shadows.md):
+## area data "camera.fishing" = {pitch_deg, distance_m, fov}. Empty = today's
+## single walk view everywhere (stream2 and every area without the key).
+var _cam_fishing: Dictionary = {}
+## Walk-view fov (tuning cam_fov), captured at build time as the blend base.
+var _cam_base_fov: float = 32.0
+## Linear 0..1 progress toward the fishing view; view_blend() smoothsteps it.
+var _view_blend_raw: float = 0.0
+## set_view_override(): "" (automatic), "walk", "fishing", "mid" (snap + hold).
+var _view_override: String = ""
+## Engaged while the Fishing state is out of IDLE; while IDLE it holds only
+## until the angler moves (or the aim is cancelled — see _on_fishing_state_changed).
+var _view_engaged: bool = false
+## Angler position at engagement: moving away from it while IDLE releases.
+var _view_move_anchor: Vector3 = Vector3.ZERO
+## Set by set_view_override(): the next frame places the camera exactly on the
+## blended target instead of gliding ("snaps immediately, holds").
+var _view_snap: bool = false
 
 var _rod_mesh: ImmediateMesh = null
 var _rod_node: MeshInstance3D = null
@@ -176,6 +196,10 @@ func _enter_tree() -> void:
 	# daylight blend from the current hour on its first tick.
 	_sleep_applied = false
 	_last_daylight_hour = -1.0
+	# Two-view camera: a fresh instance starts on the walk view, never engaged.
+	_view_blend_raw = 0.0
+	_view_override = ""
+	_view_engaged = false
 
 
 ## The occlusion bubble reads the player position from global shader params
@@ -305,6 +329,8 @@ func _process(delta: float) -> void:
 			_release_fight_mouse_capture()
 		elif _fight_mouse_mode() == "relative" and not _fight_mouse_captured:
 			_capture_fight_mouse()
+	if not _cam_fishing.is_empty() and f != null:
+		_update_two_view_state(f, f_state, delta)
 	if _talking_npc != null:
 		look_target = (_angler.global_position + _talking_npc.global_position) * 0.5 + Vector3(0.0, _cam_look_y, 0.0)
 		desired_offset = _cam_offset + Vector3(0.0, 0.4, 2.4)
@@ -325,7 +351,41 @@ func _process(delta: float) -> void:
 	# Camera floor is relative to the angler: the camera never sinks below
 	# angler y + 1.8 (was an absolute 1.8, wrong on raised ground).
 	target_pos.y = maxf(target_pos.y, _angler.global_position.y + 1.8)
-	_camera.global_position = _camera.global_position.lerp(target_pos, minf(1.0, delta * 8.0))
+	# Two-view camera: blend position, look target and fov onto the overhead
+	# fishing view (camera.fishing in the area data); absent = today's view.
+	var view_s: float = 0.0
+	if not _cam_fishing.is_empty():
+		view_s = _view_smoothstep(_view_blend_raw)
+		var fish_pitch_deg := float(_cam_fishing.get("pitch_deg", 50.0))
+		var fish_dist := float(_cam_fishing.get("distance_m", 12.0))
+		var fish_fov := float(_cam_fishing.get("fov", _cam_base_fov))
+		var fish_offset := Vector3(
+			0.0,
+			fish_dist * sin(deg_to_rad(fish_pitch_deg)),
+			fish_dist * cos(deg_to_rad(fish_pitch_deg)))
+		if yaw_rad != 0.0:
+			fish_offset = fish_offset.rotated(Vector3.UP, yaw_rad)
+		# Look target: midpoint of angler and aim point (the fish while fighting).
+		var fish_aim: Vector3 = Vector3.ZERO
+		if f != null:
+			fish_aim = f.get_fish_world_pos() if f_state == "FIGHTING" else f.get_aim_pos()
+		var fish_look: Vector3 = _angler.global_position.lerp(fish_aim, 0.5)
+		if view_s > 0.0:
+			target_pos = target_pos.lerp(fish_look + fish_offset, view_s)
+			look_target = look_target.lerp(fish_look, view_s)
+		_camera.fov = lerpf(_cam_base_fov, fish_fov, view_s)
+		# Overhead sprite correction: the angler sprite stretches for the current
+		# blended pitch every frame ("fishing_sprite_mode" tuning, default "stretch").
+		var body := _angler.get_node_or_null("SpriteLayers/Body") as CharacterSprite
+		if body != null and body.has_method("set_view_pitch"):
+			body.set_view_pitch(
+				lerpf(CharacterSprite.WALK_PITCH_DEG, fish_pitch_deg, view_s),
+				str(Game.tuning.get("fishing_sprite_mode", "stretch")))
+	var pos_lerp := minf(1.0, delta * 8.0)
+	if _view_snap:
+		pos_lerp = 1.0
+		_view_snap = false
+	_camera.global_position = _camera.global_position.lerp(target_pos, pos_lerp)
 	_camera.look_at(look_target)
 	var dof_idle: bool = f_state != "AIMING" and f_state != "DRIFTING" and f_state != "RISING" and f_state != "FIGHTING"
 	update_dof_focus(_dof_focus_point(f_state), _angler.global_position, delta, dof_idle)
@@ -337,6 +397,9 @@ func _process(delta: float) -> void:
 	# the children keep their world x and slide past the angler when he walks.
 	if _foreground != null and _camera != null:
 		_foreground.global_position.z = _camera.global_position.z - _look.foreground_depth_m()
+		# The strip fades out in the fishing view (past blend 0.5): up there it
+		# would sit between the overhead camera and the water it must not cover.
+		_foreground.visible = _view_smoothstep(_view_blend_raw) <= 0.5
 
 
 ## Living-world clock: once per frame while playing (not paused, no modal open)
@@ -1126,6 +1189,15 @@ func _face_toward_fly() -> void:
 
 
 func _on_fishing_state_changed(st: String) -> void:
+	# Two-view camera: a return to IDLE with the aim still locked and the lane
+	# cleared is an aim cancel (cancel_aim's fingerprint — reset() zeroes the
+	# aim, resolve_catch keeps the lane): release the fishing view.
+	if st == "IDLE" and _view_engaged and not _cam_fishing.is_empty():
+		var f_chk := get_tree().root.get_node_or_null("Fishing")
+		if f_chk != null and str(f_chk.get("active_lane_id")) == "":
+			var aim_p: Vector3 = f_chk.call("get_aim_pos")
+			if aim_p.length_squared() > 0.000001:
+				_view_engaged = false
 	if st == "FIGHTING":
 		# Fresh fight: reset the relative accumulator and capture the mouse for
 		# relative-mode steering (only when the mouse is the active device, so
@@ -3778,6 +3850,11 @@ func _build_camera(data: Dictionary) -> void:
 	_camera = Camera3D.new()
 	_camera.name = "Camera3D"
 	_camera.fov = float(Game.tuning.get("cam_fov", 32.0))
+	_cam_base_fov = _camera.fov
+	# Optional overhead fishing view: {"pitch_deg", "distance_m", "fov"}.
+	# Absent = the single walk view (today's behaviour everywhere else).
+	var fish_raw: Variant = cam_cfg.get("fishing", null)
+	_cam_fishing = fish_raw as Dictionary if typeof(fish_raw) == TYPE_DICTIONARY else {}
 	_camera.attributes = _look.make_camera_attributes()
 	# Interior cutaway (Option A): no near DOF indoors — the close walls/ceiling
 	# must not smear the cutaway view.
@@ -3798,3 +3875,54 @@ func _build_camera(data: Dictionary) -> void:
 ## Current camera yaw in degrees (0.0 with no zones; zones ease it per area data).
 func get_camera_yaw_deg() -> float:
 	return _camera_zones.current_yaw_deg if _camera_zones != null else 0.0
+
+
+## Smoothstep of the linear blend progress (the 0.7 s swing easing).
+static func _view_smoothstep(t: float) -> float:
+	var x := clampf(t, 0.0, 1.0)
+	return x * x * (3.0 - 2.0 * x)
+
+
+## Two-view blend, 0 (walk view) .. 1 (overhead fishing view), smoothstepped.
+## Areas without camera.fishing stay at 0 forever.
+func view_blend() -> float:
+	return _view_smoothstep(_view_blend_raw)
+
+
+## Force the view: "" resumes automatic behaviour, "walk"/"fishing" snap to
+## 0/1 and "mid" snaps to 0.5; each snaps immediately and holds.
+func set_view_override(v: String) -> void:
+	_view_override = v
+	match v:
+		"fishing":
+			_view_blend_raw = 1.0
+			_view_engaged = true
+		"mid":
+			_view_blend_raw = 0.5
+		"walk":
+			_view_blend_raw = 0.0
+			_view_engaged = false
+		_:
+			pass
+	_view_snap = true
+
+
+## Automatic two-view state: engage when the Fishing state leaves IDLE (AIMING
+## onward); while IDLE hold only while the angler has not moved from the
+## engagement anchor. Ramps the linear blend toward its target over 0.7 s.
+## Overrides snap and hold (set_view_override), so they skip the ramp.
+func _update_two_view_state(f: Node, f_state: String, delta: float) -> void:
+	if _view_override != "":
+		return
+	if f_state != "IDLE":
+		_view_engaged = true
+		_view_move_anchor = _angler.global_position
+	elif _view_engaged:
+		if _angler.global_position.distance_to(_view_move_anchor) > 0.05:
+			_view_engaged = false
+	var target := 1.0 if _view_engaged else 0.0
+	var step := delta / _VIEW_BLEND_S
+	if _view_blend_raw < target:
+		_view_blend_raw = minf(target, _view_blend_raw + step)
+	elif _view_blend_raw > target:
+		_view_blend_raw = maxf(target, _view_blend_raw - step)
