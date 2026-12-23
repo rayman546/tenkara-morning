@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""terrain-diet: slim a zone terrain glb without moving its surface.
+
+    tools/terrain-diet <in.glb> <out.glb> [--max-tris 60000] [--points 2000]
+
+Blender headless (`blender -b -P tools/terrain-diet -- in.glb out.glb`; running the
+file directly re-execs itself under blender). The mesh is split per material, the
+coplanar faces merged with a limited dissolve (~1 degree, so dissolve can never
+cross a material boundary), and if the result is still above --max-tris a collapse
+decimate runs with the outer border and every material boundary protected (vertex
+group, weight 1.0 = untouched), then the mesh is triangulated. Normals are NOT
+recalculated: the mesh stays flat-shaded, the shading the glb already had (these
+open surfaces must not be auto-recalculated, they flip).
+
+Before writing <out.glb> the surface is ray-checked: 2000 random points sampled on
+the OLD mesh get a vertical ray cast onto the NEW mesh; the hit must be within
+0.02 m of the old surface and at most 1% of the points may miss by up to 0.05 m
+(cliffs). The outer border vertex heights must not move. If either check fails the
+old glb is kept (exit 1). Exports with the same node name, mesh name and material
+names as the input.
+"""
+import math
+import os
+import random
+import sys
+from pathlib import Path
+
+if "bpy" not in sys.modules:  # re-exec under headless blender
+    os.execv("/usr/bin/blender", ["/usr/bin/blender", "-b", "-P", os.path.abspath(__file__),
+                                  "--"] + sys.argv[1:])
+
+import bpy  # noqa: E402
+from mathutils import Vector  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
+from mathutils.kdtree import KDTree  # noqa: E402
+
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+SRC, DST = Path(argv[0]), Path(argv[1])
+MAX_TRIS = 60000
+POINTS = 2000
+TIGHT, LOOSE = 0.02, 0.05
+BORDER_EPS = 0.001
+if "--max-tris" in argv:
+    MAX_TRIS = int(argv[argv.index("--max-tris") + 1])
+if "--points" in argv:
+    POINTS = int(argv[argv.index("--points") + 1])
+
+
+def tri_count(obj) -> int:
+    obj.data.calc_loop_triangles()
+    return len(obj.data.loop_triangles)
+
+
+def edge_face_materials(obj) -> dict:
+    out: dict = {}
+    for poly in obj.data.polygons:
+        for key in poly.edge_keys:
+            out.setdefault((min(key), max(key)), []).append(poly.material_index)
+    return out
+
+
+def open_edge_count(obj) -> int:
+    counts: dict = {}
+    for poly in obj.data.polygons:
+        for key in poly.edge_keys:
+            key = (min(key), max(key))
+            counts[key] = counts.get(key, 0) + 1
+    return sum(1 for v in counts.values() if v == 1)
+
+
+def border_verts(obj) -> list[int]:
+    """Vertex indices on the outer border (one face) or a material boundary."""
+    keep: set[int] = set()
+    for (va, vb), mats in edge_face_materials(obj).items():
+        if len(mats) == 1 or len(set(mats)) > 1:
+            keep.add(va)
+            keep.add(vb)
+    return sorted(keep)
+
+
+def match_positions(tree: KDTree, wanted: list[Vector]) -> list[int]:
+    """Vertex indices whose position equals one of `wanted` (dissolve only drops
+    verts, never moves them, so positions survive it)."""
+    out: list[int] = []
+    for co in wanted:
+        _c, idx, dist = tree.find(co)
+        if dist < 1e-6:
+            out.append(idx)
+    return sorted(set(out))
+
+
+def border_move(obj, old_pos: dict[int, Vector]) -> float:
+    """Largest 3D move of previously-kept verts (matched by index is wrong after
+    decimate deletes verts, so match each old position to its nearest new vertex)."""
+    if not old_pos:
+        return 0.0
+    tree = KDTree(len(obj.data.vertices))
+    for i, v in enumerate(obj.data.vertices):
+        tree.insert(v.co, i)
+    tree.balance()
+    worst = 0.0
+    for co in old_pos.values():
+        _co, _idx, dist = tree.find(co)
+        worst = max(worst, dist)
+    return worst
+
+
+def main() -> int:
+    random.seed(7)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=str(SRC))
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    if len(meshes) != 1:
+        print(f"DIET FAIL {SRC}: expected one mesh object, got {len(meshes)}")
+        return 1
+    obj = meshes[0]
+    node_name, mesh_name = obj.name, obj.data.name
+    # The shipped glb carries duplicated verts (unwelded: ~358k one-face edges), so
+    # weld first — same positions, no surface move — or border detection and the
+    # decimate both work on cracked topology.
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.remove_doubles(threshold=1e-5)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    print(f"DIET {SRC.name}: welded to {len(obj.data.vertices)} verts, "
+          f"{open_edge_count(obj)} open edges")
+    keep_pos = [obj.data.vertices[i].co.copy() for i in border_verts(obj)]
+    open_old = open_edge_count(obj)
+    old_tris = []
+    obj.data.calc_loop_triangles()
+    for lt in obj.data.loop_triangles:
+        old_tris.append((obj.data.polygons[lt.polygon_index].material_index,
+                         tuple(obj.data.vertices[i].co.copy() for i in lt.vertices)))
+    before = len(old_tris)
+
+    # 1) split per material, limited dissolve (~1 deg) inside each part.
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.separate(type="MATERIAL")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for p in [o for o in bpy.context.scene.objects if o.type == "MESH"]:
+        bpy.context.view_layer.objects.active = p
+        for q in bpy.context.selected_objects:
+            q.select_set(False)
+        p.select_set(True)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.dissolve_limited(angle_limit=math.radians(1.0), delimit={"NORMAL"})
+        bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.ops.object.select_all(action="SELECT")
+    bpy.ops.object.join()
+    obj = [o for o in bpy.context.scene.objects if o.type == "MESH"][0]
+    for p in obj.data.polygons:
+        p.use_smooth = False
+    after_dissolve = tri_count(obj)
+    print(f"DIET {SRC.name}: {before} tris -> {after_dissolve} after limited dissolve")
+
+    # 2) collapse decimate if still over budget; border + material boundaries kept.
+    if after_dissolve > MAX_TRIS:
+        base = obj.data
+        tree = KDTree(len(base.vertices))
+        for i, v in enumerate(base.vertices):
+            tree.insert(v.co, i)
+        tree.balance()
+        keep = {i: base.vertices[i].co.copy() for i in match_positions(tree, keep_pos)}
+        print(f"DIET {SRC.name}: verts {len(base.vertices)} keep {len(keep)}")
+        ratio = min(1.0, (MAX_TRIS - 2000) / float(after_dissolve))
+        # invert=True + weight 1.0 = the group is fully protected (probe-verified);
+        # the group must be (re)created after every data swap: weights live in the mesh.
+        obj.data = base.copy()
+        vg = obj.vertex_groups.new(name="protect")
+        vg.add(sorted(keep), 1.0, "REPLACE")
+        mod = obj.modifiers.new(name="diet", type="DECIMATE")
+        mod.decimate_type = "COLLAPSE"
+        mod.ratio = ratio
+        mod.vertex_group = "protect"
+        mod.invert_vertex_group = True
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        moved = border_move(obj, keep)
+        tris = tri_count(obj)
+        print(f"DIET {SRC.name}: collapse ratio {ratio:.3f} -> {tris} tris, border moved {moved:.5f} m")
+        if tris > MAX_TRIS or moved > BORDER_EPS:
+            print(f"DIET FAIL {SRC}: decimate could not keep the border under budget, old glb kept")
+            return 1
+
+    # 3) triangulate, flat shading only (never recalculate normals).
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.quads_convert_to_tris(quad_method="SHORTEST_DIAGONAL", ngon_method="BEAUTY")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for p in obj.data.polygons:
+        p.use_smooth = False
+    after = tri_count(obj)
+    print(f"DIET {SRC.name}: {after} tris after triangulate")
+
+    # 4) fidelity: vertical rays on 2000 old-surface points + border heights.
+    new_tree = BVHTree.FromObject(obj, bpy.context.evaluated_depsgraph_get())
+    print(f"DIET {SRC.name}: open edges old {open_old} new {open_edge_count(obj)}")
+    tight_bad = loose_bad = misses = 0
+    miss_mats: dict = {}
+    for _ in range(POINTS):
+        mat_i, (a, b, c) = old_tris[random.randrange(len(old_tris))]
+        u, v = random.random(), random.random()
+        if u + v > 1.0:
+            u, v = 1.0 - u, 1.0 - v
+        p = a + (b - a) * u + (c - a) * v
+        hit = new_tree.ray_cast(Vector((p.x, p.y, p.z + 5.0)), Vector((0.0, 0.0, -1.0)))
+        if hit[0] is None:
+            misses += 1
+            miss_mats[mat_i] = miss_mats.get(mat_i, 0) + 1
+            continue
+        d = abs(hit[0].z - p.z)
+        if d > TIGHT:
+            loose_bad += 1
+            if d > LOOSE:
+                tight_bad += 1
+    print(f"DIET {SRC.name}: rays {POINTS}, misses {misses} mats {miss_mats}, >{TIGHT} m {loose_bad}, "
+          f">{LOOSE} m {tight_bad}")
+    if misses or tight_bad or loose_bad > POINTS // 100:
+        print(f"DIET FAIL {SRC}: surface moved, old glb kept")
+        return 1
+
+    # 5) export: same node/mesh/material names, flat normals.
+    obj.name = node_name
+    for m in list(bpy.data.meshes):  # orphan datablocks would steal the exact name
+        if m.users == 0:
+            bpy.data.meshes.remove(m)
+    obj.data.name = mesh_name
+    for o in list(bpy.context.scene.objects):
+        if o is not obj:
+            bpy.data.objects.remove(o)
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    DST.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=str(DST), export_format="GLB", use_selection=True,
+                              export_normals=True, export_apply=False)
+    print(f"DIET OK {SRC.name}: {before} -> {after} tris, written {DST}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
