@@ -1,0 +1,23 @@
+{
+  "id": "wire-town",
+  "title": "Town: open the north exit to Cloudstep Pool",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "wire-test"
+  ],
+  "owns": [
+    "data/areas/town.json"
+  ],
+  "context": [
+    "tests/test_zone_wiring.gd",
+    "tests/test_town_exits.gd",
+    "data/areas/town.json"
+  ],
+  "brief": "WIRING RULES (Topher 2026-12-22): three proof zones become real areas, ids unchanged, display names change: terraced_pool = 'Cloudstep Pool' (north road; town exit_N opens to it), cascade_steps = 'Stairstep Falls' (west, beyond upper Cedar Brook: stream2 gets an exit sign to it), reed_marsh = 'Heron Reach' (east, beyond Circumference Pond: circumference_pond gets an exit sign to it). Each zone gets ONE return sign `to_<parent>` (parent: terraced_pool->town, cascade_steps->stream2, reed_marsh->circumference_pond) near its spawn. Signposts use this schema (copy town.json exit_W/exit_E): {id,label,pos[x,y,z],target_area,target_scene (res://game/scenes/<id>.tscn),target_spawn[x,y,z] (where the angler arrives in the TARGET area, on walkable ground inside its bounds, wading depth <= 0.55 m, at least 1.5 m from its return sign so he does not instantly re-trigger it),model,target_height_m 2.1,rot_y}. Models: res://game/assets/models/signpost.glb (board points east/right) and signpost_w.glb (board points west/left), with rot_y -90 like the existing town signs; pick the model by the direction the destination lies. A sign stands on dry walkable ground (depth <= 0, ground_y finite, within bounds) at the far edge of the area in the direction of its destination, on the north side of any road/path, reachable on foot from the area's spawn under the real movement rule (AreaGeo.move, geo_max_step 0.12). Keep one-line JSON style in the area files. Edit data/areas/town.json ONLY: turn signpost exit_N from a closed barrier into an open exit to terraced_pool (status 'open', label 'Cloudstep Pool', target_area 'terraced_pool', target_scene 'res://game/scenes/terraced_pool.tscn', target_spawn = the zone's spawn [0.0, 0.55, 6.0], direction N, branch alpine, a signpost model and target_height_m like exit_W, remove the closed-barrier message). Keep exit_S closed. Check how tests/test_town_exits.gd and the town exit barrier code treat open vs closed N exits and keep tests/test_town_exits.gd passing without editing it, unless it asserts exit_N is closed, in which case report that in your notes instead of editing it.",
+  "checks": [
+    "test:tests/test_town_exits.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

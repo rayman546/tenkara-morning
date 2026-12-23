@@ -1,0 +1,22 @@
+{
+  "id": "wire-pond",
+  "title": "Circumference Pond: add the east exit sign to Heron Reach",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "wire-test"
+  ],
+  "owns": [
+    "data/areas/circumference_pond.json"
+  ],
+  "context": [
+    "tests/test_zone_wiring.gd",
+    "data/areas/circumference_pond.json"
+  ],
+  "brief": "WIRING RULES (Topher 2026-12-22): three proof zones become real areas, ids unchanged, display names change: terraced_pool = 'Cloudstep Pool' (north road; town exit_N opens to it), cascade_steps = 'Stairstep Falls' (west, beyond upper Cedar Brook: stream2 gets an exit sign to it), reed_marsh = 'Heron Reach' (east, beyond Circumference Pond: circumference_pond gets an exit sign to it). Each zone gets ONE return sign `to_<parent>` (parent: terraced_pool->town, cascade_steps->stream2, reed_marsh->circumference_pond) near its spawn. Signposts use this schema (copy town.json exit_W/exit_E): {id,label,pos[x,y,z],target_area,target_scene (res://game/scenes/<id>.tscn),target_spawn[x,y,z] (where the angler arrives in the TARGET area, on walkable ground inside its bounds, wading depth <= 0.55 m, at least 1.5 m from its return sign so he does not instantly re-trigger it),model,target_height_m 2.1,rot_y}. Models: res://game/assets/models/signpost.glb (board points east/right) and signpost_w.glb (board points west/left), with rot_y -90 like the existing town signs; pick the model by the direction the destination lies. A sign stands on dry walkable ground (depth <= 0, ground_y finite, within bounds) at the far edge of the area in the direction of its destination, on the north side of any road/path, reachable on foot from the area's spawn under the real movement rule (AreaGeo.move, geo_max_step 0.12). Keep one-line JSON style in the area files. Edit data/areas/circumference_pond.json ONLY: add a signpost `to_heron_reach` (label 'Heron Reach', open, east direction, signpost.glb) at the walkable far east edge of the pond area (bounds x -14..14; east side, dry flat ground reachable from spawn, not on the pier spit or the angler's stance spot), target_area reed_marsh, target_spawn [-5.0, 0.55, 5.5]. Keep the existing `to_town` sign. Keep every other pond test passing.",
+  "checks": [
+    "test:tests/test_circumference_pond.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

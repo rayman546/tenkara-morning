@@ -1,0 +1,23 @@
+{
+  "id": "wire-test",
+  "title": "Failing test: the three zones are wired into the world graph",
+  "size": "M",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_zone_wiring.gd"
+  ],
+  "context": [
+    "tests/test_area_reachability.gd",
+    "tests/test_town_exits.gd",
+    "tests/test_zones_walkable.gd",
+    "tests/test_stream2_return_walk.gd",
+    "game/scripts/world/area_geo.gd"
+  ],
+  "brief": "WIRING RULES (Topher 2026-12-22): three proof zones become real areas, ids unchanged, display names change: terraced_pool = 'Cloudstep Pool' (north road; town exit_N opens to it), cascade_steps = 'Stairstep Falls' (west, beyond upper Cedar Brook: stream2 gets an exit sign to it), reed_marsh = 'Heron Reach' (east, beyond Circumference Pond: circumference_pond gets an exit sign to it). Each zone gets ONE return sign `to_<parent>` (parent: terraced_pool->town, cascade_steps->stream2, reed_marsh->circumference_pond) near its spawn. Signposts use this schema (copy town.json exit_W/exit_E): {id,label,pos[x,y,z],target_area,target_scene (res://game/scenes/<id>.tscn),target_spawn[x,y,z] (where the angler arrives in the TARGET area, on walkable ground inside its bounds, wading depth <= 0.55 m, at least 1.5 m from its return sign so he does not instantly re-trigger it),model,target_height_m 2.1,rot_y}. Models: res://game/assets/models/signpost.glb (board points east/right) and signpost_w.glb (board points west/left), with rot_y -90 like the existing town signs; pick the model by the direction the destination lies. A sign stands on dry walkable ground (depth <= 0, ground_y finite, within bounds) at the far edge of the area in the direction of its destination, on the north side of any road/path, reachable on foot from the area's spawn under the real movement rule (AreaGeo.move, geo_max_step 0.12). Keep one-line JSON style in the area files. Write tests/test_zone_wiring.gd (RefCounted, synchronous, `func test_x(t)`, `t.assert_true`; load area jsons like tests/test_area_reachability.gd and build AreaGeo like tests/test_zones_walkable.gd). One test function per link: test_town_to_cloudstep, test_stream2_to_stairstep, test_pond_to_heron. Each asserts: (1) the parent area has a signpost id `exit_N` (town) or `to_stairstep_falls` / `to_heron_reach` (stream2 / circumference_pond) with status 'open' (town exit_N must no longer be closed; keep its label 'Cloudstep Pool' and direction N), target_area/target_scene naming the zone and the scene file existing; (2) target_spawn is inside the zone's bounds on walkable ground (finite ground_y, depth <= 0.55); (3) the zone has a return signpost `to_town` / `to_stream2` / `to_circumference_pond` targeting the parent area with a target_spawn inside the parent's bounds on walkable dry ground; (4) both signs (the parent's and the zone's) are reachable on foot: breadth-first search over 0.25 m cells using AreaGeo.move (step 0.12) from the area's spawn reaches within 1.0 m of the sign; (5) the zone's display `name` equals the new name above. Also test_names: area json `name` of terraced_pool / cascade_steps / reed_marsh are 'Cloudstep Pool' / 'Stairstep Falls' / 'Heron Reach'. It must FAIL today through assertion lines only.",
+  "checks": [
+    "test -f tests/test_zone_wiring.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

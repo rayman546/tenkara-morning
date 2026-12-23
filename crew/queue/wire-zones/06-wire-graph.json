@@ -1,0 +1,27 @@
+{
+  "id": "wire-graph",
+  "title": "Un-shelve the zones in the reachability guard and update DESIGN",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "wire-town",
+    "wire-stream2",
+    "wire-pond",
+    "wire-zones"
+  ],
+  "owns": [
+    "tests/test_area_reachability.gd",
+    "DESIGN.md"
+  ],
+  "context": [
+    "tests/test_area_reachability.gd",
+    "DESIGN.md"
+  ],
+  "brief": "In tests/test_area_reachability.gd remove terraced_pool, cascade_steps and reed_marsh from SHELVED and delete the comment sentence about terraced_pool being a standalone proof zone (the rest of the file unchanged). In DESIGN.md section 'World map (current, Topher 2026-12-13)': N now leads to **Cloudstep Pool** (terraced_pool, area 3, alpine), W continues beyond upper Cedar Brook to **Stairstep Falls** (cascade_steps, running water, harder), E continues beyond Circumference Pond to **Heron Reach** (reed_marsh, still water); S (Coast Road) stays closed; ids unchanged, names are placeholders until Topher renames; ecology borrowed from the pond for now. Run the full area graph test.",
+  "checks": [
+    "test:tests/test_area_reachability.gd",
+    "test:tests/test_zone_wiring.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

@@ -1,0 +1,27 @@
+{
+  "id": "wire-zones",
+  "title": "Zones: new display names and return signs",
+  "size": "M",
+  "worker": "any",
+  "deps": [
+    "wire-test"
+  ],
+  "owns": [
+    "data/areas/terraced_pool.json",
+    "data/areas/cascade_steps.json",
+    "data/areas/reed_marsh.json"
+  ],
+  "context": [
+    "tests/test_zone_wiring.gd",
+    "tests/test_zones_walkable.gd",
+    "data/areas/terraced_pool.json"
+  ],
+  "brief": "WIRING RULES (Topher 2026-12-22): three proof zones become real areas, ids unchanged, display names change: terraced_pool = 'Cloudstep Pool' (north road; town exit_N opens to it), cascade_steps = 'Stairstep Falls' (west, beyond upper Cedar Brook: stream2 gets an exit sign to it), reed_marsh = 'Heron Reach' (east, beyond Circumference Pond: circumference_pond gets an exit sign to it). Each zone gets ONE return sign `to_<parent>` (parent: terraced_pool->town, cascade_steps->stream2, reed_marsh->circumference_pond) near its spawn. Signposts use this schema (copy town.json exit_W/exit_E): {id,label,pos[x,y,z],target_area,target_scene (res://game/scenes/<id>.tscn),target_spawn[x,y,z] (where the angler arrives in the TARGET area, on walkable ground inside its bounds, wading depth <= 0.55 m, at least 1.5 m from its return sign so he does not instantly re-trigger it),model,target_height_m 2.1,rot_y}. Models: res://game/assets/models/signpost.glb (board points east/right) and signpost_w.glb (board points west/left), with rot_y -90 like the existing town signs; pick the model by the direction the destination lies. A sign stands on dry walkable ground (depth <= 0, ground_y finite, within bounds) at the far edge of the area in the direction of its destination, on the north side of any road/path, reachable on foot from the area's spawn under the real movement rule (AreaGeo.move, geo_max_step 0.12). Keep one-line JSON style in the area files. Edit the three zone area jsons ONLY: set `name` to 'Cloudstep Pool' / 'Stairstep Falls' / 'Heron Reach'; add each zone's return signpost near its spawn on dry walkable ground at the edge toward its parent (terraced_pool `to_town` on the south bank, facing town to the south; cascade_steps `to_stream2` model signpost.glb on its east side; reed_marsh `to_circumference_pond` signpost_w.glb on its west side), with target_spawn: town [0.0, 0.3, -46.5]; stream2 [-15.5, 0.25, 0.0]; circumference_pond [12.0, 0.3, 0.0] (verify each is walkable dry ground in the target area using its height grid and adjust within 2 m if not, and say so in your notes). Keep tests/test_zones_walkable.gd, test_terraced_pool.gd, test_cascade_steps.gd and test_reed_marsh.gd passing.",
+  "checks": [
+    "test:tests/test_zones_walkable.gd",
+    "test:tests/test_cascade_steps.gd",
+    "test:tests/test_reed_marsh.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
