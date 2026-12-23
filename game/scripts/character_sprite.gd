@@ -17,6 +17,8 @@ var _char: String = ""
 var _base_dir: String = ""
 var _view_pitch_deg: float = WALK_PITCH_DEG
 var _view_pitch_mode: String = "stretch"
+## Camera yaw (deg) the tilt mode turns to; the billboard is off there, so nothing else faces it.
+var _view_cam_yaw_deg: float = 0.0
 signal anim_finished(anim_name: String)
 
 func setup(char_name: String) -> void:
@@ -68,19 +70,30 @@ func _view_stretch_factor() -> float:
 ## mode "stretch": scale.y = cos(13.3)/cos(pitch) about the node origin — the origin IS the feet
 ## (bottom pixel row), so the feet and the wading waterline stay at the same world point; the
 ## drawn hand scales by the same factor in hand_position().
-## mode "tilt": scale 1, the billboard is dropped and the sprite leans back toward the camera
-## (+z side) about the feet by (pitch - 13.3) deg; hand_position() rotates the hand about the feet.
-func set_view_pitch(pitch_deg: float, mode: String) -> void:
+## mode "tilt": scale 1, the billboard is dropped; the sprite leans its top AWAY from a camera
+## above (negative X rotation about the feet takes +Y toward -Z, away from the +z camera side)
+## by (pitch - 13.3) deg and turns to the camera yaw (the billboard no longer does); cam_yaw_deg
+## is the camera azimuth in degrees (0 = straight ahead). hand_position() applies the same
+## transform to the drawn hand. Non-finite pitch falls back to the walking pitch.
+func set_view_pitch(pitch_deg: float, mode: String, cam_yaw_deg: float = 0.0) -> void:
+	if not is_finite(pitch_deg):
+		pitch_deg = WALK_PITCH_DEG
 	_view_pitch_deg = pitch_deg
 	_view_pitch_mode = mode
+	_view_cam_yaw_deg = cam_yaw_deg if is_finite(cam_yaw_deg) else 0.0
 	if mode == "tilt":
 		billboard = BaseMaterial3D.BILLBOARD_DISABLED
 		scale = Vector3.ONE
-		rotation.x = deg_to_rad(pitch_deg - WALK_PITCH_DEG)   # +X rotation takes +Y toward +Z (camera side)
+		transform.basis = _tilt_basis()
 	else:
 		billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-		rotation.x = 0.0
+		rotation = Vector3.ZERO
 		scale = Vector3(1.0, _view_stretch_factor(), 1.0)
+
+## The tilt-mode transform: lean by (13.3 - pitch) deg about the feet (the top moves away from
+## the camera), then yaw to the camera azimuth (yaw * lean: lean first, then turn).
+func _tilt_basis() -> Basis:
+	return (Basis(Vector3.UP, deg_to_rad(_view_cam_yaw_deg)) * Basis(Vector3.RIGHT, deg_to_rad(WALK_PITCH_DEG - _view_pitch_deg))).orthonormalized()
 
 func get_world_height_m() -> float:
 	var cell: Array = manifest.get("cell", [64, 64])
@@ -159,7 +172,10 @@ func hand_position() -> Vector3:
 	var x: float = -float(h[0]) if flip_h else float(h[0])
 	var off := right * x + Vector3.UP * float(h[1])
 	if _view_pitch_mode == "tilt":
-		off = Basis(Vector3.RIGHT, deg_to_rad(_view_pitch_deg - WALK_PITCH_DEG)) * off
+		off = _tilt_basis() * off
 	else:
 		off.y *= _view_stretch_factor()
-	return global_position + off
+	var p := global_position + off
+	if not is_finite(p.x) or not is_finite(p.y) or not is_finite(p.z):
+		return global_position
+	return p

@@ -2,7 +2,8 @@ extends RefCounted
 # Two-view camera sprite correction tests (docs/design/2026-12-22-two-view-camera-fish-shadows.md):
 # a BILLBOARD_FIXED_Y sprite loses height as the camera swings overhead, so CharacterSprite gains
 # set_view_pitch(pitch_deg, mode) with 'stretch' (scale.y = cos(13.3)/cos(pitch), feet fixed, hand
-# scaled) and 'tilt' (scale 1, lean back toward the camera about the feet, hand rotates).
+# scaled) and 'tilt' (scale 1, the top leans AWAY from the camera above about the feet, hand
+# rotates with the same transform, sprite turns to the camera yaw since the billboard is off).
 # Red until the build lands; the new API is reached dynamically (has_method + assert) so it fails
 # through assertion lines, not parse errors.
 
@@ -45,8 +46,8 @@ func test_sprite_view_pitch_stretch_scales_and_keeps_feet(t) -> void:
 	c.free()
 
 
-# Tilt: scale stays 1; the sprite leans back toward the camera about the feet, so the hand moves
-# toward the camera (+z is the camera side) and loses height.
+# Tilt: scale stays 1; the sprite leans its top AWAY from the camera about the feet (the camera
+# sits on +z), so the hand moves to -z and loses height.
 func test_sprite_view_pitch_tilt_leans_toward_camera(t) -> void:
 	var c := _make_sprite(t)
 	if c == null:
@@ -59,8 +60,33 @@ func test_sprite_view_pitch_tilt_leans_toward_camera(t) -> void:
 	c.call("set_view_pitch", 50.0, "tilt")
 	t.assert_eq(c.scale, Vector3.ONE, "tilt must keep the sprite scale at 1")
 	var hand: Vector3 = c.hand_position()
-	t.assert_true(hand.z > 0.05, "tilt must move the hand toward the camera (+z), got %s" % str(hand))
+	t.assert_true(hand.z < -0.05, "tilt must move the hand away from the camera (-z), got %s" % str(hand))
+	t.assert_true(is_finite(hand.x) and is_finite(hand.y) and is_finite(hand.z),
+			"hand_position must stay finite after tilt, got %s" % str(hand))
 	t.assert_true(hand.y < hand0, "tilt must lower the hand about the feet, got y=%s baseline=%s" % [str(hand.y), str(hand0)])
+	c.free()
+
+
+# Tilt must face the overhead camera: at 35/45/55 deg the sprite's +z facing normal dotted with
+# the direction to a camera at that pitch must stay > 0.95, and hand_position() must follow the
+# tilt with finite values.
+func test_sprite_view_pitch_tilt_faces_overhead_camera(t) -> void:
+	var c := _make_sprite(t)
+	if c == null:
+		return
+	t.assert_true(c.has_method("set_view_pitch"), "CharacterSprite.set_view_pitch(pitch_deg, mode) must exist")
+	if not c.has_method("set_view_pitch"):
+		c.free()
+		return
+	for pitch in [35.0, 45.0, 55.0]:
+		c.call("set_view_pitch", pitch, "tilt")
+		var cam_dir := Vector3(0.0, sin(deg_to_rad(pitch)), cos(deg_to_rad(pitch))).normalized()
+		var dot: float = c.global_transform.basis.z.dot(cam_dir)
+		t.assert_true(dot > 0.95, "tilt at %s deg must face the camera: normal dot cam_dir > 0.95, got %s" % [str(pitch), str(dot)])
+		var hand := c.hand_position()
+		t.assert_true(is_finite(hand.x) and is_finite(hand.y) and is_finite(hand.z),
+				"hand_position must stay finite after tilt at %s deg, got %s" % [str(pitch), str(hand)])
+		t.assert_true(hand.z < -0.05, "hand_position must follow the tilt away from the camera at %s deg, got %s" % [str(pitch), str(hand)])
 	c.free()
 
 

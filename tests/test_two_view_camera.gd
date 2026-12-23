@@ -305,3 +305,70 @@ func test_stream2_without_fishing_camera_never_changes(t) -> void:
 	t.assert_near(cam.fov, float(g.get("tuning").get("cam_fov", 32.0)), 0.001,
 			"stream2 fov must stay the tuning cam_fov")
 	area.free()
+
+## look.json with the area's own "look" overrides merged on top.
+func _look_for_area(area_id: String) -> Dictionary:
+	var out := {}
+	var lf := FileAccess.open("res://data/look.json", FileAccess.READ)
+	if lf != null:
+		var parsed: Variant = JSON.parse_string(lf.get_as_text())
+		if parsed is Dictionary:
+			out = parsed as Dictionary
+	var af := FileAccess.open("res://data/areas/%s.json" % area_id, FileAccess.READ)
+	if af != null:
+		var ap: Variant = JSON.parse_string(af.get_as_text())
+		if ap is Dictionary and ap.get("look") is Dictionary:
+			for k in (ap.get("look") as Dictionary).keys():
+				out[str(k)] = (ap.get("look") as Dictionary)[k]
+	return out
+
+
+# The fishing-view DOF band (blend > 0) must cover the WHOLE angler (feet to hat) and the aim
+# point, so the overhead camera never blurs the hat; the walk view keeps today's band.
+func test_fishing_view_dof_band_covers_angler_and_aim(t) -> void:
+	var g := _game()
+	var f := _fishing()
+	if g == null or f == null:
+		t.assert_true(false, "Game/Fishing autoload missing")
+		return
+	g.call("load_area", "reed_marsh")
+	f.call("reset")
+	var area := _spawn_area(REED_MARSH_SCENE)
+	if area == null or not area.has_method("view_blend"):
+		t.assert_true(false, "reed_marsh area with view_blend() must exist")
+		if area != null:
+			area.free()
+		return
+	_settle(area)
+	var cam := _camera_of(area)
+	var angler := _angler_of(area)
+	if cam == null or angler == null:
+		t.assert_true(false, "area must have _camera and _angler")
+		area.free()
+		return
+	var attr := cam.attributes as CameraAttributesPractical
+	t.assert_true(attr != null, "camera must carry CameraAttributesPractical for DOF")
+	if attr == null:
+		area.free()
+		return
+	var look := _look_for_area("reed_marsh")
+	# Walk view (blend 0): today's idle band, angler distance + dof_idle_band_far_m.
+	var da := cam.global_position.distance_to(angler.global_position)
+	t.assert_near(attr.dof_blur_far_distance, da + float(look.get("dof_idle_band_far_m", 8.0)), 0.3,
+			"walk view must keep today's idle band")
+	_engage(f, area, REED_AIM)
+	_settle(area)
+	t.assert_near(float(area.call("view_blend")), 1.0, 0.01, "setup: blend must reach 1")
+	# Fishing view: the band must span feet, hat and the aim point.
+	var body := angler.get_node_or_null("SpriteLayers/Body") as CharacterSprite
+	var top_m: float = body.get_world_height_m() * body.scale.y if body != null else 1.75
+	var feet_d := cam.global_position.distance_to(angler.global_position)
+	var hat_d := cam.global_position.distance_to(angler.global_position + Vector3.UP * top_m)
+	var aim_d := cam.global_position.distance_to(f.get_aim_pos())
+	var lo := minf(minf(feet_d, hat_d), aim_d)
+	var hi := maxf(maxf(feet_d, hat_d), aim_d)
+	t.assert_true(attr.dof_blur_near_distance <= lo + 0.01,
+			"fishing-view near edge must cover the nearest of feet/hat/aim, got %s vs %s" % [str(attr.dof_blur_near_distance), str(lo)])
+	t.assert_true(attr.dof_blur_far_distance >= hi - 0.01,
+			"fishing-view far edge must cover the farthest of feet/hat/aim, got %s vs %s" % [str(attr.dof_blur_far_distance), str(hi)])
+	area.free()
