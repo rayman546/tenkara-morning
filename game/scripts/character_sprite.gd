@@ -4,6 +4,8 @@ extends Sprite3D
 ##   var c := CharacterSprite.new(); add_child(c); c.setup("angler"); c.play("walk"); c.set_facing(Vector2(1, 0))
 ## Facing is a SCREEN-space direction (x right, y down). Side views face LEFT in the art, so facing right mirrors them.
 const ROOT := "res://game/assets/characters/"
+## Walking-view camera pitch (DESIGN "Look & camera canon"); the identity for set_view_pitch().
+const WALK_PITCH_DEG := 13.3
 var manifest: Dictionary = {}
 var anim: String = "idle"
 var view: String = "front"
@@ -13,6 +15,8 @@ var _t: float = 0.0
 var _cache: Dictionary = {}
 var _char: String = ""
 var _base_dir: String = ""
+var _view_pitch_deg: float = WALK_PITCH_DEG
+var _view_pitch_mode: String = "stretch"
 signal anim_finished(anim_name: String)
 
 func setup(char_name: String) -> void:
@@ -52,6 +56,31 @@ func setup_from_dir(dir_path: String) -> void:
 	offset = Vector2(0, float(anchor[1]) - float(cell[1]) / 2.0)   # lift so the feet sit on the node origin
 	play(anim)
 
+
+## Vertical stretch applied to the sprite body at the current view pitch: 1/cos(pitch) relative
+## to the 13.3 deg walking pitch (1.0 there), clamped so an almost-vertical camera cannot explode.
+func _view_stretch_factor() -> float:
+	var c := cos(deg_to_rad(clampf(_view_pitch_deg, -80.0, 80.0)))
+	return clampf(cos(deg_to_rad(WALK_PITCH_DEG)) / maxf(c, 0.05), 0.25, 8.0)
+
+## Overhead-view correction (docs/design/2026-12-22-two-view-camera-fish-shadows.md): a
+## BILLBOARD_FIXED_Y sprite loses height as the camera swings overhead.
+## mode "stretch": scale.y = cos(13.3)/cos(pitch) about the node origin — the origin IS the feet
+## (bottom pixel row), so the feet and the wading waterline stay at the same world point; the
+## drawn hand scales by the same factor in hand_position().
+## mode "tilt": scale 1, the billboard is dropped and the sprite leans back toward the camera
+## (+z side) about the feet by (pitch - 13.3) deg; hand_position() rotates the hand about the feet.
+func set_view_pitch(pitch_deg: float, mode: String) -> void:
+	_view_pitch_deg = pitch_deg
+	_view_pitch_mode = mode
+	if mode == "tilt":
+		billboard = BaseMaterial3D.BILLBOARD_DISABLED
+		scale = Vector3.ONE
+		rotation.x = deg_to_rad(pitch_deg - WALK_PITCH_DEG)   # +X rotation takes +Y toward +Z (camera side)
+	else:
+		billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		rotation.x = 0.0
+		scale = Vector3(1.0, _view_stretch_factor(), 1.0)
 
 func get_world_height_m() -> float:
 	var cell: Array = manifest.get("cell", [64, 64])
@@ -128,4 +157,9 @@ func hand_position() -> Vector3:
 	if hands.has(anim) and hands[anim].has(view) and frame_index < hands[anim][view].size():
 		h = hands[anim][view][frame_index]
 	var x: float = -float(h[0]) if flip_h else float(h[0])
-	return global_position + right * x + Vector3.UP * float(h[1])
+	var off := right * x + Vector3.UP * float(h[1])
+	if _view_pitch_mode == "tilt":
+		off = Basis(Vector3.RIGHT, deg_to_rad(_view_pitch_deg - WALK_PITCH_DEG)) * off
+	else:
+		off.y *= _view_stretch_factor()
+	return global_position + off
