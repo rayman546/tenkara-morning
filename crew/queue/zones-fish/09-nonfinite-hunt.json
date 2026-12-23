@@ -1,0 +1,32 @@
+{
+  "id": "nonfinite-hunt",
+  "title": "Find the '!v.is_finite()' errors around Heron Reach",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "travel-check",
+    "cloudstep-lanes"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "game/scripts/character_sprite.gd",
+    "game/scripts/world/scene_look.gd",
+    "game/scripts/world/foreground_props.gd",
+    "game/scripts/fishing/fish_shadows.gd",
+    "tests/test_nonfinite.gd",
+    "docs/art/look-notes/nonfinite.md"
+  ],
+  "context": [
+    "docs/art/look-notes/zones-travel.md",
+    "tests/scenarios/zones_travel.json",
+    "game/scripts/area_base.gd"
+  ],
+  "brief": "The travel scenario printed 25 `ERROR: Condition \"!v.is_finite()\" is true.` lines while leaving reed_marsh for circumference_pond. Reproduce with the smallest gshot scenario (reed_marsh, walk to the sign, press E, wait), and check whether it also happens on the other roads. Find the source by elimination, for example by checking transforms, camera position, fov and depth-of-field values, billboard scale, shadow meshes and shader globals for non-finite values each frame in a scratch script. Suspects: the two-view blend or look target while the scene is being swapped, a zero-length direction being normalised, or a sprite scale of zero. Fix the cause at its source (no blanket is_finite guard that hides it), add tests/test_nonfinite.gd for the exact case (extends RefCounted, func test_x(t)), and show that the scenario prints none after the fix. Write the cause and the before and after counts in docs/art/look-notes/nonfinite.md. If you cannot find it, say so there with what you ruled out. WARNING: never print data/areas/*_height.json.",
+  "checks": [
+    "test:tests/test_nonfinite.gd",
+    "test:tests/test_two_view_camera.gd",
+    "test -f docs/art/look-notes/nonfinite.md"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
