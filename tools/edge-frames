@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+"""edge-frames: walking frames from the edges and corners of one area's bounds. Crew tool.
+
+    tools/edge-frames <area_id> <outdir> [--hour H] [--weather W]
+
+Playtest problems get missed because nobody looks from the map edges. This tool finds the reachable
+spot nearest to each of the 4 corners and 4 side middles of the area `bounds` (reusing the flood fill
+of tools/zone_sweep.gd: 0.25 m grid inside bounds, walkable = finite ground + dry/wadeable under
+AreaGeo's depth rule, directed passability via the real AreaGeo.move() rule, forward flood from
+spawn), teleports the angler there, and saves the WALKING view of each through tools/two-view's
+method: steady light = weather override applied BEFORE the hour jump, Weather.blend forced to its
+end (1.0), clock paused at the hour, leftover rain/snow emitters cleared; then
+area_base.set_view_override("walk") and one shot per spot.
+
+Defaults: hour 8.0, weather "clear" (08:00 clear). Output files: <outdir>/<area_id>_<slot>_walk.png
+for slots corner_minx_minz, corner_maxx_minz, corner_minx_maxz, corner_maxx_maxz,
+side_midx_minz, side_minx_midz, side_maxx_midz, side_midx_maxz.
+
+The flood fill runs in a temporary GDScript helper written to .crew-scratch/ (removed after the run;
+the heightmap JSONs are only ever loaded in code, never printed). Shots go through tools/gshot
+(hidden window, save-isolated, always kills Godot). Set GSHOT_FAST=1 for bot-speed runs.
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRATCH = ROOT / ".crew-scratch"
+
+# (slot file-name, human label, which bounds point it targets)
+SLOTS = [
+    ("corner_minx_minz", "corner(min_x, min_z)"),
+    ("corner_maxx_minz", "corner(max_x, min_z)"),
+    ("corner_minx_maxz", "corner(min_x, max_z)"),
+    ("corner_maxx_maxz", "corner(max_x, max_z)"),
+    ("side_midx_minz", "side(mid_x, min_z)"),
+    ("side_minx_midz", "side(min_x, mid_z)"),
+    ("side_maxx_midz", "side(max_x, mid_z)"),
+    ("side_midx_maxz", "side(mid_x, max_z)"),
+]
+
+# Flood fill adapted from tools/zone_sweep.gd (same CELL, walkable/edge/reach rules).
+# Reads the area id from env EDGE_AREA; prints "EDGE-SPOTS {json}" on success, exits 0.
+HELPER_GD = r'''extends SceneTree
+# edge-frames helper: reachable spot nearest to each bounds corner/side-mid. NEVER prints heightmaps.
+const CELL := 0.25
+const EDGE_EPS := 1e-4
+const TIMEOUT_S := 240.0
+
+var _elapsed := 0.0
+var _done := false
+
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _process(delta: float) -> bool:
+	_elapsed += delta
+	if not _done and _elapsed >= TIMEOUT_S:
+		printerr("EDGE-FRAMES HELPER TIMEOUT after %.0fs" % TIMEOUT_S)
+		_done = true
+		quit(1)
+		return true
+	return false
+
+
+func _run() -> void:
+	var area_id := OS.get_environment("EDGE_AREA")
+	var data := DataLoader.load_dict("res://data/areas/%s.json" % area_id)
+	if data.is_empty():
+		printerr("EDGE-SPOTS-FAIL no area json")
+		_done = true; quit(1); return
+	var geo := AreaGeo.for_area(data)
+	if not geo.has_terrain():
+		printerr("EDGE-SPOTS-FAIL no terrain")
+		_done = true; quit(1); return
+	var b: Dictionary = data.get("bounds", {})
+	if b.is_empty():
+		printerr("EDGE-SPOTS-FAIL no bounds")
+		_done = true; quit(1); return
+	var x0 := float(b.get("min_x", 0.0))
+	var x1 := float(b.get("max_x", 0.0))
+	var z0 := float(b.get("min_z", 0.0))
+	var z1 := float(b.get("max_z", 0.0))
+	var nx := int(round((x1 - x0) / CELL)) + 1
+	var nz := int(round((z1 - z0) / CELL)) + 1
+	var count := nx * nz
+
+	# Node heights once (terrain + bridges + decks, exactly what move() sees).
+	var heights := PackedFloat32Array()
+	heights.resize(count)
+	for iz in nz:
+		for ix in nx:
+			heights[iz * nx + ix] = geo.ground_y(x0 + float(ix) * CELL, z0 + float(iz) * CELL)
+
+	# Walkable: finite ground and dry or wadeable under the real depth rule.
+	var wade_max := float(geo.get("_wade_max_depth"))
+	var walkable := PackedByteArray()
+	walkable.resize(count)
+	for i in count:
+		var h: float = heights[i]
+		if is_finite(h):
+			var ix := i % nx
+			var iz := i / nx
+			if geo.depth(x0 + float(ix) * CELL, z0 + float(iz) * CELL) <= wade_max:
+				walkable[i] = 1
+
+	# Directed passability: edge cell -> neighbour via the real move() rule.
+	var edges := PackedByteArray()
+	edges.resize(count * 4)
+	for i in count:
+		if walkable[i] == 0:
+			continue
+		var ix := i % nx
+		var iz := i / nx
+		var from := Vector3(x0 + float(ix) * CELL, heights[i], z0 + float(iz) * CELL)
+		for d in 4:
+			var j := _neighbour(i, d, nx, nz)
+			if j < 0 or walkable[j] == 0:
+				continue
+			var jx := j % nx
+			var jz := j / nx
+			var step := Vector2(float(jx - ix) * CELL, float(jz - iz) * CELL)
+			var next := geo.move(from, step)
+			if absf(next.x - (x0 + float(jx) * CELL)) < EDGE_EPS \
+					and absf(next.z - (z0 + float(jz) * CELL)) < EDGE_EPS:
+				edges[i * 4 + d] = 1
+
+	# Forward flood from spawn over directed edges.
+	var spawn_arr: Array = data.get("spawn", [0.0, 0.0, 0.0])
+	var start := _snap_to_walkable(Vector2(float(spawn_arr[0]), float(spawn_arr[2])),
+			x0, z0, nx, nz, walkable, heights)
+	if start < 0:
+		printerr("EDGE-SPOTS-FAIL spawn has no walkable cell")
+		_done = true; quit(1); return
+	var reached := PackedByteArray()
+	reached.resize(count)
+	var frontier: Array[int] = [start]
+	reached[start] = 1
+	while not frontier.is_empty():
+		var cur: int = frontier[frontier.size() - 1]
+		frontier.pop_back()
+		for d in 4:
+			var j := _neighbour(cur, d, nx, nz)
+			if j < 0 or reached[j] != 0 or edges[cur * 4 + d] == 0:
+				continue
+			reached[j] = 1
+			frontier.push_back(j)
+
+	# Nearest reachable cell to each of the 8 bounds targets (lowest index wins ties).
+	var midx := (x0 + x1) * 0.5
+	var midz := (z0 + z1) * 0.5
+	var targets := {
+		"corner_minx_minz": Vector2(x0, z0),
+		"corner_maxx_minz": Vector2(x1, z0),
+		"corner_minx_maxz": Vector2(x0, z1),
+		"corner_maxx_maxz": Vector2(x1, z1),
+		"side_midx_minz": Vector2(midx, z0),
+		"side_minx_midz": Vector2(x0, midz),
+		"side_maxx_midz": Vector2(x1, midz),
+		"side_midx_maxz": Vector2(midx, z1),
+	}
+	var out := {}
+	for key in targets:
+		var tv: Vector2 = targets[key]
+		var best := -1
+		var bestd := 1e18
+		for i in count:
+			if reached[i] == 0:
+				continue
+			var p := Vector2(x0 + float(i % nx) * CELL, z0 + float(i / nx) * CELL)
+			var d: float = (tv - p).length_squared()
+			if d < bestd:
+				bestd = d
+				best = i
+		if best < 0:
+			printerr("EDGE-SPOTS-FAIL no reachable cell at all")
+			_done = true; quit(1); return
+		out[key] = [x0 + float(best % nx) * CELL, z0 + float(best / nx) * CELL]
+	print("EDGE-SPOTS ", JSON.stringify(out))
+	_done = true
+	quit(0)
+
+
+func _neighbour(i: int, d: int, nx: int, nz: int) -> int:
+	var ix := i % nx
+	var iz := i / nx
+	var nix := ix + (1 if d == 0 else -1 if d == 1 else 0)
+	var niz := iz + (1 if d == 2 else -1 if d == 3 else 0)
+	if nix < 0 or niz < 0 or nix >= nx or niz >= nz:
+		return -1
+	return niz * nx + nix
+
+
+func _snap_to_walkable(p: Vector2, x0: float, z0: float, nx: int, nz: int,
+		walkable: PackedByteArray, heights: PackedFloat32Array) -> int:
+	# Nearest walkable cell to p (spiralling out, max ~4 m); -1 when none. (zone_sweep.gd)
+	var best_ix := clampi(int(round((p.x - x0) / CELL)), 0, nx - 1)
+	var best_iz := clampi(int(round((p.y - z0) / CELL)), 0, nz - 1)
+	if walkable[best_iz * nx + best_ix] != 0:
+		return best_iz * nx + best_ix
+	for r in range(1, 17):
+		for dz in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if absi(dx) != r and absi(dz) != r:
+					continue
+				var ix := best_ix + dx
+				var iz := best_iz + dz
+				if ix < 0 or iz < 0 or ix >= nx or iz >= nz:
+					continue
+				if walkable[iz * nx + ix] != 0:
+					return iz * nx + ix
+	return -1
+'''
+
+
+def _spots_for(area_id: str) -> dict | None:
+	SCRATCH.mkdir(exist_ok=True)
+	helper = SCRATCH / "edge-frames-helper.gd"
+	helper.write_text(HELPER_GD)
+	env = dict(os.environ, EDGE_AREA=area_id)
+	try:
+		p = subprocess.run(["godot", "--headless", "--path", str(ROOT), "-s", str(helper)],
+				capture_output=True, text=True, cwd=ROOT, env=env)
+	finally:
+		helper.unlink(missing_ok=True)
+	if p.returncode != 0:
+		print(f"FAIL flood fill exit {p.returncode}: {(p.stderr or p.stdout).strip()[-500:]}")
+		return None
+	for line in p.stdout.splitlines():
+		if line.startswith("EDGE-SPOTS "):
+			return json.loads(line[len("EDGE-SPOTS "):])
+	print(f"FAIL no EDGE-SPOTS line in helper output: {p.stdout.strip()[-500:]}")
+	return None
+
+
+def _run_gshot(scenario: dict, outdir: Path) -> int:
+	with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+		json.dump(scenario, f)
+		name = f.name
+	try:
+		p = subprocess.run([str(ROOT / "tools/gshot"), name, str(outdir)],
+				capture_output=True, text=True, cwd=ROOT)
+	finally:
+		Path(name).unlink(missing_ok=True)
+	out = (p.stdout + p.stderr).strip()
+	if out:
+		print(out)
+	for line in p.stdout.splitlines():
+		if line.startswith("EVAL ") and '"error"' in line:
+			print(f"FAIL eval error in scenario: {line}")
+			return 1
+	if p.returncode != 0:
+		print(f"FAIL gshot exit {p.returncode}")
+		return 1
+	return 0
+
+
+def main() -> int:
+	ap = argparse.ArgumentParser(description=__doc__,
+				formatter_class=argparse.RawDescriptionHelpFormatter)
+	ap.add_argument("area_id")
+	ap.add_argument("outdir")
+	ap.add_argument("--hour", type=float, default=8.0)
+	ap.add_argument("--weather", default="clear")
+	a = ap.parse_args()
+	if not (ROOT / "game/scenes" / f"{a.area_id}.tscn").is_file():
+		print(f"FAIL no scene game/scenes/{a.area_id}.tscn")
+		return 1
+	outdir = Path(a.outdir)
+	if not outdir.is_absolute():
+		outdir = ROOT / outdir
+	outdir.mkdir(parents=True, exist_ok=True)
+
+	slots = _spots_for(a.area_id)
+	if slots is None:
+		return 1
+	for slot, _label in SLOTS:
+		if slot not in slots:
+			print(f"FAIL helper did not return slot {slot}")
+			return 1
+
+	steps: list[dict] = [{"wait": 0.5}]
+	# Steady light, same method as tools/two-view: weather override BEFORE the hour jump,
+	# blend forced to its end, clock paused, leftover precipitation cleared.
+	steps.append({"eval": f"Weather.set_override('{a.weather}')"})
+	steps.append({"wait": 0.3})
+	steps.append({"eval": f"Clock.set('hour', {a.hour})"})
+	steps.append({"eval": "Weather.set('blend', 1.0)"})
+	steps.append({"eval": "Clock.set('paused', true)"})
+	for part in ("_rain", "_snow"):
+		steps.append({"eval":
+				f"get_tree().current_scene.get('_weather_fx').get('{part}').set('emitting', false)"})
+		steps.append({"eval":
+				f"get_tree().current_scene.get('_weather_fx').get('{part}').set('amount_ratio', 0.0)"})
+		steps.append({"eval":
+				f"get_tree().current_scene.get('_weather_fx').get('{part}').restart()"})
+	steps.append({"wait": 0.3})
+	for slot, _label in SLOTS:
+		x, z = slots[slot]
+		steps.append({"eval":
+				"get_tree().current_scene.get('_angler').set('position', "
+				f"Vector3({x!r}, get_tree().current_scene.get('_angler')"
+				f".geo.ground_y({x!r}, {z!r}), {z!r}))"})
+		steps.append({"wait": 1.0})
+		steps.append({"eval": "get_tree().current_scene.set_view_override('walk')"})
+		steps.append({"wait": 0.5})
+		steps.append({"shot": f"{a.area_id}_{slot}_walk"})
+	rc = _run_gshot({"scene": f"res://game/scenes/{a.area_id}.tscn", "steps": steps}, outdir)
+	if rc != 0:
+		return rc
+	missing = False
+	for slot, label in SLOTS:
+		png = outdir / f"{a.area_id}_{slot}_walk.png"
+		if not png.is_file():
+			print(f"FAIL missing {png}")
+			missing = True
+			continue
+		print(f"EDGE-FRAME {png}  <- {label}  <- READ it")
+	return 1 if missing else 0
+
+
+if __name__ == "__main__":
+	sys.exit(main())
