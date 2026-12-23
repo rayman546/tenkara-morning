@@ -58,9 +58,9 @@ def height(x, z):
     south = dz >= hw
     west_edge = -8.5 + 0.35 * noise1(z * 1.1, 3.0)
     dwest = x - west_edge                          # >0 east of the west terrace edge
-    n_w = max(1, int(round((MID - BANK) / RISE)))
-    kw = np.clip(np.floor(dwest / RUN), 0, n_w)
-    west_h = np.where(dwest <= 0, MID, MID - (MID - BANK) * kw / n_w)
+    # walkable descent: 5 steps of 0.11 m (geo_max_step is 0.12 m), 0.4 m treads
+    kw = np.clip(np.floor(dwest / 0.4), 0, 5)
+    west_h = np.where(dwest <= 0, MID, MID - 0.11 * kw)
     h = np.where(south, west_h, h)
     # south bank outer hedge rim (hide the edge): rises past z = 7.5
     rim_s = np.clip((z - 7.6) / 2.4, 0, 1)
@@ -80,7 +80,8 @@ def height(x, z):
     far_h = np.where(dwall <= 0, BANK, courses(dwall, BANK, FAR))
     # stair: x in [4.4, 6.0]: treads 0.5 m, rises RISE
     on_stair = (x >= 4.4) & (x <= 6.0)
-    stair_h = BANK + RISE * np.clip(np.floor(np.maximum(dn - 0.4, 0) / 0.5) + (dn > 0.4), 0, 5)
+    # walkable stair: 11 steps of 0.10 m with 0.4 m treads (0.55 -> 1.65); geo_max_step is 0.12 m
+    stair_h = BANK + 0.10 * np.clip(np.floor(np.maximum(dn - 0.4, 0) / 0.4) + (dn > 0.4), 0, 11)
     far_h = np.where(on_stair, np.minimum(stair_h, FAR), far_h)
     rim_n = np.clip((-9.8 - z) / 4.2, 0, 1)
     far_h = np.maximum(far_h, np.where(dwall > 1.0, FAR + rim_n * rim_n * (RIM - FAR), 0))
@@ -94,7 +95,8 @@ def height(x, z):
 
     # --- map edge: x ends rise into hills so the slab does not end bare
     ex = np.clip((np.abs(x) - 12.5) / 3.5, 0, 1)
-    h = np.maximum(h, np.where(ex > 0, BANK + ex * ex * (RIM - BANK), -9.0))
+    # the river keeps flowing out to the map edge: no rim across the water (Topher 2026-12-22)
+    h = np.maximum(h, np.where((ex > 0) & (~inwater), BANK + ex * ex * (RIM - BANK), -9.0))
     return h
 
 
