@@ -394,7 +394,8 @@ func _process(delta: float) -> void:
 		if body != null and body.has_method("set_view_pitch"):
 			body.set_view_pitch(
 				lerpf(CharacterSprite.WALK_PITCH_DEG, fish_pitch_deg, view_s),
-				str(Game.tuning.get("fishing_sprite_mode", "stretch")))
+				str(Game.tuning.get("fishing_sprite_mode", "stretch")),
+				rad_to_deg(yaw_rad))
 	var pos_lerp := minf(1.0, delta * 8.0)
 	if _view_snap:
 		pos_lerp = 1.0
@@ -402,7 +403,7 @@ func _process(delta: float) -> void:
 	_camera.global_position = _camera.global_position.lerp(target_pos, pos_lerp)
 	_camera.look_at(look_target)
 	var dof_idle: bool = f_state != "AIMING" and f_state != "DRIFTING" and f_state != "RISING" and f_state != "FIGHTING"
-	update_dof_focus(_dof_focus_point(f_state), _angler.global_position, delta, dof_idle)
+	update_dof_focus(_dof_focus_point(f_state), _angler.global_position, delta, dof_idle, view_s)
 	_update_fishing_visuals(delta)
 	_update_shadow_visuals(delta)
 	_update_seams(delta)
@@ -1105,8 +1106,11 @@ func set_talking_npc(npc_id: String) -> void:
 ## stays readable, while the near edge keeps the mode's formula. Direct API
 ## callers passing a distinct focus point (fly/aim) leave it false. The blend
 ## between the two far-edge formulas glides on the same ~0.25 s clock as the
-## distances, so an IDLE <-> fishing switch ramps instead of popping.
-func update_dof_focus(focus_pos: Vector3, near_subject_pos: Vector3, delta: float = 0.016, idle: bool = false) -> void:
+## distances, so an IDLE <-> fishing switch ramps instead of popping. `view_blend` is the
+## two-view fishing-view progress (0 = walk view): past 0 the sharp band is widened to cover the
+## WHOLE angler (feet to hat) plus the focus point, so the overhead camera never blurs the hat;
+## the walk view keeps today's band exactly.
+func update_dof_focus(focus_pos: Vector3, near_subject_pos: Vector3, delta: float = 0.016, idle: bool = false, view_blend: float = 0.0) -> void:
 	if _camera == null or _look == null:
 		return
 	var dist: float = _camera.global_position.distance_to(focus_pos)
@@ -1127,7 +1131,16 @@ func update_dof_focus(focus_pos: Vector3, near_subject_pos: Vector3, delta: floa
 		_dof_idle_blend = blend_target
 	else:
 		_dof_idle_blend = lerpf(_dof_idle_blend, blend_target, step)
-	_apply_dof_band(_dof_dist_smooth, _dof_subject_smooth, _dof_idle_blend)
+	# Fishing view (blend > 0): the sharp band must span feet, hat and the focus point
+	# (aim/fly); (-1, -1) leaves the band untouched.
+	var cover_lo := -1.0
+	var cover_hi := -1.0
+	if view_blend > 0.0 and _camera != null:
+		var hat_dist: float = _camera.global_position.distance_to(
+				near_subject_pos + Vector3.UP * _angler_top_height_m())
+		cover_lo = minf(minf(dist, subject_dist), hat_dist)
+		cover_hi = maxf(maxf(dist, subject_dist), hat_dist)
+	_apply_dof_band(_dof_dist_smooth, _dof_subject_smooth, _dof_idle_blend, cover_lo, cover_hi)
 
 
 ## Focus target for the DOF band: the fly while DRIFTING/RISING/FIGHTING
@@ -1163,8 +1176,10 @@ func _dof_mode() -> String:
 ## blends from the mode's formula (focus on the fly/aim) at 0 to
 ## df + dof_idle_band_far_m (the angler's distance + the idle band, focus on
 ## the angler) at 1; the blend glides on the same ~0.25 s clock as the
-## distances, so an IDLE <-> fishing switch ramps instead of popping.
-func _apply_dof_band(df: float, ds: float, idle_blend: float = 0.0) -> void:
+## distances, so an IDLE <-> fishing switch ramps instead of popping. `cover_lo`/`cover_hi`
+## (set together, >= 0) force the sharp band to span that world-distance range (the fishing
+## view's feet-to-hat + aim/fly coverage); they only widen the band, never shrink it.
+func _apply_dof_band(df: float, ds: float, idle_blend: float = 0.0, cover_lo: float = -1.0, cover_hi: float = -1.0) -> void:
 	var attr := _camera.attributes as CameraAttributesPractical
 	if attr == null:
 		return
@@ -1178,8 +1193,21 @@ func _apply_dof_band(df: float, ds: float, idle_blend: float = 0.0) -> void:
 		far_active = df + _look.dof_band_far_m()
 		near_edge = maxf(0.5, minf(ds, df) - _look.dof_band_near_m())
 	var far_edge: float = lerpf(far_active, df + _look.dof_idle_band_far_m(), idle_blend)
+	if cover_lo >= 0.0 and cover_hi > cover_lo:
+		near_edge = minf(near_edge, cover_lo)
+		far_edge = maxf(far_edge, cover_hi)
 	attr.dof_blur_far_distance = minf(_look.dof_far_edge_ceiling(), far_edge)
 	attr.dof_blur_near_distance = maxf(_look.dof_near_edge_floor(), minf(far_edge, near_edge))
+
+
+## Angler height from feet to hat for the fishing-view DOF band: the Body sprite's drawn world
+## height (scale.y included — stretch mode inflates it for the overhead view); 1.75 m fallback.
+func _angler_top_height_m() -> float:
+	if _angler != null:
+		var body := _angler.get_node_or_null("SpriteLayers/Body") as CharacterSprite
+		if body != null:
+			return body.get_world_height_m() * body.scale.y
+	return 1.75
 
 
 ## Screen-space direction (x right, y down) from one world point to another, seen by `cam`.
