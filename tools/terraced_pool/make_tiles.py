@@ -265,8 +265,11 @@ def _fieldstone_wide(rng: random.Random,
     """
     n = WIDE_SIZE
     mortar = _by_name(palette, "cnc 03")
+    # Wide-tile tone cap (2026-12): no stone base may have a max channel
+    # above 175, so "stone pale" (206) is excluded; the darkest-to-lightest
+    # spread stays >= 50 (slate dark 79 .. stone light 169 = 90).
     tones = [_by_name(palette, name) for name in
-             ("slate dark", "cnc 15", "stone mid", "stone light", "stone pale")]
+             ("slate dark", "cnc 15", "stone mid", "stone light")]
     moss = _by_name(palette, "moss dark")
 
     # Courses tile y exactly (the last course takes the remainder, 1-26 px).
