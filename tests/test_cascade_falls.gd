@@ -252,6 +252,36 @@ func test_areas_without_falls_have_no_fall_nodes(t) -> void:
 	area.free()
 
 
+# 5) The streak texture reads as water: ~25-35% of its pixels are broken
+# white streaks (share between 0.2 and 0.4) and the rest is pool-water teal
+# (r < 0.35), not the old pale-blue curtain body. FAILS today: the old body
+# is pale blue (r 0.50-0.68) so both checks fail.
+func test_streak_texture_white_share(t) -> void:
+	var tex := AreaBase._streak_texture(3.6, 1.0)
+	t.assert_true(tex != null, "the streak texture must build")
+	if tex == null:
+		return
+	var img := tex.get_image()
+	var white := 0
+	var body_r := 0.0
+	var body_n := 0
+	for y in range(img.get_height()):
+		for x in range(img.get_width()):
+			var p := img.get_pixel(x, y)
+			if p.r > 0.6:
+				white += 1
+			else:
+				body_r += p.r
+				body_n += 1
+	var total := img.get_width() * img.get_height()
+	var share := float(white) / float(total)
+	t.assert_true(share >= 0.2 and share <= 0.4,
+		"white share of the streak texture must be between 0.2 and 0.4 (got %.3f)" % share)
+	var body := body_r / maxf(float(body_n), 1.0)
+	t.assert_true(body < 0.35,
+		"the streak body must be pool-water teal (mean body r < 0.35, got %.3f)" % body)
+
+
 func _nodes_named(node: Node, prefix: String) -> Array[String]:
 	var out: Array[String] = []
 	for c in node.get_children():

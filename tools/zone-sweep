@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# zone-sweep   find ground that looks walkable but cannot be reached from spawn (one line per
+# finding, exit 0 always). Runs `godot --headless --path <repo> -s tools/zone_sweep.gd` with
+# XDG_DATA_HOME pointed at a fresh EMPTY temp dir (removed afterwards), like tools/run-tests, so
+# the sweep can never touch the player's real save.
+set -u
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+DATA_HOME="$(mktemp -d "${TMPDIR:-/tmp}/zone-sweep-data.XXXXXX")"
+cleanup(){ rm -rf "$DATA_HOME"; }
+trap cleanup EXIT
+XDG_DATA_HOME="$DATA_HOME" godot --headless --path "$ROOT" -s tools/zone_sweep.gd
+exit $?

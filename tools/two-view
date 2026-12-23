@@ -15,9 +15,10 @@ camera views (area_base.set_view_override: "walk" / "mid" / "fishing"), waits 0.
                "fishing_sprite_mode", default "stretch").
   --hour H     set Clock.hour before the shots (light/ambience follow the hour). Default 8.0.
   --weather W  force a weather id via Weather.set_override (default "clear"). Applied BEFORE the
-               hour jump so the blend rides the jump to completion before the settle wait; the tool
-               then clears the rain/snow emitters (restart) so leftover precipitation from a previous
-               weather never reaches the shots.
+               hour jump; the tool then FORCES Weather.blend to 1.0 (the blend's end) and freezes the
+               clock at the hour, so the shots never depend on blend timing or the random start
+               weather. The tool then clears the rain/snow emitters (restart) so leftover
+               precipitation from a previous weather never reaches the shots.
 """
 import argparse
 import json
@@ -84,19 +85,27 @@ def main() -> int:
         steps.append({"eval":
                       "get_tree().current_scene.set('_cam_fishing', {'pitch_deg': %s, "
                       "'distance_m': 12.0, 'fov': 32.0})" % a.pitch})
-    # Weather BEFORE the hour jump: set_override resets Weather.blend to 0, and
-    # the Clock hour jump (start_hour -> default 8.0) carries blend to 1.0 within
-    # a frame or two; the settle wait below covers the re-apply.
+    # Weather BEFORE the hour jump. set_override alone does not touch the blend:
+    # Weather._process zeroes Weather.blend on the frame it first sees the new id,
+    # and that reset lands AFTER the same frame's blend advance from the hour jump
+    # (gshot runs eval steps without frames in between, so the jump and the pause
+    # happen in one frame gap). With the clock paused afterwards game_hours stays 0
+    # and the blend would freeze mid-transition — the dim/cool frames of old runs.
+    # So: set the override, let a frame notice it (blend 0, id tracked), jump the
+    # hour, FORCE the blend to its end (1.0 = fully the override weather; no
+    # dependence on blend_minutes or frame timing), then pause the clock so neither
+    # the hour nor the blend can drift before the shots.
     steps.append({"eval": f"Weather.set_override('{a.weather}')"})
+    steps.append({"wait": 0.3})
     steps.append({"eval": f"Clock.set('hour', {a.hour})"})
-    # Pause the clock so the hour does not drift while the shots render (the
-    # hour jump above still drives Weather._process's blend to 1 before the wait).
+    steps.append({"eval": "Weather.set('blend', 1.0)"})
     steps.append({"eval": "Clock.set('paused', true)"})
     # Teleport the angler onto the spot (ground height from the area's own terrain).
     steps.append({"eval":
                   "get_tree().current_scene.get('_angler').set('position', "
                   f"Vector3({a.x}, get_tree().current_scene.get('_angler').geo.ground_y({a.x}, {a.z}), {a.z}))"})
-    # Settle: daylight/weather re-apply runs per frame; let the blend land.
+    # Settle: daylight/weather re-apply runs per frame; blend is already at its
+    # end (forced above), so the shots show the fully-applied override weather.
     steps.append({"wait": 1.5})
     # Leftover precipitation: the emitters may already be running when the scene
     # loads, and in-flight particles outlive the settle wait (rain 1.4 s, snow

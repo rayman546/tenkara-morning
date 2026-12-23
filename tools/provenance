@@ -1,0 +1,493 @@
+#!/usr/bin/env python3
+"""provenance — the shipped-asset provenance list (DESIGN.md "Licensing", research/commercial.md).
+
+    python3 tools/provenance            # regenerate docs/provenance.md
+    python3 tools/provenance --check    # exit 1 if docs/provenance.md is out of date
+    python3 tools/provenance --root DIR --out FILE
+
+Walks every file tracked by git under game/assets (skipping .import sidecars and .json
+metadata), reads provenance evidence where it exists — the sibling <stem>.source.json
+(next to it, or the <base>.source.json for a <base>_pixel_tex.png installed with its GLB),
+any assets-src/prompts/*.json metadata keyed by asset name, and the `repo script` evidence
+type: for the generator scripts listed in REPO_SCRIPT_SPECS the output file names are
+parsed from the script source (never guessed) and win when they name the asset — and takes
+each file's date from `git log`. Writes docs/provenance.md: a summary of licence states, then one
+table per folder; numbered animation frames of one character (name_0.png, name_1.png, ...)
+are grouped into a single row.
+
+Licence states, never guessed:
+  ok           evidence matches a commercially licensed producer listed in
+               research/commercial.md (Godot, Blender/blendkit, Qwen4, FLUX.2-klein-4B,
+               Qwen-Image-2512);
+  placeholder  evidence matches a non-commercial model (Qwen-Image-2.1/2.1-Turbo,
+               RMBG-2.0, FLUX.2-klein-9B) — replace before release;
+  unknown      no evidence, or evidence whose licence is not on either list.
+
+Privacy: this repo is public — absolute paths and anything referencing paths outside the
+repo (home dirs, tenkara-reference, /mnt) are replaced with "private source" and never
+printed.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+# Files that are not shipped assets: Godot import settings and provenance/metadata JSON.
+SKIP_SUFFIXES = (".import", ".json")
+
+# research/commercial.md placeholder rule: non-commercial models. Checked first; any
+# placeholder evidence makes the whole row (and group) a placeholder.
+PLACEHOLDER_PATTERNS = (
+    re.compile(r"qwen[- ]?image[- ]?2-1"),   # Qwen-Image-2.1 / 2.1 Turbo ("." folded to "-")
+    re.compile(r"rmbg"),                     # briaai RMBG-2.0 (CC BY-NC)
+    re.compile(r"flux-2[- ]klein-9b"),       # FLUX.2-klein-9B
+)
+
+# research/commercial.md "may stay" list: commercially licensed producers.
+OK_PATTERNS = (
+    re.compile(r"flux-2[- ]klein-4b"),
+    re.compile(r"qwen[- ]?image[- ]?2512"),
+    re.compile(r"qwen4"),
+    re.compile(r"blender"),
+    re.compile(r"blendkit"),
+    re.compile(r"godot"),
+    re.compile(r"repo[- ]script"),   # written by a script in this repo (names parsed)
+)
+
+# Evidence type "repo script": shipped assets written by scripts in this repo. Only
+# scripts that name their own outputs count; the output names are parsed from the
+# script source (never guessed). REPO_SCRIPT_SPECS only says which scripts to read and
+# where their outputs are installed. A shipped file is matched when its basename ends
+# with a written name (installed tiles keep the generated basename as a suffix:
+# fieldstone.png -> tp_fieldstone.png).
+REPO_SCRIPT_SPECS = (
+    ("tools/sfx-synth.py", "game/assets/audio"),
+    ("tools/terraced_pool/make_tiles.py", "game/assets/textures/tiles"),
+)
+
+# Numbered frames: <base>_<digits>.<ext> (e.g. cast_front_0.png, idle_front34_3.gif).
+FRAME_RE = re.compile(r"^(?P<base>.+)_(?P<num>\d+)\.(?P<ext>[A-Za-z0-9]+)$")
+
+# Absolute-path-looking tokens (leading ~ or / plus at least one more segment); the
+# lookbehind keeps repo-relative paths such as tools/terraced_pool/make_tiles.py intact.
+PRIVATE_PATH_RE = re.compile(r"(?<![\w/])(?:~|/)[\w.\-+@]*(?:/[\w.\-+@]+)+")
+# Fragments that must never reach a public document, whatever the shape.
+PRIVATE_FRAGMENTS = ("/home/", "/mnt/", "tenkara-reference")
+
+
+def sanitize(text: str) -> str:
+    """Strip anything that could expose a private path; keep the rest of the sentence."""
+    out = PRIVATE_PATH_RE.sub("private source", text)
+    for fragment in PRIVATE_FRAGMENTS:
+        out = out.replace(fragment, "private source")
+    return out
+
+
+def cell(text: str) -> str:
+    """Escape a value for a markdown table cell (sanitized, no pipes/newlines)."""
+    return sanitize(" ".join(text.split())).replace("|", "\\|")
+
+
+def git(root: Path, *args: str) -> str:
+    proc = subprocess.run(("git", "-C", str(root), *args), capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise SystemExit(f"git {' '.join(args)} failed: {proc.stderr.strip()}")
+    return proc.stdout
+
+
+def tracked_assets(root: Path) -> list[str]:
+    """Tracked files under game/assets that ship in the game (no sidecars/metadata)."""
+    paths = git(root, "ls-files", "-z", "--", "game/assets").split("\0")
+    return sorted(
+        p for p in paths
+        if p and not p.startswith(".") and not p.lower().endswith(SKIP_SUFFIXES)
+    )
+
+
+def file_date(root: Path, path: str) -> str:
+    """Date of the last commit touching `path` (author date, YYYY-MM-DD); '' if none."""
+    return git(root, "log", "-1", "--format=%ad", "--date=short", "--", path).strip()
+
+
+def load_json(path: Path) -> object:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def prompt_index(root: Path) -> dict[str, str]:
+    """assets-src/prompts/*.json metadata keyed by asset name -> evidence text."""
+    prompts_dir = root / "assets-src" / "prompts"
+    index: dict[str, str] = {}
+    if not prompts_dir.is_dir():
+        return index
+    for meta_path in sorted(prompts_dir.glob("*.json")):
+        data = load_json(meta_path)
+        records: list[object] = []
+        if isinstance(data, list):
+            records = data
+        elif isinstance(data, dict):
+            records = list(data.values())
+        for record in records:
+            if not isinstance(record, dict):
+                continue
+            name = record.get("name")
+            if not isinstance(name, str) or not name:
+                continue
+            parts = [str(v) for k, v in sorted(record.items())
+                     if isinstance(v, str) and k != "name"]
+            index[name] = " ".join(parts)
+    return index
+
+
+def source_evidence(root: Path, asset: str, base: str | None = None) -> str:
+    """Evidence text from the sibling .source.json, or '' when there is none."""
+    asset_path = Path(asset)
+    stem = asset_path.stem
+    candidates = [stem]
+    if stem.endswith("_pixel_tex"):
+        candidates.append(stem[: -len("_pixel_tex")])
+    if base and base not in candidates:
+        candidates.append(base)
+    for candidate in candidates:
+        meta_path = root / asset_path.with_name(candidate + ".source.json")
+        if not meta_path.is_file():
+            continue
+        data = load_json(meta_path)
+        if not isinstance(data, dict):
+            continue
+        parts = [str(data[k]) for k in ("source", "tool", "notes", "license")
+                 if isinstance(data.get(k), str) and data[k].strip()]
+        if parts:
+            return " + ".join(parts)
+    return ""
+
+
+def _expand_fstring(node: ast.AST, env: dict[str, list[int]]) -> list[str] | None:
+    """Literal names for a string constant or f-string over range-bound vars.
+
+    Returns None when the node is not resolvable (nested expressions, unknown vars).
+    """
+    if isinstance(node, ast.Constant):
+        return [node.value] if isinstance(node.value, str) else None
+    if not isinstance(node, ast.JoinedStr):
+        return None
+    results = [""]
+    for value in node.values:
+        if isinstance(value, ast.Constant) and isinstance(value.value, str):
+            results = [r + value.value for r in results]
+        elif (isinstance(value, ast.FormattedValue) and isinstance(value.value, ast.Name)
+                and value.value.id in env):
+            results = [r + str(c) for r in results for c in env[value.value.id]]
+        else:
+            return None
+    return results
+
+
+def _sfx_output_names(path: Path) -> list[str]:
+    """Names sfx-synth.py writes: the string keys assigned into a dict (the `sounds`
+    map, incl. f-string keys expanded over `for i in range(n)` bindings and plain
+    `sounds[...] = ...` keys) plus the extension suffix added at the write site
+    (`for k, v in <dict>.items(): ... os.path.join(out, k + ".wav")`)."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    env: dict[str, list[int]] = {}
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.For) and isinstance(node.target, ast.Name)
+                and isinstance(node.iter, ast.Call)
+                and isinstance(node.iter.func, ast.Name) and node.iter.func.id == "range"
+                and len(node.iter.args) == 1):
+            try:
+                env[node.target.id] = list(range(int(ast.literal_eval(node.iter.args[0]))))
+            except (ValueError, SyntaxError, TypeError):
+                pass
+    dict_keys: dict[str, list[str]] = {}
+    subscript_keys: dict[str, list[str]] = {}
+    items_loop: dict[str, str] = {}   # loop var -> dict var it iterates
+    suffixes: dict[str, set[str]] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            if isinstance(node.value, ast.Dict) and all(isinstance(t, ast.Name)
+                                                         for t in node.targets):
+                keys: list[str] = []
+                ok = True
+                for key in node.value.keys:
+                    expanded = _expand_fstring(key, env) if key is not None else None
+                    if expanded is None:
+                        ok = False
+                        break
+                    keys.extend(expanded)
+                if ok:
+                    for target in node.targets:
+                        dict_keys[target.id] = keys
+            for target in node.targets:
+                if isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name):
+                    expanded = _expand_fstring(target.slice, env)
+                    if expanded:
+                        subscript_keys.setdefault(target.value.id, []).extend(expanded)
+        elif (isinstance(node, ast.For) and isinstance(node.target, ast.Tuple)
+                and len(node.target.elts) == 2 and isinstance(node.target.elts[0], ast.Name)):
+            it = node.iter
+            if (isinstance(it, ast.Call) and isinstance(it.func, ast.Attribute)
+                    and it.func.attr == "items" and isinstance(it.func.value, ast.Name)
+                    and it.func.value.id in dict_keys):
+                items_loop[node.target.elts[0].id] = it.func.value.id
+        elif (isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add)
+                and isinstance(node.left, ast.Name)
+                and isinstance(node.right, ast.Constant)
+                and isinstance(node.right.value, str)):
+            suffixes.setdefault(node.left.id, set()).add(node.right.value)
+    names: list[str] = []
+    for loopvar, dct in items_loop.items():
+        all_keys = dict_keys.get(dct, []) + subscript_keys.get(dct, [])
+        for suffix in sorted(suffixes.get(loopvar, ())):
+            names.extend(k + suffix for k in all_keys)
+    return names
+
+
+def _tile_output_names(path: Path) -> list[str]:
+    """Names make_tiles.py writes: every string tuple assigned in the script (KINDS),
+    combined with the f"{<var>}.png" extension suffixes found in its source; `<var>`
+    may be the tuple itself or a `for <var> in <tuple>` loop variable."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    tuples: dict[str, list[str]] = {}
+    aliases: dict[str, str] = {}
+    suffixes: dict[str, set[str]] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if (isinstance(target, ast.Name) and isinstance(node.value, ast.Tuple)
+                        and all(isinstance(e, ast.Constant) and isinstance(e.value, str)
+                                for e in node.value.elts)):
+                    tuples[target.id] = [e.value for e in node.value.elts]
+        elif isinstance(node, ast.For):
+            if (isinstance(node.target, ast.Name) and isinstance(node.iter, ast.Name)
+                    and node.iter.id in tuples):
+                aliases[node.target.id] = node.iter.id
+        elif (isinstance(node, ast.JoinedStr) and len(node.values) == 2
+                and isinstance(node.values[0], ast.FormattedValue)
+                and isinstance(node.values[0].value, ast.Name)
+                and isinstance(node.values[1], ast.Constant)
+                and isinstance(node.values[1].value, str)):
+            suffixes.setdefault(node.values[0].value.id, set()).add(node.values[1].value)
+    names: list[str] = []
+    for var, values in tuples.items():
+        for suffix_var, suffixes_found in suffixes.items():
+            if aliases.get(suffix_var, suffix_var) != var:
+                continue
+            for suffix in sorted(suffixes_found):
+                names.extend(v + suffix for v in values)
+    return names
+
+
+def script_output_names(path: Path) -> list[str]:
+    """Output file names a repo generator script writes, parsed from its source."""
+    if path.name == "sfx-synth.py":
+        return _sfx_output_names(path)
+    if path.name == "make_tiles.py":
+        return _tile_output_names(path)
+    return []
+
+
+def repo_script_outputs(root: Path) -> dict[str, list[tuple[str, str]]]:
+    """Installed asset folder -> [(written file name, repo script path)], parsed per script."""
+    outputs: dict[str, list[tuple[str, str]]] = {}
+    for script, asset_dir in REPO_SCRIPT_SPECS:
+        script_path = root / script
+        if not script_path.is_file():
+            continue
+        for name in script_output_names(script_path):
+            outputs.setdefault(asset_dir, []).append((name, script))
+    return outputs
+
+
+def repo_script_for(outputs: dict[str, list[tuple[str, str]]], asset: str) -> str:
+    """Repo script path naming `asset`'s output file, or '' when none does."""
+    folder = str(Path(asset).parent)
+    name = Path(asset).name
+    for written, script in outputs.get(folder, ()):
+        if name.endswith(written):
+            return script
+    return ""
+
+
+def classify(evidence: str) -> str:
+    """ok / placeholder / unknown from evidence text; never guessed."""
+    text = evidence.lower().replace(".", "-")
+    if any(p.search(text) for p in PLACEHOLDER_PATTERNS):
+        return "placeholder"
+    if any(p.search(text) for p in OK_PATTERNS):
+        return "ok"
+    return "unknown"
+
+
+def human_edits(root: Path, asset: str, base: str | None = None) -> str:
+    """Explicit human-edit note from the sibling .source.json, or ''."""
+    candidates = [Path(asset).stem]
+    if base and base not in candidates:
+        candidates.append(base)
+    for candidate in candidates:
+        meta_path = root / Path(asset).with_name(candidate + ".source.json")
+        data = load_json(meta_path)
+        if isinstance(data, dict) and isinstance(data.get("human_edits"), str):
+            return data["human_edits"].strip()
+    return ""
+
+
+def group_rows(root: Path, prompts: dict[str, str],
+               outputs: dict[str, list[tuple[str, str]]]) -> list[dict[str, object]]:
+    """One row per asset file; numbered frames of one character collapse into one row."""
+    members: dict[tuple[str, str, str], list[tuple[int, str]]] = {}
+    singles: list[str] = []
+    for asset in tracked_assets(root):
+        path = Path(asset)
+        match = FRAME_RE.match(path.name)
+        if match:
+            key = (str(path.parent), match.group("base"), match.group("ext"))
+            members.setdefault(key, []).append((int(match.group("num")), asset))
+        else:
+            singles.append(asset)
+
+    rows: list[dict[str, object]] = []
+    for key in sorted(members):
+        frames = sorted(members[key])
+        if len(frames) < 2:
+            singles.append(frames[0][1])
+            continue
+        base, ext = key[1], key[2]
+        rows.append(make_row(root, prompts, outputs, [asset for _, asset in frames],
+                             f"{base}_*.{ext} ({len(frames)} frames)", base))
+    for asset in singles:
+        rows.append(make_row(root, prompts, outputs, [asset], Path(asset).name))
+    return rows
+
+
+def make_row(root: Path, prompts: dict[str, str],
+             outputs: dict[str, list[tuple[str, str]]], assets: list[str], display: str,
+             base: str | None = None) -> dict[str, object]:
+    """Build one table row from one or more asset files."""
+    folder = str(Path(assets[0]).parent)
+    tools: list[str] = []
+    states: list[str] = []
+    edits: list[str] = []
+    dates: list[str] = []
+    for asset in assets:
+        stem = Path(asset).stem
+        script = repo_script_for(outputs, asset)
+        evidence = (f"repo script: {script}" if script
+                    else " ".join(filter(None, (source_evidence(root, asset, base),
+                                                prompts.get(stem, "")))))
+        tool = evidence.strip() or "-"
+        if tool not in tools:
+            tools.append(tool)
+        states.append(classify(evidence))
+        edit = human_edits(root, asset, base)
+        if edit and edit not in edits:
+            edits.append(edit)
+        date = file_date(root, asset)
+        if date:
+            dates.append(date)
+    if "placeholder" in states:
+        state = "placeholder"
+    elif all(s == "ok" for s in states):
+        state = "ok"
+    else:
+        state = "unknown"
+    return {
+        "folder": folder,
+        "file": display,
+        "tool": " / ".join(tools),
+        "state": state,
+        "date": max(dates) if dates else "-",
+        "edits": " / ".join(edits) if edits else "-",
+    }
+
+
+def render(rows: list[dict[str, object]]) -> str:
+    """The full docs/provenance.md document."""
+    lines: list[str] = []
+    lines.append("# Provenance — shipped assets (game/assets)")
+    lines.append("")
+    lines.append("Auto-generated by `tools/provenance` — do not edit by hand; regenerate with")
+    lines.append("`python3 tools/provenance` and keep the result committed (`--check` fails when stale).")
+    lines.append("")
+    lines.append("One row per shipped asset file; numbered animation frames of one character are")
+    lines.append("grouped. Evidence: sibling `.source.json`, `assets-src/prompts` metadata, and `repo script`")
+    lines.append("(output names parsed from tools/sfx-synth.py and tools/terraced_pool/make_tiles.py);")
+    lines.append("date from `git log`. **ok** = commercially licensed or written by a repo script (may ship);")
+    lines.append("**placeholder** = made with a")
+    lines.append("non-commercial model (Qwen-Image-2.1/2.1-Turbo, RMBG-2.0, FLUX.2-klein-9B) — replace")
+    lines.append("before release; **unknown** = no evidence, or a licence not on the approved list.")
+    lines.append("")
+    row_counts = {state: 0 for state in ("ok", "placeholder", "unknown")}
+    file_counts = {state: 0 for state in row_counts}
+    for row in rows:
+        state = str(row["state"])
+        row_counts[state] += 1
+        match = re.search(r"\((?P<n>\d+) frames\)$", str(row["file"]))
+        file_counts[state] += int(match.group("n")) if match else 1
+    lines.append("## Summary")
+    lines.append("")
+    lines.append("| licence state | rows | asset files |")
+    lines.append("|---|---:|---:|")
+    for state in ("ok", "placeholder", "unknown"):
+        lines.append(f"| {state} | {row_counts[state]} | {file_counts[state]} |")
+    lines.append(f"| **total** | {len(rows)} | {sum(file_counts.values())} |")
+    lines.append("")
+    folders: dict[str, list[dict[str, object]]] = {}
+    for row in rows:
+        folders.setdefault(str(row["folder"]), []).append(row)
+    for folder in sorted(folders):
+        lines.append(f"## {folder}")
+        lines.append("")
+        lines.append("| file | tool/model | licence | date | human edits |")
+        lines.append("|---|---|---|---|---|")
+        for row in sorted(folders[folder], key=lambda r: str(r["file"])):
+            lines.append("| {} | {} | {} | {} | {} |".format(
+                cell(str(row["file"])), cell(str(row["tool"])), str(row["state"]),
+                str(row["date"]), cell(str(row["edits"]))))
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent,
+                        help="repo root (default: this checkout)")
+    parser.add_argument("--out", type=Path, default=None,
+                        help="output file (default: <root>/docs/provenance.md)")
+    parser.add_argument("--check", action="store_true",
+                        help="exit 1 if the output file is missing or out of date; write nothing")
+    args = parser.parse_args(argv)
+    root: Path = args.root.resolve()
+    out: Path = args.out if args.out else root / "docs" / "provenance.md"
+
+    prompts = prompt_index(root)
+    outputs = repo_script_outputs(root)
+    rows = group_rows(root, prompts, outputs)
+    text = render(rows)
+
+    if args.check:
+        current = out.read_text(encoding="utf-8") if out.is_file() else None
+        if current != text:
+            print(f"OUT OF DATE: {out.relative_to(root)} — run: python3 tools/provenance")
+            return 1
+        print(f"up to date: {out.relative_to(root)} ({len(rows)} rows)")
+        return 0
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    states = {state: sum(1 for r in rows if r["state"] == state)
+              for state in ("ok", "placeholder", "unknown")}
+    print(f"wrote {out.relative_to(root)}: {len(rows)} rows "
+          f"(ok {states['ok']}, placeholder {states['placeholder']}, unknown {states['unknown']})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

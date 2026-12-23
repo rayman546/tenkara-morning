@@ -993,9 +993,12 @@ func resolve_catch(keep: bool) -> void:
 				if get_tree().root.has_node("Ecology"):
 					get_tree().root.get_node("Ecology").keep(area, sp_id)
 			else:
-				cr.last_message = "Creel full — released automatically."
-				if get_tree().root.has_node("Ecology"):
+				# The message names Ecology when it took the release (stock moves up);
+				# without the Ecology autoload the old neutral wording stays.
+				var ecology_took_release := get_tree().root.has_node("Ecology")
+				if ecology_took_release:
 					get_tree().root.get_node("Ecology").release(area, sp_id)
+				cr.last_message = ("Creel full — released. The water will thank you." if ecology_took_release else "Creel full — released automatically.")
 		else:
 			if get_tree() != null and get_tree().root.has_node("Ecology"):
 				get_tree().root.get_node("Ecology").release(area, sp_id)

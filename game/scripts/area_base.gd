@@ -622,6 +622,13 @@ func _refresh_daylight(force: bool = false) -> void:
 	# the captured base, so the tint must be re-applied after it every frame.
 	if _weather_fx != null:
 		_weather_fx.call("apply", _look)
+	# Falls-colour: the sheet emission follows the same daylight keyframe as the
+	# water shader, so the teal survives warm sunlight and dims to night.
+	if not _fall_mats.is_empty():
+		var wmul := SceneLook.water_daylight_mul(hour)
+		for fm in _fall_mats:
+			if fm != null:
+				fm.set_shader_parameter("daylight_mul", wmul)
 	_apply_pool_lights(hour)
 
 
@@ -3648,6 +3655,8 @@ func _apply_tile_materials(terrain_root: Node, tiles: Dictionary) -> void:
 				sm.set_shader_parameter("inner_radius_m", float(spec["inner_radius_m"]))
 			if spec.has("patch_scale_m"):
 				sm.set_shader_parameter("patch_scale_m", float(spec["patch_scale_m"]))
+			if spec.has("tile_a_metres"):
+				sm.set_shader_parameter("tile_a_metres", float(spec["tile_a_metres"]))
 			if spec.has("surface_roughness"):
 				sm.set_shader_parameter("surface_roughness", float(spec["surface_roughness"]))
 			mi.set_surface_override_material(i, sm)
@@ -3708,22 +3717,33 @@ func _water_box_pos(min_x: float, max_x: float, level: float, min_z: float, max_
 	return Vector3((min_x + max_x) * 0.5, level - thick * 0.5, (min_z + max_z) * 0.5)
 
 
-## Cascade falls (Stairstep Falls playtest fix): one Node3D "Fall_<id>" per
-## "falls" entry, each joining two touching water rects at different levels.
-## The node carries a falling sheet facing +z that starts at the top level,
-## curves forward FALL_BEND_M and ends at the bottom level, plus a flat foam
-## strip about FALL_FOAM_DEPTH_M deep on the lower water. The sheet is painted
-## with vertical pale-blue/white streaks from a small generated texture at
-## FALL_TEX_PPU px/m (nearest filter) scrolling downward; the inline shader is
-## a plain LIT spatial shader (never unshaded), so night darkens the fall like
-## the rest of the scene. Areas without "falls" build nothing.
+## Cascade falls (Stairstep Falls playtest fix + falls-look rework):
+## one Node3D "Fall_<id>" per "falls" entry, each joining two touching water
+## rects at different levels. The node carries a falling sheet facing +z that
+## starts at the top level, curves forward FALL_BEND_M and lands at the bottom
+## level with a jittered (uneven) hem, plus an irregular foam patch about
+## FALL_FOAM_DEPTH_M deep with gaps on the lower water that hides the hem.
+## The sheet is painted pool-water teal (slightly lighter than the pools) with
+## ~30% broken white streaks of uneven width/length (never full-height bars,
+## seamless vertically so the scroll loops); the inline shader is a plain LIT
+## spatial shader (never unshaded, so night darkens the fall) that scrolls the
+## streaks down at FALL_SCROLL_SPEED m/s, adds a thin bright lip line at the
+## top and extra white density near the lip and the bottom. Textures are
+## generated at FALL_TEX_PPU px/m with nearest filter. Areas without "falls"
+## build nothing.
 const FALL_BEND_M := 0.25
-const FALL_FOAM_DEPTH_M := 0.4
+const FALL_FOAM_DEPTH_M := 0.5
 const FALL_TEX_PPU := 64.0
-const FALL_SCROLL_SPEED := 1.35
+## Vertical tile height of the streak texture (metres): the texture repeats
+## every FALL_TILE_M so the downward scroll loops without a jump.
+const FALL_TILE_M := 2.0
+const FALL_SCROLL_SPEED := 1.2
+## Thin bright lip line at the top of the sheet (metres).
+const FALL_LIP_M := 0.06
 const FALL_ALPHA := 0.8
 
 static var _fall_shader: Shader = null
+static var _foam_shader: Shader = null
 
 
 func _build_falls(data: Dictionary) -> void:
@@ -3751,30 +3771,56 @@ func _build_one_fall(fall: Dictionary) -> void:
 	var root := Node3D.new()
 	root.name = "Fall_" + id
 	add_child(root)
-	var mat := _fall_material(_streak_texture(x1 - x0, drop))
+	var mat := _fall_material(_streak_texture(x1 - x0, drop), drop)
+	# falls-colour: the sheet's emission follows the clock; _refresh_daylight
+	# re-drives daylight_mul every hour tick, this seeds the build-time value.
+	if mat is ShaderMaterial:
+		_fall_mats.append(mat as ShaderMaterial)
+		(mat as ShaderMaterial).set_shader_parameter("daylight_mul", _fall_daylight_mul())
 	_add_fall_sheet(root, x0, x1, z, top, bottom, mat)
-	_add_fall_foam(root, x0, x1, z, bottom, mat)
+	_add_fall_foam(root, x0, x1, z, bottom, _foam_material(_foam_texture(x1 - x0)))
+
+
+## The fall-sheet emission multiplier at the current clock hour (falls-colour
+## job): the same daylight keyframe value water.gdshader's daylight_mul uses
+## (SceneLook.water_daylight_mul), 1.0 before the clock exists.
+func _fall_daylight_mul() -> float:
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		var hour := float(get_tree().root.get_node("Clock").get("hour"))
+		return SceneLook.water_daylight_mul(hour)
+	return 1.0
 
 
 ## The falling sheet: a quad strip down a curve that starts flush with the
 ## top rect edge (z, y = top), bulges forward about FALL_BEND_M and lands at
-## the bottom level FALL_BEND_M downstream. UV v runs 0 (top) -> 1 (bottom)
-## so the streak texture scrolls downward; UV u spans the sheet width.
+## the bottom level FALL_BEND_M downstream. The hem is jittered +-3 cm per
+## column so the bottom edge is uneven (the foam patch hides it). UV v runs
+## 0 (top) -> 1 (bottom) so the streak texture scrolls downward; UV u spans
+## the sheet width.
 func _add_fall_sheet(root: Node3D, x0: float, x1: float, z: float, top: float, bottom: float, mat: Material) -> void:
 	const segs := 10
+	const cols := 12
 	var vs := PackedVector3Array()
 	var ns := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var ix := PackedInt32Array()
-	for i in range(segs):
-		var t0 := float(i) / float(segs)
-		var t1 := float(i + 1) / float(segs)
-		var p00 := _fall_curve_point(x0, z, top, bottom, t0)
-		var p10 := _fall_curve_point(x1, z, top, bottom, t0)
-		var p01 := _fall_curve_point(x0, z, top, bottom, t1)
-		var p11 := _fall_curve_point(x1, z, top, bottom, t1)
-		_wedge_face(vs, ns, uvs, ix, [p00, p10, p11, p01], Vector3(0.0, 0.0, 1.0),
-				[Vector2(0.0, t0), Vector2(1.0, t0), Vector2(1.0, t1), Vector2(0.0, t1)])
+	for c in range(cols):
+		var ca := float(c) / float(cols)
+		var cb := float(c + 1) / float(cols)
+		var xa := lerpf(x0, x1, ca)
+		var xb := lerpf(x0, x1, cb)
+		for i in range(segs):
+			var t0 := float(i) / float(segs)
+			var t1 := float(i + 1) / float(segs)
+			var p00 := _fall_curve_point(xa, z, top, bottom, t0)
+			var p10 := _fall_curve_point(xb, z, top, bottom, t0)
+			var p01 := _fall_curve_point(xa, z, top, bottom, t1)
+			var p11 := _fall_curve_point(xb, z, top, bottom, t1)
+			if t1 >= 0.999:
+				p01.y += _fall_hem_jitter(xa)
+				p11.y += _fall_hem_jitter(xb)
+			_wedge_face(vs, ns, uvs, ix, [p00, p10, p11, p01], Vector3(0.0, 0.0, 1.0),
+					[Vector2(ca, t0), Vector2(cb, t0), Vector2(cb, t1), Vector2(ca, t1)])
 	var am := _arrays_to_mesh(vs, ns, uvs, ix)
 	var mi := MeshInstance3D.new()
 	mi.name = "Sheet"
@@ -3783,25 +3829,52 @@ func _add_fall_sheet(root: Node3D, x0: float, x1: float, z: float, top: float, b
 	root.add_child(mi)
 
 
+## Uneven hem: small deterministic +-3 cm jitter per x position so the sheet
+## bottom edge is not a straight line (the foam patch on the pool hides it).
+static func _fall_hem_jitter(x: float) -> float:
+	return (_fall_hash01(int(round(x * 64.0)) * 977 + 31) - 0.5) * 0.06
+
+
 func _fall_curve_point(x: float, z: float, top: float, bottom: float, t: float) -> Vector3:
 	var off := FALL_BEND_M * (t + 0.2 * sin(PI * t))
 	return Vector3(x, lerpf(top, bottom, t), z + off)
 
 
-## Flat foam strip on the lower water, just downstream of where the sheet
-## lands: about FALL_FOAM_DEPTH_M deep, hugging the bottom water level.
+## Irregular foam patch on the lower water, just downstream of where the
+## sheet lands: about FALL_FOAM_DEPTH_M deep (per-column depth varies
+## 0.34..0.5 m), built from 0.2 x 0.125 m cells with random cells skipped so
+## the patch has gaps and an uneven edge. Hugs the bottom water level.
 func _add_fall_foam(root: Node3D, x0: float, x1: float, z: float, bottom: float, mat: Material) -> void:
+	const cw := 0.2
+	const ch := 0.125
 	var y := bottom + 0.02
 	var z0 := z + FALL_BEND_M
-	var z1 := z0 + FALL_FOAM_DEPTH_M
+	var span := x1 - x0
 	var vs := PackedVector3Array()
 	var ns := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var ix := PackedInt32Array()
-	_wedge_face(vs, ns, uvs, ix,
-			[Vector3(x0, y, z0), Vector3(x1, y, z0), Vector3(x1, y, z1), Vector3(x0, y, z1)],
-			Vector3(0.0, 1.0, 0.0),
-			[Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)])
+	var x := x0
+	var i := 0
+	while x < x1 - 0.001:
+		var xw := minf(cw, x1 - x)
+		var depth := 0.34 + _fall_hash01(i * 193 + 5) * 0.16
+		var zz := z0
+		var j := 0
+		while zz < z0 + depth - 0.001:
+			var zh := minf(ch, z0 + depth - zz)
+			if _fall_hash01((i * 31 + j) * 733 + 11) > 0.22:
+				_wedge_face(vs, ns, uvs, ix,
+						[Vector3(x, y, zz), Vector3(x + xw, y, zz), Vector3(x + xw, y, zz + zh), Vector3(x, y, zz + zh)],
+						Vector3(0.0, 1.0, 0.0),
+						[Vector2((x - x0) / span, (zz - z0) / FALL_FOAM_DEPTH_M),
+							Vector2((x + xw - x0) / span, (zz - z0) / FALL_FOAM_DEPTH_M),
+							Vector2((x + xw - x0) / span, (zz + zh - z0) / FALL_FOAM_DEPTH_M),
+							Vector2((x - x0) / span, (zz + zh - z0) / FALL_FOAM_DEPTH_M)])
+			zz += ch
+			j += 1
+		x += xw
+		i += 1
 	var mi := MeshInstance3D.new()
 	mi.name = "Foam"
 	mi.mesh = _arrays_to_mesh(vs, ns, uvs, ix)
@@ -3821,45 +3894,130 @@ func _arrays_to_mesh(vs: PackedVector3Array, ns: PackedVector3Array, uvs: Packed
 	return am
 
 
-## One shared inline shader: streak texture sampled with UV scrolled DOWN over
-## time, pale-blue/white albedo at FALL_ALPHA, LIT (no unshaded flag) so the
-## scene's day/night light darkens the fall like every other surface. Never
-## edits an existing shader file; the code lives here only.
-static func _fall_material(streak: Texture2D) -> ShaderMaterial:
+## Per-fall sheet ShaderMaterials (falls-colour job): _refresh_daylight drives
+## their "daylight_mul" from the clock so the emission colour follows the day.
+var _fall_mats: Array[ShaderMaterial] = []
+
+
+## Sheet inline shader: streak texture sampled in metres (v_m = UV.y * drop_m)
+## and scrolled DOWN at scroll_speed m/s; the texture tiles every tile_m, so
+## the loop is seamless. Thin bright lip line at the top, extra white density
+## near the lip and the bottom. LIT (no unshaded flag) so the scene's
+## day/night light darkens the fall like every other surface. Never edits an
+## existing shader file; the code lives here only.
+## Colour canon (falls-colour job): the pools stay blue because water.gdshader
+## keeps the albedo dark and carries sky reflection as EMISSION. A pure
+## diffuse sheet picks the warm 08:00 sun tint into olive next to the blue
+## pools, so the sheet splits the same way: a REDUCED diffuse share (albedo
+## scaled by diffuse_share) plus a base-colour EMISSION scaled by daylight_mul
+## (the area's daylight keyframe, water_daylight_mul) so the teal hue survives
+## sunlight and the sheet still dims to night. _refresh_daylight drives
+## daylight_mul from the clock; no glowing sheet at 22:00.
+static func _fall_material(streak: Texture2D, drop_m: float) -> ShaderMaterial:
 	if _fall_shader == null:
 		_fall_shader = Shader.new()
 		_fall_shader.code = """shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D streak_tex : source_color, filter_nearest, repeat_enable;
-uniform float scroll_speed = 1.35;
+uniform float scroll_speed = 1.2;
+uniform float tile_m = 2.0;
+uniform float drop_m = 1.0;
+uniform float lip_m = 0.06;
+uniform float alpha = 0.8;
+uniform float daylight_mul = 1.0;
+uniform float diffuse_share = 0.08;
+uniform float emit_scale = 0.75;
 void fragment() {
-\tvec4 tex = texture(streak_tex, vec2(UV.x, fract(UV.y + TIME * scroll_speed)));
-\tALBEDO = tex.rgb;
-\tALPHA = 0.8;
+\tfloat v_m = UV.y * drop_m;
+\tvec4 tex = texture(streak_tex, vec2(UV.x, (v_m - TIME * scroll_speed) / tile_m));
+\tvec3 col = tex.rgb;
+\tfloat lip = 1.0 - clamp(v_m / lip_m, 0.0, 1.0);
+\tcol = mix(col, vec3(0.92, 0.97, 1.0), lip);
+\tfloat dens = clamp(0.6 * exp(-v_m / 0.25) + 0.6 * exp(-(drop_m - v_m) / 0.25), 0.0, 0.6);
+\tcol = mix(col, vec3(0.88, 0.95, 0.97), dens * 0.65);
+\tALBEDO = col * diffuse_share;
+\tEMISSION = col * emit_scale * daylight_mul;
+\tALPHA = alpha;
 }"""
 	var sm := ShaderMaterial.new()
 	sm.shader = _fall_shader
 	sm.set_shader_parameter("streak_tex", streak)
 	sm.set_shader_parameter("scroll_speed", FALL_SCROLL_SPEED)
+	sm.set_shader_parameter("tile_m", FALL_TILE_M)
+	sm.set_shader_parameter("drop_m", drop_m)
+	sm.set_shader_parameter("lip_m", FALL_LIP_M)
+	sm.set_shader_parameter("alpha", FALL_ALPHA)
 	return sm
 
 
-## Small generated streak texture at FALL_TEX_PPU px per metre: vertical
-## pale-blue body with lighter/white streak columns (deterministic hash so the
-## look is stable); alpha 1 (the shader carries the 0.8 transparency).
-static func _streak_texture(width_m: float, height_m: float) -> ImageTexture:
+## Foam inline shader: static chunky foam texture, alpha from the texture
+## (gaps show the water through), LIT like the sheet. Never edits an existing
+## shader file; the code lives here only.
+static func _foam_material(foam: Texture2D) -> ShaderMaterial:
+	if _foam_shader == null:
+		_foam_shader = Shader.new()
+		_foam_shader.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D foam_tex : source_color, filter_nearest, repeat_enable;
+void fragment() {
+\tvec4 tex = texture(foam_tex, UV);
+\tALBEDO = tex.rgb;
+\tALPHA = tex.a * 0.9;
+}"""
+	var sm := ShaderMaterial.new()
+	sm.shader = _foam_shader
+	sm.set_shader_parameter("foam_tex", foam)
+	return sm
+
+
+## Small generated streak texture at FALL_TEX_PPU px per metre: pool-water
+## teal body (slightly lighter than the pool rects) with ~30% broken white
+## streaks of uneven width (1-5 px) and length (36-104 px, never full-height
+## bars). Streaks wrap vertically AND horizontally so the texture tiles
+## seamlessly and the downward scroll loops without a jump. Deterministic
+## hash so the look is stable; alpha 1 (the shader carries the transparency).
+static func _streak_texture(width_m: float, _height_m: float) -> ImageTexture:
 	var w := maxi(int(ceil(width_m * FALL_TEX_PPU)), 8)
-	var h := maxi(int(ceil(height_m * FALL_TEX_PPU)), 8)
+	var h := maxi(int(FALL_TILE_M * FALL_TEX_PPU), 8)
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	for x in range(w):
-		var r := _fall_hash01(x * 7919 + 13)
-		var col := Color(0.50, 0.68, 0.83, 1.0) # pale-blue body
-		if r > 0.74:
-			col = Color(0.93, 0.97, 1.0, 1.0) # white streak
-		elif r > 0.56:
-			col = Color(0.68, 0.82, 0.92, 1.0) # light streak
-		for y in range(h):
-			img.set_pixel(x, y, col)
+	img.fill(Color(0.13, 0.60, 0.68, 1.0))
+	var x := 0
+	var i := 0
+	while x < w:
+		var width := 1 + int(_fall_hash01(i * 311 + 11) * 4.0)
+		var gap := int(_fall_hash01(i * 911 + 29) * 3.0)
+		if _fall_hash01(i * 131 + 7) > 0.15:
+			var length := 36 + int(_fall_hash01(i * 547 + 17) * 68.0)
+			var y0 := int(_fall_hash01(i * 787 + 23) * float(h))
+			var shade := 0.86 + _fall_hash01(i * 401 + 3) * 0.10
+			var col := Color(shade, minf(shade + 0.06, 1.0), minf(shade + 0.09, 1.0), 1.0)
+			for dy in range(length):
+				var yy := (y0 + dy) % h
+				for dx in range(width):
+					img.set_pixel((x + dx) % w, yy, col)
+		x += width + gap
+		i += 1
+	return ImageTexture.create_from_image(img)
+
+
+## Generated foam texture at FALL_TEX_PPU px per metre: chunky white foam
+## cells (6 px) with ~30% of cells left transparent so the patch reads as
+## irregular foam with gaps. Deterministic hash; stable look.
+static func _foam_texture(width_m: float) -> ImageTexture:
+	var w := maxi(int(ceil(width_m * FALL_TEX_PPU)), 8)
+	var h := maxi(int(FALL_FOAM_DEPTH_M * FALL_TEX_PPU), 8)
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.0, 0.0, 0.0, 0.0))
+	const cell := 6
+	for cy in range(h / cell):
+		for cx in range(w / cell):
+			if _fall_hash01((cy * 131 + cx) * 977 + 7) < 0.3:
+				continue
+			var shade := 0.82 + _fall_hash01((cy * 71 + cx) * 547 + 13) * 0.14
+			var col := Color(shade, minf(shade + 0.08, 1.0), minf(shade + 0.10, 1.0), 1.0)
+			for dy in range(cell):
+				for dx in range(cell):
+					img.set_pixel(cx * cell + dx, cy * cell + dy, col)
 	return ImageTexture.create_from_image(img)
 
 
