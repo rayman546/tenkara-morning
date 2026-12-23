@@ -2,6 +2,7 @@
 """two-view: save walking, mid-swing and fishing frames of one spot from one area. Crew tool.
 
     tools/two-view <area_id> <x> <z> <outdir> [--pitch N] [--sprite stretch|tilt] [--hour H]
+                     [--weather W]
 
 Teleports the angler to (x, ground, z) in res://game/scenes/<area_id>.tscn, then forces each of the three
 camera views (area_base.set_view_override: "walk" / "mid" / "fishing"), waits 0.5 s per view and saves
@@ -12,7 +13,9 @@ camera views (area_base.set_view_override: "walk" / "mid" / "fishing"), waits 0.
                Defaults: the area's own camera.fishing data.
   --sprite     the sprite compensation mode for the fishing view ("stretch" | "tilt"; Game.tuning
                "fishing_sprite_mode", default "stretch").
-  --hour H     set Clock.hour before the shots (light/ambience follow the hour).
+  --hour H     set Clock.hour before the shots (light/ambience follow the hour). Default 8.0.
+  --weather W  force a weather id via Weather.set_override (default "clear"). Applied BEFORE the
+               hour jump so the blend rides the jump to completion before the settle wait.
 """
 import argparse
 import json
@@ -56,7 +59,8 @@ def main() -> int:
     ap.add_argument("outdir")
     ap.add_argument("--pitch", type=float, default=None)
     ap.add_argument("--sprite", choices=("stretch", "tilt"), default=None)
-    ap.add_argument("--hour", type=float, default=None)
+    ap.add_argument("--hour", type=float, default=8.0)
+    ap.add_argument("--weather", default="clear")
     a = ap.parse_args()
     if not (ROOT / "game/scenes" / f"{a.area_id}.tscn").is_file():
         print(f"FAIL no scene game/scenes/{a.area_id}.tscn")
@@ -73,16 +77,25 @@ def main() -> int:
     if a.sprite is not None:
         steps.append({"eval": f"Game.tuning.set('fishing_sprite_mode', '{a.sprite}')"})
     if a.pitch is not None:
+        # Literal fov: gshot's _eval only strips a LEADING autoload name, so a
+        # mid-expression Game.tuning.get(...) would fail the whole eval.
         steps.append({"eval":
                       "get_tree().current_scene.set('_cam_fishing', {'pitch_deg': %s, "
-                      "'distance_m': 12.0, 'fov': Game.tuning.get('cam_fov', 32.0)})" % a.pitch})
-    if a.hour is not None:
-        steps.append({"eval": f"Clock.set('hour', {a.hour})"})
+                      "'distance_m': 12.0, 'fov': 32.0})" % a.pitch})
+    # Weather BEFORE the hour jump: set_override resets Weather.blend to 0, and
+    # the Clock hour jump (start_hour -> default 8.0) carries blend to 1.0 within
+    # a frame or two; the settle wait below covers the re-apply.
+    steps.append({"eval": f"Weather.set_override('{a.weather}')"})
+    steps.append({"eval": f"Clock.set('hour', {a.hour})"})
+    # Pause the clock so the hour does not drift while the shots render (the
+    # hour jump above still drives Weather._process's blend to 1 before the wait).
+    steps.append({"eval": "Clock.set('paused', true)"})
     # Teleport the angler onto the spot (ground height from the area's own terrain).
     steps.append({"eval":
                   "get_tree().current_scene.get('_angler').set('position', "
                   f"Vector3({a.x}, get_tree().current_scene.get('_angler').geo.ground_y({a.x}, {a.z}), {a.z}))"})
-    steps.append({"wait": 0.5})
+    # Settle: daylight/weather re-apply runs per frame; let the blend land.
+    steps.append({"wait": 1.5})
     for view in VIEWS:
         steps.append({"eval": f"get_tree().current_scene.set_view_override('{view}')"})
         steps.append({"wait": 0.5})
