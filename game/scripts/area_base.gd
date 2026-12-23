@@ -10,6 +10,8 @@ const _WeatherFxScript := preload("res://game/scripts/world/weather_fx.gd")
 const _ROD_LINE_CFG_PATH := "res://data/rod_line.json"
 ## Two-view swing duration (design: "blend about 0.7 s, smoothstep").
 const _VIEW_BLEND_S := 0.7
+## Scared fish-shadow dart time ("darts 0.8 m and fades before hiding").
+const _SHADOW_DART_S := 0.35
 
 
 ## Camera-facing ribbon mesh. This engine build does NOT bind
@@ -95,6 +97,14 @@ var _beat_arc_node: MeshInstance3D = null
 var _beat_marker: MeshInstance3D = null
 var _beat_marker_mat: StandardMaterial3D = null
 var _fish_shadow: MeshInstance3D = null
+## Fish-shadow visuals (docs/design/2026-12-22-two-view-camera-fish-shadows.md,
+## build job 6): one flat dark fish mesh per visible shadow, keyed by shadow id;
+## a scared shadow darts 0.8 m and fades before its node hides.
+var _shadow_nodes: Dictionary = {}
+var _shadow_mats: Dictionary = {}
+var _shadow_darts: Dictionary = {}
+var _shadow_wiggle_t: float = 0.0
+var _fish_shadow_mesh: ArrayMesh = null
 var _surge_ring: MeshInstance3D = null
 var _surge_pulse: float = 0.0
 var _lock_wait_release: bool = false
@@ -274,6 +284,10 @@ func _ready() -> void:
 		# Rod tip spring kicks (3a): hookset whip + surge kick; reset when not fighting.
 		f.hooked.connect(_on_rod_spring_hooked)
 		f.surge_started.connect(_on_rod_spring_surge)
+		# Fish shadows: build the shadow model on area load (no-op where the
+		# area data lacks "fish_shadows": true).
+		if f.has_method("ensure_shadows"):
+			f.call("ensure_shadows", data)
 
 
 func _input(event: InputEvent) -> void:
@@ -390,6 +404,7 @@ func _process(delta: float) -> void:
 	var dof_idle: bool = f_state != "AIMING" and f_state != "DRIFTING" and f_state != "RISING" and f_state != "FIGHTING"
 	update_dof_focus(_dof_focus_point(f_state), _angler.global_position, delta, dof_idle)
 	_update_fishing_visuals(delta)
+	_update_shadow_visuals(delta)
 	_update_seams(delta)
 	_update_context_hint(delta)
 	# The foreground strip rides in front of the camera (after the camera has
@@ -2702,9 +2717,17 @@ func _update_fishing_visuals(delta: float) -> void:
 		_fish_shadow.visible = (st == "FIGHTING")
 		if st == "FIGHTING":
 			var fp: Vector3 = f.get_fish_world_pos()
-			_fish_shadow.position = Vector3(fp.x, -0.02, fp.z)
-			var sc_f := 1.0 + 0.25 * float(maxi(0, f.fight.fish_tier - 1))
-			_fish_shadow.scale = Vector3(1.6 * sc_f, 1.0, 0.7 * sc_f)
+			# The fight shadow rides the water surface (every area), sized by the
+			# fish's rolled length when one exists (tier scale as the fallback).
+			var fwy := float(f.call("water_y_at", fp.x, fp.z))
+			_fish_shadow.position = Vector3(fp.x, fwy, fp.z)
+			var rolled_len_cm := float(f.get("_rolled_length_cm"))
+			if rolled_len_cm > 0.0:
+				var fight_len := FishShadows.shadow_length_m(rolled_len_cm) / 0.44
+				_fish_shadow.scale = Vector3(fight_len, 1.0, fight_len * 0.44)
+			else:
+				var sc_f := 1.0 + 0.25 * float(maxi(0, f.fight.fish_tier - 1))
+				_fish_shadow.scale = Vector3(1.6 * sc_f, 1.0, 0.7 * sc_f)
 
 	if _surge_ring != null:
 		_surge_ring.visible = (st == "FIGHTING" and f.is_fish_surging())
@@ -3926,3 +3949,133 @@ func _update_two_view_state(f: Node, f_state: String, delta: float) -> void:
 		_view_blend_raw = minf(target, _view_blend_raw + step)
 	elif _view_blend_raw > target:
 		_view_blend_raw = maxf(target, _view_blend_raw - step)
+
+
+## ---- Fish shadows (docs/design/2026-12-22-two-view-camera-fish-shadows.md,
+## build job 6): one flat dark fish-shaped mesh per visible shadow of the Fishing
+## model, just above the lane water height, facing its dir with a slight tail
+## wiggle; wading the angler near a shadow scares it (dart + fade + hide); the
+## alpha drops at night. Runs only where the area data has fish_shadows: true.
+
+func _update_shadow_visuals(delta: float) -> void:
+	if get_tree() == null or not get_tree().root.has_node("Fishing"):
+		return
+	var f: Node = get_tree().root.get_node("Fishing")
+	var model: Variant = f.get("shadows")
+	if model == null:
+		return
+	_shadow_wiggle_t += delta
+	# Wading: the angler moving through water scatters shadows inside the radius.
+	if _angler != null and _angler.is_moving and not is_nan(float(f.call("water_y_at", _angler.global_position.x, _angler.global_position.z))):
+		var tun: Dictionary = Game.tuning
+		model.call("scare_near", _angler.global_position,
+				float(tun.get("shadow_wade_radius_m", 1.2)),
+				float(tun.get("shadow_scare_s", 11.0)))
+	var night := _shadow_night_alpha()
+	var seen: Dictionary = {}
+	var list: Array = model.call("shadows")
+	for v_raw in list:
+		var s := v_raw as Dictionary
+		var id := int(s["id"])
+		seen[id] = true
+		var node: MeshInstance3D = _shadow_nodes.get(id, null)
+		if bool(s.get("visible", false)):
+			if node == null:
+				node = _make_shadow_node(id)
+				_shadow_nodes[id] = node
+			if _shadow_darts.has(id):
+				_shadow_darts.erase(id)
+			node.visible = true
+			var p: Vector3 = s["pos"]
+			var wy := float(f.call("water_y_at", p.x, p.z))
+			var len_m := FishShadows.shadow_length_m(float(s["length_cm"]))
+			var dir: Vector3 = s["dir"]
+			# Face the shadow's dir; a slight yaw wiggle reads as a tail beat.
+			var yaw := atan2(-dir.z, dir.x) + sin(_shadow_wiggle_t * 3.0 + float(id) * 1.7) * 0.12
+			node.global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, wy + 0.01, p.z))
+			node.scale = Vector3(len_m, 1.0, len_m)
+			var mat := _shadow_mats.get(id, null) as StandardMaterial3D
+			if mat != null:
+				mat.albedo_color.a = 0.7 * night
+		elif node != null and node.visible and not _shadow_darts.has(id):
+			# Just scared: dart along the shadow's dir while fading, then hide.
+			var sdir: Vector3 = s["dir"]
+			_shadow_darts[id] = {"t": 0.0, "node": node, "dir": Vector2(sdir.x, sdir.z)}
+	# Advance in-flight darts (0.8 m over _SHADOW_DART_S, alpha to zero, then hide).
+	var done_darts: Array = []
+	for id in _shadow_darts.keys():
+		var d: Dictionary = _shadow_darts[id]
+		d["t"] = float(d["t"]) + delta
+		var node := d["node"] as MeshInstance3D
+		var k := clampf(float(d["t"]) / _SHADOW_DART_S, 0.0, 1.0)
+		var dirv: Vector2 = d["dir"]
+		if dirv.length_squared() < 0.0001:
+			dirv = Vector2.RIGHT
+		dirv = dirv.normalized()
+		node.global_position += Vector3(dirv.x, 0.0, dirv.y) * (0.8 * delta / _SHADOW_DART_S)
+		var mat := _shadow_mats.get(int(id), null) as StandardMaterial3D
+		if mat != null:
+			mat.albedo_color.a = 0.7 * night * (1.0 - k)
+		if k >= 1.0:
+			done_darts.append(int(id))
+	for id in done_darts:
+		(_shadow_darts[id]["node"] as Node).visible = false
+		_shadow_darts.erase(id)
+		_shadow_nodes.erase(id)
+	# Shadows gone from the model (kept/released): drop their nodes.
+	for id in _shadow_nodes.keys():
+		if not seen.has(int(id)):
+			(_shadow_nodes[id] as Node).visible = false
+			_shadow_nodes.erase(int(id))
+
+
+## One flat dark fish mesh node per shadow id (shared unit-length mesh, own material).
+func _make_shadow_node(id: int) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.name = "FishShadow_%d" % id
+	node.mesh = _shadow_mesh()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(0.05, 0.09, 0.16, 0.7)
+	node.material_override = mat
+	_shadow_mats[id] = mat
+	add_child(node)
+	return node
+
+
+## Shared unit-length flat fish mesh (nose at +X 0.5, tail notch at -X), built once.
+func _shadow_mesh() -> ArrayMesh:
+	if _fish_shadow_mesh != null:
+		return _fish_shadow_mesh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts := PackedVector3Array([
+		Vector3(0.50, 0.0, 0.00),
+		Vector3(0.30, 0.0, 0.16),
+		Vector3(0.00, 0.0, 0.22),
+		Vector3(-0.25, 0.0, 0.14),
+		Vector3(-0.38, 0.0, 0.06),
+		Vector3(-0.50, 0.0, 0.18),
+		Vector3(-0.42, 0.0, 0.00),
+		Vector3(-0.50, 0.0, -0.18),
+		Vector3(-0.38, 0.0, -0.06),
+		Vector3(-0.25, 0.0, -0.14),
+		Vector3(0.00, 0.0, -0.22),
+		Vector3(0.30, 0.0, -0.16),
+	])
+	for i in range(1, pts.size() - 1):
+		st.add_vertex(pts[0])
+		st.add_vertex(pts[i])
+		st.add_vertex(pts[i + 1])
+	_fish_shadow_mesh = st.commit()
+	return _fish_shadow_mesh
+
+
+## Night halves the shadow alpha (0.7 -> 0.35): 1.0 by day, 0.5 at night.
+func _shadow_night_alpha() -> float:
+	var hour := 12.0
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		hour = float(get_tree().root.get_node("Clock").get("hour"))
+	return 0.5 if (hour >= 18.0 or hour < 6.0) else 1.0

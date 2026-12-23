@@ -2,6 +2,7 @@
   "id": "reed_marsh",
   "ecology_id": "pond",
   "name": "Heron Reach",
+  "fish_shadows": true,
   "spawn": [
     -5.0,
     0.55,
