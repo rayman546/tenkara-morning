@@ -97,6 +97,42 @@ double-sided copy of `terrain_tile.gdshader` in `area_base.gd`; the frames below
   outward, south corners covered) is covered by `tests/test_edge_apron.gd`.
 - reed_marsh has no `edge_apron` field and no apron nodes; its notes above are unchanged.
 
+## apron-look: edges measured, not guessed — both reported defects do NOT reproduce in the current build
+
+Job frames in `shots/apron-look/before/<area>/` and `shots/apron-look/after/<area>/` (16 each, 08:00
+clear, walking view), **every one opened**. Measurements (headless probes, no heightmap printing):
+
+- `EdgeApron_w/_e/_s` exist in both scenes, `visible == true`, winding **all up** (terraced: 6144/6144
+  w,e and 8192/8192 s triangles with +y normals; 0 down), bounds start at the terrain edge and run
+  `metres` outward (terraced grid x −16..16, z −14..10 at 0.12 m; south shelf y 1.95..3.0).
+- Every off-grid tree stands on the apron surface: piecewise-linear surface height at (x,z) matches
+  the holder's y within 0.01 m for all sampled trees (the JSON y happened to equal the surface).
+- Hiding `EdgeApron_s` in the running scene (gshot eval) makes a flat grey void band appear at the
+  bottom of the south view; hiding the east apron replaces the lit shelf with grey void. So the
+  olive band at the bottom of the south frames **is** the south apron, and the shelf under the
+  edge cedars **is** rendered — neither reported defect (grey bottom band; cedars on bare sky) is
+  present in the current build's frames.
+- The "cedar hanging over nothing" read at the east corners is a grazing-angle/shading artefact:
+  at 08:00 the east shelf is edge-on and in shadow, so it renders as a dark slope band and the
+  trunk base lands exactly on its top line. Ground is there (measured); it just reads dark.
+
+Changed: `area_base.gd` now snaps an off-grid tree to `_edge_apron_surface_height()` (piecewise
+linear between along-edge node rows, same interpolation as the mesh) instead of trusting the JSON
+y, so the footing contract holds even if a zone's tree y drifts. `tests/test_edge_apron.gd` gains
+three assertions: `test_apron_trees_stand_on_apron_surface` (base vs surface ≤ 0.1 m for every
+off-grid tree on an apron strip, both zones), `test_apron_mesh_winding_faces_up` (0 down-wound
+triangles per apron), `test_south_apron_spans_grid_below_south_edge` (south shelf visible, spans
+full grid width from the south edge `metres` outward). `test_terraced_pool` / `test_cascade_steps`
+pass unchanged.
+
+Still wrong after this job (opened in the after frames):
+
+- Grey environment patches above the tree line at the north corners and top of south views (sky
+  below the horizon — not ground-edge void; out of apron scope).
+- East shelf reads as a dark band at the east corners (grazing + shadow); the trees stand on it.
+- Stretched pale wall-stone ellipses and foreground leaf occluders noted above: untouched.
+- reed_marsh: no `edge_apron`, untouched by this job.
+
 ## slope-stone: the slope-aware projection was undone (terraced_pool side-slope streaks remain open)
 
 The slope-stone attempt (a90c9ee) replaced the wall uv on `use_wall_detile` surfaces with a

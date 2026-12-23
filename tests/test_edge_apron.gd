@@ -28,6 +28,7 @@ const EPS_IN := 0.01     # sample ground "just inside" the edge (sub-cell)
 const ALONG_WIN := 0.75  # find an apron vertex within this along-edge distance
 const HEIGHT_TOL := 0.05
 const SAMPLES := 5
+const TREE_BASE_TOL := 0.1  # an apron tree's base must sit on the apron surface
 
 var _root: Node
 
@@ -370,6 +371,189 @@ func _check_scene_aprons(t, id: String) -> void:
 				t.assert_near(best.y, gy, HEIGHT_TOL,
 					"%s EdgeApron_%s: inner-edge vertex height %.3f must continue terrain ground %.3f (along=%.2f)" % [id, side, best.y, gy, along_v])
 	area.free()
+
+
+# ---- apron-tree footing + winding -----------------------------------------
+# The apron mesh is piecewise linear between two along-edge node rows (each
+# row level outward), so the surface under a tree at (x,z) interpolates the
+# two edge node heights at the fractional along-position — same as AreaBase's
+# _edge_apron_surface_height().
+
+func _apron_side_at(geo: AreaGeo, data: Dictionary, p: Vector3) -> String:
+	var ap: Variant = data.get("edge_apron", null)
+	if not (ap is Dictionary):
+		return ""
+	var metres := float((ap as Dictionary).get("metres", 0.0))
+	var sides: Variant = (ap as Dictionary).get("sides", [])
+	if metres <= 0.0 or not (sides is Array):
+		return ""
+	var x0 := float(geo._x0)
+	var z0 := float(geo._z0)
+	var cell := float(geo._cell)
+	var nx := int(geo._nx)
+	var nz := int(geo._nz)
+	var x1 := x0 + float(nx - 1) * cell
+	var z1 := z0 + float(nz - 1) * cell
+	for raw in sides as Array:
+		var side := str(raw)
+		match side:
+			"w":
+				if p.x < x0 and p.x >= x0 - metres and p.z >= z0 and p.z <= z1:
+					return side
+			"e":
+				if p.x > x1 and p.x <= x1 + metres and p.z >= z0 and p.z <= z1:
+					return side
+			"s":
+				if p.z > z1 and p.z <= z1 + metres and p.x >= x0 and p.x <= x1:
+					return side
+	return ""
+
+
+func _edge_node_height(geo: AreaGeo, side: String, i: int) -> float:
+	var nx := int(geo._nx)
+	var nz := int(geo._nz)
+	var ix := 0
+	var iz := 0
+	if side == "s":
+		ix = i
+		iz = nz - 1
+	elif side == "w":
+		ix = 0
+		iz = i
+	else:
+		ix = nx - 1
+		iz = i
+	var h: float = geo._h[iz * nx + ix]
+	if not is_nan(h):
+		return h
+	# Same fallback as AreaBase._edge_apron_edge_height (null edge cell).
+	if side == "s":
+		for k in range(maxi(ix - 24, 0), mini(ix + 24, nx - 1) + 1):
+			h = geo._h[iz * nx + k]
+			if not is_nan(h):
+				return h
+	else:
+		for k in range(maxi(iz - 24, 0), mini(iz + 24, nz - 1) + 1):
+			h = geo._h[k * nx + ix]
+			if not is_nan(h):
+				return h
+	return NAN
+
+
+func _apron_surface_height(geo: AreaGeo, data: Dictionary, side: String, p: Vector3) -> float:
+	var cell := float(geo._cell)
+	var t: float
+	var i0: int
+	if side == "s":
+		t = (p.x - float(geo._x0)) / cell
+		i0 = clampi(int(floor(t)), 0, int(geo._nx) - 2)
+	else:
+		t = (p.z - float(geo._z0)) / cell
+		i0 = clampi(int(floor(t)), 0, int(geo._nz) - 2)
+	var h0 := _edge_node_height(geo, side, i0)
+	var h1 := _edge_node_height(geo, side, i0 + 1)
+	if is_nan(h0) or is_nan(h1):
+		return NAN
+	return lerpf(h0, h1, clampf(t - float(i0), 0.0, 1.0))
+
+
+func test_apron_trees_stand_on_apron_surface(t) -> void:
+	for id in [TERRACED_POOL, CASCADE_STEPS]:
+		var data := _zone_data(t, id)
+		if data.is_empty():
+			continue
+		var geo: AreaGeo = AreaGeo.for_area(data)
+		var area := _instantiate_area(t, id)
+		if area == null:
+			continue
+		var trees: Variant = data.get("trees", [])
+		if not (trees is Array):
+			area.free()
+			continue
+		for i in range((trees as Array).size()):
+			var td: Variant = (trees as Array)[i]
+			if not (td is Dictionary):
+				continue
+			var pa: Array = (td as Dictionary).get("pos", [0.0, 0.0, 0.0])
+			if pa.size() < 3:
+				continue
+			var p := Vector3(float(pa[0]), float(pa[1]), float(pa[2]))
+			if not is_nan(geo.ground_y(p.x, p.z)):
+				continue  # on-grid trees snap to the terrain, not the apron
+			var side := _apron_side_at(geo, data, p)
+			if side.is_empty():
+				continue  # off every apron strip: not an apron tree
+			var holder := _find_named(area, "Tree_%d" % i)
+			t.assert_true(holder != null, "%s Tree_%d stands off the grid; a holder node must exist" % [id, i])
+			if holder == null:
+				continue
+			var surf := _apron_surface_height(geo, data, side, p)
+			t.assert_true(is_finite(surf), "%s: apron surface height is not finite at (%.2f,%.2f)" % [id, p.x, p.z])
+			if is_finite(surf):
+				t.assert_near(holder.global_position.y, surf, TREE_BASE_TOL,
+					"%s Tree_%d base y=%.3f must stand on the apron surface %.3f at (%.2f,%.2f) [side %s]" % [id, i, holder.global_position.y, surf, p.x, p.z, side])
+		area.free()
+
+
+func test_apron_mesh_winding_faces_up(t) -> void:
+	# A down-facing triangle is deleted from view by the shared terrain shader;
+	# every apron triangle must wind up (+y normal).
+	for id in [TERRACED_POOL, CASCADE_STEPS]:
+		var area := _instantiate_area(t, id)
+		if area == null:
+			continue
+		for side in ["w", "e", "s"]:
+			var node := _find_named(area, "EdgeApron_" + side)
+			t.assert_true(node != null, "%s scene must build an EdgeApron_%s MeshInstance3D" % [id, side])
+			if node == null:
+				continue
+			var down := 0
+			var total := 0
+			for mi in _apron_meshes(node):
+				for s in (mi as MeshInstance3D).mesh.get_surface_count():
+					var arrays: Array = (mi as MeshInstance3D).mesh.surface_get_arrays(s)
+					if arrays.size() <= Mesh.ARRAY_VERTEX:
+						continue
+					var verts: Variant = arrays[Mesh.ARRAY_VERTEX]
+					if not (verts is PackedVector3Array):
+						continue
+					for i in range(0, (verts as PackedVector3Array).size() - 2, 3):
+						total += 1
+						var n := ((verts as PackedVector3Array)[i + 1] - (verts as PackedVector3Array)[i]).cross((verts as PackedVector3Array)[i + 2] - (verts as PackedVector3Array)[i])
+						if n.y < 0.0:
+							down += 1
+			t.assert_true(total > 0 and down == 0,
+				"%s EdgeApron_%s: %d of %d triangles wind down (all must face up)" % [id, side, down, total])
+		area.free()
+
+
+func test_south_apron_spans_grid_below_south_edge(t) -> void:
+	# The south shelf must cover the full grid width from the south edge
+	# outward, and stay visible: it is what fills the bottom of the screen at
+	# the south edge instead of the grey void beyond the terrain lip.
+	for id in [TERRACED_POOL, CASCADE_STEPS]:
+		var data := _zone_data(t, id)
+		if data.is_empty():
+			continue
+		var grid := _grid(t, data)
+		var area := _instantiate_area(t, id)
+		if area == null:
+			continue
+		var node := _find_named(area, "EdgeApron_s")
+		t.assert_true(node != null, "%s scene must build an EdgeApron_s MeshInstance3D" % id)
+		if node == null:
+			area.free()
+			continue
+		t.assert_true(node.visible, "%s EdgeApron_s must be visible" % id)
+		var u := _union_aabb(_apron_meshes(node))
+		var x0 := float(grid["x0"])
+		var x1 := x0 + (int(grid["nx"]) - 1) * float(grid["cell"])
+		var z1 := float(grid["z0"]) + (int(grid["nz"]) - 1) * float(grid["cell"])
+		t.assert_true(u.position.z <= z1 + EDGE_TOL and u.end.z >= z1 + METRES - EDGE_TOL,
+			"%s south apron must run from the south edge %.1f m outward (z %.2f..%.2f)" % [id, METRES, u.position.z, u.end.z])
+		t.assert_true(u.position.x <= x0 + EDGE_TOL and u.end.x >= x1 - EDGE_TOL,
+			"%s south apron must span the full grid width (x %.2f..%.2f)" % [id, u.position.x, u.end.x])
+		area.free()
 
 
 func test_stream2_has_no_edge_apron(t) -> void:
