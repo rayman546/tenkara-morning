@@ -3,9 +3,7 @@
   "title": "Stone on side slopes is not smeared",
   "size": "S",
   "worker": "tomato",
-  "deps": [
-    "nonfinite-hunt"
-  ],
+  "deps": [],
   "owns": [
     "game/shaders/terrain_tile.gdshader",
     "tests/test_wall_detile.gd",
