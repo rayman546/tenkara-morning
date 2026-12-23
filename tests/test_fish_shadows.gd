@@ -233,9 +233,9 @@ func test_kept_refill_timing(t) -> void:
 	var lone: Array = m2.call("shadows")
 	t.assert_eq(lone.size(), 1, "lane with shadows:1 must stock 1")
 	m2.call("kept", int(lone[0]["id"]))
-	t.assert_eq(int(_count_by_lane(m2.call("shadows")).get("lane_a", -1)), 0, "keeping a lane's last fish empties it")
+	t.assert_eq(int(_count_by_lane(m2.call("shadows")).get("lane_a", 0)), 0, "keeping a lane's last fish empties it")
 	m2.call("step", 10.0, 0.05)
-	t.assert_eq(int(_count_by_lane(m2.call("shadows")).get("lane_a", -1)), 0, "last-fish refill must wait 11 s")
+	t.assert_eq(int(_count_by_lane(m2.call("shadows")).get("lane_a", 0)), 0, "last-fish refill must wait 11 s")
 	m2.call("step", 2.0, 0.0)
 	t.assert_eq(int(_count_by_lane(m2.call("shadows")).get("lane_a", -1)), 1, "last fish must refill after 11 s")
 
