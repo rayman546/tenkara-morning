@@ -1,0 +1,68 @@
+{
+	"scene": "res://game/scenes/stream2.tscn",
+	"steps": [
+		{
+			"wait": 1.2
+		},
+		{
+			"eval": "{\"spawn\": get_tree().current_scene.get(\"_angler\").global_position, \"yaw_deg\": get_tree().current_scene.get_camera_yaw_deg(), \"state\": get_tree().root.get_node(\"Fishing\").get_state()}"
+		},
+		{
+			"eval": "Fishing.cast_to(Vector3(-1.5, 0.0, -1.0))"
+		},
+		{
+			"wait": 0.6
+		},
+		{
+			"shot": "01_drift_west_of_north_a"
+		},
+		{
+			"eval": "{\"state\": get_tree().root.get_node(\"Fishing\").get_state(), \"anim\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").anim, \"view\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").view, \"frame\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").frame_index, \"flip_h\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").flip_h, \"hand\": {\"x\": get_tree().current_scene.get(\"_angler\").hand_position().x, \"y\": get_tree().current_scene.get(\"_angler\").hand_position().y, \"z\": get_tree().current_scene.get(\"_angler\").hand_position().z}, \"rod_tip\": {\"x\": get_tree().current_scene.get_rod_tip_world_pos().x, \"y\": get_tree().current_scene.get_rod_tip_world_pos().y, \"z\": get_tree().current_scene.get_rod_tip_world_pos().z}, \"fly\": {\"x\": get_tree().root.get_node(\"Fishing\").drift.fly_pos.x, \"z\": get_tree().root.get_node(\"Fishing\").drift.fly_pos.z}}"
+		},
+		{
+			"wait": 0.15
+		},
+		{
+			"shot": "02_drift_west_of_north_b"
+		},
+		{
+			"eval": "{\"state\": get_tree().root.get_node(\"Fishing\").get_state(), \"anim\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").anim, \"view\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").view, \"frame\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").frame_index, \"flip_h\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").flip_h, \"hand\": {\"x\": get_tree().current_scene.get(\"_angler\").hand_position().x, \"y\": get_tree().current_scene.get(\"_angler\").hand_position().y, \"z\": get_tree().current_scene.get(\"_angler\").hand_position().z}, \"rod_tip\": {\"x\": get_tree().current_scene.get_rod_tip_world_pos().x, \"y\": get_tree().current_scene.get_rod_tip_world_pos().y, \"z\": get_tree().current_scene.get_rod_tip_world_pos().z}, \"fly\": {\"x\": get_tree().root.get_node(\"Fishing\").drift.fly_pos.x, \"z\": get_tree().root.get_node(\"Fishing\").drift.fly_pos.z}}"
+		},
+		{
+			"wait": 0.15
+		},
+		{
+			"shot": "03_drift_west_of_north_c"
+		},
+		{
+			"eval": "{\"state\": get_tree().root.get_node(\"Fishing\").get_state(), \"anim\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").anim, \"view\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").view, \"frame\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").frame_index, \"flip_h\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").flip_h, \"hand\": {\"x\": get_tree().current_scene.get(\"_angler\").hand_position().x, \"y\": get_tree().current_scene.get(\"_angler\").hand_position().y, \"z\": get_tree().current_scene.get(\"_angler\").hand_position().z}, \"rod_tip\": {\"x\": get_tree().current_scene.get_rod_tip_world_pos().x, \"y\": get_tree().current_scene.get_rod_tip_world_pos().y, \"z\": get_tree().current_scene.get_rod_tip_world_pos().z}, \"fly\": {\"x\": get_tree().root.get_node(\"Fishing\").drift.fly_pos.x, \"z\": get_tree().root.get_node(\"Fishing\").drift.fly_pos.z}}"
+		},
+		{
+			"wait": 0.15
+		},
+		{
+			"shot": "04_drift_west_of_north_d"
+		},
+		{
+			"eval": "{\"state\": get_tree().root.get_node(\"Fishing\").get_state(), \"anim\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").anim, \"view\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").view, \"frame\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").frame_index, \"flip_h\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").flip_h, \"hand\": {\"x\": get_tree().current_scene.get(\"_angler\").hand_position().x, \"y\": get_tree().current_scene.get(\"_angler\").hand_position().y, \"z\": get_tree().current_scene.get(\"_angler\").hand_position().z}, \"rod_tip\": {\"x\": get_tree().current_scene.get_rod_tip_world_pos().x, \"y\": get_tree().current_scene.get_rod_tip_world_pos().y, \"z\": get_tree().current_scene.get_rod_tip_world_pos().z}, \"fly\": {\"x\": get_tree().root.get_node(\"Fishing\").drift.fly_pos.x, \"z\": get_tree().root.get_node(\"Fishing\").drift.fly_pos.z}}"
+		},
+		{
+			"wait": 0.15
+		},
+		{
+			"shot": "05_drift_west_of_north_e"
+		},
+		{
+			"eval": "{\"state\": get_tree().root.get_node(\"Fishing\").get_state(), \"anim\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").anim, \"view\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").view, \"frame\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").frame_index, \"flip_h\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").flip_h, \"hand\": {\"x\": get_tree().current_scene.get(\"_angler\").hand_position().x, \"y\": get_tree().current_scene.get(\"_angler\").hand_position().y, \"z\": get_tree().current_scene.get(\"_angler\").hand_position().z}, \"rod_tip\": {\"x\": get_tree().current_scene.get_rod_tip_world_pos().x, \"y\": get_tree().current_scene.get_rod_tip_world_pos().y, \"z\": get_tree().current_scene.get_rod_tip_world_pos().z}, \"fly\": {\"x\": get_tree().root.get_node(\"Fishing\").drift.fly_pos.x, \"z\": get_tree().root.get_node(\"Fishing\").drift.fly_pos.z}}"
+		},
+		{
+			"wait": 0.15
+		},
+		{
+			"shot": "06_drift_west_of_north_f"
+		},
+		{
+			"eval": "{\"state\": get_tree().root.get_node(\"Fishing\").get_state(), \"anim\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").anim, \"view\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").view, \"frame\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").frame_index, \"flip_h\": get_tree().current_scene.get(\"_angler\").get_node(\"SpriteLayers/Body\").flip_h, \"hand\": {\"x\": get_tree().current_scene.get(\"_angler\").hand_position().x, \"y\": get_tree().current_scene.get(\"_angler\").hand_position().y, \"z\": get_tree().current_scene.get(\"_angler\").hand_position().z}, \"rod_tip\": {\"x\": get_tree().current_scene.get_rod_tip_world_pos().x, \"y\": get_tree().current_scene.get_rod_tip_world_pos().y, \"z\": get_tree().current_scene.get_rod_tip_world_pos().z}, \"fly\": {\"x\": get_tree().root.get_node(\"Fishing\").drift.fly_pos.x, \"z\": get_tree().root.get_node(\"Fishing\").drift.fly_pos.z}}"
+		}
+	]
+}

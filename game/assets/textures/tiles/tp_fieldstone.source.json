@@ -1,0 +1,7 @@
+{
+ "name": "tp_fieldstone",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/terraced_pool_tiles/fieldstone.png",
+ "sha256": "9960a92d247a30d8bf11505c29bbd9fe639a9f377e50c974ea7dc7265a51f0a3",
+ "source": "procedural (make_tiles.py) or Nano Banana (nano_import.py): see tiles_final/README.md",
+ "installed_by": "tools/tile-install"
+}

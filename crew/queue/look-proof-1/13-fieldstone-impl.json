@@ -1,0 +1,23 @@
+{
+  "id": "fieldstone-impl",
+  "title": "fieldstone tile: irregular mossy stones",
+  "size": "M",
+  "worker": "any",
+  "deps": [
+    "fieldstone-test"
+  ],
+  "owns": [
+    "tools/terraced_pool/make_tiles.py"
+  ],
+  "context": [
+    "tools/tests/test_make_tiles.py",
+    "tools/terraced_pool/make_tiles.py",
+    "data/palette_master.gpl"
+  ],
+  "brief": "Add kind 'fieldstone' to tools/terraced_pool/make_tiles.py (keep every existing kind unchanged; extend `main()` so it also writes fieldstone.png). Irregular rounded fieldstones, not bricks: place about 14 stones per tile by jittered-grid seeding, each 9-16 px wide and 6-11 px tall as a rounded blob (wrap coordinates with modulo so the tile repeats); fill gaps with a 1-2 px dark mortar; shade each stone in 3 tones from the palette with the light from the top-left (top-left rim lighter, bottom-right darker), plus per-stone tone jitter of 1-2 palette steps; add moss: on about 35% of stones colour the top 2 rows of pixels moss-green, plus a few isolated green pixels in the mortar. Quantize to data/palette_master.gpl. Make tools/tests/test_make_tiles.py pass; do not edit it.",
+  "checks": [
+    "python3 -m unittest discover -s tools/tests -p test_make_tiles.py"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

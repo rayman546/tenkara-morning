@@ -1,0 +1,26 @@
+{
+  "id": "look-retune",
+  "title": "Re-tune 08:00 within hard caps; add frame_guard",
+  "size": "L",
+  "worker": "any",
+  "deps": [
+    "look-tune"
+  ],
+  "owns": [
+    "data/areas/terraced_pool.json",
+    "tools/terraced_pool/frame_guard.py"
+  ],
+  "context": [
+    "tools/look_stats.py",
+    "data/areas/terraced_pool.json",
+    "tests/test_terraced_pool_look.gd"
+  ],
+  "brief": "Re-tune ONLY the `look` block of data/areas/terraced_pool.json. The previous tune hit the numeric band by cheating: black vignette corners, an angler blown into an orange halo, cyan oversaturated water, and mist removed (which now FAILS tests/test_terraced_pool_look.gd). Fix that. FIRST create tools/terraced_pool/frame_guard.py with exactly this content: ```\n#!/usr/bin/env python3\n\"\"\"frame_guard: reject frames that hit the look_stats band by cheating (black vignette corners, blown-out angler). usage: frame_guard.py frame.png\"\"\"\nimport sys\nfrom PIL import Image\nim = Image.open(sys.argv[1]).convert(\"RGB\")\nw, h = im.size\ndef lum(px): return 0.299 * px[0] + 0.587 * px[1] + 0.114 * px[2]\ndef mean_lum(box):\n    c = im.crop(box); n = c.size[0] * c.size[1]\n    return sum(lum(p) for p in c.getdata()) / n\nbw, bh = int(w * 0.12), int(h * 0.12)\ncorners = [(0, 0, bw, bh), (w - bw, 0, w, bh), (0, h - bh, bw, h), (w - bw, h - bh, w, h)]\ncl = [mean_lum(b) for b in corners]\nbox = (int(w * 0.47), int(h * 0.60), int(w * 0.53), int(h * 0.83))   # the angler at the default camera\nc = im.crop(box); px = list(c.getdata())\nclip = sum(1 for p in px if min(p) >= 235) / len(px)\nprint(\"corner_lum\", [round(x, 1) for x in cl], \"angler_clip_frac\", round(clip, 3))\nok = min(cl) >= 28 and clip <= 0.03\nsys.exit(0 if ok else 1)\n``` HARD CAPS on look keys (a test-like rule; do not exceed): vignette_strength <= 0.9, glow_intensity <= 1.0, glow_bloom <= 0.12, glow_hdr_threshold >= 0.9, sprite_light_scale <= 0.95, ground_saturation <= 1.5, sun_energy <= 4.0, ambient_energy >= 0.2, water_glitter_strength <= 3.0, mist_density >= 0.15, mist_emission_energy >= 0.05. Reach the band through LIT FACES, not post effects: raise cliff_light_tone / ground_light_tone / sun colour warmth for bright sunlit stone, keep deep cool shadows via ground_dark_tone and sun_rotation_deg staying [-30,28,0]. Loop: `tools/gshot tests/scenarios/terraced_pool_0800.json shots/tp0800`, then `python3 tools/look_stats.py shots/tp0800/tp_0800.png` and `python3 tools/terraced_pool/frame_guard.py shots/tp0800/tp_0800.png`. Band (relaxed because of the caps): std 48-66, bright% 1.0-8, dark% 18-42, sat 90-135, mean 70-95, AND frame_guard exits 0. Log changes and numbers in shots/tp0800/tune.log. Save frames only under ./shots/.",
+  "checks": [
+    "tools/gshot tests/scenarios/terraced_pool_0800.json shots/tp0800 && python3 tools/look_stats.py shots/tp0800/tp_0800.png --min-std 48 --min-bright 1.0 --max-bright 8 --min-dark 18 --min-sat 90 && python3 tools/terraced_pool/frame_guard.py shots/tp0800/tp_0800.png",
+    "test:tests/test_terraced_pool_look.gd",
+    "test:tests/test_terraced_pool.gd"
+  ],
+  "review": false,
+  "max_attempts": 3
+}

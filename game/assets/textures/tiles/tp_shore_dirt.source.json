@@ -1,0 +1,7 @@
+{
+ "name": "tp_shore_dirt",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/terraced_pool_tiles/shore_dirt.png",
+ "sha256": "a4dedeb2c19dbe67d4c7c538a76f8ec6465ac4f801e7551476b46c01fa8b4aed",
+ "source": "procedural (make_tiles.py) or Nano Banana (nano_import.py): see tiles_final/README.md",
+ "installed_by": "tools/tile-install"
+}

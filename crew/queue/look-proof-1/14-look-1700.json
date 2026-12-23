@@ -1,0 +1,22 @@
+{
+  "id": "look-1700",
+  "title": "Tune the 17:00 frame to a warm moody late afternoon without breaking 08:00",
+  "size": "L",
+  "worker": "any",
+  "deps": [
+    "look-retune"
+  ],
+  "owns": [
+    "data/areas/terraced_pool.json"
+  ],
+  "context": [
+    "tools/look_stats.py",
+    "data/areas/terraced_pool.json"
+  ],
+  "brief": "Tune ONLY the look block of data/areas/terraced_pool.json so the clear 17:00 frame is a warmer, moodier late-afternoon frame (Topher: do NOT force it to 08:00's brightness). Loop: `tools/gshot tests/scenarios/terraced_pool_1700.json shots/tp1700` then `python3 tools/look_stats.py shots/tp1700/tp_1700.png`. Target: std >= 38, bright% <= 10, dark% between 15 and 45, sat >= 85, mean between 50 and 90. The 17:00 sun already comes from the daylight.json sun path and the area's sun_rotation_deg (do not change that key); use only energy/colour/ambient/glow keys that are NOT also needed by 08:00: since look keys are shared across hours, after every change re-run the 08:00 check `tools/gshot tests/scenarios/terraced_pool_0800.json shots/tp0800 && python3 tools/look_stats.py shots/tp0800/tp_0800.png --min-std 50 --min-bright 1.5 --max-bright 8 --min-dark 18 --min-sat 95` and revert any change that breaks it. Keep a log in shots/tp1700/tune.log. Save frames only under ./shots/.",
+  "checks": [
+    "tools/gshot tests/scenarios/terraced_pool_1700.json shots/tp1700 && python3 tools/look_stats.py shots/tp1700/tp_1700.png --min-std 38 --max-bright 10 --min-dark 15 --min-sat 85 && tools/gshot tests/scenarios/terraced_pool_0800.json shots/tp0800 && python3 tools/look_stats.py shots/tp0800/tp_0800.png --min-std 50 --min-bright 1.5 --max-bright 8 --min-dark 18 --min-sat 95"
+  ],
+  "review": false,
+  "max_attempts": 3
+}

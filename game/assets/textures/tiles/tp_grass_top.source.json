@@ -1,0 +1,7 @@
+{
+ "name": "tp_grass_top",
+ "origin": "/home/tomato/Games/vibes/tenkara-reference/trellis-test/out/terraced_pool_tiles/grass_top.png",
+ "sha256": "6225835f1d90869629f095228d0776d33a83a683db2ec7eaf1eae0b8a7c5f384",
+ "source": "procedural (make_tiles.py) or Nano Banana (nano_import.py): see tiles_final/README.md",
+ "installed_by": "tools/tile-install"
+}

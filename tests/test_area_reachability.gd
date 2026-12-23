@@ -1,14 +1,14 @@
 extends RefCounted
 # Area graph check after the stream/hub retirement (milestone m25): every area
 # under data/areas/*.json (except the *_height.json terrain grids) must be
-# reachable from "town" by following open signposts, unless it is on SHELVED.
+# reachable from "town" by following open signposts, unless it is on SHELVED. terraced_pool is a standalone proof zone (2026-12-22): not linked from any area on purpose.
 # Every signpost with a non-empty target_area must name an area file that
 # actually exists — no signpost may point at the retired "stream" or "hub".
 
 # Areas that are knowingly not wired into the town signpost graph yet.
 # player_house is reached through the town HOUSE door (like test_interior),
 # not through a signpost.
-const SHELVED: Array[String] = ["pond", "test_interior", "player_house", "fish_market"]
+const SHELVED: Array[String] = ["pond", "test_interior", "player_house", "fish_market", "terraced_pool", "cascade_steps", "reed_marsh"]
 
 const AREAS_DIR := "res://data/areas"
 const START := "town"

@@ -1,0 +1,22 @@
+{
+  "id": "tiles-impl",
+  "title": "make_tiles.py: 64x64 seeded stone/ground tiles",
+  "size": "M",
+  "worker": "any",
+  "deps": [
+    "tiles-test"
+  ],
+  "owns": [
+    "tools/terraced_pool/make_tiles.py"
+  ],
+  "context": [
+    "tools/tests/test_make_tiles.py",
+    "data/palette_master.gpl"
+  ],
+  "brief": "Create tools/terraced_pool/make_tiles.py with `make_tile(kind: str, seed: int) -> PIL.Image.Image` (64x64 RGB) and a `main()` that writes all five kinds to a directory given by --out. Read data/palette_master.gpl (path relative to the repo root) and quantize every colour you use to the nearest palette entry; pick a 6 to 12 colour sub-palette per kind. stone_course: running-bond blocks 16 px wide by 8 px high with a 1 px dark mortar line, per-block tone jitter of 2 palette steps, 1 px light highlight along the top and left edge of each block. cobble_path: Voronoi cells (about 12 per tile, wrapped so the tile repeats) with dark joints. grass_top: 3 green tones speckle plus short 2 px tuft strokes. shore_dirt: warm browns with sparse light pebbles. moss_stone: stone_course with green patches. All must wrap (use modulo coordinates). Seeded with random.Random(seed). Do not edit the test.",
+  "checks": [
+    "python3 -m unittest discover -s tools/tests -p test_make_tiles.py"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

@@ -1,0 +1,20 @@
+{
+  "id": "dressing-spec-test",
+  "title": "Failing test: dressing placer takes a per-zone spec",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tools/tests/test_place_dressing.py"
+  ],
+  "context": [
+    "tools/tests/test_place_dressing.py",
+    "tools/terraced_pool/place_dressing.py"
+  ],
+  "brief": "Extend tools/tests/test_place_dressing.py by ADDING a new class `ZoneSpecTests` (leave existing tests untouched). New behaviour for tools/terraced_pool/place_dressing.py: `place(height, seed, spec=None)` where `spec` is an optional dict {'exclusions': [ {'type':'polyline','points':[[x,z],...],'radius':1.0} | {'type':'rect','min_x':..,'max_x':..,'min_z':..,'max_z':..} ], 'region': {'min_x','max_x','min_z','max_z'}, 'water_level': 0.0, 'walk_levels': [0.55, 1.10, 1.65], 'models': [model path strings]} ; when spec is None the behaviour is EXACTLY today's (the existing hard-coded terraced-pool exclusions, region x -11..11 z -9..8, levels, models). Write tests using a small synthetic height dict you build in the test (tenkara-heightmap-1 format: x0, z0, cell 0.25, nx, nz, h[iz][ix]: a 24 m x 16 m field at height 0.30 with a rectangular pond of height -0.3 in the middle): (1) with a polyline exclusion radius 1.0 through the middle of the dry area no card is within 1.0 m of it; (2) with a rect exclusion no card lies inside it; (3) with walk_levels [0.30] and region covering the field cards appear only where the height is within 0.1 of 0.30 and none over the pond (grid height < 0.2); (4) models list is respected: every card model is in the given list; (5) coverage: every 2 m x 2 m dry cell inside the region and outside exclusions has >= 3 cards; (6) deterministic for equal seed. It must FAIL today (spec parameter unknown) through TypeError/assertion lines. Check for the job is that the class exists.",
+  "checks": [
+    "grep -q ZoneSpecTests tools/tests/test_place_dressing.py"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

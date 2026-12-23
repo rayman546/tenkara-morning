@@ -4,8 +4,9 @@ extends RefCounted
 #   - at least 1 solid display_rack.glb prop within 4.0 m XZ of the rod shop
 #     L4 door [21.2, 0.344, -2.33]
 #   - at least 2 solid trail_lantern.glb props
-#   - the open trail signposts "exit_W" and "exit_E" use signpost.glb
-#   - all three GLB files exist via ResourceLoader.exists()
+#   - the open trail signposts "exit_E" uses signpost.glb and "exit_W" uses
+#     the mirrored signpost_w.glb
+#   - all four GLB files exist via ResourceLoader.exists()
 # JSON-only, synchronous, no await. Missing pieces produce FAIL lines, never
 # a SCRIPT ERROR (everything dynamic via get / type checks).
 
@@ -14,6 +15,7 @@ const AREA_JSON := "res://data/areas/town.json"
 const RACK_MODEL := "res://game/assets/models/display_rack.glb"
 const LANTERN_MODEL := "res://game/assets/models/trail_lantern.glb"
 const SIGNPOST_MODEL := "res://game/assets/models/signpost.glb"
+const SIGNPOST_W_MODEL := "res://game/assets/models/signpost_w.glb"
 # Rod shop L4 door, and the slack around it for the rack.
 const DOOR := Vector3(21.2, 0.344, -2.33)
 const RACK_RANGE := 4.0
@@ -83,7 +85,8 @@ func test_two_solid_trail_lanterns(t) -> void:
 	t.assert_true(n >= 2, "town must keep >=2 solid %s props (got %d)" % [LANTERN_MODEL, n])
 
 
-# 3) The open trail signposts use the shared signpost.glb model.
+# 3) The open trail signposts use the shared signpost models: exit_E keeps
+# signpost.glb (east-pointing), exit_W uses the mirrored signpost_w.glb.
 func test_open_signposts_use_signpost_model(t) -> void:
 	var data := _load_area_json()
 	if data.is_empty():
@@ -93,16 +96,20 @@ func test_open_signposts_use_signpost_model(t) -> void:
 	for raw in data.get("signposts", []):
 		if raw is Dictionary and str((raw as Dictionary).get("id", "")) != "":
 			by_id[str((raw as Dictionary).get("id"))] = raw as Dictionary
-	for id in ["exit_W", "exit_E"]:
+	var want_model := {
+		"exit_E": SIGNPOST_MODEL,
+		"exit_W": SIGNPOST_W_MODEL,
+	}
+	for id in want_model.keys():
 		var sp: Variant = by_id.get(id, null)
 		if not (sp is Dictionary):
 			t.assert_true(false, "town must keep signpost \"%s\"" % id)
 			continue
-		t.assert_eq(str((sp as Dictionary).get("model", "")), SIGNPOST_MODEL,
-				"signpost %s must use model %s" % [id, SIGNPOST_MODEL])
+		t.assert_eq(str((sp as Dictionary).get("model", "")), want_model[id],
+				"signpost %s must use model %s" % [id, want_model[id]])
 
 
-# 4) All three GLB paths exist on disk.
+# 4) All GLB paths used by the signposts and lantern props exist on disk.
 func test_prop_models_exist(t) -> void:
-	for path in [RACK_MODEL, LANTERN_MODEL, SIGNPOST_MODEL]:
+	for path in [RACK_MODEL, LANTERN_MODEL, SIGNPOST_MODEL, SIGNPOST_W_MODEL]:
 		t.assert_true(ResourceLoader.exists(path), "%s must exist on disk" % path)

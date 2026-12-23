@@ -1,0 +1,23 @@
+{
+  "id": "look-test",
+  "title": "Failing test: terraced pool foreground, atmosphere, lantern",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "zone-walk-impl"
+  ],
+  "owns": [
+    "tests/test_terraced_pool_look.gd"
+  ],
+  "context": [
+    "tests/test_look_foreground.gd",
+    "data/areas/terraced_pool.json",
+    "data/areas/pond.json"
+  ],
+  "brief": "Write tests/test_terraced_pool_look.gd (RefCounted, synchronous, `func test_x(t)`, `t.assert_true`; copy the structure of tests/test_look_foreground.gd for reading area json). It reads res://data/areas/terraced_pool.json and asserts: (1) foreground.kinds is a non-empty Array and foreground.spacing_m is between 0.8 and 1.6; (2) look.mist_density >= 0.15, look.vignette_strength >= 0.75, look.glow_intensity >= 0.6; (3) look.sun_rotation_deg equals [-30, 28, 0] (floats); (4) props contains an entry whose model is res://game/assets/models/trail_lantern.glb, and lights contains an entry whose id starts with 'lantern_' within 2.5 m horizontally of that prop. It must FAIL today (no foreground block, no lantern) through assertion lines only.",
+  "checks": [
+    "test -f tests/test_terraced_pool_look.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

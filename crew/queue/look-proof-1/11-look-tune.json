@@ -1,0 +1,26 @@
+{
+  "id": "look-tune",
+  "title": "Tune the 08:00 frame into the Octopath look_stats band",
+  "size": "L",
+  "worker": "any",
+  "deps": [
+    "look-impl",
+    "dressing-impl"
+  ],
+  "owns": [
+    "data/areas/terraced_pool.json",
+    "tests/scenarios/terraced_pool_0800.json",
+    "tests/scenarios/terraced_pool_1700.json"
+  ],
+  "context": [
+    "tools/look_stats.py",
+    "data/look.json",
+    "data/areas/terraced_pool.json"
+  ],
+  "brief": "FIRST create tests/scenarios/terraced_pool_0800.json with exactly this content: {\"scene\": \"res://game/scenes/terraced_pool.tscn\", \"steps\": [{\"wait\": 1.0}, {\"eval\": \"Clock.set(\\\"paused\\\", true)\"}, {\"eval\": \"Weather.set_override(\\\"clear\\\")\"}, {\"wait\": 0.3}, {\"eval\": \"Weather.set(\\\"blend\\\", 1.0)\"}, {\"eval\": \"Clock.set(\\\"hour\\\", 8.0)\"}, {\"eval\": \"Fishing.set('natural_bites_enabled', false)\"}, {\"wait\": 2.0}, {\"shot\": \"tp_0800\"}]} and tests/scenarios/terraced_pool_1700.json identical except `Clock.set(\\\"hour\\\", 17.0)` and shot name `tp_1700`. THEN: Tune ONLY the `look` block of data/areas/terraced_pool.json so the clear 08:00 frame lands in the Octopath reference band. Loop: run `tools/gshot tests/scenarios/terraced_pool_0800.json shots/tp0800`, then `python3 tools/look_stats.py shots/tp0800/tp_0800.png` and read its numbers. TARGET BAND (measured on the Octopath reference frames, whole image incl. HUD): std 50 to 66; bright% 1.5 to 8; dark% 18 to 42; sat 95 to 135; mean 70 to 95. Current frame is std 43, bright 0.1%, dark 14%, sat 76, mean 84: it needs MORE contrast (lit stone faces brighter, shadows deeper), more saturation, and a few blooming highlights. Levers (all existing keys): sun_energy, sun_color (warmer), ambient_energy (lower for deeper shadows), ambient_color, ground_saturation, ground_light_tone, ground_dark_tone, cliff_light_tone, cliff_albedo_scale, cliff_base_color, glow_intensity, glow_bloom, glow_hdr_threshold (lower = more bloom), sprite_light_scale. Change two or three keys at a time, keep a short log of (change -> numbers) in shots/tp0800/tune.log. Do not edit anything but the look block (sun_rotation_deg stays [-30,28,0]). Also run the 17:00 scenario once at the end and confirm std >= 35 and bright <= 12% (17:00 is meant to stay moodier, do not tune it toward 08:00). Save frames only under ./shots/.",
+  "checks": [
+    "tools/gshot tests/scenarios/terraced_pool_0800.json shots/tp0800 && python3 tools/look_stats.py shots/tp0800/tp_0800.png --min-std 50 --min-bright 1.5 --max-bright 8 --min-dark 18 --min-sat 95"
+  ],
+  "review": false,
+  "max_attempts": 3
+}

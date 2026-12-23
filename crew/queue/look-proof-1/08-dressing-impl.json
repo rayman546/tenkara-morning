@@ -1,0 +1,27 @@
+{
+  "id": "dressing-impl",
+  "title": "place_dressing.py + generated props",
+  "size": "M",
+  "worker": "any",
+  "deps": [
+    "dressing-test",
+    "zone-walk-impl"
+  ],
+  "owns": [
+    "tools/terraced_pool/place_dressing.py",
+    "data/areas/terraced_pool_dressing.json",
+    "data/areas/terraced_pool.json",
+    "tools/tests/test_place_dressing.py"
+  ],
+  "context": [
+    "tools/tests/test_place_dressing.py",
+    "data/areas/stream2.json"
+  ],
+  "brief": "SPEC CORRECTION: the stair strip is x 4.4..6.0, z -4.0..-7.5 (not -5.0..-8.0). FIRST update the stair exclusion in tools/tests/test_place_dressing.py (test 2 and the coverage exclusion) to that range; change nothing else in the tests. THEN: Create tools/terraced_pool/place_dressing.py implementing `place(height: dict, seed: int) -> list[dict]` per tools/tests/test_place_dressing.py, plus `main()` with `--height data/areas/terraced_pool_height.json --seed 7 --out data/areas/terraced_pool_dressing.json` that writes the list as JSON. Method: walk the grid at 0.25 m; for walkable tops (height within 0.1 of 0.55, 1.10 or 1.65) scatter seeded cards: jittered poisson-ish placement ~1 card per 0.6 m2 with a 70/20/10 mix of fern_clump / p_flowerbed / pebble-sized bank_boulders_mossy (scale 0.2-0.35), plus a dense fringe of fern_clump (scale 0.5-0.8) along every ledge lip; honour the exclusion zones in the test. Do not edit the test. Then add a `dressing` pass: in data/areas/terraced_pool.json set `props` to the generated cards converted to the same prop schema data/areas/stream2.json uses for fern_clump entries (read two of them first) and run `python3 tools/terraced_pool/place_dressing.py ...` to produce the file; keep props under 900 entries.",
+  "checks": [
+    "python3 -m unittest discover -s tools/tests -p test_place_dressing.py",
+    "test:tests/test_terraced_pool.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

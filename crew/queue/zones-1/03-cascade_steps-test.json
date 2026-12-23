@@ -1,0 +1,21 @@
+{
+  "id": "cascade_steps-test",
+  "title": "Failing test: cascade_steps zone is dressed, framed and lit",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_cascade_steps.gd"
+  ],
+  "context": [
+    "tests/test_terraced_pool.gd",
+    "tests/test_terraced_pool_look.gd",
+    "data/areas/cascade_steps.json"
+  ],
+  "brief": "Write tests/test_cascade_steps.gd (RefCounted, synchronous, `func test_x(t)`, `t.assert_true`; copy the structure of tests/test_terraced_pool_look.gd and tests/test_terraced_pool.gd for reading area json / instantiating the scene). Zone files already in the repo: res://game/scenes/cascade_steps.tscn, res://data/areas/cascade_steps.json, res://data/areas/cascade_steps_height.json. Tests: (1) test_loads: the scene instantiates, AreaGeo has_terrain() is true, and ground_y at the spawn is within 0.05 of spawn y; (2) test_dressed: area json `props` has >= 60 entries and `trees` has >= 30 entries (trees use res://game/assets/models/cedar_tree_hd2d.glb); (3) test_atmosphere: `foreground.kinds` is a non-empty Array, look.mist_density >= 0.15, look.vignette_strength between 0.6 and 0.9; (4) test_lantern: props contains res://game/assets/models/trail_lantern.glb and lights contains an entry whose id starts with 'lantern_' within 2.5 m horizontally of that prop; (5) no prop and no tree has a position inside any water rect where the ground is below the water level + 0.05 (use AreaGeo ground_y). (6) test_cascade_levels: `waters` has 4 entries whose levels sorted descending are [1.65, 1.10, 0.55, 0.0]; the pool water rect (level 0.0) is where the spawn can wade: starting from the spawn walk north in 0.25 m steps along x = 0 to z = 3.0 and assert ground y never changes by more than 0.35 per step and reaches below 0.0 at some z between 4.0 and 2.0. It must FAIL today (props/trees empty) through assertion lines only.",
+  "checks": [
+    "test -f tests/test_cascade_steps.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

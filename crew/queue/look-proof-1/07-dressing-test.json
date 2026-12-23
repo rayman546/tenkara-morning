@@ -1,0 +1,20 @@
+{
+  "id": "dressing-test",
+  "title": "Failing test: terraced pool dressing placement",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tools/tests/test_place_dressing.py"
+  ],
+  "context": [
+    "data/areas/terraced_pool_height.json",
+    "tools/tests/test_crew_check.py"
+  ],
+  "brief": "Write tools/tests/test_place_dressing.py (stdlib unittest; sys.path.insert(0, <repo>/tools/terraced_pool); `import place_dressing`). Tests for place_dressing.place(height: dict, seed: int) -> list[dict], where `height` is the parsed JSON of data/areas/terraced_pool_height.json (format tenkara-heightmap-1: x0, z0, cell, nx, nz, h[iz][ix] top surface y or null) and each card is {'model': str, 'pos': [x, y, z], 'rot_y': float, 'scale': float}. (1) no card is in water: every card pos y >= 0.30 at the grid height beneath it, and the grid height there >= 0.45; (2) none within 1.0 m of the route polyline (0,6)->(-1.6,1.9)->(-1.6,-0.2)->(-1.6,-4.0)->(-1.6,-6.0) nor within 1.0 m of the stair strip x 4.4..6.0, z -5.0..-8.0; (3) coverage: every 2 m x 2 m cell whose grid heights are all within 0.1 of 0.55, 1.10 or 1.65 and not on the route/stair exclusions and inside x -11..11, z -9..8 contains >= 3 cards; (4) lip fringe: at least 40 cards are within 0.3 m of a cell where the grid height drops by > 0.15 within 0.25 m (a ledge lip) and their model is fern_clump.glb; (5) deterministic for equal seeds, different for different seeds; (6) every model is one of res://game/assets/models/fern_clump.glb, p_flowerbed.glb, t_cattail_clump.glb, bank_boulders_mossy.glb (the last only with scale <= 0.35). Must FAIL today (module missing).",
+  "checks": [
+    "test -f tools/tests/test_place_dressing.py"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

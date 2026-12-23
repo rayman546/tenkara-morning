@@ -1,0 +1,23 @@
+{
+  "id": "dressing-spec-impl",
+  "title": "place_dressing: per-zone spec (exclusions, region, levels, models)",
+  "size": "M",
+  "worker": "any",
+  "deps": [
+    "dressing-spec-test"
+  ],
+  "owns": [
+    "tools/terraced_pool/place_dressing.py",
+    "tools/tests/test_place_dressing.py"
+  ],
+  "context": [
+    "tools/tests/test_place_dressing.py",
+    "tools/terraced_pool/place_dressing.py"
+  ],
+  "brief": "TEST FIX ALLOWED (orchestrator): ZoneSpecTests.test_coverage_of_dry_cells scans cells past the last grid index (h[gz][gx] with gx up to FIELD_NX or gz up to FIELD_NZ -> IndexError). FIRST fix that scan in tools/tests/test_place_dressing.py by clamping to the grid bounds (skip any 2 m x 2 m cell that extends past the last grid point); change nothing else in the tests and do not weaken any assertion. THEN: Implement the optional `spec` parameter of place_dressing.place in tools/terraced_pool/place_dressing.py per tools/tests/test_place_dressing.py (class ZoneSpecTests), keeping `spec=None` output byte-identical to today (the existing tests must still pass, run the whole file). Also extend main(): add `--spec <json file>` (the same dict as the spec) and keep all existing flags and defaults. When `spec['models']` is given, split cards across those models with the same 70/20/10 style weights by index (first model dominant, later ones rarer; the bank_boulders_mossy model keeps its scale <= 0.35 rule wherever it appears). Do not edit the tests.",
+  "checks": [
+    "python3 -m unittest discover -s tools/tests -p test_place_dressing.py"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

@@ -231,10 +231,10 @@ func test_01_window_glow_keyframes(t) -> void:
 			"window_glow_at(06:00) is the 0.6 keyframe")
 	t.assert_near(_window_glow(7.0), 0.8, 0.0001,
 			"window_glow_at(07:00) blends linearly between the 6.0 (0.6) and 8.0 (1.0) frames")
-	t.assert_near(_window_glow(19.0), 0.4 + (0.05 - 0.4) * (0.5 / 1.5), 0.0001,
-			"window_glow_at(19:00) blends linearly between the 18.5 (0.4) and 20.0 (0.05) frames")
+	t.assert_near(_window_glow(19.0), 0.45 + (0.05 - 0.45) * (1.0 / 1.25), 0.0001,
+			"window_glow_at(19:00) blends linearly between the 18.0 (0.45) and 19.25 (0.05) frames")
 	t.assert_near(_window_glow(25.0), 0.05, 0.0001,
-			"window_glow_at(25:00) wraps to 01:00 (between the 20.0 and 4.5 night frames)")
+			"window_glow_at(25:00) wraps to 01:00 (between the 19.25 and 4.5 night frames)")
 
 
 # 2. The player house interior follows the clock at build time: built at 02:00
