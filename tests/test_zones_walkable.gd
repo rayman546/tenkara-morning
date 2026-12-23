@@ -70,9 +70,11 @@ func test_terraced_pool_routes(t) -> void:
 	var spawn := Vector3(float(data.get("spawn", [0.0, 0.0, 0.0])[0]), 0.0,
 		float(data.get("spawn", [0.0, 0.0, 0.0])[2]))
 	# Near shore -> island -> far shore (bridge, island, bridge, far shore),
-	# ending past the north bridge end on its far ramp (ground y ~ 0.62).
+	# ending at the real far bank just past the north bridge (ground y ~ 0.55);
+	# z=-7.6 was only reachable while the old 6.02 m deck ran into the cliff
+	# that rises from 0.55 at z=-6.7 to 1.6 at z=-7.5.
 	_walk_route(t, geo, "terraced_pool spawn -> island -> far shore", spawn, [
-		Vector2(-1.6, 1.9), Vector2(-1.6, -0.2), Vector2(-1.6, -4.0), Vector2(-1.6, -7.6),
+		Vector2(-1.6, 1.9), Vector2(-1.6, -0.2), Vector2(-1.6, -4.0), Vector2(-1.6, -6.4),
 	])
 	# Far shore strip -> the one walkable diagonal ramp up to the far terrace
 	# top (ground y ~ 1.65): the straight x=5.2 stairs are too steep for the
