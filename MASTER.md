@@ -6,6 +6,11 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-22 late (playtest fixes MERGED to `main` locally; suite 705/0; NOT pushed)
+- Merged: walkable zone kits (steps <= 0.11 m, ramps; river to the map edge; cascade west ledge path), `playtest-1222` (real-rule zone walk test, lantern lights inside the glass in every area, stream2 lantern off the ramp, rod-hand diagnosis) and `playtest-1222b` (cascade walk bounds to z -12.8, single continuous bridge route, near trees cleared from the camera cone, marsh south edge, narrowed back-view hand test + 2 wade.back34 frames fixed). Frames: `tenkara-reference/review/2026-12-22-walkable-zones/`.
+- **Open (Topher decides):** back views put the rod hand only ~0.1 m from the torso centre (idle.back), the likely reason the rod seems to come from the body centre; moving the socket may detach the rod from the drawn hand. Cascade water ledges still read as thin floating slabs; a dark blob prop beside the angler at Heron Reach spawn (check); stream2 remake; light shafts/mist; push to GitHub awaits his OK.
+- Process lessons: crew `owns` must list every file a brief tells the worker to create/edit; a check that runs a whole test file fails on sibling tests in that file; Godot-rendering jobs go to tomato, not MSI.
+
 ## 2026-12-22 night (Topher's playtest of merged `main`; fixes queued; orchestrator: Claude)
 - **Verified good by Topher:** signs point the right way with the board on the right side; town lantern dark by day and lit at night; shoji window darkens; rod no longer jumps; display-rack rods straighter ("not good, but better than the fork and curves"); 75 fps in all zones.
 - **Notes + causes (notes `playtest-notes/2026-12-22_183118..184119`):**
