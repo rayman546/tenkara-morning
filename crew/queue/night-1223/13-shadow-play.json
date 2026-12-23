@@ -1,0 +1,31 @@
+{
+  "id": "shadow-play",
+  "title": "A bot fishes Heron Reach's shadows for real",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "play-check"
+  ],
+  "owns": [
+    "game/scripts/autoplay.gd",
+    "game/scripts/fishing/fishing.gd",
+    "tools/gshot",
+    "tools/gshot_driver.gd",
+    "tests/test_autoplay_shadows.gd",
+    "docs/art/look-notes/shadow-play.md"
+  ],
+  "context": [
+    "docs/art/look-notes/play-check-1223.md",
+    "tests/test_autoplay_shadows.gd",
+    "tools/gshot"
+  ],
+  "brief": "No bot exercises fish shadows end to end: area autoplay uses Fishing.cast(lane_id) with scripted rises, and natural mode only visits stream2. Add a natural single-area run, `tools/gshot --autoplay natural:<area> --seed N` (Autoplay.run accepts area id `natural:reed_marsh`): spawn in that area, aim with cast_to at the nearest visible shadow in reach from reachable ground (walk with AreaGeo.move to a better spot when none is in reach), wait for NATURAL bites only (no trigger_rise, no cheats), strike, fight, net, alternate keep and release, for 20 catches or 30 game-minutes of play. No trophy gate. Verdict fields: casts, catches, from_shadow, hidden, snaps, dead_drifts (a drift over 60 s with no bite and no timer running), lengths min/mean/max per species, income, stuck. Existing modes keep their output. If this exposes a real bug in fishing.gd, fix it with a test and say so. Extend tests/test_autoplay_shadows.gd. Run seeds 1, 2, 3 on reed_marsh and one seed on stream2, and write docs/art/look-notes/shadow-play.md: the verdicts, the share of catches from visible shadows, whether any shadow fish differed from its landed species or length, mean seconds from cast to bite, and anything odd.",
+  "checks": [
+    "test:tests/test_autoplay_shadows.gd",
+    "test:tests/test_shadow_bite.gd",
+    "test:tests/test_autoplay_audit.gd",
+    "bash -c 'GSHOT_FAST=1 GSHOT_TIMEOUT=600 tools/gshot --autoplay natural:reed_marsh --seed 1 | grep -q from_shadow'"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
