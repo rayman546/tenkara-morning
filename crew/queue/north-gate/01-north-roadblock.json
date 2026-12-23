@@ -1,0 +1,23 @@
+{
+  "id": "north-roadblock",
+  "title": "Town north exit: remove the old roadblock props",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [],
+  "owns": [
+    "data/areas/town.json",
+    "tests/test_town_exits.gd"
+  ],
+  "context": [
+    "data/areas/town.json",
+    "tests/test_town_exits.gd",
+    "tests/test_zone_wiring.gd"
+  ],
+  "brief": "The town north exit (signpost exit_N, now open to Cloudstep Pool) still has the closed-road scenery standing on the road. In data/areas/town.json `props`, delete exactly these three entries: p_road_barricade_fence.glb at [0.0,0.3,-48.7], p_barrier_cart_crates.glb at [2.4,0.3,-49.2], h_notice_a.glb at [-2.7,0.3,-49.2]. Change nothing else; keep the one-line/JSON style of the file, and leave the south exit's barrier props (z near +50) alone. In tests/test_town_exits.gd add a test function test_open_exits_have_no_road_barrier that asserts no prop whose model file name contains 'barricade' or 'barrier' lies within 4 m (horizontal) of any signpost with status open; do not weaken other assertions. Run the full town tests.",
+  "checks": [
+    "test:tests/test_town_exits.gd",
+    "test:tests/test_zone_wiring.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
