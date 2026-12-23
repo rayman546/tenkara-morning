@@ -6,6 +6,12 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-23 06:0x (`night-1223` MERGED to local `main`, suite 794/0; NOT pushed; orchestrator: Claude)
+- **Built:** 4 m cliff stone tile (grid gone), waterfalls that read as water, master volume in the pause menu, creel-full message, `docs/provenance.md` + `tools/provenance`, `tools/zone-sweep`, steady light in tools/two-view, `--autoplay natural:<area>`.
+- **Shadow fishing proven in the running game:** Heron Reach, 3 seeds, 60 fish landed, 31 from visible shadows, 0 mismatches (`docs/art/look-notes/shadow-play.md`).
+- **Found:** Stairstep Falls lanes nearly all on dry land, Cloudstep about half (copied from the pond) -> no bites. Fix running in `crew/queue/zones-fish/` with travel, save, map-edge and performance checks.
+- **Topher decides:** (1) camera pitch + sprite mode; (2) casts that land in water but OUTSIDE a lane never bite (approved spec rule; the bot hit it on about 40% of casts, so a drift can still go dead there); (3) trophies for the three zones (none today); (4) stream2 NE corner pocket and the pond island: open up or scenery; (5) 08:00 sun nearly washes out the cliff stone; (6) fish shadows faint.
+
 ## 2026-12-23 03:3x (`two-view` MERGED to local `main` `4392e65`, suite 777/0; NOT pushed; orchestrator: Claude)
 - **Built:** two-view camera on Heron Reach (default 50 deg), fish shadows driving the bite, timer restart on a failed hidden roll (tested on the real area), rolled sizes at unchanged average income, own lanes for Heron, tools/two-view.
 - **Playtest fixes:** Cloudstep water to the map edge, bridges shortened (5.0 / 3.4 m) so both ends can be left sideways, one pothole cell in the height grid (invisible wall) + a guard test, cascade water narrowed and joined by falls, cliff rows staggered.

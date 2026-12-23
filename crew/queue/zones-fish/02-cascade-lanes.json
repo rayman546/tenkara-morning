@@ -1,0 +1,25 @@
+{
+  "id": "cascade-lanes",
+  "title": "Own lanes for Stairstep Falls",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "cascade-lanes-test"
+  ],
+  "owns": [
+    "data/areas/cascade_steps.json",
+    "tests/test_cascade_steps_lanes.gd"
+  ],
+  "context": [
+    "tests/test_cascade_steps_lanes.gd"
+  ],
+  "brief": "Stairstep Falls (data/areas/cascade_steps.json) copied its fishing lanes from the pond: nearly all points are on dry land, so nothing ever bites there. The six lane ids must stay (species preferred_lanes use them): riffle_run, marsh_edge, island_drop, willow_deep, pier_drop, idle_shallows. Every lane: at least 3 points; every point and every midpoint between consecutive points inside a `waters` rect with depth (rect level - ground_y) of 0.10 to 1.2 m and not under a bridge deck; every point within 3.3 m (horizontal) of ground reachable from spawn by AreaGeo.move on 0.25 m cells; points of different lanes at least 1.0 m apart; pos y equals the water level there; width at most 1.3 and at most twice the distance to the nearest dry ground plus 0.3. At least one lane in each ledge pool (channel x about -1.5..1.5) and at least two in the plunge pool. Compute positions with a script from the height grid. riffle_run goes where the water is fastest (below a fall), idle_shallows stays in the shallowest reachable water. Change only `lanes`. Fix the test only if it is wrong against this brief. WARNING: data/areas/*_height.json are one 280 KB line each: never print, cat, grep or git-diff them; load them in code only.",
+  "checks": [
+    "test:tests/test_cascade_steps_lanes.gd",
+    "test:tests/test_cascade_steps.gd",
+    "test:tests/test_cascade_falls.gd",
+    "bash -c 'GSHOT_FAST=1 GSHOT_TIMEOUT=600 tools/gshot --autoplay natural:cascade_steps --seed 1 | grep -q \"\\\"stuck\\\":\\[\\]\"'"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
