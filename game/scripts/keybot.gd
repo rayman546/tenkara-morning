@@ -101,6 +101,14 @@ func _pick_aim_target(f: Node, angler: Node3D) -> Vector3:
 	var area: Dictionary = g.get("current_area_data")
 	var lanes: Array = area.get("lanes", [])
 	var reach: float = float(f.call("get_reach")) - 0.25
+	# Fish shadows active (docs/design/2026-12-22-two-view-camera-fish-shadows.md):
+	# aim at the nearest visible shadow within reach; lanes stay the fallback.
+	var sm := f.get("shadows") as FishShadows
+	if sm != null:
+		var near: Dictionary = sm.nearest(angler.global_position, reach)
+		if not near.is_empty():
+			var sp: Vector3 = near["pos"] as Vector3
+			return Vector3(sp.x, -0.04, sp.z)
 	var best_pos := Vector3(angler.global_position.x, -0.04, -2.5)
 	var best_d := 9999.0
 	for raw in lanes:
