@@ -9,13 +9,14 @@
   "owns": [
     "data/areas/terraced_pool.json",
     "tests/test_zone_bridge_exits.gd",
-    "tests/test_terraced_pool.gd"
+    "tests/test_terraced_pool.gd",
+    "tests/test_zones_walkable.gd"
   ],
   "context": [
     "tests/test_zone_bridge_exits.gd",
     "tests/test_zones_walkable.gd"
   ],
-  "brief": "Playtest bugs in Cloudstep Pool (data/areas/terraced_pool.json). (1) The river bed runs to the terrain edges x=-16 and x=16 but the `waters` pool rect stops at +-12.5, so water ends in mid-air: it must span x -16..16. (2) Each footbridge is 6.02 m long over a 2.5-3 m channel, so together they cover the whole island and the far bank, and a 0.28 m deck cannot be left sideways (step limit 0.12 m). Set the pool rect to x -16..16. Measured bridge values: south pos z 1.25, length 5.0 (spans z 3.75..-1.25); north pos z -4.25, length 3.4 (spans z -2.55..-5.95); keep x -1.6, y 0.55, rot_y 0 and the other fields; add `\"fit_length\": true` to both (another job makes the renderer use it). Change nothing else in the json. Update tests/test_terraced_pool.gd only where it asserts the old bridge or water numbers. You own the test too: fix it only if it is wrong against this brief, never weaken an assertion.",
+  "brief": "Playtest bugs in Cloudstep Pool (data/areas/terraced_pool.json). (1) The river bed runs to the terrain edges x=-16 and x=16 but the `waters` pool rect stops at +-12.5, so water ends in mid-air: it must span x -16..16. (2) Each footbridge is 6.02 m long over a 2.5-3 m channel, so together they cover the whole island and the far bank, and a 0.28 m deck cannot be left sideways (step limit 0.12 m). Set the pool rect to x -16..16. Measured bridge values: south pos z 1.25, length 5.0 (spans z 3.75..-1.25); north pos z -4.25, length 3.4 (spans z -2.55..-5.95); keep x -1.6, y 0.55, rot_y 0 and the other fields; add `\"fit_length\": true` to both (another job makes the renderer use it). Change nothing else in the json. Update tests/test_terraced_pool.gd only where it asserts the old bridge or water numbers. You own the test too: fix it only if it is wrong against this brief, never weaken an assertion. You also own tests/test_zones_walkable.gd: test_terraced_pool_routes has a waypoint (-1.6,-7.6) that was only reachable because the old bridge deck ran into the cliff (terrain rises from 0.55 at z=-6.7 to 1.6 at z=-7.5). Change that one waypoint to (-1.6,-6.4), which is the real far bank, and fix the comment. Change no other waypoint or assertion. The three measured bridge/water values above are right; do not search for others and do not write probe scripts.",
   "checks": [
     "test:tests/test_zone_bridge_exits.gd",
     "test:tests/test_zones_walkable.gd",
