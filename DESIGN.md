@@ -224,10 +224,13 @@ Aiming never costs anything → lock aim → hold to false-cast 12↔2 → relea
 - **Cedar Town** is the start area and the only hub: 100 m radial town, 8 road exits, walkable from
   start, Shift sprints. Building interiors are their own scenes, each with its own 1,000,000 primitive
   budget. Interiors rotate the camera 90° through a threshold (two rooms) — m27 camera zones.
-- Live exits: **W → upper Cedar Brook (`stream2`, area 1; Old Ranger guide NPC)**; **E → Circumference
-  Pond** (area 2: island, pier spit, reed marsh, willow basin, inlet riffle; ecology_id "pond";
-  replaces Mirror Pond). N (Alpine Trail) and S (Coast Road) are closed barriers; NE/SE/SW/NW reserved
-  for future areas.
+- Live exits: **N → Cloudstep Pool** (`terraced_pool`, area 3; alpine); **W → upper Cedar Brook
+  (`stream2`, area 1; Old Ranger guide NPC)**, which continues west to **Stairstep Falls**
+  (`cascade_steps`; running water, harder); **E → Circumference Pond** (area 2: island, pier spit,
+  reed marsh, willow basin, inlet riffle; ecology_id "pond"; replaces Mirror Pond), which continues
+  east to **Heron Reach** (`reed_marsh`; still water). S (Coast Road) stays closed; NE/SE/SW/NW
+  reserved for future areas. Zone ids unchanged; the display names are placeholders until Topher
+  renames them; ecology borrowed from the pond for now.
 - Each water area has one exit back to town (`to_town`), reachable on foot from its spawn.
 - **Retired (deleted):** original lower `stream` and `hub` trading post. Do not re-add.
 - **Shelved (kept in repo):** Mirror Pond (`pond`) for a later rework. `SHELVED = ["pond"]` in
