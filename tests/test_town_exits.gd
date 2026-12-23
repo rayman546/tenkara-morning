@@ -364,3 +364,41 @@ func test_return_signposts_point_at_town(t) -> void:
 		t.assert_true(has_town, "%s must have a signpost 'to_town' back to town" % path)
 
 	_restore_stream()
+
+
+# 4) Open exits must stand clear: no prop whose model file name contains
+# 'barricade' or 'barrier' may sit within 4 m (horizontal) of any signpost
+# with status 'open'. The north roadblock (fence, cart crates, notice at
+# z ~ -49) came down when exit_N opened to Cloudstep Pool; the south exit's
+# barrier props (z ~ +50) stay because exit_S is still closed.
+func test_open_exits_have_no_road_barrier(t) -> void:
+	var area := _load_area(t, "town")
+	_restore_stream()
+	if area.is_empty():
+		return
+	var props: Variant = area.get("props")
+	var signposts: Variant = area.get("signposts")
+	t.assert_true(props is Array, "town.json must have a 'props' array")
+	t.assert_true(signposts is Array, "town.json must have a 'signposts' array")
+	if not (props is Array) or not (signposts is Array):
+		return
+	for raw_sp in signposts as Array:
+		if not (raw_sp is Dictionary):
+			continue
+		var sp := raw_sp as Dictionary
+		if str(sp.get("status", "")) != "open":
+			continue
+		var sp_pos := _arr3(sp.get("pos", null))
+		for raw_prop in props as Array:
+			if not (raw_prop is Dictionary):
+				continue
+			var prop := raw_prop as Dictionary
+			var model := str(prop.get("model", ""))
+			var low := model.to_lower()
+			if not (low.contains("barricade") or low.contains("barrier")):
+				continue
+			var p := _arr3(prop.get("pos", null))
+			var apart := Vector2(p.x - sp_pos.x, p.z - sp_pos.z).length()
+			t.assert_true(apart > 4.0,
+				"open signpost '%s' must have no barricade/barrier prop within 4 m ('%s' at %s is %.2f m away)"
+					% [str(sp.get("id", "")), model, str(prop.get("pos", null)), apart])
