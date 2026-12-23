@@ -6,6 +6,11 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-22 night, last (three zones WIRED into the world on `main`; suite 710/0; NOT pushed; orchestrator: Claude)
+- **Topher:** push, then wire the zones so they are reachable from the Super+Space launcher. Earlier push done (`9a3b49d..dc750a3`).
+- **Links:** town north gate <-> Cloudstep Pool (`terraced_pool`); stream2 far west edge <-> Stairstep Falls (`cascade_steps`); circumference_pond far east edge <-> Heron Reach (`reed_marsh`). Display names changed; ids unchanged. Zones removed from `SHELVED`; DESIGN.md world map updated. Old north roadblock props removed; `test_town_barriers` covers five closed exits.
+- **Open:** stream2 west sign stands at the map edge against blank fog; north sign board points right (no north-pointing model); ecology still borrowed from the pond; E-press travel not yet driven by hand (Topher to playtest); push of these commits awaits his OK.
+
 ## 2026-12-22 late (playtest fixes MERGED to `main` locally; suite 705/0; NOT pushed)
 - Merged: walkable zone kits (steps <= 0.11 m, ramps; river to the map edge; cascade west ledge path), `playtest-1222` (real-rule zone walk test, lantern lights inside the glass in every area, stream2 lantern off the ramp, rod-hand diagnosis) and `playtest-1222b` (cascade walk bounds to z -12.8, single continuous bridge route, near trees cleared from the camera cone, marsh south edge, narrowed back-view hand test + 2 wade.back34 frames fixed). Frames: `tenkara-reference/review/2026-12-22-walkable-zones/`.
 - **Open (Topher decides):** back views put the rod hand only ~0.1 m from the torso centre (idle.back), the likely reason the rod seems to come from the body centre; moving the socket may detach the rod from the drawn hand. Cascade water ledges still read as thin floating slabs; a dark blob prop beside the angler at Heron Reach spawn (check); stream2 remake; light shafts/mist; push to GitHub awaits his OK.
