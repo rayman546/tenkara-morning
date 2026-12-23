@@ -1931,10 +1931,14 @@ func _build_props(data: Dictionary) -> void:
 		(model_cache[k] as Node).free()
 
 
+## Native length of p_footbridge_walk.glb along its local z (m); "fit_length"
+## bridge entries scale the holder by length / this.
+const _BRIDGE_NATIVE_LENGTH_M := 6.02
 ## Walkable bridges (pillar 3 / pillar 5): one Node3D 'Bridge_<id>' per
 ## "bridges" entry, the GLB loaded at 1:1 real scale and placed at its "pos",
 ## turned by "rot_y". The footbridge is built to real metre sizes, so no
-## target-height scaling here.
+## target-height scaling here (except "fit_length": true, which scales the
+## holder's local z to the declared "length" in metres).
 func _build_bridges(data: Dictionary) -> void:
 	var bridges: Variant = data.get("bridges", [])
 	if not (bridges is Array):
@@ -1968,6 +1972,12 @@ func _build_bridges(data: Dictionary) -> void:
 		holder.name = "Bridge_" + id
 		holder.position = _arr_vec3(b.get("pos", [0.0, 0.0, 0.0]))
 		holder.rotation_degrees.y = float(b.get("rot_y", 0.0))
+		# fit_length: stretch the bridge along its local z to the declared length.
+		# p_footbridge_walk.glb has no textures and a native length of 6.02 m.
+		if bool(b.get("fit_length", false)):
+			var fit_len := float(b.get("length", _BRIDGE_NATIVE_LENGTH_M))
+			if fit_len > 0.0:
+				holder.scale.z = fit_len / _BRIDGE_NATIVE_LENGTH_M
 		var model := cached.duplicate() as Node3D
 		model.name = "Model"
 		model.scale = Vector3.ONE  # 1:1 real scale
