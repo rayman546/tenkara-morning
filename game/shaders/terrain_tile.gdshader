@@ -104,29 +104,6 @@ void fragment() {
 	// With tile_a_metres > 1 the row shift is skipped: whole-texel row
 	// offsets would cut stones of a multi-metre tile in half.
 	float wall_shade = 1.0;
-	// Slope-aware projection for use_wall_detile surfaces: the fixed
-	// |ny| <= 0.55 plane pick (zy vs xy) flips the projection mid-face on
-	// diagonal banks (streak seams), and both picks foreshorten the face by
-	// h = length(vec2(nx, nz)) along the slope, smearing stones into long
-	// streaks. Replace uv with a continuous in-face metric instead:
-	// f = horizontal in-face direction (no axis flip), and the second
-	// coordinate measured ALONG the slope (divide the vertical coordinate by
-	// h on wall faces; on floor faces project onto the slope's horizontal
-	// run and divide by ny so a metre of face is a metre of texture).
-	// On vertical faces facing +-x / +-z this reduces to the old world-axis
-	// uv (up to mirror), so other areas and flat walls render identically.
-	// World-space only: no camera term, so the pattern cannot swim.
-	if (use_wall_detile && use_triplanar) {
-		float h = length(vec2(world_nrm.x, world_nrm.z));
-		vec3 f = vec3(-world_nrm.z, 0.0, world_nrm.x) / max(h, 0.001);
-		if (abs(world_nrm.y) <= 0.55) {
-			uv = vec2(dot(world_pos, f), world_pos.y / max(h, 0.001));
-		} else if (h > 0.2) {
-			float ny = world_nrm.y;
-			uv = vec2(dot(world_pos, f),
-					(-world_nrm.x * world_pos.x - world_nrm.z * world_pos.z) / (h * ny));
-		}
-	}
 	if (use_wall_detile && use_triplanar && abs(world_nrm.y) <= 0.55) {
 		if (tile_a_metres <= 1.0) {
 			float row = floor(uv.y);
