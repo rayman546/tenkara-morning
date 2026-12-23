@@ -6,6 +6,11 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-23 10:5x (`terrain-diet` MERGED to local `main`, suite 824/0; NOT pushed; crew idle; orchestrator: Claude)
+- Zone ground slimmed, rock kept byte-exact (first try damaged the walls and was redone). Primitives at spawn, 08:00: Cloudstep 3.51M -> 2.12M, Stairstep 2.76M -> 1.14M, Heron 3.32M -> 1.96M. Still over the 1M limit: rest is rock plus ferns, flowerbeds and trees (instancing/LOD job, not queued).
+- Lesson: zoom into before/after crops of anything a job calls "visually identical"; a vertical ray check cannot see walls.
+- **Waiting on Topher:** camera pick, casts outside lanes, trophies, unreachable spots, push.
+
 ## 2026-12-23 09:3x (`zones-fish` merged to local `main` except terrain-diet; suite 821/0; NOT pushed; orchestrator: Claude)
 - **Built:** fishing lanes in the water at Stairstep Falls and Cloudstep Pool, ground/water/trees past the map edge in both (`edge_apron`), save and continue in the new zones tested, all three new roads walked both ways.
 - **Undone:** the slope-stone shader fix shattered the walls; reverted. Streaks on side slopes stay OPEN.
