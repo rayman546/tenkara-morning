@@ -67,6 +67,36 @@ def res_path(p: Path) -> str:
     return "res://" + str(p.relative_to(ROOT)) if p.is_relative_to(ROOT) else str(p)
 
 
+def repair_potholes(rows: list, tol: float = 0.15) -> int:
+    """Fill single-cell potholes a bake ray can leave behind (mesh-seam slips).
+
+    Same rule as tests/test_height_potholes.gd: for every INTERIOR cell, drop the
+    single highest and single lowest of its eight neighbours; if the remaining six
+    agree within `tol`, the cell must be within `tol` of their median, else it is
+    replaced by that median. Cells with a null neighbour and the outer ring are
+    left alone. Returns how many cells were repaired.
+    """
+    nz, nx = len(rows), len(rows[0])
+    repaired = 0
+    for iz in range(1, nz - 1):
+        for ix in range(1, nx - 1):
+            v = rows[iz][ix]
+            if v is None:
+                continue
+            nbrs = [rows[iz + dz][ix + dx] for dz in (-1, 0, 1) for dx in (-1, 0, 1) if dx or dz]
+            if any(n is None for n in nbrs):
+                continue  # model boundary next door: a cliff edge, not a pothole
+            nbrs.sort()
+            mid = nbrs[1:-1]  # drop the single highest and single lowest
+            if mid[-1] - mid[0] > tol:
+                continue  # neighbours genuinely disagree: real slope/cliff
+            median = (mid[2] + mid[3]) * 0.5
+            if abs(v - median) > tol:
+                rows[iz][ix] = round(median, 3)
+                repaired += 1
+    return repaired
+
+
 def sha256(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
@@ -97,6 +127,7 @@ def main() -> int:
     # Blender (x, y) -> Godot (x, z = -y): Godot row iz runs z0 -> z0 + (nz-1)*cell, i.e. Blender y from high to low.
     Hg = H[::-1]
     rows = [[None if not np.isfinite(v) else round(float(v), 3) for v in row] for row in Hg]
+    repaired = repair_potholes(rows)
     d = {"format": FORMAT, "source": res_path(glb), "glb_sha256": sha256(glb), "x0": round(float(xs[0]), 4),
          "z0": round(float(-ys[-1]), 4), "cell": a.cell, "nx": len(xs), "nz": len(ys), "h": rows}
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -105,6 +136,7 @@ def main() -> int:
     finite = H[np.isfinite(H)]
     print(f"BAKE {out}: {len(xs)} x {len(ys)} points, cell {a.cell} m, x {xs[0]:+.2f}..{xs[-1]:+.2f}, "
           f"z {-ys[-1]:+.2f}..{-ys[0]:+.2f}, height {finite.min():+.2f}..{finite.max():+.2f}, {holes} empty")
+    print(f"potholes repaired: {repaired}")
     return 0
 
 
