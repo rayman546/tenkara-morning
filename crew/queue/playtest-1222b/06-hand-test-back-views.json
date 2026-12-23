@@ -1,0 +1,23 @@
+{
+  "id": "hand-test-back-views",
+  "title": "Narrow the hand test to back views; fix the two wade.back34 outlier frames",
+  "size": "M",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_angler_hand_not_torso.gd",
+    "game/assets/characters/angler/manifest.json",
+    "docs/art/look-notes/rod-anchor-centre.md"
+  ],
+  "context": [
+    "docs/art/look-notes/rod-anchor-centre.md",
+    "tests/test_angler_hand_not_torso.gd",
+    "game/assets/characters/angler/manifest.json"
+  ],
+  "brief": "The diagnosis note docs/art/look-notes/rod-anchor-centre.md showed my first test is too strict: in side and front34 views the hand legitimately swings near the torso, and cast/hookset raise the rod overhead in back views. Rewrite tests/test_angler_hand_not_torso.gd to assert ONLY: for anims idle, wade, walk and drift (any that exist) and views back and back34, every hand_r frame has |x| >= 0.03 m and 0.55 <= y <= 1.20 m. Run it; it must flag wade.back34 frames 2 and 4 (|x| 0.026 / 0.027). Fix ONLY the frames that fail by replacing their [x, y] in game/assets/characters/angler/manifest.json `hand_r` with the linear interpolation of the two neighbouring frames of the same anim/view row (wrap around the row for the first/last frame); change no other entry, and write the old and new values of each changed frame into a short `## Changes (2026-12-22)` section appended to docs/art/look-notes/rod-anchor-centre.md, and note there that idle.back |x| is only 0.105 m (about 0.2 of the torso width), which is the likely reason the rod seems to come from the body centre in back views, left for Topher's decision. Keep the manifest's JSON formatting (diff must touch only those values).",
+  "checks": [
+    "test:tests/test_angler_hand_not_torso.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

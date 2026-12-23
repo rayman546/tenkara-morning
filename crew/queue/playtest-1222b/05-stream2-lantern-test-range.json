@@ -1,0 +1,21 @@
+{
+  "id": "stream2-lantern-test-range",
+  "title": "Old stream2 lantern test expects lights at the old height",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_playtest_1220_stream2.gd"
+  ],
+  "context": [
+    "tests/test_playtest_1220_stream2.gd",
+    "tests/test_lantern_light_in_glass.gd"
+  ],
+  "brief": "tests/test_playtest_1220_stream2.gd::test_stream2_to_town_signpost_lanterns requires a lantern_* light within 0.8 m of each trail_lantern prop AND at y 1.2..2.2, but lantern lights now sit at the glass centre (prop y + 1.459 m, see tests/test_lantern_light_in_glass.gd), so the prop at [6.5, 1.1, 9.0] reports 0 lights. Widen only the horizontal radius to 1.0 m and the y window to (prop.y + 1.2) .. (prop.y + 1.8) relative to each prop's own y (not absolute). Do not edit data.",
+  "checks": [
+    "test:tests/test_playtest_1220_stream2.gd",
+    "test:tests/test_lantern_light_in_glass.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
