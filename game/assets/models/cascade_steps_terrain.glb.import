@@ -4,12 +4,11 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://bavheemvjgye3"
-path="res://.godot/imported/cascade_steps_terrain.glb-87ef48d89c196013eaa9894d8bef8dae.scn"
+valid=false
 
 [deps]
 
 source_file="res://game/assets/models/cascade_steps_terrain.glb"
-dest_files=["res://.godot/imported/cascade_steps_terrain.glb-87ef48d89c196013eaa9894d8bef8dae.scn"]
 
 [params]
 

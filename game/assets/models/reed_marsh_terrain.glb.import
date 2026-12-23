@@ -4,12 +4,11 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://o723ejr4qtaj"
-path="res://.godot/imported/reed_marsh_terrain.glb-d05162f9ec0af8bd76d2d45503f23a95.scn"
+valid=false
 
 [deps]
 
 source_file="res://game/assets/models/reed_marsh_terrain.glb"
-dest_files=["res://.godot/imported/reed_marsh_terrain.glb-d05162f9ec0af8bd76d2d45503f23a95.scn"]
 
 [params]
 
