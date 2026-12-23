@@ -1,8 +1,8 @@
 {
   "id": "provenance-scripts",
   "title": "Provenance knows our own generator scripts",
-  "size": "S",
-  "worker": "msi",
+  "size": "M",
+  "worker": "tomato",
   "deps": [],
   "owns": [
     "tools/provenance",
@@ -10,6 +10,7 @@
     "docs/provenance.md"
   ],
   "context": [
+    "tools/provenance",
     "tools/tests/test_provenance.py"
   ],
   "brief": "docs/provenance.md lists 446 of 452 rows as unknown, though some assets are written by scripts in this repo. Add evidence type `repo script`, licence state ok, tool = the script path, ONLY where the script in the repo itself names the output file: tools/sfx-synth.py for the wav names it writes to game/assets/audio, and tools/terraced_pool/make_tiles.py for the tile kinds it writes. Read the names out of the scripts (parse or import them), do not hard-code guesses. Everything else stays unknown. Extend the test, regenerate docs/provenance.md with `python3 tools/provenance`. Do not print docs/provenance.md, it is long.",
