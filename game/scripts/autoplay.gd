@@ -346,12 +346,26 @@ static func _natural_stand_pos(area: Dictionary, rng: RandomNumberGenerator, lan
 	return Vector3(x, 0.0, z)
 
 
+## Natural aim target for one cast (docs/design/2026-12-22-two-view-camera-fish-shadows.md):
+## when the area's fish shadows are active, the nearest visible shadow within reach of the
+## stand point; otherwise the lane target as before (waters without shadows keep today's
+## behaviour; no RNG is consumed here).
+static func _natural_aim_target(fsh: Node, stand_pos: Vector3, lane_target: Vector3) -> Vector3:
+	var sm := fsh.get("shadows") as FishShadows
+	if sm != null:
+		var near: Dictionary = sm.nearest(stand_pos, fsh.get_reach())
+		if not near.is_empty():
+			return near["pos"] as Vector3
+	return lane_target
+
+
 static func _natural_fish_once(fsh: Node, rng: RandomNumberGenerator, area: Dictionary, elapsed_ref: Array[float], snaps_ref: Array[int]) -> String:
 	var lanes: Array = area.get("lanes", [])
 	var reach: float = fsh.get_reach()
 	var lane: Dictionary = lanes[rng.randi_range(0, maxi(0, lanes.size() - 1))] as Dictionary
 	var raw_target: Vector3 = _natural_point_in_lane(lane, rng)
 	var stand_pos: Vector3 = _natural_stand_pos(area, rng, raw_target.x)
+	raw_target = _natural_aim_target(fsh, stand_pos, raw_target)
 	if Vector2(raw_target.x - stand_pos.x, raw_target.z - stand_pos.z).length() > reach:
 		# Areas without wade_bounds (stream2): stand on the bank beside the
 		# water rectangle that holds the lane target.
