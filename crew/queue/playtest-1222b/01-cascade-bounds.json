@@ -1,0 +1,21 @@
+{
+  "id": "cascade-bounds",
+  "title": "Cascade walk bounds cover the three upper pools",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "data/areas/cascade_steps.json"
+  ],
+  "context": [
+    "tests/test_zones_walkable.gd",
+    "data/areas/cascade_steps.json"
+  ],
+  "brief": "data/areas/cascade_steps.json `bounds` is min_z -3.2 .. max_z 8.6, so the three upper pools (z -5 to -12.8) and the west ledge strip are out of bounds and cannot be walked. Set bounds to min_x -9.0, max_x 9.0, min_z -12.8, max_z 8.6 (keep everything else, one-line JSON style). The terrain now extends z -14..14. Then run tests/test_zones_walkable.gd (the cascade route must pass) plus tests/test_cascade_steps.gd. If the camera (offset_z 11, look_y 2.4) leaves the upper pools out of frame in the existing look test, do NOT change the camera: report it in your notes.",
+  "checks": [
+    "test:tests/test_zones_walkable.gd",
+    "test:tests/test_cascade_steps.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

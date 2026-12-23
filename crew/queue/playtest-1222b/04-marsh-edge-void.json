@@ -1,0 +1,20 @@
+{
+  "id": "marsh-edge-void",
+  "title": "Heron Reach: no grey void band at the bottom of the frame",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "data/areas/reed_marsh.json"
+  ],
+  "context": [
+    "tests/test_reed_marsh.gd",
+    "data/areas/reed_marsh.json"
+  ],
+  "brief": "Topher's marsh frame shows a flat grey band at the bottom edge. The terrain mesh now extends to z=+14 and rises to a hedge rim south of z=7.8, so the band should be gone; verify with a headless gshot frame (tools/gshot with a scenario like tests/scenarios/reed_marsh_0800.json, private data home) and if a band remains, raise `bounds.max_z` or add foreground/hedge props so the bottom 10 percent of the frame is not flat colour (measure: the bottom 100 rows of the PNG must have per-row luminance std > 8). Write the measurement into tests/test_reed_marsh.gd only if it can be done headless; otherwise report your frame path in your notes.",
+  "checks": [
+    "test:tests/test_reed_marsh.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

@@ -1,0 +1,22 @@
+{
+  "id": "pool-bridge-seam",
+  "title": "Terraced pool: no stuck seam between the two footbridges",
+  "size": "M",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "data/areas/terraced_pool.json"
+  ],
+  "context": [
+    "tests/test_zones_walkable.gd",
+    "game/scripts/world/area_geo.gd",
+    "data/areas/terraced_pool.json"
+  ],
+  "brief": "Topher got stuck on the seam between the two bridges in data/areas/terraced_pool.json: `south` pos [-1.6,0.55,0.375] and `north` pos [-1.6,0.55,-4.175], each length 6.02 with ramp_len 1.3 and deck_height 0.28; they overlap in z by 1.47 m over the island, and AreaGeo._bridge_y (read it) returns the FIRST bridge in the list that contains the point, ramping to by + deck_height at 1.3 m from each end, so at the overlap the height jumps. Fix the data so the route spawn -> island -> far strip is continuous under the real rule (steps <= 0.12 m): move/shorten the bridges so they meet end to end with no overlap (or leave a 1 m gap that the island ground fills), keep the island centred near z -1.9, keep `length`/`ramp_len` consistent with the p_footbridge_walk.glb model, and keep ids `south` and `north`. Add a test function test_pool_bridge_seam to tests/test_zones_walkable.gd that walks x=-1.6 from z=3.0 to z=-6.0 in 0.1 m steps through AreaGeo.move and asserts the maximum single-step height change of ground_y is <= 0.12 and that the walk reaches z=-6.0.",
+  "checks": [
+    "test:tests/test_zones_walkable.gd",
+    "test:tests/test_terraced_pool.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

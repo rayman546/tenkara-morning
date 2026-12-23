@@ -1,0 +1,23 @@
+{
+  "id": "near-trees",
+  "title": "Near trees no longer fill the camera",
+  "size": "M",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "data/areas/terraced_pool.json",
+    "data/areas/reed_marsh.json",
+    "data/areas/cascade_steps.json"
+  ],
+  "context": [
+    "tests/test_terraced_pool_look.gd",
+    "tools/terraced_pool/place_dressing.py"
+  ],
+  "brief": "Topher's screenshot (terraced pool, walking east at x~12, z~15): a tree canopy fills the whole frame. The camera sits at the angler + (0, 5.0, 11.0) looking down, so a tree whose canopy is between the camera and the angler hides the view. In each of the three area jsons find the tree placements (key `trees`, and any tree props) and write tests/test_tree_camera_clear.gd (RefCounted, synchronous, `func test_x(t)`): for every tree in every zone, assert that no tree lies within 7.0 m horizontally in front of any walkable point on the south half (z >= 0) in the screen-space cone toward the camera (i.e. tree.z in (p.z, p.z + 12) and |tree.x - p.x| < 3.0 for p on a 2 m grid inside bounds and ground_y finite and depth<=0.55), unless tree.z > bounds.max_z + 2.0. Then move or remove the offending trees (keep forest backdrop trees outside bounds.max_z + 2.0, and keep tree count >= 40 per zone by shifting remaining trees out to the back and sides instead of deleting). Keep tests/test_terraced_pool_look.gd passing.",
+  "checks": [
+    "test:tests/test_tree_camera_clear.gd",
+    "test:tests/test_terraced_pool_look.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
