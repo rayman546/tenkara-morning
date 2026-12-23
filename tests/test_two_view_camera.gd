@@ -372,3 +372,95 @@ func test_fishing_view_dof_band_covers_angler_and_aim(t) -> void:
 	t.assert_true(attr.dof_blur_far_distance >= hi - 0.01,
 			"fishing-view far edge must cover the farthest of feet/hat/aim, got %s vs %s" % [str(attr.dof_blur_far_distance), str(hi)])
 	area.free()
+
+
+## The first MeshInstance3D under `area` drawn with an occlusion-cutout
+## ShaderMaterial (material_override or a surface override; the pier/bridge
+## wrap); null when none.
+func _find_occlusion_material(area: Node3D) -> ShaderMaterial:
+	var stack: Array[Node] = [area]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var cands: Array[Material] = []
+		if mi.material_override != null:
+			cands.append(mi.material_override)
+		for si in mi.mesh.get_surface_count():
+			var so := mi.get_surface_override_material(si)
+			if so != null:
+				cands.append(so)
+		for m in cands:
+			var mo := m as ShaderMaterial
+			if mo != null and mo.shader != null \
+					and mo.shader.resource_path.find("occlusion_cutout") >= 0:
+				return mo
+	return null
+
+
+# Fishing view: the occlusion bubble fades out with view_blend() — its dithered
+# cutout reads as a see-through band across the pier from the overhead camera —
+# by growing the shader's depth margin; the walk view keeps the tuned margin.
+func test_fishing_view_fades_occlusion_bubble(t) -> void:
+	var g := _game()
+	var f := _fishing()
+	if g == null or f == null:
+		t.assert_true(false, "Game/Fishing autoload missing")
+		return
+	g.call("load_area", "reed_marsh")
+	f.call("reset")
+	var area := _spawn_area(REED_MARSH_SCENE)
+	if area == null:
+		t.assert_true(false, "reed_marsh must instantiate")
+		return
+	_settle(area)
+	var mat := _find_occlusion_material(area)
+	t.assert_true(mat != null, "reed_marsh must carry occlusion-wrapped materials (the pier)")
+	if mat == null:
+		area.free()
+		return
+	var want := float(g.get("tuning").get("occlusion_depth_margin_m", 0.35))
+	t.assert_near(float(mat.get_shader_parameter("depth_margin_m")), want, 0.001,
+			"walk view must keep the tuned occlusion depth margin")
+	_engage(f, area, REED_AIM)
+	_settle(area)
+	t.assert_near(float(area.call("view_blend")), 1.0, 0.01, "setup: blend must reach 1")
+	t.assert_true(float(mat.get_shader_parameter("depth_margin_m")) > want * 100.0,
+			"fishing view must fade the occlusion bubble out (depth margin grown), got %s" % str(mat.get_shader_parameter("depth_margin_m")))
+	area.free()
+
+
+# Fishing view: the NEAR depth-of-field blur fades off as view_blend() goes to 1
+# (the overhead camera must not blur the foreground pier or the aim marker); the
+# walk view keeps today's near band exactly.
+func test_fishing_view_disables_near_dof_blur(t) -> void:
+	var g := _game()
+	var f := _fishing()
+	if g == null or f == null:
+		t.assert_true(false, "Game/Fishing autoload missing")
+		return
+	g.call("load_area", "reed_marsh")
+	f.call("reset")
+	var area := _spawn_area(REED_MARSH_SCENE)
+	if area == null:
+		t.assert_true(false, "reed_marsh must instantiate")
+		return
+	_settle(area)
+	var cam := _camera_of(area)
+	var attr := cam.attributes as CameraAttributesPractical
+	if attr == null:
+		t.assert_true(false, "camera must carry CameraAttributesPractical for DOF")
+		area.free()
+		return
+	var floor_m := float(_look_for_area("reed_marsh").get("dof_near_distance", 0.5))
+	t.assert_true(attr.dof_blur_near_distance > floor_m + 0.01,
+			"walk view must keep its near band, got %s vs floor %s" % [str(attr.dof_blur_near_distance), str(floor_m)])
+	_engage(f, area, REED_AIM)
+	_settle(area)
+	t.assert_near(float(area.call("view_blend")), 1.0, 0.01, "setup: blend must reach 1")
+	t.assert_true(attr.dof_blur_near_distance <= floor_m + 0.001,
+			"fishing view must turn the near DOF blur off (near edge at the floor), got %s" % str(attr.dof_blur_near_distance))
+	area.free()

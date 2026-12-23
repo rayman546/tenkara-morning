@@ -170,6 +170,11 @@ var _shade_blob_mat_cache: Dictionary = {}
 # Headless-testable mirror of the occlusion globals (m16-t5).
 var _occlusion_active: bool = false
 var _occlusion_player_pos: Vector3 = Vector3.ZERO
+## Last fishing-view blend the occlusion-bubble margin was faded for (-1 = never):
+## the bubble's dithered cutout reads as a see-through band across bridges/piers/
+## ground cover from the overhead camera, so its depth margin grows with
+## view_blend() (see _update_occlusion_view_fade); the walk view keeps it exact.
+var _occlusion_view_faded_blend: float = -1.0
 ## Interior ambient energy from the area data (the pre-clock value the
 ## interior clock path scales by (0.35 + 0.65 * g)); <= 0 = no interior.
 var _interior_ambient_base: float = 0.0
@@ -396,6 +401,8 @@ func _process(delta: float) -> void:
 				lerpf(CharacterSprite.WALK_PITCH_DEG, fish_pitch_deg, view_s),
 				str(Game.tuning.get("fishing_sprite_mode", "stretch")),
 				rad_to_deg(yaw_rad))
+	# The occlusion bubble fades out with the fishing-view blend (see the function).
+	_update_occlusion_view_fade(view_s)
 	var pos_lerp := minf(1.0, delta * 8.0)
 	if _view_snap:
 		pos_lerp = 1.0
@@ -1108,8 +1115,9 @@ func set_talking_npc(npc_id: String) -> void:
 ## between the two far-edge formulas glides on the same ~0.25 s clock as the
 ## distances, so an IDLE <-> fishing switch ramps instead of popping. `view_blend` is the
 ## two-view fishing-view progress (0 = walk view): past 0 the sharp band is widened to cover the
-## WHOLE angler (feet to hat) plus the focus point, so the overhead camera never blurs the hat;
-## the walk view keeps today's band exactly.
+## WHOLE angler (feet to hat) plus the focus point, so the overhead camera never blurs the hat,
+## and the NEAR blur fades off (the overhead camera must not blur the foreground/pier/aim
+## marker); the walk view keeps today's band exactly.
 func update_dof_focus(focus_pos: Vector3, near_subject_pos: Vector3, delta: float = 0.016, idle: bool = false, view_blend: float = 0.0) -> void:
 	if _camera == null or _look == null:
 		return
@@ -1140,7 +1148,7 @@ func update_dof_focus(focus_pos: Vector3, near_subject_pos: Vector3, delta: floa
 				near_subject_pos + Vector3.UP * _angler_top_height_m())
 		cover_lo = minf(minf(dist, subject_dist), hat_dist)
 		cover_hi = maxf(maxf(dist, subject_dist), hat_dist)
-	_apply_dof_band(_dof_dist_smooth, _dof_subject_smooth, _dof_idle_blend, cover_lo, cover_hi)
+	_apply_dof_band(_dof_dist_smooth, _dof_subject_smooth, _dof_idle_blend, cover_lo, cover_hi, view_blend)
 
 
 ## Focus target for the DOF band: the fly while DRIFTING/RISING/FIGHTING
@@ -1179,7 +1187,9 @@ func _dof_mode() -> String:
 ## distances, so an IDLE <-> fishing switch ramps instead of popping. `cover_lo`/`cover_hi`
 ## (set together, >= 0) force the sharp band to span that world-distance range (the fishing
 ## view's feet-to-hat + aim/fly coverage); they only widen the band, never shrink it.
-func _apply_dof_band(df: float, ds: float, idle_blend: float = 0.0, cover_lo: float = -1.0, cover_hi: float = -1.0) -> void:
+## `view_blend` > 0 scales the near edge toward 0 (the near DOF blur fades off in the
+## fishing view; the floor still applies); 0 = walk view, today's band unchanged.
+func _apply_dof_band(df: float, ds: float, idle_blend: float = 0.0, cover_lo: float = -1.0, cover_hi: float = -1.0, view_blend: float = 0.0) -> void:
 	var attr := _camera.attributes as CameraAttributesPractical
 	if attr == null:
 		return
@@ -1196,6 +1206,10 @@ func _apply_dof_band(df: float, ds: float, idle_blend: float = 0.0, cover_lo: fl
 	if cover_lo >= 0.0 and cover_hi > cover_lo:
 		near_edge = minf(near_edge, cover_lo)
 		far_edge = maxf(far_edge, cover_hi)
+	if view_blend > 0.0:
+		# Fishing view: the near blur fades off (the overhead camera sees the pier
+		# and aim marker up close; blurring them is the reported fault).
+		near_edge *= 1.0 - view_blend
 	attr.dof_blur_far_distance = minf(_look.dof_far_edge_ceiling(), far_edge)
 	attr.dof_blur_near_distance = maxf(_look.dof_near_edge_floor(), minf(far_edge, near_edge))
 
@@ -3473,6 +3487,24 @@ func _apply_occlusion_to_subtree(root: Node) -> void:
 			if m == null:
 				continue
 			mi.set_surface_override_material(si, _wrap_occlusion_material(m))
+
+
+## Fade the occlusion bubble out with the fishing-view blend: from the overhead
+## camera the bubble's dithered cutout reads as a see-through band across the
+## pier/bridge/ground cover between camera and angler. As view_blend() goes 0 -> 1
+## the bubble's depth margin grows until no fragment can be punched (1e6 m);
+## the walk view (blend 0) restores the tuned margin exactly. Skips work while
+## the blend is unchanged (the margin is only written when it moves).
+func _update_occlusion_view_fade(view_s: float) -> void:
+	if is_equal_approx(view_s, _occlusion_view_faded_blend):
+		return
+	_occlusion_view_faded_blend = view_s
+	var depth_m := float(Game.tuning.get("occlusion_depth_margin_m", 0.35))
+	var margin := lerpf(depth_m, 1000000.0, view_s)
+	for raw: Variant in _occlusion_mat_cache.values():
+		(raw as ShaderMaterial).set_shader_parameter("depth_margin_m", margin)
+	for raw: Variant in _occlusion_fade_mat_cache.values():
+		(raw as ShaderMaterial).set_shader_parameter("depth_margin_m", margin)
 
 
 ## Feed the occlusion shader globals: the bubble centres on the angler's chest

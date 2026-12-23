@@ -15,7 +15,9 @@ camera views (area_base.set_view_override: "walk" / "mid" / "fishing"), waits 0.
                "fishing_sprite_mode", default "stretch").
   --hour H     set Clock.hour before the shots (light/ambience follow the hour). Default 8.0.
   --weather W  force a weather id via Weather.set_override (default "clear"). Applied BEFORE the
-               hour jump so the blend rides the jump to completion before the settle wait.
+               hour jump so the blend rides the jump to completion before the settle wait; the tool
+               then clears the rain/snow emitters (restart) so leftover precipitation from a previous
+               weather never reaches the shots.
 """
 import argparse
 import json
@@ -96,6 +98,20 @@ def main() -> int:
                   f"Vector3({a.x}, get_tree().current_scene.get('_angler').geo.ground_y({a.x}, {a.z}), {a.z}))"})
     # Settle: daylight/weather re-apply runs per frame; let the blend land.
     steps.append({"wait": 1.5})
+    # Leftover precipitation: the emitters may already be running when the scene
+    # loads, and in-flight particles outlive the settle wait (rain 1.4 s, snow
+    # 5 s), so a clear override can still show falling rain in the shots. By now
+    # the blend has landed at clear (rates 0 => WeatherFx keeps emission off),
+    # so switch the systems off, zero their ratio and restart() them (restart
+    # clears in-flight particles) before any view is shot.
+    for part in ("_rain", "_snow"):
+        steps.append({"eval":
+                      f"get_tree().current_scene.get('_weather_fx').get('{part}').set('emitting', false)"})
+        steps.append({"eval":
+                      f"get_tree().current_scene.get('_weather_fx').get('{part}').set('amount_ratio', 0.0)"})
+        steps.append({"eval":
+                      f"get_tree().current_scene.get('_weather_fx').get('{part}').restart()"})
+    steps.append({"wait": 0.3})
     for view in VIEWS:
         steps.append({"eval": f"get_tree().current_scene.set_view_override('{view}')"})
         steps.append({"wait": 0.5})
