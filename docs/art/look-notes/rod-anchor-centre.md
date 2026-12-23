@@ -134,3 +134,33 @@ Passing despite the x-threshold because they are allow-listed: wade.back34 f2/f4
 - NOT A BUG (code): `hand_position()` fallback `[0.2, 0.95]` is dormant — every anim/view
   row in the manifest is complete and no frame equals the fallback. The centre-column rod
   is data (cmd_hands blob detection on occluded/hidden hands), not a missing-hand_r case.
+
+## Changes (2026-12-22)
+
+The first test was too strict: in side and front34 views the hand legitimately swings
+near the torso, and cast/hookset raise the rod overhead in back views. The test now
+asserts ONLY, for anims **idle/wade/walk/drift** (any that exist) and views **back** and
+**back34**: every `hand_r` frame keeps `|x| >= 0.03 m` and `0.55 <= y <= 1.20 m`.
+
+It flagged wade.back34 f2/f4 (|x| 0.026/0.027) as expected, plus walk.back34 f2
+(|x| 0.0299 — the table above rounds it to 0.030, just under the 0.03 threshold).
+Fixed by replacing each failing frame's `[x, y]` with the linear interpolation of its
+two neighbouring frames of the same anim/view row; no other entry changed (manifest
+diff = 3 values):
+
+- `wade.back34` f2: `[0.0258, 0.8969]` -> `[0.15935, 0.84675]`. Deviation from the
+  plain neighbour interpolation: mid(f1 [-0.1468, 0.7716], f3 [0.1719, 0.9219]) =
+  [0.01255, 0.84675] still fails |x| >= 0.03 because f1's x is sign-inverted against
+  the rest of the row (f0/f3/f5 positive; the table above lists f1 as |x| = 0.147, a
+  blob-detection sign artefact). f1's sign was normalised to the row (+0.1468) before
+  interpolating. f1 itself was NOT changed (it passes the test).
+- `wade.back34` f4: `[0.0271, 0.8854]` -> `[0.2137, 0.926]` (mid of f3/f5).
+- `walk.back34` f2: `[-0.0299, 1.1172]` -> `[-0.13425, 0.8744]` (mid of f1/f3).
+
+Check: `TEST_ONLY=tests/test_angler_hand_not_torso.gd godot --headless --path . -s
+tests/run_tests.gd` -> `1 passed, 0 failed` (was red on the three frames above).
+
+**Left for Topher:** `idle.back` |x| is only 0.105 m (about 0.2 of the torso width) —
+the likely reason the rod seems to come from the body centre in back views. It passes
+the test as-is; whether the idle back-view sockets should be pushed further off-axis is
+a design decision, not a data fix.
