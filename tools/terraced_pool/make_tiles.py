@@ -1,8 +1,10 @@
-"""Seeded 64x64 stone/ground tiles for the terraced pool.
+"""Seeded stone/ground tiles for the terraced pool.
 
 Every colour is quantized to the nearest entry in data/palette_master.gpl,
 so tiles stay on the project's master palette. Tiles are torus-tileable
-(all coordinates wrap with modulo 64) and fully deterministic per seed.
+(all coordinates wrap with modulo the tile size) and fully deterministic per
+seed. Most kinds are 64x64 px (1 m at 64 px/m); `fieldstone_wide` is 256x256
+px (4 m) so a cliff wall shows one irregular coursing instead of a 1 m stamp.
 """
 from __future__ import annotations
 
@@ -17,7 +19,14 @@ PALETTE_PATH = REPO_ROOT / "data" / "palette_master.gpl"
 SIZE = 64
 
 KINDS = ("stone_course", "cobble_path", "grass_top", "shore_dirt", "moss_stone",
-         "fieldstone")
+         "fieldstone", "fieldstone_wide")
+
+WIDE_SIZE = 256  # px; 4 m at 64 px/m
+
+
+def kind_size(kind: str) -> int:
+    """Edge length in px for `kind` (64, except the 256 px wide fieldstone)."""
+    return WIDE_SIZE if kind == "fieldstone_wide" else SIZE
 
 
 # --------------------------------------------------------------------------
@@ -242,6 +251,96 @@ def _fieldstone(rng: random.Random, palette: list[tuple[tuple[int, int, int], st
     return buf
 
 
+def _fieldstone_wide(rng: random.Random,
+                     palette: list[tuple[tuple[int, int, int], str]]
+                     ) -> list[list[tuple[int, int, int]]]:
+    """256x256 (4 m) irregularly coursed fieldstones for wide cliff walls.
+
+    Same mortar colour and stone-tone ramp as `_fieldstone`, but the stones
+    are coursed: horizontal courses 10-26 px tall, each course filled with
+    stones 12-48 px wide and 2-3 px mortar gaps, widths randomised per stone
+    so no rhythm repeats. ~25% of stones are biased dark (slate dark), ~30%
+    get moss on their top rows. All x positions wrap, so the tile is seamless
+    in both axes.
+    """
+    n = WIDE_SIZE
+    mortar = _by_name(palette, "cnc 03")
+    tones = [_by_name(palette, name) for name in
+             ("slate dark", "cnc 15", "stone mid", "stone light", "stone pale")]
+    moss = _by_name(palette, "moss dark")
+
+    # Courses tile y exactly (the last course takes the remainder, 1-26 px).
+    courses: list[int] = []
+    total = 0
+    while True:
+        remaining = n - total
+        if remaining <= 0:
+            break
+        if remaining <= 26:
+            courses.append(remaining)
+            break
+        courses.append(rng.randrange(10, 27))
+        total += courses[-1]
+
+    # (cx, cy, rx, ry, tone_index, mossy) per stone; cx may wrap past n.
+    stones: list[tuple[float, float, float, float, int, bool]] = []
+    y0 = 0
+    for h in courses:
+        x0 = rng.uniform(0.0, float(n))  # random course phase: no shared grid
+        cy = y0 + h / 2.0
+        ry = h / 2.0 - 1.0
+        # Widths for this course: random, then scaled so widths + gaps add up
+        # to exactly n (gaps average ~2.5 px). Exact fit = the ring is covered
+        # once, with no overlap at the x seam and no dead gap.
+        k = rng.randrange(6, 10)
+        widths = [rng.uniform(12.0, 48.0) for _ in range(k)]
+        target = n - 2.5 * k
+        f = target / sum(widths)
+        widths = [min(48.0, max(12.0, w * f)) for w in widths]
+        gap = (n - sum(widths)) / k
+        cursor = x0
+        for w in widths:
+            cx = (cursor + w / 2.0) % n
+            base = rng.randrange(1, 4)
+            jitter = rng.choice((-2, -1, 1, 2))
+            tone = max(0, min(len(tones) - 1, base + jitter))
+            if rng.random() < 0.25:  # darker stone
+                tone = 0
+            stones.append((cx, cy, w / 2.0 - 1.0, ry, tone, rng.random() < 0.30))
+            cursor += w + gap
+        y0 += h
+
+    buf: list[list[tuple[int, int, int]]] = [[mortar] * n for _ in range(n)]
+    for y in range(n):
+        for x in range(n):
+            colour = mortar
+            for cx, cy, rx, ry, tone, mossy in stones:
+                dx = ((x - cx + n / 2) % n) - n / 2
+                dy = y - cy
+                u = dx / rx
+                v = dy / ry
+                if u * u + v * v <= 1.0:
+                    s = u + v  # light from the top-left
+                    if s < -0.45:
+                        idx = min(tone + 1, len(tones) - 1)
+                    elif s > 0.5:
+                        idx = max(tone - 1, 0)
+                    else:
+                        idx = tone
+                    colour = tones[idx]
+                    if mossy and dy + ry < 2.0:  # top two rows of the stone
+                        colour = moss
+                    break
+            buf[y][x] = colour
+    # A few isolated moss pixels in the mortar.
+    for _ in range(3000):
+        px = rng.randrange(n)
+        py = rng.randrange(n)
+        if buf[py][px] == mortar:
+            buf[py][px] = moss
+    return buf
+
+
 def _build(kind: str, rng: random.Random,
            palette: list[tuple[tuple[int, int, int], str]]) -> list[list[tuple[int, int, int]]]:
     if kind == "stone_course":
@@ -256,18 +355,21 @@ def _build(kind: str, rng: random.Random,
         return _shore_dirt(rng, palette)
     if kind == "fieldstone":
         return _fieldstone(rng, palette)
+    if kind == "fieldstone_wide":
+        return _fieldstone_wide(rng, palette)
     raise ValueError(f"unknown tile kind: {kind!r}")
 
 
 def make_tile(kind: str, seed: int) -> Image.Image:
-    """Render a deterministic, torus-tileable 64x64 RGB tile for `kind`."""
+    """Render a deterministic, torus-tileable RGB tile for `kind` (see kind_size)."""
     palette = load_palette()
     rng = random.Random(seed)
     grid = _build(kind, rng, palette)
-    img = Image.new("RGB", (SIZE, SIZE))
+    size = kind_size(kind)
+    img = Image.new("RGB", (size, size))
     px = img.load()
-    for y in range(SIZE):
-        for x in range(SIZE):
+    for y in range(size):
+        for x in range(size):
             rgb = nearest_palette(grid[y][x], palette)
             px[x, y] = rgb
     return img

@@ -3648,6 +3648,8 @@ func _apply_tile_materials(terrain_root: Node, tiles: Dictionary) -> void:
 				sm.set_shader_parameter("inner_radius_m", float(spec["inner_radius_m"]))
 			if spec.has("patch_scale_m"):
 				sm.set_shader_parameter("patch_scale_m", float(spec["patch_scale_m"]))
+			if spec.has("tile_a_metres"):
+				sm.set_shader_parameter("tile_a_metres", float(spec["tile_a_metres"]))
 			if spec.has("surface_roughness"):
 				sm.set_shader_parameter("surface_roughness", float(spec["surface_roughness"]))
 			mi.set_surface_override_material(i, sm)
