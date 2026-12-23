@@ -10,11 +10,9 @@
     "tests/test_height_potholes.gd"
   ],
   "context": [
-    "tools/terrain-bake",
-    "tests/test_zone_bridge_exits.gd",
-    "game/scripts/world/area_geo.gd"
+    "tools/terrain-bake"
   ],
-  "brief": "data/areas/terraced_pool_height.json has one bad cell at x -1.375, z -1.875: height -0.5 while all neighbours are 0.55 (a bake ray slipped through a mesh seam). It is an invisible wall on the island. (1) Write tests/test_height_potholes.gd (extends RefCounted, func test_x(t)): for every data/areas/*_height.json, no interior cell differs by more than 0.15 m from the median of its 8 neighbours when those neighbours (ignoring the single highest and single lowest) agree within 0.15 m. It fails today on that one cell only. (2) Set that one cell to 0.55, keeping the file's exact formatting (the diff must be one number, do not reformat). (3) In tools/terrain-bake apply the same rule after baking (replace such a cell with the neighbour median and print how many were repaired) so a rebake cannot bring it back.",
+  "brief": "WARNING: every data/areas/*_height.json is ONE line of about 280 KB. Printing any of it (cat, head -n, read, grep without -o, git diff) fills your whole context and ends the job. Only touch those files from python and print at most a few numbers; check the change with `git diff --stat`. For the edit: load the text, find the character span of that one array element by counting commas from the start of the heights array, replace just that number, write the text back. data/areas/terraced_pool_height.json has one bad cell at x -1.375, z -1.875: height -0.5 while all neighbours are 0.55 (a bake ray slipped through a mesh seam). It is an invisible wall on the island. (1) Write tests/test_height_potholes.gd (extends RefCounted, func test_x(t)): for every data/areas/*_height.json, no interior cell differs by more than 0.15 m from the median of its 8 neighbours when those neighbours (ignoring the single highest and single lowest) agree within 0.15 m. It fails today on that one cell only. (2) Set that one cell to 0.55, keeping the file's exact formatting (the diff must be one number, do not reformat). (3) In tools/terrain-bake apply the same rule after baking (replace such a cell with the neighbour median and print how many were repaired) so a rebake cannot bring it back.",
   "checks": [
     "test:tests/test_height_potholes.gd",
     "test:tests/test_zone_bridge_exits.gd",
