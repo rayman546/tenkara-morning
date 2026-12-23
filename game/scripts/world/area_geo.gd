@@ -10,6 +10,13 @@ const DEFAULT_TUNING := {
 	"geo_wade_max_depth": 0.55,
 	"geo_probe": 0.25,
 }
+# The 8 compass directions (4 cardinal + 4 diagonal, unit length) used by the
+# escape-only-when-trapped gate and target check in _escape_step.
+const DIRS8_COMPASS: Array[Vector2] = [
+	Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2(0.0, 1.0), Vector2(0.0, -1.0),
+	Vector2(0.7071067811865476, 0.7071067811865476), Vector2(0.7071067811865476, -0.7071067811865476),
+	Vector2(-0.7071067811865476, 0.7071067811865476), Vector2(-0.7071067811865476, -0.7071067811865476),
+]
 
 var _has_terrain: bool = false
 var _x0: float = 0.0
@@ -415,35 +422,63 @@ func move(from: Vector3, step: Vector2) -> Vector3:
 	var sz: Variant = _try_step(from, Vector2(0.0, step.y))
 	if sz != null:
 		return sz as Vector3
-	return _escape_step(from)
+	return _escape_step(from, step)
 
 
-func _escape_step(from: Vector3) -> Vector3:
-	# Stuck-escape (no-traps fix, playtest 2026-06: angler swallowed by a one-cell
-	# notch in the reed_marsh bank edge). When every normal move from a position is
-	# blocked the angler would be trapped forever; let them step back up over the
-	# blocking edge instead. This fires only when NO axis move is even ordinarily
-	# legal from `from` (a true trap), so ordinary refusals — walking into a cliff,
-	# deep water — still just stop the angler, and routes, bridges, stairs and
-	# wading are untouched. The 30 degree slope limit is lifted for this one step;
-	# NaN ground and water deeper than geo_wade_max_depth still block it.
-	var gy_from := ground_y(from.x, from.z)
-	var best := from
-	var best_d := 1e18
-	for d in [Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2(0.0, 1.0), Vector2(0.0, -1.0)]:
+func _escape_step(from: Vector3, pressed: Vector2) -> Vector3:
+	# Stuck-escape, only for true traps (escape-only-when-trapped job). move() only
+	# tried the requested step (whole / x part / z part), so the old guard ("no
+	# cardinal move at _max_step") let this fire at ordinary walls: the 0.25 m slope
+	# probe can block every axis step while a legal diagonal 0.05 m move exists, and
+	# the angler then hopped 0.12 m sideways in an unrelated direction every frame.
+	# Now the escape requires _try_step to fail for all 8 compass directions at BOTH
+	# the frame step and _max_step (a true trap), and it steps in the pressed
+	# direction (or its x / z part) only — never an unrelated one — to a place from
+	# which at least one normal move works, never across a rise > 1.0 m, out of
+	# bounds, or into water deeper than geo_wade_max_depth. The 30 degree slope
+	# limit is lifted for this one step; NaN ground still blocks it. The check runs
+	# only after a fully blocked move, so ordinary walks pay nothing.
+	var flen := pressed.length()
+	if flen <= 0.0:
+		return from
+	for d in DIRS8_COMPASS:
+		if _try_step(from, d * flen) != null:
+			return from  # a normal move exists; this is a refusal, not a trap
 		if _try_step(from, d * _max_step) != null:
-			return from  # an ordinary move exists; this is a refusal, not a trap
-		var target: Vector2 = Vector2(from.x, from.z) + d * _max_step
+			return from
+	var gy_from := ground_y(from.x, from.z)
+	var cands: Array[Vector2] = [pressed, Vector2(pressed.x, 0.0), Vector2(0.0, pressed.y)]
+	for s in cands:
+		if is_zero_approx(s.x) and is_zero_approx(s.y):
+			continue
+		var target := Vector2(from.x, from.z) + s
+		if not _bounds.is_empty():
+			if target.x < float(_bounds.get("min_x", -1.0e18)) or target.x > float(_bounds.get("max_x", 1.0e18)) \
+					or target.y < float(_bounds.get("min_z", -1.0e18)) or target.y > float(_bounds.get("max_z", 1.0e18)):
+				continue
 		var gy_t := ground_y(target.x, target.y)
 		if is_nan(gy_t):
 			continue
+		if is_finite(gy_from) and gy_t - gy_from > 1.0:
+			continue
 		if depth(target.x, target.y) > _wade_max_depth:
 			continue
-		var dd := 0.0 if is_nan(gy_from) else absf(gy_t - gy_from)
-		if dd < best_d:
-			best_d = dd
-			best = Vector3(target.x, gy_t, target.y)
-	return best
+		var dest := Vector3(target.x, gy_t, target.y)
+		if not _has_normal_move(dest, flen):
+			continue
+		return dest
+	return from
+
+
+func _has_normal_move(from: Vector3, flen: float) -> bool:
+	# At least one ordinary move works from `from` (8 compass directions at the
+	# frame step and at _max_step) — the escape target must not re-trap the angler.
+	for d in DIRS8_COMPASS:
+		if _try_step(from, d * flen) != null:
+			return true
+		if _try_step(from, d * _max_step) != null:
+			return true
+	return false
 
 
 func _try_step(from: Vector3, step: Vector2) -> Variant:

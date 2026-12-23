@@ -48,6 +48,35 @@ bins** in any of the five areas, and the stuck angler walks back to the spawn
 (`test_stuck_angler_can_get_back`). The stream2/terraced_pool one-way spots are no
 longer traps: an angler who ends up fully stuck there can step back up over the edge.
 
+## Escape-only-when-trapped (follow-up job)
+
+The no-traps escape still misfired at ordinary walls: `move()` only tried the one
+requested step (whole / x part / z part), and the escape guard checked only the four
+cardinal directions at 0.12 m. Where the 0.25 m slope probe blocked all four cardinals
+but a legal diagonal 0.05 m move existed (a false trap — shore-edge and bank cells in
+stream2, terraced_pool, cascade_steps, reed_marsh), pressing into the wall made the
+angler hop 0.12 m sideways in an unrelated direction every frame.
+
+`AreaGeo._escape_step` now requires `_try_step` to fail for **all 8 compass directions
+at both the frame step and 0.12 m** before escaping (a true trap), and escapes **in the
+pressed direction (or its x / z part) only** — never an unrelated one — to a place from
+which at least one normal move works, never across a rise > 1.0 m, out of bounds, or
+into water deeper than `geo_wade_max_depth`. The gate runs only after a fully blocked
+move, so ordinary walks pay nothing. **No height cell changed in this job** (the
+reed_marsh notch cell above is the only data change, from the no-traps job).
+
+Tests: `tests/test_escape_step.gd` — (a) walls found by walking from spawn in 8
+directions: 60-frame 0.05 m presses never hop, slide only along the pressed axis, never
+against the press, never up beyond the normal probe limit; (a2) grid scan: every position
+where the press is blocked and a normal move exists must not move (fails on the old
+rule, passes on the new); (b) synthetic one-cell 0.7 m notch escapes toward higher
+ground within 2 s; (c) the original reed_marsh notch (cell (127, 140) = -0.10 restored
+in memory) escapes from the playtest position within 2 s.
+
+Remaining behaviour: at false traps the angler now simply stops (no hop); at true
+traps the escape still fires and walks out. Positions where *no* normal move exists and
+the escape has no valid target still stop the angler (unchanged from no-traps).
+
 ## Note on the test's bin abstraction
 
 A bin is an abstraction of a 0.06 m box, not a point; a point-stuck position is
