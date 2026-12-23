@@ -3,7 +3,11 @@
   "title": "Near trees no longer fill the camera",
   "size": "M",
   "worker": "any",
-  "deps": [],
+  "deps": [
+    "cascade-bounds",
+    "pool-bridge-seam",
+    "marsh-edge-void"
+  ],
   "owns": [
     "data/areas/terraced_pool.json",
     "data/areas/reed_marsh.json",
