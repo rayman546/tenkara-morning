@@ -4,11 +4,12 @@ extends RefCounted
 # 8 cardinal signposts; the six closed/reserved ones sit on the terrain kit
 # sockets, while the two open trail exits (exit_W, exit_E) stand at the map
 # edges north of the E-W road (2026-12-20 playtest layout).
-# exit_W -> stream2 and exit_E -> circumference_pond are open, the other six are
-# closed with a friendly "not open" message, closed exits keep a barrier
-# collider that pushes the angler out but stays clear 1.6 m inward, and
-# stream2/circumference_pond point back at town (the hub is retired, the old
-# Mirror Pond is shelved).
+# exit_W -> stream2, exit_E -> circumference_pond and exit_N -> terraced_pool
+# ('Cloudstep Pool', opened 2026-12-22) are open; the remaining five closed /
+# reserved exits (exit_S plus the four corners) read a friendly "not open"
+# message, and closed exits keep a barrier collider that pushes the angler out
+# but stays clear 1.6 m inward; stream2/circumference_pond point back at town
+# (the hub is retired, the old Mirror Pond is shelved).
 # GODOT axes: x right, y up, z toward the camera. Kit sockets are Blender:
 # Godot (x, y, z) = Blender (x, z, -y), so a socket at (bx, by, bz) is the
 # Godot point (bx, bz, -by).
@@ -17,8 +18,9 @@ const KIT_PATH := "res://game/assets/models/cedar_town_terrain.kit.json"
 const TOWN_SCENE := "res://game/scenes/town.tscn"
 const STREAM2_SCENE_PATH := "res://game/scenes/stream2.tscn"
 const CIRCUMFERENCE_SCENE_PATH := "res://game/scenes/circumference_pond.tscn"
+const TERRACE_SCENE_PATH := "res://game/scenes/terraced_pool.tscn"
 const PLAZA := Vector2(0.0, 0.0) # the town well / plaza at the map centre
-const CLOSED_IDS: Array[String] = ["exit_N", "exit_S", "reserved_NE", "reserved_SE", "reserved_SW", "reserved_NW"]
+const CLOSED_IDS: Array[String] = ["exit_S", "reserved_NE", "reserved_SE", "reserved_SW", "reserved_NW"]
 const ALL_IDS: Array[String] = [
 	"exit_W", "exit_E", "exit_N", "exit_S",
 	"reserved_NE", "reserved_SE", "reserved_SW", "reserved_NW",
@@ -29,6 +31,7 @@ const ALL_IDS: Array[String] = [
 const EDGE_SIGNPOST_POS: Dictionary = {
 	"exit_E": Vector3(57.5, 0.3, -2.8),
 	"exit_W": Vector3(-57.5, 0.3, -2.8),
+	"exit_N": Vector3(0.0, 0.3, -50.0),
 }
 
 
@@ -144,7 +147,15 @@ func test_town_exits_schema_and_kit_sockets(t) -> void:
 		t.assert_eq(str(east.get("target_scene", "")), CIRCUMFERENCE_SCENE_PATH, "exit_E must target %s" % CIRCUMFERENCE_SCENE_PATH)
 		t.assert_eq(str(east.get("branch", "")), "still_water", "exit_E must be branch 'still_water'")
 		t.assert_eq(str(east.get("direction", "")), "E", "exit_E must have direction 'E'")
-	# The six closed exits: no target, friendly "not open" message, no lock words.
+	var north := _signpost_by_id(signposts as Array, "exit_N")
+	if not north.is_empty():
+		t.assert_eq(str(north.get("status", "")), "open", "exit_N must have status 'open'")
+		t.assert_eq(str(north.get("label", "")), "Cloudstep Pool", "exit_N must be labelled 'Cloudstep Pool'")
+		t.assert_eq(str(north.get("target_area", "")), "terraced_pool", "exit_N must target area 'terraced_pool'")
+		t.assert_eq(str(north.get("target_scene", "")), TERRACE_SCENE_PATH, "exit_N must target %s" % TERRACE_SCENE_PATH)
+		t.assert_eq(str(north.get("direction", "")), "N", "exit_N must have direction 'N'")
+		t.assert_eq(str(north.get("branch", "")), "alpine", "exit_N must be branch 'alpine'")
+	# The five closed exits: no target, friendly "not open" message, no lock words.
 	for id in CLOSED_IDS:
 		var sp := _signpost_by_id(signposts as Array, id)
 		if sp.is_empty():
@@ -215,9 +226,22 @@ func test_town_scene_signposts_hints_and_barrier_colliders(t) -> void:
 		t.assert_true(hint_open.contains("E travel to"), "hint at exit_W must say 'E travel to' (got <%s>)" % hint_open)
 		t.assert_true(hint_open.contains("Cedar Brook"), "hint at exit_W must mention 'Cedar Brook' (got <%s>)" % hint_open)
 
+	# Near the open north exit: the hint says "E travel to Cloudstep Pool".
+	var north_sp := _signpost_by_id(signposts, "exit_N")
+	if not north_sp.is_empty():
+		var np: Vector3 = north_sp["world_pos"]
+		an.global_position = _inward_point(Vector2(np.x, np.z), 1.2)
+		an.global_position.y = np.y
+		area.call("_update_context_hint", 0.016)
+		var nearest_n := area.call("_nearest_signpost", 2.0) as Dictionary
+		t.assert_eq(str(nearest_n.get("id", "")), "exit_N", "1.2 m from the north exit the nearest signpost must be 'exit_N'")
+		var hint_north := _hint_text(area)
+		t.assert_true(hint_north.contains("E travel to"), "hint at exit_N must say 'E travel to' (got <%s>)" % hint_north)
+		t.assert_true(hint_north.contains("Cloudstep Pool"), "hint at exit_N must mention 'Cloudstep Pool' (got <%s>)" % hint_north)
+
 	# Near a closed exit and near a reserved corner: the hint reads "not open"
 	# and never "E travel" nor "lock".
-	for id in ["exit_N", "reserved_NE"]:
+	for id in ["exit_S", "reserved_NE"]:
 		var sp := _signpost_by_id(signposts, id)
 		if sp.is_empty():
 			continue
