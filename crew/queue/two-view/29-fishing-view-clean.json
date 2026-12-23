@@ -1,0 +1,29 @@
+{
+  "id": "fishing-view-clean",
+  "title": "Fishing view: no fade band, no foreground blur, no leftover rain",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "tests/test_two_view_camera.gd",
+    "tools/two-view",
+    "docs/art/look-notes/fishing-view-clean.md"
+  ],
+  "context": [
+    "game/scripts/area_base.gd",
+    "tests/test_two_view_camera.gd",
+    "tools/two-view",
+    "game/shaders/occlusion_cutout.gdshader",
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md"
+  ],
+  "brief": "Three faults seen in the overhead fishing view on Heron Reach (angler on the pier at (-5, 0)). (1) A see-through dithered band crosses the pier between camera and angler: find what causes it (occlusion cutout shader or a near-camera fade) and fade that effect out as view_blend() goes 0 to 1, for bridges, piers and ground cover; the walking view keeps it. (2) At 35 and 45 deg the foreground, including part of the pier and even the aim marker, is blurred: turn the NEAR depth-of-field blur off as view_blend() goes to 1; the walking view is unchanged. (3) tools/two-view with clear weather still shows falling rain in some frames because the emitters are already running: make the tool wait until no rain particles are left (or restart/clear the emitters by an eval) before the shots. Extend tests/test_two_view_camera.gd for (1) and (2). Then run tools/two-view reed_marsh -5 0 at --pitch 35, 45 and 55 and at the bank -5 5.5 at 45, into ./shots/fishing-view-clean/<spot>_<pitch>/, open every frame and write docs/art/look-notes/fishing-view-clean.md with what you actually see.",
+  "checks": [
+    "test:tests/test_two_view_camera.gd",
+    "test:tests/test_look_dof_idle.gd",
+    "test:tests/test_stream2_camera.gd",
+    "bash -c 'test $(ls shots/fishing-view-clean/*/*.png | wc -l) -ge 12'"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

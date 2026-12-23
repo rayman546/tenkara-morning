@@ -4,8 +4,8 @@
   "size": "M",
   "worker": "tomato",
   "deps": [
-    "pitch-renders-2",
-    "zone-exits-impl"
+    "zone-exits-impl",
+    "fishing-view-clean"
   ],
   "owns": [
     "game/shaders/terrain_tile.gdshader",
