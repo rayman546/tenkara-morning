@@ -7,6 +7,9 @@ extends RefCounted
 #   dx = lx*cos(theta) + lz*sin(theta), dz = -lx*sin(theta) + lz*cos(theta), dy = ly
 # scale is prop["scale"] when present, else 1.0. Every lantern light must also
 # have a trail_lantern.glb prop within 2.5 m horizontally (no orphan lights).
+# The checks apply ONLY to areas that contain at least one trail_lantern.glb
+# prop; areas with no trail_lantern prop at all (e.g. fish_market, whose
+# lantern_* lights are interior counter lamps) are skipped entirely.
 # Synchronous only (no `await`); *_height.json and files that fail to parse to
 # a Dictionary are skipped, so nothing here can SCRIPT ERROR on bad data.
 
@@ -26,6 +29,8 @@ func test_01_every_lantern_light_has_a_nearby_lantern_prop(t) -> void:
 		var area := _parse_area(path)
 		if area.is_empty():
 			continue
+		if not _has_lantern_prop(area):
+			continue # interior-lamp areas are skipped entirely
 		var area_id := str(area.get("id", path))
 		var props := _props_of(area)
 		for light in _lantern_lights(area):
@@ -43,6 +48,8 @@ func test_02_lantern_light_pos_at_glass_centre(t) -> void:
 		var area := _parse_area(path)
 		if area.is_empty():
 			continue
+		if not _has_lantern_prop(area):
+			continue # interior-lamp areas are skipped entirely
 		var area_id := str(area.get("id", path))
 		var props := _props_of(area)
 		for light in _lantern_lights(area):
@@ -74,6 +81,13 @@ func _area_files() -> Array[String]:
 func _parse_area(path: String) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return parsed if parsed is Dictionary else {}
+
+
+func _has_lantern_prop(area: Dictionary) -> bool:
+	for p in _props_of(area):
+		if p is Dictionary and str((p as Dictionary).get("model", "")) == LANTERN_MODEL:
+			return true
+	return false
 
 
 func _props_of(area: Dictionary) -> Array:

@@ -81,9 +81,9 @@
 		{"model": "res://game/assets/models/display_rack.glb", "pos": [-0.8, 0.25, 6.3], "rot_y": 180.0, "solid": true, "target_height_m": 1.78}
 	],
 	"lights": [
-		{"id": "lantern_west", "pos": [0.8, 2.0, 5.8], "color": [1.0, 0.74, 0.42], "energy": 3.8, "range": 6.0},
+		{"id": "lantern_west", "pos": [0.832, 1.709, 6.2], "color": [1.0, 0.74, 0.42], "energy": 3.8, "range": 6.0},
 		{"pos": [-9.0, 2.4, -3.8], "color": [1.0, 0.78, 0.48], "energy": 2.4, "range": 6.0},
-		{"id": "lantern_mid", "pos": [6.9, 1.8, 6.4], "color": [1.0, 0.78, 0.48], "energy": 1.8, "range": 5.0}
+		{"id": "lantern_mid", "pos": [6.768, 1.709, 6.4], "color": [1.0, 0.78, 0.48], "energy": 1.8, "range": 5.0}
 	],
 	"lanes": [
 		{
