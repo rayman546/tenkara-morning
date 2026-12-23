@@ -16,7 +16,7 @@ import numpy as np
 ZONE = sys.argv[sys.argv.index("--") + 1]
 OUT = sys.argv[sys.argv.index("--") + 2]
 CELL = float(sys.argv[sys.argv.index("--cell") + 1]) if "--cell" in sys.argv else 0.0625
-X0, X1, Z0, Z1 = -16.0, 16.0, -14.0, 10.0
+X0, X1, Z0, Z1 = -16.0, 16.0, -14.0, 14.0
 WATER, BED = 0.0, -0.5
 RISE, RUN = 0.22, 0.14
 
@@ -31,40 +31,58 @@ def courses(d, base, top):
     return base + (top - base) * k / n
 
 
+def _pool_height(x, z):
+    """plunge pool + its 1.8 m wading shelf + bank (valid for any z; used at z=-3.3 as the strip's start height)."""
+    er = np.sqrt(np.maximum((x / 6.2) ** 2 + ((z - 0.5) / 3.8) ** 2 + 0.003 * noise1(x * 2 + z, 4.0), 0.0))
+    edge = BED + 0.3
+    h = np.full_like(x, 0.55)
+    h = np.where(er < 1.0, BED + 0.3 * np.clip(er, 0, 1) ** 2, h)
+    sh = np.clip((er - 1.0) / (1.8 / 4.5), 0, 1)
+    h = np.where((er >= 1.0) & (er < 1.0 + 1.8 / 4.5), edge + (0.55 - edge) * sh, h)
+    return h
+
+
 def cascade(x, z):
     ax = np.abs(x)
-    # water level by segment (north = upper); nan-free piecewise
     lw = np.where(z < -10.0, 1.65, np.where(z < -6.5, 1.10, np.where(z < -3.3, 0.55, WATER)))
     cw = 1.7 + 0.25 * noise1(z * 0.8, 2.0)                      # channel half width
-    h = np.full_like(x, 0.55)
-    # --- plunge pool: ellipse centred (0, 0.5), radii (6.2 x 3.8), dish bed
-    er = np.sqrt(np.maximum((x / 6.2) ** 2 + ((z - 0.5) / 3.8) ** 2 + 0.003 * noise1(x * 2 + z, 4.0), 0.0))
-    pool = (z >= -3.3) & (er < 1.0)
-    h = np.where(pool, BED + 0.3 * np.clip(er, 0, 1) ** 2, h)
-    # shore shelf around the pool on the south/east/west sides (wade contract): ramps 1.8 m up to the bank
-    ring = (er >= 1.0) & (er < 1.0 + 1.8 / 4.5) & (z >= -3.3)
-    edge = BED + 0.3
-    sh = np.clip((er - 1.0) / (1.8 / 4.5), 0, 1)
-    h = np.where(ring, edge + (0.55 - edge) * sh, h)
-    # --- channel segments north of the pool
+    h = _pool_height(x, z)
+    # --- channel segments north of the pool: bed shoals to the waterline at the edges (wadeable, no cliff)
     chan = (ax < cw) & (z < -3.3)
-    h = np.where(chan, lw - 0.30 + 0.12 * (ax / cw) ** 2, h)
-    # --- bank ledge beside the channel at lw + 0.12, 1.4 m wide, then stepped gorge walls up to 3.2
-    ledge = lw + 0.12
-    d = ax - cw - 1.4
-    wall = np.where(d <= 0, ledge, courses(d, ledge, 3.2))
-    bank = (ax >= cw) & (z < -3.3)
-    h = np.where(bank, wall, h)
-    # --- gorge walls also around the pool region beyond the shelf: rise from 0.55 at |x| > 8.2 / z < -3.3 handled; east/west
+    h = np.where(chan, lw - 0.30 * (1.0 - (ax / cw) ** 2), h)
+    # --- west WALKING STRIP beside the channel (1.5 m wide) climbing the ledges with steps of 0.11 m (geo_max_step 0.12):
+    #     L1 0.61 (z -5.0..-5.4 flat ... ) -> stairs -> L2 1.16 -> stairs -> L3 1.71; first it ramps up from the pool bank
+    strip = (x < -cw) & (x > -cw - 1.5) & (z < -3.3)
+    pool_edge = _pool_height(x, np.full_like(x, -3.3))
+    t0 = np.clip((-3.3 - z) / 1.8, 0, 1)                         # ramp from the pool shelf height at z=-3.3 up to L1 over 1.8 m
+    l1 = 0.61
+    sz = np.where(z > -5.1, pool_edge + (l1 - pool_edge) * t0, l1)
+    # stairs L1 -> L2 between z -5.4 and -6.9 (5 steps x 0.3 m), flat L2 to -8.9, stairs L2 -> L3 -8.9 .. -10.4, flat L3 beyond
+    k1 = np.clip(np.floor((-5.4 - z) / 0.3) + 1, 0, 5)
+    k2 = np.clip(np.floor((-8.9 - z) / 0.3) + 1, 0, 5)
+    sz = np.where(z <= -5.4, l1 + 0.11 * k1, sz)
+    sz = np.where(z <= -8.9, 1.16 + 0.11 * k2, sz)
+    h = np.where(strip, sz, h)
+    # --- east bank: decorative ledge at lw + 0.12 (not a walking route)
+    ledge_e = lw + 0.12
+    # --- walls rise from the strip edge (west, 1.5 m) / east ledge (1.4 m) up to 3.2 in stone courses
+    ledge_w = np.where(z > -5.1, 0.61, np.where(z > -8.9, 1.16 + 0.0, 1.71))
+    dw = (-x) - cw - 1.5
+    de = x - cw - 1.4
+    wall_w = np.where(dw <= 0, ledge_w, courses(dw, ledge_w, 3.2))
+    wall_e = np.where(de <= 0, ledge_e, courses(de, ledge_e, 3.2))
+    bank = (ax >= cw) & (z < -3.3) & (~strip)
+    h = np.where(bank & (x < 0), wall_w, h)
+    h = np.where(bank & (x >= 0), wall_e, h)
+    # --- gorge walls also around the pool region beyond the shelf
     dpw = ax - 8.2
     h = np.where((z >= -3.3) & (dpw > 0), np.maximum(h, courses(dpw, 0.55, 3.2)), h)
     # --- south hedge rim (hide the edge)
-    rim_s = np.clip((z - 7.8) / 2.2, 0, 1)
-    h = np.where(z >= 7.8, np.maximum(h, 0.55 + rim_s * rim_s * 1.6), h)
-    # --- back wall: past z=-12.8 rise to 4.5 so the cascade is enclosed
+    rim_s = np.clip((z - 7.8) / 4.2, 0, 1)
+    h = np.where(z >= 7.8, np.maximum(h, 0.55 + rim_s * rim_s * 2.6), h)
+    # --- back wall: past z=-12.2 rise to 4.5 so the cascade is enclosed
     rim_n = np.clip((-12.2 - z) / 1.8, 0, 1)
-    h = np.maximum(h, np.where(rim_n > 0, lw + 0.12 + rim_n * rim_n * (4.5 - 1.8), -9.0))
-    # --- outer rim in x
+    h = np.maximum(h, np.where(rim_n > 0, 1.83 + rim_n * rim_n * (4.5 - 1.8), -9.0))
     ex = np.clip((ax - 12.5) / 3.5, 0, 1)
     h = np.maximum(h, np.where(ex > 0, 3.2 + ex * ex * 1.3, -9.0))
     return h
@@ -91,7 +109,10 @@ def marsh(x, z):
     # stone-edged south bank: two low courses at z ~ 3.0..3.6 on the east half
     edge_z = 3.4 + 0.25 * noise1(x * 1.3, 5.0)
     south = (z > edge_z) & (x > -3.0) & (er > 1.0)
-    h = np.where(south, np.where(z < edge_z + 2 * RUN, 0.55 + RISE, 0.55 + 2 * RISE), np.where((z > 3.0) & (x > -3.0), h, h))
+    # (ramp amount is zero at x=-3 and grows eastward)
+    # gentle ramp (10 deg) up to 0.99 over 2.4 m: walkable under geo_max_step 0.12 / 30 deg (was two 0.22 m courses)
+    # blend in x too: the old hard boundary at x=-3 was a 0.2-0.4 m vertical wall right beside the spawn
+    h = np.where(south, 0.55 + 0.44 * np.clip((z - edge_z) / 2.4, 0, 1) * np.clip((x + 3.0) / 2.4, 0, 1), h)
     # rocky headland on the west: stepped blocks rising to 1.45
     dx = -10.0 - 0.4 * noise1(z * 1.2, 6.0) - x
     head = (dx > -0.001) & (z > -1.0) & (z < 6.0)
@@ -101,8 +122,8 @@ def marsh(x, z):
     h = np.maximum(h, np.where(rim_n > 0, 0.55 + rim_n * rim_n * 2.4, -9.0))
     ex = np.clip((ax - 13.0) / 3.0, 0, 1)
     h = np.maximum(h, np.where(ex > 0, 0.55 + ex * ex * 2.8, -9.0))
-    rim_s = np.clip((z - 7.8) / 2.2, 0, 1)
-    h = np.where(z >= 7.8, np.maximum(h, 0.55 + rim_s * rim_s * 1.4), h)
+    rim_s = np.clip((z - 7.8) / 4.2, 0, 1)
+    h = np.where(z >= 7.8, np.maximum(h, 0.55 + rim_s * rim_s * 2.4), h)
     return h
 
 
