@@ -1,6 +1,7 @@
 # Two-view camera and fish shadows (2026-12-22)
 
-**Status: DRAFT, awaiting Topher's OK. Nothing built, nothing queued.**
+**Status: APPROVED by Topher 2026-12-22** (average income unchanged; wading scatters shadows; failed hidden
+roll restarts the bite timer).
 Source: Topher's decisions via the design session
 (`tenkara-reference/handoff/2026-12-22-two-view-camera-fish-shadows.md`), checked against `main` @ `1839112`.
 
@@ -69,23 +70,26 @@ stopping short of the map edge. Each is fixed when its water is rolled out, or s
 - A visible draw from the existing ecology, not a second population. Species use today's `bite_weight`
   (stock x season x time x weather), preferred-lane boost and trophy window. Size is rolled when the fish
   appears: `length = min + (max - min) * r^2.5`, so big ones are rare.
-- Stock changes which species, never how many shadows. 1-3 per lane (count in lane data), never zero.
+- Stock changes which species, never how many shadows. 1-3 per lane (count in lane data), never zero:
+  keeping a lane's last fish brings a new one after the 11 s scare instead of the 2 h refill. Scattered
+  fish are only hidden for a moment.
 - Shadow length: `0.10 m + 1.15 x real length` (8 cm fish 0.19 m, 95 cm fish 1.19 m), tuned by eye.
   Drawn just above the lane's water height (`water_y_at`), wandering slowly inside the lane.
 - **Bite:** on the existing timer (hatch match and lane spook included). If a shadow is within 0.6 m of the fly,
   that fish takes, with its species and size. If not, a hidden fish takes with probability 1/3 (tunable),
-  same odds and size roll. Outside lanes: no bite.
+  same odds and size roll. **If that roll fails, the bite timer restarts, so a drift never goes dead**
+  (tested). Outside lanes: no bite.
 - Release: that shadow darts off, back in about 11 s. Hook slip: the lane's 90 s spook. Keep: the spot refills
   after about 2 game hours from current odds. Wading within 1.2 m scatters a shadow for 11 s (design call:
   all of Heron Reach is wadeable, 0.45 m at most, so without this you stand in the fish).
 - Not saved; rolled on area entry; one is re-rolled now and then so the mix follows time of day.
 - Night: shadows fade; occasional rise rings.
 
-## Size and money (needs Topher)
-Today every fish of a species is the same length (`complete_net` passes 0.55). Price scales with length, so the
-skewed roll cuts average sale income 12-22% per species on this water.
-**Proposed:** keep today's average. Price each fish by `length / that species' average rolled length`, scaled
-so the mean equals today's price: small fish pay less, big fish clearly more.
+## Size and money
+Today every fish of a species is the same length (`complete_net` passes 0.55). Price scales with length, so a
+skewed roll alone would cut sale income 12-22% per species. **Decided:** average income stays what it is today.
+Rolled fish are priced `today's size factor x (this length / average rolled length)`: small fish pay less, big
+fish clearly more. Fish on waters without shadows are priced exactly as before.
 Idle fishing stays abstract and keeps its cap; it must still never out-earn active play.
 
 ## Heron Reach data (required first)
@@ -123,7 +127,5 @@ Camera: two views with a blend (chosen) over one compromise pitch (reads neither
 Look canon item 8 and camera numbers (two views); the two-view art rules under art conventions; R7 spooking
 (shadow release/wade only); fish shadows.
 
-## Open for Topher
-1. Average-income-unchanged pricing, or let income drop/rise with size?
-2. Wading scatters shadows: yes or no?
-3. Sprite stretch vs tilt: decide from the frames (no answer needed now).
+## Open
+Sprite stretch vs tilt: decided from the pitch-pick frames.

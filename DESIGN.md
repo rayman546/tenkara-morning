@@ -195,6 +195,9 @@ off water) → strike when the line goes taut → fight with side pressure → n
   release calm beat; the prompt shows the fish's sell price (Living world → Stock). **R6 NOT built.**
 - **Spooking (R7 planned):** gentle, short recovery (~11 s), always shows why; distance falloff; run,
   wade and shadow sources. **R7 NOT built.**
+- **Fish shadows** `[Topher 2026-12-22]`: dark shapes are real fish drawn from the ecology (size = landed
+  size; rare big ones); a fish you cannot see still bites now and then; wading within ~1.2 m scatters them.
+  Proven on Heron Reach first.
 - **Idle fishing (built baseline; R8 rework planned):** camp chair fishes for you with the current fly
   and lane at ~1/3 active bite rate, fish up to ~40% of species max size, no trophies, creel limit
   applies, never out-earns active play (simulation-tested). **Default policy is keep** (was release;
@@ -341,9 +344,19 @@ post-processing"). References (Octopath screenshots) live outside the public rep
    foliage are card clumps. Nothing is a flat-coloured primitive.
 7. **Water is NOT pixel art:** dark reflective shader water + tiny bright specular glints (bokeh under
    DOF). Cheapest big win for a fishing game.
-8. **Camera:** high angle (~30–45° down), narrow FOV (target ~26, pitch 32–35°), long lens, scene
+8. **Two views on every fishable water** `[Topher 2026-12-22]`: a low walking camera (~13°, lots of
+   background) and an overhead fishing camera (start 50°, pick pending) with a swing between, on rod-out.
+   The old single-pitch target below is superseded for fishable waters. Spec:
+   `docs/design/2026-12-22-two-view-camera-fish-shadows.md`.
+8b. **Camera (town, interiors):** high angle (~30–45° down), narrow FOV (target ~26, pitch 32–35°), long lens, scene
    looks like a miniature. Scenes end in darkness/fog rather than a visible map edge.
 9. **Characters** are ~7 heads (angler v2) — a deliberate departure from Octopath's chibi; fine.
+
+**Both-views art rules (fishable waters):** seen in-game from both cameras and mid-swing or not done; rocks,
+banks, ledges, piers, bridges have modelled textured tops; nothing see-through, no floating slabs or void;
+flat cards checked from above; nothing tall covers water or angler in the fishing view; 64 px/m in both.
+Every asset and zone job saves a walking and a fishing frame from the same spot (plus mid-swing for zones)
+for Topher to judge.
 
 **Canonical scale & camera numbers:**
 - **One pixel density for the whole world: 64 px per metre.** Character art pixel = environment texel
