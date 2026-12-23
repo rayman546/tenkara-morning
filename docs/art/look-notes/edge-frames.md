@@ -1,0 +1,75 @@
+# Edge frames — look notes (what is wrong at the map edges)
+
+Method: `tools/edge-frames <area> <outdir>` (08:00, clear, steady light via the two-view method;
+walking view). Reachable spots nearest each bounds corner / side middle via the zone_sweep flood
+fill. Frames in `shots/edge-frames/<area>/` (24 frames; not committed). Every frame below was
+opened and read. Nothing fixed — notes only.
+
+Recurring problems across areas:
+
+- **Void band under the camera-side (max_z) edge**: terraced_pool and cascade_steps south edges
+  show a flat grey strip where the ground simply ends below the grass lip.
+- **Terrain/water ending in mid-air**: several edges cut hard to the grey sky with no shore
+  treatment (terraced_pool W/E sides and 3 corners, reed_marsh W/E corners).
+- **Stretched stone**: the retaining-wall stone texture renders as huge pale ellipses in
+  cascade_steps and reed_marsh wall frames.
+- **Foreground leaf occluders**: blurred canopy blobs block 30–60% of some corner views
+  (terraced_pool corner_maxx_maxz and side_minx_midz, cascade side_minx_midz/side_maxx_midz,
+  reed_marsh corner_minx_minz).
+- **Unlit black terrain sides**: reed_marsh east frames are half black with no surface detail.
+
+## terraced_pool
+
+- corner_minx_minz: left edge is a hard cut — hillside slope plane with stretched stone side,
+  grey void beyond; right edge also void. Wall in front of angler reads fine.
+- corner_maxx_minz: right edge drops off with exposed brown slope side and grey void beyond;
+  canopy blocks most of the sky.
+- corner_minx_maxz: left edge hard cut, slope side + grey void; a tree trunk intersects the
+  slope plane; terraces/pond/bridge behind look fine.
+- corner_maxx_maxz: right edge void with brown slope side; water ends mid-air at the right;
+  large blurred leaf blob blocks the top-right foreground.
+- side_midx_minz: dense forest wall hides the edge entirely (no void visible); canopy blocks
+  the view — edge is invisible from inside, which is its own problem (no reason to fix blind).
+- side_minx_midz: left edge: stone wall cut in mid-air with sky beyond; water ends at the left
+  edge; blurred leaf blob in the left foreground.
+- side_maxx_midz: water ends mid-air on the right with void beyond; big dark blurred shape at
+  the right edge; angler wades mid-water at the spot (fine, but the spot is in the pond).
+- side_midx_maxz: bottom of frame is a flat grey void band under the grass lip (camera-side
+  edge cut). Exit prompt visible here (expected — that is the town exit side).
+
+## cascade_steps
+
+- corner_minx_minz: no void; canopy dense; lower-left wall stones read as large stretched
+  pale ellipses.
+- corner_maxx_minz: grey void top-right beyond the tree line; right wall is an unlit flat dark
+  plane; canopy blocks most of the view.
+- corner_minx_maxz: bottom band is flat grey void under the grass strip (camera-side edge
+  cut); left slope side exposed; terraces/waterfall behind fine.
+- corner_maxx_maxz: bottom grey void band; right terrain edge hard cut with dark side and void
+  beyond; signpost stands in front of the angler (blocks him at this spot).
+- side_midx_minz: wall stones stretched into huge pale ellipses; canopy blocks the top; no void.
+- side_minx_midz: left foreground is a heavy blurred occluder (slope/leaves); wall stones
+  stretched; right water and falls read fine.
+- side_maxx_midz: right third blocked by a dark blurred leaf blob; wall stones stretched; left
+  water/falls fine.
+- side_midx_maxz: bottom grey void band under the grass; angler stands in the pond with only
+  head/hat above water (wade depth — fine, but note it); falls/pond read fine.
+
+## reed_marsh
+
+- corner_minx_minz: huge blurred leaf blob covers the top ~60% of the frame; view mostly
+  occluded; lower part dark.
+- corner_maxx_minz: right half is near-black unlit terrain side with no detail; left lit;
+  white aim-ring arc on the ground (normal UI/aim artefact, noted for completeness).
+- corner_minx_maxz: left edge hard cut — exposed wall side plane and wide grey void beyond;
+  bridge/water right read fine.
+- corner_maxx_maxz: right edge hard cut with brown slope side and void; water ends at the edge;
+  rod line stretches across the frame (normal).
+- side_midx_minz: wall stones stretched into large pale ellipses; angler wades in front of the
+  wall; canopy above; no void.
+- side_minx_midz: thin grey void sliver at the left edge; blurred trunk/leaves left foreground;
+  water right reads fine.
+- side_maxx_midz: right third near-black unlit region; grey void sliver top-right; water ends
+  right at a dark slope.
+- side_midx_maxz: top band is a blown-out orange blurred tree line (reads like a wall of fire —
+  DOF-blurred sunlit trunks at the far edge); right side dark; pond/bridge read fine.
