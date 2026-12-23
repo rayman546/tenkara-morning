@@ -12,12 +12,13 @@
     "data/areas/circumference_pond.json",
     "data/areas/terraced_pool.json",
     "data/areas/cascade_steps.json",
-    "data/areas/reed_marsh.json"
+    "data/areas/reed_marsh.json",
+    "tests/test_lantern_light_in_glass.gd"
   ],
   "context": [
     "tests/test_lantern_light_in_glass.gd"
   ],
-  "brief": "Move every lantern light so it sits inside the lantern glass, per tests/test_lantern_light_in_glass.gd: for each area json under data/areas/ (town, stream2, circumference_pond, terraced_pool, cascade_steps, reed_marsh, and any other that has them) set each `lantern*` light's `pos` to the computed glass centre of its nearest trail_lantern prop (formula in the test). Write a small python script, run it once, check the diff only changes `pos` of lights (keep ids, colors, energy, range, key order, one-line JSON style where the file is one line). Do not edit the test.",
+  "brief": "Move every lantern light so it sits inside the lantern glass, per tests/test_lantern_light_in_glass.gd: for each area json under data/areas/ (town, stream2, circumference_pond, terraced_pool, cascade_steps, reed_marsh, and any other that has them) set each `lantern*` light's `pos` to the computed glass centre of its nearest trail_lantern prop (formula in the test). Write a small python script, run it once, check the diff only changes `pos` of lights (keep ids, colors, energy, range, key order, one-line JSON style where the file is one line). Do not edit the test. CORRECTION (orchestrator): the test's orphan rule is too broad. Edit tests/test_lantern_light_in_glass.gd so the check applies ONLY to areas that contain at least one res://game/assets/models/trail_lantern.glb prop; areas with no trail_lantern prop at all (for example fish_market, whose `lantern_counter_*` lights are interior counter lamps) are skipped entirely, and only lights of a skipped-in area that have no lantern prop within 2.5 m are reported as orphans. Do not edit data/areas/fish_market.json.",
   "checks": [
     "test:tests/test_lantern_light_in_glass.gd",
     "test:tests/test_stream2_framing.gd"
