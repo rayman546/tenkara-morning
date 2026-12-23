@@ -622,6 +622,13 @@ func _refresh_daylight(force: bool = false) -> void:
 	# the captured base, so the tint must be re-applied after it every frame.
 	if _weather_fx != null:
 		_weather_fx.call("apply", _look)
+	# Falls-colour: the sheet emission follows the same daylight keyframe as the
+	# water shader, so the teal survives warm sunlight and dims to night.
+	if not _fall_mats.is_empty():
+		var wmul := SceneLook.water_daylight_mul(hour)
+		for fm in _fall_mats:
+			if fm != null:
+				fm.set_shader_parameter("daylight_mul", wmul)
 	_apply_pool_lights(hour)
 
 
@@ -3765,8 +3772,23 @@ func _build_one_fall(fall: Dictionary) -> void:
 	root.name = "Fall_" + id
 	add_child(root)
 	var mat := _fall_material(_streak_texture(x1 - x0, drop), drop)
+	# falls-colour: the sheet's emission follows the clock; _refresh_daylight
+	# re-drives daylight_mul every hour tick, this seeds the build-time value.
+	if mat is ShaderMaterial:
+		_fall_mats.append(mat as ShaderMaterial)
+		(mat as ShaderMaterial).set_shader_parameter("daylight_mul", _fall_daylight_mul())
 	_add_fall_sheet(root, x0, x1, z, top, bottom, mat)
 	_add_fall_foam(root, x0, x1, z, bottom, _foam_material(_foam_texture(x1 - x0)))
+
+
+## The fall-sheet emission multiplier at the current clock hour (falls-colour
+## job): the same daylight keyframe value water.gdshader's daylight_mul uses
+## (SceneLook.water_daylight_mul), 1.0 before the clock exists.
+func _fall_daylight_mul() -> float:
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		var hour := float(get_tree().root.get_node("Clock").get("hour"))
+		return SceneLook.water_daylight_mul(hour)
+	return 1.0
 
 
 ## The falling sheet: a quad strip down a curve that starts flush with the
@@ -3872,12 +3894,25 @@ func _arrays_to_mesh(vs: PackedVector3Array, ns: PackedVector3Array, uvs: Packed
 	return am
 
 
+## Per-fall sheet ShaderMaterials (falls-colour job): _refresh_daylight drives
+## their "daylight_mul" from the clock so the emission colour follows the day.
+var _fall_mats: Array[ShaderMaterial] = []
+
+
 ## Sheet inline shader: streak texture sampled in metres (v_m = UV.y * drop_m)
 ## and scrolled DOWN at scroll_speed m/s; the texture tiles every tile_m, so
 ## the loop is seamless. Thin bright lip line at the top, extra white density
 ## near the lip and the bottom. LIT (no unshaded flag) so the scene's
 ## day/night light darkens the fall like every other surface. Never edits an
 ## existing shader file; the code lives here only.
+## Colour canon (falls-colour job): the pools stay blue because water.gdshader
+## keeps the albedo dark and carries sky reflection as EMISSION. A pure
+## diffuse sheet picks the warm 08:00 sun tint into olive next to the blue
+## pools, so the sheet splits the same way: a REDUCED diffuse share (albedo
+## scaled by diffuse_share) plus a base-colour EMISSION scaled by daylight_mul
+## (the area's daylight keyframe, water_daylight_mul) so the teal hue survives
+## sunlight and the sheet still dims to night. _refresh_daylight drives
+## daylight_mul from the clock; no glowing sheet at 22:00.
 static func _fall_material(streak: Texture2D, drop_m: float) -> ShaderMaterial:
 	if _fall_shader == null:
 		_fall_shader = Shader.new()
@@ -3889,6 +3924,9 @@ uniform float tile_m = 2.0;
 uniform float drop_m = 1.0;
 uniform float lip_m = 0.06;
 uniform float alpha = 0.8;
+uniform float daylight_mul = 1.0;
+uniform float diffuse_share = 0.08;
+uniform float emit_scale = 0.75;
 void fragment() {
 \tfloat v_m = UV.y * drop_m;
 \tvec4 tex = texture(streak_tex, vec2(UV.x, (v_m - TIME * scroll_speed) / tile_m));
@@ -3897,7 +3935,8 @@ void fragment() {
 \tcol = mix(col, vec3(0.92, 0.97, 1.0), lip);
 \tfloat dens = clamp(0.6 * exp(-v_m / 0.25) + 0.6 * exp(-(drop_m - v_m) / 0.25), 0.0, 0.6);
 \tcol = mix(col, vec3(0.88, 0.95, 0.97), dens * 0.65);
-\tALBEDO = col;
+\tALBEDO = col * diffuse_share;
+\tEMISSION = col * emit_scale * daylight_mul;
 \tALPHA = alpha;
 }"""
 	var sm := ShaderMaterial.new()

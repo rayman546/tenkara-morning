@@ -54,6 +54,41 @@ mean 16.1; rock-region tone boxes identical before/after (mean 17/49, p90
   the foam band goes pale grey. The lit inline shaders behave like every
   other surface; nothing about the falls stays unshaded-bright.
 
+## falls-colour job (2026-12-XX): sheets match the pools in sunlight
+
+At 08:00 the lit teal body picked the warm sun into olive/cream beside the blue
+pools (the before frames below read cream, sheet-column box median [248,241,193]).
+water.gdshader keeps the pools blue by carrying colour in EMISSION over a dark
+albedo, so the fall sheet now does the same: `ALBEDO = col * 0.08` (reduced
+diffuse share) + `EMISSION = col * 0.75 * daylight_mul`, with `daylight_mul`
+the area's daylight keyframe (`SceneLook.water_daylight_mul(hour)`), seeded at
+build and re-driven from `_refresh_daylight` every hour tick — the sheet still
+dims to night, no glowing sheet at 22:00.
+
+Captures: `tools/two-view cascade_steps 0 5.8` before (`before/`), after day
+(`after/`), after night `--hour 22` (`after-night/`), plus the same before at
+22:00 (`before-night/`); all walk/mid/fishing frames opened (12).
+
+Measured on the walk frames (sheet-column box x 272-372, y 110-210 at 640x360
+scale; non-streak = teal hue, max < 190; streaks = max > 190 above the foam):
+
+| frame | sheet body median | b-r | b-g | streak r-b | sheet/pool brightness |
+|---|---|---|---|---|---|
+| before 08:00 | [98,125,127] | 29 | 2 | 66 (cream) | 1.36 |
+| after 08:00 | [75,117,128] | 53 | 11 | 28 (near white) | 1.25 |
+| before-night 22:00 | [9,23,31] | - | - | - | 1.12 |
+| after-night 22:00 | [14,28,32] | - | - | - | 1.32 (<= 1.5) |
+
+What I see: before — the three sheets read pale cream/olive against the blue
+pools (box median [248,241,193], warm streaks r-b 66); after at 08:00 — the
+sheets read the same teal family as the pools, streaks read white with only a
+faint warm sheen (r-b 28 vs 66 before), the pools and rocks are untouched;
+after at 22:00 — the sheets dim with the scene to a dark teal, streaks grey-
+white, nothing glows; sheet/pool brightness 1.32, under the 1.5 cap. Honest
+limit: at this distance the sheet still reads a touch brighter than the pool
+rects by day (ratio 1.25), which is the churn reading the falls-look job asked
+for.
+
 ## Process note (honest)
 
 - The first "after" capture batch rendered at the wrong exposure (frame mean
