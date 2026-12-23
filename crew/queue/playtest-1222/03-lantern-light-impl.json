@@ -1,0 +1,27 @@
+{
+  "id": "lantern-light-impl",
+  "title": "Move every lantern light into the glass",
+  "size": "M",
+  "worker": "any",
+  "deps": [
+    "lantern-light-test"
+  ],
+  "owns": [
+    "data/areas/town.json",
+    "data/areas/stream2.json",
+    "data/areas/circumference_pond.json",
+    "data/areas/terraced_pool.json",
+    "data/areas/cascade_steps.json",
+    "data/areas/reed_marsh.json"
+  ],
+  "context": [
+    "tests/test_lantern_light_in_glass.gd"
+  ],
+  "brief": "Move every lantern light so it sits inside the lantern glass, per tests/test_lantern_light_in_glass.gd: for each area json under data/areas/ (town, stream2, circumference_pond, terraced_pool, cascade_steps, reed_marsh, and any other that has them) set each `lantern*` light's `pos` to the computed glass centre of its nearest trail_lantern prop (formula in the test). Write a small python script, run it once, check the diff only changes `pos` of lights (keep ids, colors, energy, range, key order, one-line JSON style where the file is one line). Do not edit the test.",
+  "checks": [
+    "test:tests/test_lantern_light_in_glass.gd",
+    "test:tests/test_stream2_framing.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

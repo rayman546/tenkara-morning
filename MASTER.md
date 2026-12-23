@@ -6,6 +6,19 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-22 night (Topher's playtest of merged `main`; fixes queued; orchestrator: Claude)
+- **Verified good by Topher:** signs point the right way with the board on the right side; town lantern dark by day and lit at night; shoji window darkens; rod no longer jumps; display-rack rods straighter ("not good, but better than the fork and curves"); 75 fps in all zones.
+- **Notes + causes (notes `playtest-notes/2026-12-22_183118..184119`):**
+  1. stream2: the lantern stands ON the ramp back up to the upper ledge (bad spot); the `to_town` sign is still in a nook, not at the map edge (Topher: stream2 gets remade anyway, "looks like junk", just keep in mind).
+  2. Town (and all) lanterns: at night the light sits between post and lantern, not inside the glass. Cause: lights are at the post axis; the glass (`lantern_body` node) is at local (-0.268, 1.139+0.32, 0), so the light must be offset by that, rotated by the prop's `rot_y`.
+  3. Rod butt sometimes comes from the body centre instead of the hand (stream2 drift). Needs a diagnosis (hand_r fallbacks).
+  4. Cloudstep Pool: stuck on the seam between the two bridge pieces; cannot walk up the small step/incline; cannot walk the long far ridge/stairs to the back (Topher: if not meant to be walked the stream should continue to the map edge); a near-corner tree's canopy fills the screen when walking east (my own near trees: remove).
+  5. Stairstep Falls: Topher wants to reach and fish the three upper pools ("I think we should be able to").
+  6. Heron Reach: cannot walk up the small stone ledge at the south bank; grey void band at the bottom edge of the frame.
+- **ROOT CAUSE of 4/5/6:** the real walking rule is `AreaGeo.move()` with `geo_max_step` 0.12 m and 30 deg slope; my kits use 0.22 m risers for stairs/ledges and my crew walk tests allowed 0.35 m steps. Zones passed my tests but are not walkable. Fix: kits get walkable steps <= 0.10-0.11 m or ramps, tests must use the real `move()` rule.
+- **Queued (crew milestone `playtest-1222`):** real-rule walk test for all three zones; lantern light inside the glass for every area; stream2 lantern off the ramp; rod-hand diagnosis. **Mine:** kit fixes (stairs/ramps, river to the map edge, cascade path to the upper pools), remove the near trees, then bridge/route wiring jobs for the crew.
+- **Future (Topher):** stream2 remake; better rack rods; the earlier accessibility pass is now partly this.
+
 ## 2026-12-22 evening (proof zones MERGED to `main` locally; wiring next; orchestrator: Claude)
 - **Topher (evening):** all three proof zones "look really good"; great placeholders. **Decisions:** placeholder names OK (`terraced_pool` -> **Cloudstep Pool**, N road / N1 alpine; `cascade_steps` -> **Stairstep Falls**, W road beyond Cedar Brook / W2 running water, harder; `reed_marsh` -> **Heron Reach**, E road beyond Circumference Pond / E2 still water; S coast stays empty); compass placement approved; ecology later ("we will figure out the ecology soon"; zones borrow the pond's for now); merge proof branches to `main` together with playtest-1220 + rod-anchor-fix (OK'd). He wants a short playtest BEFORE wiring starts.
 - **Done:** `look-proof/more-zones` (includes `look-proof/terraced-pool`, `play/playtest-1220`) merged `--no-ff` into `main` (`fe5e2c4`), branch-only `crew.toml` settings restored (`f449814`); full suite 695/0 on main. NOT pushed. New dev launcher `tools/zone-play <zone_id>` (private save, never the real one).

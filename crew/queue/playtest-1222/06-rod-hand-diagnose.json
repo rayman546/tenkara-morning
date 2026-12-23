@@ -1,0 +1,23 @@
+{
+  "id": "rod-hand-diagnose",
+  "title": "Diagnose: rod sometimes anchored at the torso centre",
+  "size": "M",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "docs/art/look-notes/rod-anchor-centre.md",
+    "tests/test_angler_hand_not_torso.gd"
+  ],
+  "context": [
+    "docs/art/look-notes/rod-anchor-drift.md",
+    "game/assets/characters/angler/manifest.json",
+    "tools/char_build/build.py"
+  ],
+  "brief": "DIAGNOSE ONLY (no game data changes): Topher reports the drawn rod sometimes appears to come from the centre of the angler's body instead of his hand (stream2, drifting, back-ish view). Read docs/art/look-notes/rod-anchor-drift.md (earlier diagnosis), tools/char_build/build.py cmd_hands, game/assets/characters/angler/manifest.json `hand_r`, and the code that anchors the rod butt (grep hand_r in game/scripts). Write docs/art/look-notes/rod-anchor-centre.md answering: for every anim x view x frame in the manifest, how far (metres) is hand_r from the sprite's torso centre, which frames are within 0.10 m of the torso centre or equal a fallback value, and what does the rod code use when hand_r is missing or zero? Also create tests/test_angler_hand_not_torso.gd (RefCounted, synchronous) asserting, for anims idle/wade/cast/hookset/drift (those present) and every view, that hand_r is at least 0.08 m horizontally away from the body centre column x=0 (the right hand is never on the torso axis) EXCEPT views named in an explicit allow-list you derive from the data and document in the note (back views legitimately hide the hand: for those assert y is within 0.55..1.15 m). The test is allowed to fail today; list each failing anim/view/frame in the assertion message. Do not change manifest.json or hand_r.json.",
+  "checks": [
+    "test -f docs/art/look-notes/rod-anchor-centre.md",
+    "test -f tests/test_angler_hand_not_torso.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

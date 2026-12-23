@@ -1,0 +1,21 @@
+{
+  "id": "zones-walk-test",
+  "title": "Failing test: the three zones are walkable under the real movement rule",
+  "size": "M",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_zones_walkable.gd"
+  ],
+  "context": [
+    "tests/test_terraced_pool.gd",
+    "tests/test_stream2_return_walk.gd",
+    "game/scripts/world/area_geo.gd"
+  ],
+  "brief": "Write tests/test_zones_walkable.gd (RefCounted, synchronous, `func test_x(t)`, `t.assert_true`; copy structure and the way to load an area json + build `AreaGeo.for_area(area)` from tests/test_terraced_pool.gd and tests/test_stream2_return_walk.gd). Helper `_walk(geo, from_xz, to_xz) -> bool`: start at Vector3(x, geo.ground_y(x,z), z); repeatedly take a 0.1 m step toward the target using the REAL movement rule `geo.move(pos, step_vector2)` (see AreaGeo.move/_try_step; it enforces geo_max_step 0.12 m and 30 degree slope and blocks bridges/water rules); up to 2000 steps; return true if the final horizontal distance to the target is < 0.35 m. If a straight line is blocked try the route's intermediate waypoints in order (routes below are lists of waypoints; the walker goes waypoint to waypoint, each leg must succeed). Areas: res://data/areas/terraced_pool.json, cascade_steps.json, reed_marsh.json (area ids as in their files). ROUTES (x, z): terraced_pool: spawn -> (-1.6, 1.9) -> (-1.6, -0.2) -> (-1.6, -4.0) -> (-1.6, -6.0) [bridge, island, bridge, far shore strip]; then (-1.6,-6.0) -> (5.2, -4.6) -> (5.2, -8.5) [the far stairs up to the far terrace top, ground y there ~1.65]; then (5.2,-8.5) -> (0.0, -8.5) -> (-9.0, -8.5) [walk the far terrace]. reed_marsh: spawn -> (-5.0, 4.5) -> (-5.0, -1.5) [the pier]; spawn -> (6.0, 6.5) [the raised south-east bank, ground y ~0.99]. cascade_steps: spawn -> (0.0, 2.6) [wade into the plunge pool], then spawn -> (0.0, -4.9) -> (0.0, -8.2) -> (0.0, -11.8) [the low, mid and upper ledge pools; each target must have 0 < water depth <= 0.55]. One test function per area route group (test_terraced_pool_routes, test_reed_marsh_routes, test_cascade_routes) with the failing waypoint named in the assertion message. It must FAIL today (the zones are not walkable under the real rule) through assertion lines only.",
+  "checks": [
+    "test -f tests/test_zones_walkable.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

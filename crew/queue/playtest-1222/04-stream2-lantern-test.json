@@ -1,0 +1,20 @@
+{
+  "id": "stream2-lantern-test",
+  "title": "Failing test: stream2 lantern is not on the ramp",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_stream2_lantern_off_ramp.gd"
+  ],
+  "context": [
+    "tests/test_stream2_return_walk.gd",
+    "data/areas/stream2.json"
+  ],
+  "brief": "Write tests/test_stream2_lantern_off_ramp.gd (RefCounted, synchronous, `func test_x(t)`; copy the structure of tests/test_stream2_return_walk.gd and read the ramp route polyline it uses from stream2 data). Assert in data/areas/stream2.json: every prop whose model is res://game/assets/models/trail_lantern.glb is at least 1.8 m (horizontal) away from every segment of the ramp route polyline that tests/test_stream2_return_walk.gd walks back up to the upper ledge, AND still inside the area bounds AND its ground_y is within 0.12 of the prop's pos y (still on walkable sand); and the matching `lantern_*` light is within 0.5 m of the prop's x,z. It must FAIL today (a lantern stands on the ramp) through assertion lines only.",
+  "checks": [
+    "test -f tests/test_stream2_lantern_off_ramp.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

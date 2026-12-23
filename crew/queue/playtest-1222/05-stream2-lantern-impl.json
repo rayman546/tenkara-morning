@@ -1,0 +1,25 @@
+{
+  "id": "stream2-lantern-impl",
+  "title": "Move the stream2 lantern off the ramp",
+  "size": "S",
+  "worker": "any",
+  "deps": [
+    "stream2-lantern-test",
+    "lantern-light-impl"
+  ],
+  "owns": [
+    "data/areas/stream2.json"
+  ],
+  "context": [
+    "tests/test_stream2_lantern_off_ramp.gd",
+    "tests/test_stream2_return_walk.gd"
+  ],
+  "brief": "Edit data/areas/stream2.json only: move the lantern that stands on the ramp up to the ledge (and its `lantern_*` light, keep the light at the glass-centre offset from tests/test_lantern_light_in_glass.gd if that file exists, otherwise offset (-0.268*cos(rot), +1.459 above the prop y, +0.268*sin(rot)) from the prop) to a flat sand spot at least 1.8 m from the ramp route, near its old place (within 3 m), so tests/test_stream2_lantern_off_ramp.gd passes and tests/test_stream2_return_walk.gd and tests/test_stream2_framing.gd still pass. Do not edit the tests. Keep the one-line JSON format.",
+  "checks": [
+    "test:tests/test_stream2_lantern_off_ramp.gd",
+    "test:tests/test_stream2_return_walk.gd",
+    "test:tests/test_stream2_framing.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

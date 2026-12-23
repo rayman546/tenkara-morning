@@ -1,0 +1,20 @@
+{
+  "id": "lantern-light-test",
+  "title": "Failing test: lantern lights sit inside the lantern glass",
+  "size": "S",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tests/test_lantern_light_in_glass.gd"
+  ],
+  "context": [
+    "tests/test_lantern_glow.gd",
+    "data/areas/town.json"
+  ],
+  "brief": "Write tests/test_lantern_light_in_glass.gd (RefCounted, synchronous, `func test_x(t)`; copy structure from tests/test_lantern_glow.gd). For every area json in res://data/areas/*.json (skip *_height.json and files that fail to parse to a Dictionary): for every light whose id starts with 'lantern' find the nearest prop whose model is res://game/assets/models/trail_lantern.glb within 2.5 m horizontally; assert that light.pos equals the lantern glass centre within 0.12 m (3D), where glass_centre = prop.pos + scale*(Rotated local offset) with local offset (-0.268, 1.459, 0.0) and Godot Y rotation by prop.rot_y degrees: world dx = lx*cos(theta) + lz*sin(theta), world dz = -lx*sin(theta) + lz*cos(theta), dy = ly; scale = prop.scale if present else 1.0 (multiply the local offset by it). Also assert every such light has a nearby lantern prop (no orphan lantern lights). It must FAIL today (lights sit on the post axis) through assertion lines only.",
+  "checks": [
+    "test -f tests/test_lantern_light_in_glass.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
