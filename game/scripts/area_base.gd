@@ -8,6 +8,10 @@ const _LineChainScript := preload("res://game/scripts/fishing/line_chain.gd")
 const _FightCuesScript := preload("res://game/scripts/fishing/fight_cues.gd")
 const _WeatherFxScript := preload("res://game/scripts/world/weather_fx.gd")
 const _ROD_LINE_CFG_PATH := "res://data/rod_line.json"
+## Two-view swing duration (design: "blend about 0.7 s, smoothstep").
+const _VIEW_BLEND_S := 0.7
+## Scared fish-shadow dart time ("darts 0.8 m and fades before hiding").
+const _SHADOW_DART_S := 0.35
 
 
 ## Camera-facing ribbon mesh. This engine build does NOT bind
@@ -32,6 +36,24 @@ var _angler: Angler = null
 var _camera: Camera3D = null
 var _cam_offset: Vector3 = Vector3(0.0, 4.2, 6.0)
 var _cam_look_y: float = 0.85
+## Two-view camera (docs/design/2026-12-22-two-view-camera-fish-shadows.md):
+## area data "camera.fishing" = {pitch_deg, distance_m, fov}. Empty = today's
+## single walk view everywhere (stream2 and every area without the key).
+var _cam_fishing: Dictionary = {}
+## Walk-view fov (tuning cam_fov), captured at build time as the blend base.
+var _cam_base_fov: float = 32.0
+## Linear 0..1 progress toward the fishing view; view_blend() smoothsteps it.
+var _view_blend_raw: float = 0.0
+## set_view_override(): "" (automatic), "walk", "fishing", "mid" (snap + hold).
+var _view_override: String = ""
+## Engaged while the Fishing state is out of IDLE; while IDLE it holds only
+## until the angler moves (or the aim is cancelled — see _on_fishing_state_changed).
+var _view_engaged: bool = false
+## Angler position at engagement: moving away from it while IDLE releases.
+var _view_move_anchor: Vector3 = Vector3.ZERO
+## Set by set_view_override(): the next frame places the camera exactly on the
+## blended target instead of gliding ("snaps immediately, holds").
+var _view_snap: bool = false
 
 var _rod_mesh: ImmediateMesh = null
 var _rod_node: MeshInstance3D = null
@@ -75,6 +97,14 @@ var _beat_arc_node: MeshInstance3D = null
 var _beat_marker: MeshInstance3D = null
 var _beat_marker_mat: StandardMaterial3D = null
 var _fish_shadow: MeshInstance3D = null
+## Fish-shadow visuals (docs/design/2026-12-22-two-view-camera-fish-shadows.md,
+## build job 6): one flat dark fish mesh per visible shadow, keyed by shadow id;
+## a scared shadow darts 0.8 m and fades before its node hides.
+var _shadow_nodes: Dictionary = {}
+var _shadow_mats: Dictionary = {}
+var _shadow_darts: Dictionary = {}
+var _shadow_wiggle_t: float = 0.0
+var _fish_shadow_mesh: ArrayMesh = null
 var _surge_ring: MeshInstance3D = null
 var _surge_pulse: float = 0.0
 var _lock_wait_release: bool = false
@@ -140,6 +170,11 @@ var _shade_blob_mat_cache: Dictionary = {}
 # Headless-testable mirror of the occlusion globals (m16-t5).
 var _occlusion_active: bool = false
 var _occlusion_player_pos: Vector3 = Vector3.ZERO
+## Last fishing-view blend the occlusion-bubble margin was faded for (-1 = never):
+## the bubble's dithered cutout reads as a see-through band across bridges/piers/
+## ground cover from the overhead camera, so its depth margin grows with
+## view_blend() (see _update_occlusion_view_fade); the walk view keeps it exact.
+var _occlusion_view_faded_blend: float = -1.0
 ## Interior ambient energy from the area data (the pre-clock value the
 ## interior clock path scales by (0.35 + 0.65 * g)); <= 0 = no interior.
 var _interior_ambient_base: float = 0.0
@@ -176,6 +211,10 @@ func _enter_tree() -> void:
 	# daylight blend from the current hour on its first tick.
 	_sleep_applied = false
 	_last_daylight_hour = -1.0
+	# Two-view camera: a fresh instance starts on the walk view, never engaged.
+	_view_blend_raw = 0.0
+	_view_override = ""
+	_view_engaged = false
 
 
 ## The occlusion bubble reads the player position from global shader params
@@ -250,6 +289,10 @@ func _ready() -> void:
 		# Rod tip spring kicks (3a): hookset whip + surge kick; reset when not fighting.
 		f.hooked.connect(_on_rod_spring_hooked)
 		f.surge_started.connect(_on_rod_spring_surge)
+		# Fish shadows: build the shadow model on area load (no-op where the
+		# area data lacks "fish_shadows": true).
+		if f.has_method("ensure_shadows"):
+			f.call("ensure_shadows", data)
 
 
 func _input(event: InputEvent) -> void:
@@ -305,6 +348,8 @@ func _process(delta: float) -> void:
 			_release_fight_mouse_capture()
 		elif _fight_mouse_mode() == "relative" and not _fight_mouse_captured:
 			_capture_fight_mouse()
+	if not _cam_fishing.is_empty() and f != null:
+		_update_two_view_state(f, f_state, delta)
 	if _talking_npc != null:
 		look_target = (_angler.global_position + _talking_npc.global_position) * 0.5 + Vector3(0.0, _cam_look_y, 0.0)
 		desired_offset = _cam_offset + Vector3(0.0, 0.4, 2.4)
@@ -325,11 +370,49 @@ func _process(delta: float) -> void:
 	# Camera floor is relative to the angler: the camera never sinks below
 	# angler y + 1.8 (was an absolute 1.8, wrong on raised ground).
 	target_pos.y = maxf(target_pos.y, _angler.global_position.y + 1.8)
-	_camera.global_position = _camera.global_position.lerp(target_pos, minf(1.0, delta * 8.0))
+	# Two-view camera: blend position, look target and fov onto the overhead
+	# fishing view (camera.fishing in the area data); absent = today's view.
+	var view_s: float = 0.0
+	if not _cam_fishing.is_empty():
+		view_s = _view_smoothstep(_view_blend_raw)
+		var fish_pitch_deg := float(_cam_fishing.get("pitch_deg", 50.0))
+		var fish_dist := float(_cam_fishing.get("distance_m", 12.0))
+		var fish_fov := float(_cam_fishing.get("fov", _cam_base_fov))
+		var fish_offset := Vector3(
+			0.0,
+			fish_dist * sin(deg_to_rad(fish_pitch_deg)),
+			fish_dist * cos(deg_to_rad(fish_pitch_deg)))
+		if yaw_rad != 0.0:
+			fish_offset = fish_offset.rotated(Vector3.UP, yaw_rad)
+		# Look target: midpoint of angler and aim point (the fish while fighting).
+		var fish_aim: Vector3 = Vector3.ZERO
+		if f != null:
+			fish_aim = f.get_fish_world_pos() if f_state == "FIGHTING" else f.get_aim_pos()
+		var fish_look: Vector3 = _angler.global_position.lerp(fish_aim, 0.5)
+		if view_s > 0.0:
+			target_pos = target_pos.lerp(fish_look + fish_offset, view_s)
+			look_target = look_target.lerp(fish_look, view_s)
+		_camera.fov = lerpf(_cam_base_fov, fish_fov, view_s)
+		# Overhead sprite correction: the angler sprite stretches for the current
+		# blended pitch every frame ("fishing_sprite_mode" tuning, default "stretch").
+		var body := _angler.get_node_or_null("SpriteLayers/Body") as CharacterSprite
+		if body != null and body.has_method("set_view_pitch"):
+			body.set_view_pitch(
+				lerpf(CharacterSprite.WALK_PITCH_DEG, fish_pitch_deg, view_s),
+				str(Game.tuning.get("fishing_sprite_mode", "stretch")),
+				rad_to_deg(yaw_rad))
+	# The occlusion bubble fades out with the fishing-view blend (see the function).
+	_update_occlusion_view_fade(view_s)
+	var pos_lerp := minf(1.0, delta * 8.0)
+	if _view_snap:
+		pos_lerp = 1.0
+		_view_snap = false
+	_camera.global_position = _camera.global_position.lerp(target_pos, pos_lerp)
 	_camera.look_at(look_target)
 	var dof_idle: bool = f_state != "AIMING" and f_state != "DRIFTING" and f_state != "RISING" and f_state != "FIGHTING"
-	update_dof_focus(_dof_focus_point(f_state), _angler.global_position, delta, dof_idle)
+	update_dof_focus(_dof_focus_point(f_state), _angler.global_position, delta, dof_idle, view_s)
 	_update_fishing_visuals(delta)
+	_update_shadow_visuals(delta)
 	_update_seams(delta)
 	_update_context_hint(delta)
 	# The foreground strip rides in front of the camera (after the camera has
@@ -337,6 +420,9 @@ func _process(delta: float) -> void:
 	# the children keep their world x and slide past the angler when he walks.
 	if _foreground != null and _camera != null:
 		_foreground.global_position.z = _camera.global_position.z - _look.foreground_depth_m()
+		# The strip fades out in the fishing view (past blend 0.5): up there it
+		# would sit between the overhead camera and the water it must not cover.
+		_foreground.visible = _view_smoothstep(_view_blend_raw) <= 0.5
 
 
 ## Living-world clock: once per frame while playing (not paused, no modal open)
@@ -1027,8 +1113,12 @@ func set_talking_npc(npc_id: String) -> void:
 ## stays readable, while the near edge keeps the mode's formula. Direct API
 ## callers passing a distinct focus point (fly/aim) leave it false. The blend
 ## between the two far-edge formulas glides on the same ~0.25 s clock as the
-## distances, so an IDLE <-> fishing switch ramps instead of popping.
-func update_dof_focus(focus_pos: Vector3, near_subject_pos: Vector3, delta: float = 0.016, idle: bool = false) -> void:
+## distances, so an IDLE <-> fishing switch ramps instead of popping. `view_blend` is the
+## two-view fishing-view progress (0 = walk view): past 0 the sharp band is widened to cover the
+## WHOLE angler (feet to hat) plus the focus point, so the overhead camera never blurs the hat,
+## and the NEAR blur fades off (the overhead camera must not blur the foreground/pier/aim
+## marker); the walk view keeps today's band exactly.
+func update_dof_focus(focus_pos: Vector3, near_subject_pos: Vector3, delta: float = 0.016, idle: bool = false, view_blend: float = 0.0) -> void:
 	if _camera == null or _look == null:
 		return
 	var dist: float = _camera.global_position.distance_to(focus_pos)
@@ -1049,7 +1139,16 @@ func update_dof_focus(focus_pos: Vector3, near_subject_pos: Vector3, delta: floa
 		_dof_idle_blend = blend_target
 	else:
 		_dof_idle_blend = lerpf(_dof_idle_blend, blend_target, step)
-	_apply_dof_band(_dof_dist_smooth, _dof_subject_smooth, _dof_idle_blend)
+	# Fishing view (blend > 0): the sharp band must span feet, hat and the focus point
+	# (aim/fly); (-1, -1) leaves the band untouched.
+	var cover_lo := -1.0
+	var cover_hi := -1.0
+	if view_blend > 0.0 and _camera != null:
+		var hat_dist: float = _camera.global_position.distance_to(
+				near_subject_pos + Vector3.UP * _angler_top_height_m())
+		cover_lo = minf(minf(dist, subject_dist), hat_dist)
+		cover_hi = maxf(maxf(dist, subject_dist), hat_dist)
+	_apply_dof_band(_dof_dist_smooth, _dof_subject_smooth, _dof_idle_blend, cover_lo, cover_hi, view_blend)
 
 
 ## Focus target for the DOF band: the fly while DRIFTING/RISING/FIGHTING
@@ -1085,8 +1184,12 @@ func _dof_mode() -> String:
 ## blends from the mode's formula (focus on the fly/aim) at 0 to
 ## df + dof_idle_band_far_m (the angler's distance + the idle band, focus on
 ## the angler) at 1; the blend glides on the same ~0.25 s clock as the
-## distances, so an IDLE <-> fishing switch ramps instead of popping.
-func _apply_dof_band(df: float, ds: float, idle_blend: float = 0.0) -> void:
+## distances, so an IDLE <-> fishing switch ramps instead of popping. `cover_lo`/`cover_hi`
+## (set together, >= 0) force the sharp band to span that world-distance range (the fishing
+## view's feet-to-hat + aim/fly coverage); they only widen the band, never shrink it.
+## `view_blend` > 0 scales the near edge toward 0 (the near DOF blur fades off in the
+## fishing view; the floor still applies); 0 = walk view, today's band unchanged.
+func _apply_dof_band(df: float, ds: float, idle_blend: float = 0.0, cover_lo: float = -1.0, cover_hi: float = -1.0, view_blend: float = 0.0) -> void:
 	var attr := _camera.attributes as CameraAttributesPractical
 	if attr == null:
 		return
@@ -1100,8 +1203,25 @@ func _apply_dof_band(df: float, ds: float, idle_blend: float = 0.0) -> void:
 		far_active = df + _look.dof_band_far_m()
 		near_edge = maxf(0.5, minf(ds, df) - _look.dof_band_near_m())
 	var far_edge: float = lerpf(far_active, df + _look.dof_idle_band_far_m(), idle_blend)
+	if cover_lo >= 0.0 and cover_hi > cover_lo:
+		near_edge = minf(near_edge, cover_lo)
+		far_edge = maxf(far_edge, cover_hi)
+	if view_blend > 0.0:
+		# Fishing view: the near blur fades off (the overhead camera sees the pier
+		# and aim marker up close; blurring them is the reported fault).
+		near_edge *= 1.0 - view_blend
 	attr.dof_blur_far_distance = minf(_look.dof_far_edge_ceiling(), far_edge)
 	attr.dof_blur_near_distance = maxf(_look.dof_near_edge_floor(), minf(far_edge, near_edge))
+
+
+## Angler height from feet to hat for the fishing-view DOF band: the Body sprite's drawn world
+## height (scale.y included — stretch mode inflates it for the overhead view); 1.75 m fallback.
+func _angler_top_height_m() -> float:
+	if _angler != null:
+		var body := _angler.get_node_or_null("SpriteLayers/Body") as CharacterSprite
+		if body != null:
+			return body.get_world_height_m() * body.scale.y
+	return 1.75
 
 
 ## Screen-space direction (x right, y down) from one world point to another, seen by `cam`.
@@ -1126,6 +1246,15 @@ func _face_toward_fly() -> void:
 
 
 func _on_fishing_state_changed(st: String) -> void:
+	# Two-view camera: a return to IDLE with the aim still locked and the lane
+	# cleared is an aim cancel (cancel_aim's fingerprint — reset() zeroes the
+	# aim, resolve_catch keeps the lane): release the fishing view.
+	if st == "IDLE" and _view_engaged and not _cam_fishing.is_empty():
+		var f_chk := get_tree().root.get_node_or_null("Fishing")
+		if f_chk != null and str(f_chk.get("active_lane_id")) == "":
+			var aim_p: Vector3 = f_chk.call("get_aim_pos")
+			if aim_p.length_squared() > 0.000001:
+				_view_engaged = false
 	if st == "FIGHTING":
 		# Fresh fight: reset the relative accumulator and capture the mouse for
 		# relative-mode steering (only when the mouse is the active device, so
@@ -1844,10 +1973,14 @@ func _build_props(data: Dictionary) -> void:
 		(model_cache[k] as Node).free()
 
 
+## Native length of p_footbridge_walk.glb along its local z (m); "fit_length"
+## bridge entries scale the holder by length / this.
+const _BRIDGE_NATIVE_LENGTH_M := 6.02
 ## Walkable bridges (pillar 3 / pillar 5): one Node3D 'Bridge_<id>' per
 ## "bridges" entry, the GLB loaded at 1:1 real scale and placed at its "pos",
 ## turned by "rot_y". The footbridge is built to real metre sizes, so no
-## target-height scaling here.
+## target-height scaling here (except "fit_length": true, which scales the
+## holder's local z to the declared "length" in metres).
 func _build_bridges(data: Dictionary) -> void:
 	var bridges: Variant = data.get("bridges", [])
 	if not (bridges is Array):
@@ -1881,6 +2014,12 @@ func _build_bridges(data: Dictionary) -> void:
 		holder.name = "Bridge_" + id
 		holder.position = _arr_vec3(b.get("pos", [0.0, 0.0, 0.0]))
 		holder.rotation_degrees.y = float(b.get("rot_y", 0.0))
+		# fit_length: stretch the bridge along its local z to the declared length.
+		# p_footbridge_walk.glb has no textures and a native length of 6.02 m.
+		if bool(b.get("fit_length", false)):
+			var fit_len := float(b.get("length", _BRIDGE_NATIVE_LENGTH_M))
+			if fit_len > 0.0:
+				holder.scale.z = fit_len / _BRIDGE_NATIVE_LENGTH_M
 		var model := cached.duplicate() as Node3D
 		model.name = "Model"
 		model.scale = Vector3.ONE  # 1:1 real scale
@@ -2630,9 +2769,17 @@ func _update_fishing_visuals(delta: float) -> void:
 		_fish_shadow.visible = (st == "FIGHTING")
 		if st == "FIGHTING":
 			var fp: Vector3 = f.get_fish_world_pos()
-			_fish_shadow.position = Vector3(fp.x, -0.02, fp.z)
-			var sc_f := 1.0 + 0.25 * float(maxi(0, f.fight.fish_tier - 1))
-			_fish_shadow.scale = Vector3(1.6 * sc_f, 1.0, 0.7 * sc_f)
+			# The fight shadow rides the water surface (every area), sized by the
+			# fish's rolled length when one exists (tier scale as the fallback).
+			var fwy := float(f.call("water_y_at", fp.x, fp.z))
+			_fish_shadow.position = Vector3(fp.x, fwy, fp.z)
+			var rolled_len_cm := float(f.get("_rolled_length_cm"))
+			if rolled_len_cm > 0.0:
+				var fight_len := FishShadows.shadow_length_m(rolled_len_cm) / 0.44
+				_fish_shadow.scale = Vector3(fight_len, 1.0, fight_len * 0.44)
+			else:
+				var sc_f := 1.0 + 0.25 * float(maxi(0, f.fight.fish_tier - 1))
+				_fish_shadow.scale = Vector3(1.6 * sc_f, 1.0, 0.7 * sc_f)
 
 	if _surge_ring != null:
 		_surge_ring.visible = (st == "FIGHTING" and f.is_fish_surging())
@@ -3342,6 +3489,24 @@ func _apply_occlusion_to_subtree(root: Node) -> void:
 			mi.set_surface_override_material(si, _wrap_occlusion_material(m))
 
 
+## Fade the occlusion bubble out with the fishing-view blend: from the overhead
+## camera the bubble's dithered cutout reads as a see-through band across the
+## pier/bridge/ground cover between camera and angler. As view_blend() goes 0 -> 1
+## the bubble's depth margin grows until no fragment can be punched (1e6 m);
+## the walk view (blend 0) restores the tuned margin exactly. Skips work while
+## the blend is unchanged (the margin is only written when it moves).
+func _update_occlusion_view_fade(view_s: float) -> void:
+	if is_equal_approx(view_s, _occlusion_view_faded_blend):
+		return
+	_occlusion_view_faded_blend = view_s
+	var depth_m := float(Game.tuning.get("occlusion_depth_margin_m", 0.35))
+	var margin := lerpf(depth_m, 1000000.0, view_s)
+	for raw: Variant in _occlusion_mat_cache.values():
+		(raw as ShaderMaterial).set_shader_parameter("depth_margin_m", margin)
+	for raw: Variant in _occlusion_fade_mat_cache.values():
+		(raw as ShaderMaterial).set_shader_parameter("depth_margin_m", margin)
+
+
 ## Feed the occlusion shader globals: the bubble centres on the angler's chest
 ## (feet + 0.9 m) and is only live while an area with the bubble is on screen.
 func _update_occlusion_uniform() -> void:
@@ -3476,7 +3641,7 @@ func _apply_tile_materials(terrain_root: Node, tiles: Dictionary) -> void:
 				sm.set_shader_parameter("tile_b", _tile_texture(spec["tile_b"]))
 			if spec.has("tile_inner"):
 				sm.set_shader_parameter("tile_inner", _tile_texture(spec["tile_inner"]))
-			for flag: String in ["use_patch_b", "use_inner_radius", "use_triplanar", "use_detile", "use_spoke_uv"]:
+			for flag: String in ["use_patch_b", "use_inner_radius", "use_triplanar", "use_detile", "use_spoke_uv", "use_wall_detile"]:
 				if spec.has(flag):
 					sm.set_shader_parameter(flag, bool(spec[flag]))
 			if spec.has("inner_radius_m"):
@@ -3541,6 +3706,168 @@ func _build_waters(data: Dictionary) -> void:
 
 func _water_box_pos(min_x: float, max_x: float, level: float, min_z: float, max_z: float, thick: float) -> Vector3:
 	return Vector3((min_x + max_x) * 0.5, level - thick * 0.5, (min_z + max_z) * 0.5)
+
+
+## Cascade falls (Stairstep Falls playtest fix): one Node3D "Fall_<id>" per
+## "falls" entry, each joining two touching water rects at different levels.
+## The node carries a falling sheet facing +z that starts at the top level,
+## curves forward FALL_BEND_M and ends at the bottom level, plus a flat foam
+## strip about FALL_FOAM_DEPTH_M deep on the lower water. The sheet is painted
+## with vertical pale-blue/white streaks from a small generated texture at
+## FALL_TEX_PPU px/m (nearest filter) scrolling downward; the inline shader is
+## a plain LIT spatial shader (never unshaded), so night darkens the fall like
+## the rest of the scene. Areas without "falls" build nothing.
+const FALL_BEND_M := 0.25
+const FALL_FOAM_DEPTH_M := 0.4
+const FALL_TEX_PPU := 64.0
+const FALL_SCROLL_SPEED := 1.35
+const FALL_ALPHA := 0.8
+
+static var _fall_shader: Shader = null
+
+
+func _build_falls(data: Dictionary) -> void:
+	var falls: Variant = data.get("falls", null)
+	if not (falls is Array):
+		return
+	for raw in falls as Array:
+		if not (raw is Dictionary):
+			continue
+		_build_one_fall(raw as Dictionary)
+
+
+func _build_one_fall(fall: Dictionary) -> void:
+	var id := str(fall.get("id", ""))
+	if id == "":
+		return
+	var x0 := float(fall.get("x0", 0.0))
+	var x1 := float(fall.get("x1", 0.0))
+	var z := float(fall.get("z", 0.0))
+	var top := float(fall.get("top", 0.0))
+	var bottom := float(fall.get("bottom", 0.0))
+	var drop := top - bottom
+	if is_equal_approx(drop, 0.0) or is_equal_approx(x1, x0):
+		return
+	var root := Node3D.new()
+	root.name = "Fall_" + id
+	add_child(root)
+	var mat := _fall_material(_streak_texture(x1 - x0, drop))
+	_add_fall_sheet(root, x0, x1, z, top, bottom, mat)
+	_add_fall_foam(root, x0, x1, z, bottom, mat)
+
+
+## The falling sheet: a quad strip down a curve that starts flush with the
+## top rect edge (z, y = top), bulges forward about FALL_BEND_M and lands at
+## the bottom level FALL_BEND_M downstream. UV v runs 0 (top) -> 1 (bottom)
+## so the streak texture scrolls downward; UV u spans the sheet width.
+func _add_fall_sheet(root: Node3D, x0: float, x1: float, z: float, top: float, bottom: float, mat: Material) -> void:
+	const segs := 10
+	var vs := PackedVector3Array()
+	var ns := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var ix := PackedInt32Array()
+	for i in range(segs):
+		var t0 := float(i) / float(segs)
+		var t1 := float(i + 1) / float(segs)
+		var p00 := _fall_curve_point(x0, z, top, bottom, t0)
+		var p10 := _fall_curve_point(x1, z, top, bottom, t0)
+		var p01 := _fall_curve_point(x0, z, top, bottom, t1)
+		var p11 := _fall_curve_point(x1, z, top, bottom, t1)
+		_wedge_face(vs, ns, uvs, ix, [p00, p10, p11, p01], Vector3(0.0, 0.0, 1.0),
+				[Vector2(0.0, t0), Vector2(1.0, t0), Vector2(1.0, t1), Vector2(0.0, t1)])
+	var am := _arrays_to_mesh(vs, ns, uvs, ix)
+	var mi := MeshInstance3D.new()
+	mi.name = "Sheet"
+	mi.mesh = am
+	mi.material_override = mat
+	root.add_child(mi)
+
+
+func _fall_curve_point(x: float, z: float, top: float, bottom: float, t: float) -> Vector3:
+	var off := FALL_BEND_M * (t + 0.2 * sin(PI * t))
+	return Vector3(x, lerpf(top, bottom, t), z + off)
+
+
+## Flat foam strip on the lower water, just downstream of where the sheet
+## lands: about FALL_FOAM_DEPTH_M deep, hugging the bottom water level.
+func _add_fall_foam(root: Node3D, x0: float, x1: float, z: float, bottom: float, mat: Material) -> void:
+	var y := bottom + 0.02
+	var z0 := z + FALL_BEND_M
+	var z1 := z0 + FALL_FOAM_DEPTH_M
+	var vs := PackedVector3Array()
+	var ns := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var ix := PackedInt32Array()
+	_wedge_face(vs, ns, uvs, ix,
+			[Vector3(x0, y, z0), Vector3(x1, y, z0), Vector3(x1, y, z1), Vector3(x0, y, z1)],
+			Vector3(0.0, 1.0, 0.0),
+			[Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)])
+	var mi := MeshInstance3D.new()
+	mi.name = "Foam"
+	mi.mesh = _arrays_to_mesh(vs, ns, uvs, ix)
+	mi.material_override = mat
+	root.add_child(mi)
+
+
+func _arrays_to_mesh(vs: PackedVector3Array, ns: PackedVector3Array, uvs: PackedVector2Array, ix: PackedInt32Array) -> ArrayMesh:
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vs
+	arrays[Mesh.ARRAY_NORMAL] = ns
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = ix
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return am
+
+
+## One shared inline shader: streak texture sampled with UV scrolled DOWN over
+## time, pale-blue/white albedo at FALL_ALPHA, LIT (no unshaded flag) so the
+## scene's day/night light darkens the fall like every other surface. Never
+## edits an existing shader file; the code lives here only.
+static func _fall_material(streak: Texture2D) -> ShaderMaterial:
+	if _fall_shader == null:
+		_fall_shader = Shader.new()
+		_fall_shader.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D streak_tex : source_color, filter_nearest, repeat_enable;
+uniform float scroll_speed = 1.35;
+void fragment() {
+\tvec4 tex = texture(streak_tex, vec2(UV.x, fract(UV.y + TIME * scroll_speed)));
+\tALBEDO = tex.rgb;
+\tALPHA = 0.8;
+}"""
+	var sm := ShaderMaterial.new()
+	sm.shader = _fall_shader
+	sm.set_shader_parameter("streak_tex", streak)
+	sm.set_shader_parameter("scroll_speed", FALL_SCROLL_SPEED)
+	return sm
+
+
+## Small generated streak texture at FALL_TEX_PPU px per metre: vertical
+## pale-blue body with lighter/white streak columns (deterministic hash so the
+## look is stable); alpha 1 (the shader carries the 0.8 transparency).
+static func _streak_texture(width_m: float, height_m: float) -> ImageTexture:
+	var w := maxi(int(ceil(width_m * FALL_TEX_PPU)), 8)
+	var h := maxi(int(ceil(height_m * FALL_TEX_PPU)), 8)
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for x in range(w):
+		var r := _fall_hash01(x * 7919 + 13)
+		var col := Color(0.50, 0.68, 0.83, 1.0) # pale-blue body
+		if r > 0.74:
+			col = Color(0.93, 0.97, 1.0, 1.0) # white streak
+		elif r > 0.56:
+			col = Color(0.68, 0.82, 0.92, 1.0) # light streak
+		for y in range(h):
+			img.set_pixel(x, y, col)
+	return ImageTexture.create_from_image(img)
+
+
+static func _fall_hash01(n: int) -> float:
+	var x: int = (n * 2654435761) % 4294967291
+	if x < 0:
+		x += 4294967291
+	return float(x) / 4294967291.0
 
 
 ## A water box with a sloped top (the riffle): the top runs from level l0 at
@@ -3624,6 +3951,7 @@ func _build_terrain(data: Dictionary) -> void:
 	if terrain is Dictionary and not (terrain as Dictionary).is_empty():
 		_build_terrain_model(terrain as Dictionary)
 		_build_waters(data)
+		_build_falls(data)
 	if data.has("bank"):
 		var b: Dictionary = data["bank"]
 		_bank_mat = SceneLook.ground_material(_arr_color(b["color"]))
@@ -3778,6 +4106,11 @@ func _build_camera(data: Dictionary) -> void:
 	_camera = Camera3D.new()
 	_camera.name = "Camera3D"
 	_camera.fov = float(Game.tuning.get("cam_fov", 32.0))
+	_cam_base_fov = _camera.fov
+	# Optional overhead fishing view: {"pitch_deg", "distance_m", "fov"}.
+	# Absent = the single walk view (today's behaviour everywhere else).
+	var fish_raw: Variant = cam_cfg.get("fishing", null)
+	_cam_fishing = fish_raw as Dictionary if typeof(fish_raw) == TYPE_DICTIONARY else {}
 	_camera.attributes = _look.make_camera_attributes()
 	# Interior cutaway (Option A): no near DOF indoors — the close walls/ceiling
 	# must not smear the cutaway view.
@@ -3798,3 +4131,184 @@ func _build_camera(data: Dictionary) -> void:
 ## Current camera yaw in degrees (0.0 with no zones; zones ease it per area data).
 func get_camera_yaw_deg() -> float:
 	return _camera_zones.current_yaw_deg if _camera_zones != null else 0.0
+
+
+## Smoothstep of the linear blend progress (the 0.7 s swing easing).
+static func _view_smoothstep(t: float) -> float:
+	var x := clampf(t, 0.0, 1.0)
+	return x * x * (3.0 - 2.0 * x)
+
+
+## Two-view blend, 0 (walk view) .. 1 (overhead fishing view), smoothstepped.
+## Areas without camera.fishing stay at 0 forever.
+func view_blend() -> float:
+	return _view_smoothstep(_view_blend_raw)
+
+
+## Force the view: "" resumes automatic behaviour, "walk"/"fishing" snap to
+## 0/1 and "mid" snaps to 0.5; each snaps immediately and holds.
+func set_view_override(v: String) -> void:
+	_view_override = v
+	match v:
+		"fishing":
+			_view_blend_raw = 1.0
+			_view_engaged = true
+		"mid":
+			_view_blend_raw = 0.5
+		"walk":
+			_view_blend_raw = 0.0
+			_view_engaged = false
+		_:
+			pass
+	_view_snap = true
+
+
+## Automatic two-view state: engage when the Fishing state leaves IDLE (AIMING
+## onward); while IDLE hold only while the angler has not moved from the
+## engagement anchor. Ramps the linear blend toward its target over 0.7 s.
+## Overrides snap and hold (set_view_override), so they skip the ramp.
+func _update_two_view_state(f: Node, f_state: String, delta: float) -> void:
+	if _view_override != "":
+		return
+	if f_state != "IDLE":
+		_view_engaged = true
+		_view_move_anchor = _angler.global_position
+	elif _view_engaged:
+		if _angler.global_position.distance_to(_view_move_anchor) > 0.05:
+			_view_engaged = false
+	var target := 1.0 if _view_engaged else 0.0
+	var step := delta / _VIEW_BLEND_S
+	if _view_blend_raw < target:
+		_view_blend_raw = minf(target, _view_blend_raw + step)
+	elif _view_blend_raw > target:
+		_view_blend_raw = maxf(target, _view_blend_raw - step)
+
+
+## ---- Fish shadows (docs/design/2026-12-22-two-view-camera-fish-shadows.md,
+## build job 6): one flat dark fish-shaped mesh per visible shadow of the Fishing
+## model, just above the lane water height, facing its dir with a slight tail
+## wiggle; wading the angler near a shadow scares it (dart + fade + hide); the
+## alpha drops at night. Runs only where the area data has fish_shadows: true.
+
+func _update_shadow_visuals(delta: float) -> void:
+	if get_tree() == null or not get_tree().root.has_node("Fishing"):
+		return
+	var f: Node = get_tree().root.get_node("Fishing")
+	var model: Variant = f.get("shadows")
+	if model == null:
+		return
+	_shadow_wiggle_t += delta
+	# Wading: the angler moving through water scatters shadows inside the radius.
+	if _angler != null and _angler.is_moving and not is_nan(float(f.call("water_y_at", _angler.global_position.x, _angler.global_position.z))):
+		var tun: Dictionary = Game.tuning
+		model.call("scare_near", _angler.global_position,
+				float(tun.get("shadow_wade_radius_m", 1.2)),
+				float(tun.get("shadow_scare_s", 11.0)))
+	var night := _shadow_night_alpha()
+	var seen: Dictionary = {}
+	var list: Array = model.call("shadows")
+	for v_raw in list:
+		var s := v_raw as Dictionary
+		var id := int(s["id"])
+		seen[id] = true
+		var node: MeshInstance3D = _shadow_nodes.get(id, null)
+		if bool(s.get("visible", false)):
+			if node == null:
+				node = _make_shadow_node(id)
+				_shadow_nodes[id] = node
+			if _shadow_darts.has(id):
+				_shadow_darts.erase(id)
+			node.visible = true
+			var p: Vector3 = s["pos"]
+			var wy := float(f.call("water_y_at", p.x, p.z))
+			var len_m := FishShadows.shadow_length_m(float(s["length_cm"]))
+			var dir: Vector3 = s["dir"]
+			# Face the shadow's dir; a slight yaw wiggle reads as a tail beat.
+			var yaw := atan2(-dir.z, dir.x) + sin(_shadow_wiggle_t * 3.0 + float(id) * 1.7) * 0.12
+			node.global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(p.x, wy + 0.01, p.z))
+			node.scale = Vector3(len_m, 1.0, len_m)
+			var mat := _shadow_mats.get(id, null) as StandardMaterial3D
+			if mat != null:
+				mat.albedo_color.a = 0.7 * night
+		elif node != null and node.visible and not _shadow_darts.has(id):
+			# Just scared: dart along the shadow's dir while fading, then hide.
+			var sdir: Vector3 = s["dir"]
+			_shadow_darts[id] = {"t": 0.0, "node": node, "dir": Vector2(sdir.x, sdir.z)}
+	# Advance in-flight darts (0.8 m over _SHADOW_DART_S, alpha to zero, then hide).
+	var done_darts: Array = []
+	for id in _shadow_darts.keys():
+		var d: Dictionary = _shadow_darts[id]
+		d["t"] = float(d["t"]) + delta
+		var node := d["node"] as MeshInstance3D
+		var k := clampf(float(d["t"]) / _SHADOW_DART_S, 0.0, 1.0)
+		var dirv: Vector2 = d["dir"]
+		if dirv.length_squared() < 0.0001:
+			dirv = Vector2.RIGHT
+		dirv = dirv.normalized()
+		node.global_position += Vector3(dirv.x, 0.0, dirv.y) * (0.8 * delta / _SHADOW_DART_S)
+		var mat := _shadow_mats.get(int(id), null) as StandardMaterial3D
+		if mat != null:
+			mat.albedo_color.a = 0.7 * night * (1.0 - k)
+		if k >= 1.0:
+			done_darts.append(int(id))
+	for id in done_darts:
+		(_shadow_darts[id]["node"] as Node).visible = false
+		_shadow_darts.erase(id)
+		_shadow_nodes.erase(id)
+	# Shadows gone from the model (kept/released): drop their nodes.
+	for id in _shadow_nodes.keys():
+		if not seen.has(int(id)):
+			(_shadow_nodes[id] as Node).visible = false
+			_shadow_nodes.erase(int(id))
+
+
+## One flat dark fish mesh node per shadow id (shared unit-length mesh, own material).
+func _make_shadow_node(id: int) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.name = "FishShadow_%d" % id
+	node.mesh = _shadow_mesh()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(0.05, 0.09, 0.16, 0.7)
+	node.material_override = mat
+	_shadow_mats[id] = mat
+	add_child(node)
+	return node
+
+
+## Shared unit-length flat fish mesh (nose at +X 0.5, tail notch at -X), built once.
+func _shadow_mesh() -> ArrayMesh:
+	if _fish_shadow_mesh != null:
+		return _fish_shadow_mesh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts := PackedVector3Array([
+		Vector3(0.50, 0.0, 0.00),
+		Vector3(0.30, 0.0, 0.16),
+		Vector3(0.00, 0.0, 0.22),
+		Vector3(-0.25, 0.0, 0.14),
+		Vector3(-0.38, 0.0, 0.06),
+		Vector3(-0.50, 0.0, 0.18),
+		Vector3(-0.42, 0.0, 0.00),
+		Vector3(-0.50, 0.0, -0.18),
+		Vector3(-0.38, 0.0, -0.06),
+		Vector3(-0.25, 0.0, -0.14),
+		Vector3(0.00, 0.0, -0.22),
+		Vector3(0.30, 0.0, -0.16),
+	])
+	for i in range(1, pts.size() - 1):
+		st.add_vertex(pts[0])
+		st.add_vertex(pts[i])
+		st.add_vertex(pts[i + 1])
+	_fish_shadow_mesh = st.commit()
+	return _fish_shadow_mesh
+
+
+## Night halves the shadow alpha (0.7 -> 0.35): 1.0 by day, 0.5 at night.
+func _shadow_night_alpha() -> float:
+	var hour := 12.0
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		hour = float(get_tree().root.get_node("Clock").get("hour"))
+	return 0.5 if (hour >= 18.0 or hour < 6.0) else 1.0

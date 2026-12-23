@@ -36,6 +36,12 @@ var _last_cast_result: Dictionary = {}
 var _sasoi_times: Array[float] = []
 var _geo: AreaGeo
 var _geo_key := ""
+# Fish shadows (docs/design/2026-12-22-two-view-camera-fish-shadows.md): active only where the
+# area data has fish_shadows: true; null elsewhere (behaviour unchanged).
+var shadows: FishShadows = null
+var _shadow_area_id := ""
+var _shadow_rise_id := -1
+var _rolled_length_cm := -1.0
 var rod_tip_height: float = 0.70
 var fight_log_path: String = "user://fight_log.jsonl"
 var fight_log_force: bool = false
@@ -108,6 +114,8 @@ func reset() -> void:
 	_cast_timer = 0.0
 	_net_timer = 0.0
 	_drift_bite_timer = -1.0
+	_shadow_rise_id = -1
+	_rolled_length_cm = -1.0
 	var t := _tuning()
 	var band_low := float(t.get("drag_tip_band_low", 0.55))
 	var band_high := float(t.get("drag_tip_band_high", 0.85))
@@ -537,6 +545,7 @@ func release_aim(angler_pos: Vector3) -> Dictionary:
 
 
 func cast_to(target_pos: Vector3) -> void:
+	ensure_shadows(_area_data())
 	var lane_id := lane_at(target_pos)
 	active_lane_id = lane_id
 	last_escape_message = ""
@@ -602,6 +611,74 @@ func _schedule_natural_bite() -> void:
 	# Living world: the overall bite wait is INDEPENDENT of stock — stock only
 	# scales a species' share of bites (bite_weight), never the frequency.
 	_drift_bite_timer = (base_wait * match_mul / maxf(0.15, spook_mul)) * _rng.randf_range(0.65, 1.35)
+
+
+## Fish shadows are active only where the area data has fish_shadows: true. Built once per area
+## id (a second call for the same area keeps existing shadows); any other area leaves shadows
+## null and fishing behaves exactly as before.
+func ensure_shadows(area: Dictionary) -> void:
+	if not bool(area.get("fish_shadows", false)):
+		shadows = null
+		_shadow_area_id = ""
+		return
+	var area_id := str(area.get("id", ""))
+	if shadows != null and area_id == _shadow_area_id:
+		return
+	shadows = FishShadows.new()
+	shadows.setup(area, _species_by_id, Callable(self, "_shadow_species_picker"), _rng.randi())
+	_shadow_area_id = area_id
+
+
+## Species picker for the shadow model: today's ecology picker with the shadow's lane active
+## (preferred-lane boost), restored afterwards.
+func _shadow_species_picker(lane_id: String) -> String:
+	var prev_lane := active_lane_id
+	active_lane_id = lane_id
+	var area_id := ""
+	if get_tree() != null and get_tree().root.has_node("Game"):
+		area_id = str(get_tree().root.get_node("Game").current_area_id)
+	var sp_id := _pick_natural_species(area_id)
+	active_lane_id = prev_lane
+	return sp_id
+
+
+## Bite decision when the drift bite timer expires on shadowed water: a visible shadow within
+## shadow_take_radius_m takes with its own species and rolled length; otherwise a hidden fish
+## takes with probability hidden_bite_chance; otherwise the bite timer restarts, so a drift
+## never goes dead.
+func _shadow_bite_decision(area_id: String) -> void:
+	var t := _tuning()
+	var radius := maxf(0.0, float(t.get("shadow_take_radius_m", 0.6)))
+	var near := shadows.nearest(drift.fly_pos, radius)
+	if not near.is_empty():
+		_shadow_rise_id = int(near["id"])
+		_rolled_length_cm = float(near["length_cm"])
+		trigger_rise(str(near["species_id"]), _is_active_fly_matched(area_id))
+		return
+	var chance := float(t.get("hidden_bite_chance", 0.333))
+	if _rng.randf() < chance:
+		var sp_id := _pick_natural_species(area_id)
+		_shadow_rise_id = -1
+		_rolled_length_cm = shadows.roll_length(_species_by_id.get(sp_id, {}))
+		trigger_rise(sp_id, _is_active_fly_matched(area_id))
+		return
+	_schedule_natural_bite()
+
+
+## A missed strike hides the risen shadow for shadow_scare_s (it darts off).
+func _miss_shadow_rise() -> void:
+	if shadows != null and _shadow_rise_id >= 0:
+		shadows.scare(_shadow_rise_id, float(_tuning().get("shadow_scare_s", 11.0)))
+
+
+## A lane spook (hook slip) hides every shadow in the lane for the spook window.
+func _scare_lane_shadows(lane_id: String, seconds: float) -> void:
+	if shadows == null or lane_id == "":
+		return
+	for s_raw in shadows.shadows():
+		var s := s_raw as Dictionary
+		if str(s.get("lane_id", "")) == lane_id:
+			shadows.scare(int(s["id"]), seconds)
 
 
 ## Living-world bite share for one species: stock x season weight x
@@ -786,6 +863,7 @@ func strike() -> bool:
 		hooked.emit(current_fish_id)
 		return true
 	_set_state("IDLE")
+	_miss_shadow_rise()
 	escaped.emit("late")
 	return false
 
@@ -827,6 +905,7 @@ func step_fight(dt: float, rod_input: float) -> void:
 		var slip_s := float(_tuning().get("slip_spook_s", 90.0))
 		if active_lane_id != "":
 			cast_tracker.add_wariness(active_lane_id, 1.0, _clock_s, slip_s)
+			_scare_lane_shadows(active_lane_id, slip_s)
 		_set_state("IDLE")
 		escaped.emit("slipped")
 	elif fight.outcome == "landed":
@@ -878,7 +957,15 @@ func complete_net() -> void:
 	var fly_id := "fly_kebari_t1"
 	if get_tree() != null and get_tree().root.has_node("Game"):
 		fly_id = get_tree().root.get_node("Game").active_loadout.fly_or_bait_id
-	current_catch = FishingNet.build_catch(sp, fly_id, active_lane_id, 0.55)
+	var size_ratio := 0.55
+	if _rolled_length_cm >= 0.0:
+		var min_cm := float(sp.get("min_cm", 15.0))
+		var span := float(sp.get("max_cm", min_cm)) - min_cm
+		if span > 0.0:
+			size_ratio = clampf((_rolled_length_cm - min_cm) / span, 0.0, 1.0)
+	current_catch = FishingNet.build_catch(sp, fly_id, active_lane_id, size_ratio)
+	if _rolled_length_cm >= 0.0:
+		current_catch["rolled"] = true
 	_set_state("CAUGHT")
 	landed.emit(current_catch)
 	if str(current_catch.get("species_id", "")) == "fish_koi_trophy_t4" and get_tree() != null and get_tree().root.has_node("Game"):
@@ -893,6 +980,11 @@ func resolve_catch(keep: bool) -> void:
 			if aid != "":
 				area = aid
 		var sp_id := str(current_catch.get("species_id", "fish_iwana_t1"))
+		if shadows != null and _shadow_rise_id >= 0:
+			if keep:
+				shadows.kept(_shadow_rise_id)
+			else:
+				shadows.scare(_shadow_rise_id, float(_tuning().get("shadow_scare_s", 11.0)))
 		if get_tree() != null and get_tree().root.has_node("Journal"):
 			get_tree().root.get_node("Journal").record(current_catch, area)
 		if keep and get_tree() != null and get_tree().root.has_node("Creel"):
@@ -918,6 +1010,9 @@ func advance_time(dt: float, rod_input: float = 0.0) -> void:
 	if dt <= 0.0:
 		return
 	_clock_s += dt
+	if shadows != null:
+		var day_len := maxf(1.0, float(_tuning().get("day_length_seconds", 1008.0)))
+		shadows.step(dt, dt * 24.0 / day_len)
 	if state == "AIMING":
 		if _swinging and not is_relaxed_cast():
 			_swing_elapsed += dt
@@ -948,11 +1043,15 @@ func advance_time(dt: float, rod_input: float = 0.0) -> void:
 					var aid: String = get_tree().root.get_node("Game").current_area_id
 					if aid != "":
 						area_id = aid
-				var sp_id := _pick_natural_species(area_id)
-				trigger_rise(sp_id, _is_active_fly_matched(area_id))
+				if shadows != null:
+					_shadow_bite_decision(area_id)
+				else:
+					var sp_id := _pick_natural_species(area_id)
+					trigger_rise(sp_id, _is_active_fly_matched(area_id))
 	elif state == "RISING":
 		if bite.step(dt):
 			_set_state("IDLE")
+			_miss_shadow_rise()
 			escaped.emit("late")
 	elif state == "FIGHTING":
 		step_fight(dt, rod_input)

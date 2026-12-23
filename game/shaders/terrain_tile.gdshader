@@ -13,6 +13,7 @@ uniform bool use_inner_radius = false;
 uniform float inner_radius_m = 18.0;
 uniform bool use_triplanar = false;
 uniform bool use_detile = false;
+uniform bool use_wall_detile = false;
 uniform bool use_spoke_uv = false;
 uniform float patch_scale_m = 3.5;
 uniform float surface_roughness : hint_range(0.0, 1.0) = 0.95;
@@ -93,6 +94,22 @@ void fragment() {
 		}
 	}
 
+	// Wall detile (cliff-repeat): on triplanar WALL faces only, break the
+	// obvious 1 m grid of the repeating stone tile. (a) Shift every 1 m-high
+	// row sideways by a hashed whole number of texels (rows stop lining up).
+	// (b) Multiply by a soft 0.82-1.08 brightness field of ~2-4 m patches,
+	// evaluated on the 1/64 m texel grid so each texel keeps one flat value
+	// (crisp pixels). No rotation, no blur, one sample; off = identical.
+	float wall_shade = 1.0;
+	if (use_wall_detile && use_triplanar && abs(world_nrm.y) <= 0.55) {
+		float row = floor(uv.y);
+		float row_shift = floor(hash21(vec2(row, 17.7)) * 64.0);
+		uv.x += row_shift / 64.0;
+		vec2 wq = (floor(uv * 64.0) + 0.5) / 64.0;
+		float wv = vnoise(wq / 3.0 + vec2(7.9, 3.1));
+		wall_shade = 0.82 + 0.26 * wv;
+	}
+
 	vec3 albedo;
 	bool inside = use_inner_radius && length(q) + (n - 0.5) * 1.2 < inner_radius_m;
 	if (inside) {
@@ -132,6 +149,9 @@ void fragment() {
 		} else {
 			albedo = texture(tile_a, uv).rgb;
 		}
+	}
+	if (wall_shade != 1.0) {
+		albedo *= wall_shade;
 	}
 	ALBEDO = albedo;
 	ROUGHNESS = surface_roughness;
