@@ -29,7 +29,8 @@
       "rock": {
         "tile_a": "tp_fieldstone.png",
         "use_triplanar": true,
-        "use_detile": false
+        "use_detile": false,
+        "use_wall_detile": true
       },
       "bed": {
         "tile_a": "pond_bed.png",
