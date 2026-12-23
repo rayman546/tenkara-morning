@@ -73,3 +73,20 @@ Recurring problems across areas:
   right at a dark slope.
 - side_midx_maxz: top band is a blown-out orange blurred tree line (reads like a wall of fire —
   DOF-blurred sunlit trunks at the far edge); right side dark; pond/bridge read fine.
+## slope-stone: sloped side banks no longer smear (terraced_pool, before/after)
+
+Opened every corner and side frame in `shots/slope-stone/before` and `/after` (terraced_pool,
+`tools/edge-frames`, 08:00 clear). **Before:** corner_minx_minz and side_minx_midz show the west
+bank's sloped face smeared into long diagonal stone streaks, and the water-line ramp streaks the
+same way; the near-vertical west wall reads as clean round fieldstones. **After:** the ramp and the
+leaning bank faces show whole stones that follow the slope (pattern rotated to the face, size and
+shape kept — no streaks); the west wall's stones stay whole but the pattern is rotated where the
+bank normal is diagonal, which reads slightly "chiselled" at frame distance — accepted, it is the
+slope-following projection, not a smear. Debug renders (`.crew-scratch`, not shipped) confirmed the
+cause: the fixed |ny| <= 0.55 plane pick flips the projection mid-face on diagonal banks and both
+picks foreshorten the face by h = length(vec2(nx, nz)); the fix (terrain_tile.gdshader, gated on
+`use_wall_detile` only) measures uv with a continuous in-face horizontal axis and divides the
+vertical coordinate by h on wall faces (by h*ny on floor-branch slopes), world-space only so nothing
+swims, still quantized to the 1/64 m texel grid. Other areas are untouched (flag off). Full suite:
+815 passed, 4 failed — the 4 are pre-existing `test_edge_apron.gd` zone-data failures, unrelated to
+this change (this job's files are the shader, this test, and these notes).
