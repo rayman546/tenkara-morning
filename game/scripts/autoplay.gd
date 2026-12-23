@@ -23,6 +23,8 @@ static func _sell_creel(econ: Node, clk: Node) -> int:
 
 
 static func run(area_id: String, seed_val: int = 1, policy: String = "balanced") -> Dictionary:
+	if area_id.begins_with("natural:"):
+		return _run_natural_area(area_id.substr("natural:".length()), seed_val, policy)
 	if area_id == "campaign":
 		return _run_campaign(seed_val, policy)
 	if area_id == "natural" or area_id == "--natural":
@@ -430,6 +432,285 @@ static func _natural_fish_once(fsh: Node, rng: RandomNumberGenerator, area: Dict
 		snaps_ref[0] += 1
 	fsh.reset()
 	return "snapped"
+
+
+## Natural single-area run (shadow play, docs/art/look-notes/shadow-play.md):
+## spawn in <area_id>, hunt its fish shadows with honest casts (no trigger_rise, no
+## cheats) until 20 catches or 30 game-minutes of play. No trophy gate. Verdict fields:
+## casts, catches, from_shadow, hidden, snaps, dead_drifts, per-species lengths
+## min/mean/max, income, stuck. Waters without shadows fall back to lane aiming.
+const NATURAL_AREA_MAX_CATCHES := 20
+const NATURAL_AREA_MAX_SECONDS := 1800.0
+const NATURAL_AREA_MAX_ROUNDS := 300
+
+
+## Walk toward target_xz in 0.25 m AreaGeo steps until within reach (or stuck).
+## Shadows wander while we walk, so the caller re-checks reach afterwards.
+static func _natural_area_walk(geo: AreaGeo, fsh: Node, stand_pos: Vector3, target_xz: Vector2, reach: float, elapsed_ref: Array[float]) -> Vector3:
+	var steps := 0
+	while steps < 80:
+		var to := target_xz - Vector2(stand_pos.x, stand_pos.z)
+		if to.length() <= reach:
+			break
+		var dir := to.normalized()
+		var next := geo.move(stand_pos, dir * 0.25)
+		if next == stand_pos:
+			next = geo.move(stand_pos, Vector2(-dir.y, dir.x) * 0.25)
+		if next == stand_pos:
+			next = geo.move(stand_pos, Vector2(dir.y, -dir.x) * 0.25)
+		if next == stand_pos:
+			break
+		stand_pos = next
+		steps += 1
+		fsh.advance_time(0.2)
+		elapsed_ref[0] += 0.2
+	return stand_pos
+
+
+static func _run_natural_area(area_id: String, seed_val: int, policy: String) -> Dictionary:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return {"mode": "natural_area", "finished": false, "area_id": area_id, "seed": seed_val,
+			"casts": 0, "catches": 0, "kept_count": 0, "from_shadow": 0, "hidden": 0,
+			"snaps": 0, "dead_drifts": 0, "lengths": {}, "income": 0, "cheats_used": false,
+			"stuck": ["no SceneTree"]}
+	var root := tree.root
+	var g := root.get_node("Game")
+	var clk := root.get_node("Clock")
+	var fsh := root.get_node("Fishing")
+	var cr := root.get_node("Creel")
+	var eco := root.get_node("Ecology")
+	var econ := root.get_node("Economy")
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	fsh.set_seed(seed_val)
+	fsh.natural_bites_enabled = true
+
+	eco.reset()
+	cr.clear()
+	fsh.reset()
+	# reset() keeps _clock_s (the spook-window time base) running, so real frames
+	# processed before the bot starts leak into bite timers. Zero it for a clean run.
+	fsh.set("_clock_s", 0.0)
+	g.money = 0
+	g.end_screen_reached = false
+	g.free_play = false
+	g.active_loadout.rod_id = "rod_bamboo_t1"
+	g.active_loadout.tippet_id = "tippet_4x_t1"
+	g.owned_items.assign(["rod_bamboo_t1", "line_level_t1", "tippet_4x_t1", "fly_kebari_t1"])
+	clk.season_id = "spring"
+	clk.hour = 7.0
+	clk.day = 1
+
+	var area: Dictionary = g.load_area(area_id)
+	if area.is_empty():
+		return {"mode": "natural_area", "finished": false, "area_id": area_id, "seed": seed_val,
+			"policy": policy, "seconds": 0.0, "casts": 0, "catches": 0, "kept_count": 0,
+			"from_shadow": 0, "hidden": 0, "snaps": 0, "dead_drifts": 0,
+			"mean_cast_to_bite_s": 0.0, "shadow_mismatches": 0, "lengths": {},
+			"income": 0, "cheats_used": false, "stuck": ["missing area " + area_id]}
+	fsh.ensure_shadows(area)
+	var geo := AreaGeo.for_area(area)
+	var spawn_arr: Array = area.get("spawn", [0.0, 0.0, 0.0])
+	var stand_pos := Vector3(float(spawn_arr[0]), 0.0, float(spawn_arr[2]))
+	var reach: float = fsh.get_reach()
+
+	var stuck: Array[String] = []
+	var elapsed_ref: Array[float] = [0.0]
+	var casts := 0
+	var catches := 0
+	var kept_count := 0
+	var from_shadow := 0
+	var hidden := 0
+	var snaps := 0
+	var dead_drifts := 0
+	var lengths: Dictionary = {}
+	var no_target_rounds := 0
+	var round_i := 0
+	var bites := 0
+	var bite_wait_sum := 0.0
+	var shadow_mismatches := 0
+	while catches < NATURAL_AREA_MAX_CATCHES and elapsed_ref[0] < NATURAL_AREA_MAX_SECONDS \
+			and stuck.is_empty() and round_i < NATURAL_AREA_MAX_ROUNDS:
+		round_i += 1
+		var sm := fsh.get("shadows") as FishShadows
+		var aim := Vector3.ZERO
+		if sm != null:
+			# Hunt the nearest visible shadow; walk to it when out of reach.
+			var near_any: Dictionary = sm.nearest(stand_pos, 100000.0)
+			if near_any.is_empty():
+				no_target_rounds += 1
+				if no_target_rounds >= 30:
+					stuck.append("no visible shadows after %d rounds" % round_i)
+					break
+				fsh.advance_time(5.0)
+				elapsed_ref[0] += 5.0
+				continue
+			var np: Vector3 = near_any["pos"] as Vector3
+			if Vector2(stand_pos.x - np.x, stand_pos.z - np.z).length() > reach:
+				stand_pos = _natural_area_walk(geo, fsh, stand_pos, Vector2(np.x, np.z), reach, elapsed_ref)
+				var near_reach: Dictionary = sm.nearest(stand_pos, reach)
+				if near_reach.is_empty():
+					no_target_rounds += 1
+					if no_target_rounds >= 30:
+						stuck.append("no shadow in reach after %d rounds" % round_i)
+						break
+					fsh.advance_time(5.0)
+					elapsed_ref[0] += 5.0
+					continue
+				near_any = near_reach
+			aim = near_any["pos"] as Vector3
+		else:
+			# Waters without shadows: honest lane fishing, as the natural
+			# campaign leg does (bank stand when the lane point is out of reach).
+			var lanes: Array = area.get("lanes", [])
+			var lane: Dictionary = lanes[rng.randi_range(0, maxi(0, lanes.size() - 1))] as Dictionary
+			var raw_target: Vector3 = _natural_point_in_lane(lane, rng)
+			stand_pos = _natural_stand_pos(area, rng, raw_target.x)
+			if Vector2(raw_target.x - stand_pos.x, raw_target.z - stand_pos.z).length() > reach:
+				var bank_pos := _natural_bank_stand(area, raw_target)
+				if bank_pos != Vector3.ZERO:
+					stand_pos = bank_pos
+				else:
+					var wb: Dictionary = area.get("wade_bounds", {})
+					var b: Dictionary = area.get("bounds", {})
+					var wx := clampf(raw_target.x, float(wb.get("min_x", b.get("min_x", -5.0))), float(wb.get("max_x", b.get("max_x", 5.0))))
+					var wz := float(wb.get("min_z", b.get("min_z", -0.35))) + 0.15
+					stand_pos = Vector3(wx, 0.0, wz)
+			aim = raw_target
+		var target_pos: Vector3 = fsh.clamp_aim_point(stand_pos, aim, reach, area)
+		fsh.lock_aim(stand_pos, target_pos)
+		fsh.start_swing()
+		var beat_s := float(fsh._tuning().get("cast_beat_seconds", 0.65))
+		var roll := rng.randf()
+		var hold_s := beat_s * 2.0 if roll < 0.50 else (beat_s * 2.0 - 0.22 if roll < 0.85 else beat_s * 3.0)
+		fsh.advance_time(hold_s)
+		elapsed_ref[0] += hold_s
+		fsh.release_swing(stand_pos)
+		if fsh.get_state() != "CASTING" and fsh.get_state() != "DRIFTING":
+			fsh.cancel_aim()
+			continue
+		casts += 1
+		# Hold the rod tip at the drag band midpoint so the drift stays clean.
+		var tip_t: Dictionary = fsh._tuning()
+		var band_mid: float = (float(tip_t.get("drag_tip_band_low", 0.55)) + float(tip_t.get("drag_tip_band_high", 0.85))) * 0.5
+		fsh.set_rod_tip_height(band_mid)
+		# Wait for a NATURAL bite only. A drift over 60 s with no bite timer
+		# running (cast landed outside a lane) is a dead drift: cancel and count it.
+		var wait_s := 0.0
+		var sasoi_done := false
+		var dead := false
+		while (fsh.get_state() == "CASTING" or fsh.get_state() == "DRIFTING") and wait_s < 130.0:
+			fsh.advance_time(0.25)
+			elapsed_ref[0] += 0.25
+			wait_s += 0.25
+			if not sasoi_done and wait_s >= 1.0:
+				var d: Object = fsh.get("drift")
+				if d != null and float(d.get("current_speed")) <= 0.85:
+					fsh.sasoi_pulse()
+					sasoi_done = true
+			if fsh.get_state() == "DRIFTING" and float(fsh.get("_drift_bite_timer")) <= 0.0:
+				dead = true
+				break
+		if dead:
+			dead_drifts += 1
+			fsh.cancel_aim()
+			continue
+		if fsh.get_state() != "RISING":
+			fsh.reset()
+			continue
+		bites += 1
+		bite_wait_sum += wait_s
+		# Shadow fidelity: the risen fish must be the very shadow that took it
+		# (same species, same rolled length) — count any mismatch for the report.
+		var rise_id_chk := int(fsh.get("_shadow_rise_id"))
+		if rise_id_chk >= 0 and sm != null:
+			for s_raw in sm.shadows():
+				var s_chk := s_raw as Dictionary
+				if int(s_chk["id"]) != rise_id_chk:
+					continue
+				if str(s_chk["species_id"]) != str(fsh.current_fish_id):
+					shadow_mismatches += 1
+				if not is_equal_approx(float(s_chk["length_cm"]), float(fsh.get("_rolled_length_cm"))):
+					shadow_mismatches += 1
+				break
+		if not fsh.strike():
+			fsh.reset()
+			continue
+		var rod_cmd := 0.0
+		for s_i in range(450):
+			if fsh.get_state() != "FIGHTING":
+				break
+			if s_i % 2 == 0:
+				if fsh.is_fish_surging():
+					rod_cmd = -float(fsh.get_fish_run_dir()) if rng.randf() < 0.15 else 0.0
+				else:
+					rod_cmd = -float(fsh.get_fish_run_dir())
+			fsh.advance_time(0.1, rod_cmd)
+			elapsed_ref[0] += 0.1
+		if fsh.get_state() == "NETTING":
+			fsh.advance_time(0.7)
+			elapsed_ref[0] += 0.7
+		if fsh.get_state() != "CAUGHT":
+			if "snapped" in fsh.last_escape_message:
+				snaps += 1
+			fsh.reset()
+			continue
+		# Landed: a risen shadow id >= 0 means the fish was a visible shadow.
+		if int(fsh.get("_shadow_rise_id")) >= 0:
+			from_shadow += 1
+		else:
+			hidden += 1
+		var rec: Dictionary = fsh.current_catch
+		var sp_id := str(rec.get("species_id", "?"))
+		var len_cm := float(rec.get("length_cm", 0.0))
+		var bucket: Dictionary = lengths.get(sp_id, {"min": len_cm, "max": len_cm, "sum": 0.0, "n": 0})
+		bucket["min"] = minf(float(bucket["min"]), len_cm)
+		bucket["max"] = maxf(float(bucket["max"]), len_cm)
+		bucket["sum"] = float(bucket["sum"]) + len_cm
+		bucket["n"] = int(bucket["n"]) + 1
+		lengths[sp_id] = bucket
+		var keep := (catches % 2 == 0)
+		fsh.resolve_catch(keep)
+		catches += 1
+		if keep:
+			kept_count += 1
+		if cr.is_full():
+			_sell_creel(econ, clk)
+
+	if cr.count() > 0:
+		_sell_creel(econ, clk)
+	var lengths_out: Dictionary = {}
+	for sp_key in lengths.keys():
+		var bkt: Dictionary = lengths[sp_key]
+		var n := maxi(1, int(bkt["n"]))
+		lengths_out[sp_key] = {
+			"min": snappedf(float(bkt["min"]), 0.1),
+			"mean": snappedf(float(bkt["sum"]) / float(n), 0.1),
+			"max": snappedf(float(bkt["max"]), 0.1),
+		}
+	return {
+		"mode": "natural_area",
+		"finished": stuck.is_empty(),
+		"area_id": area_id,
+		"seed": seed_val,
+		"policy": policy,
+		"seconds": snappedf(elapsed_ref[0], 0.1),
+		"casts": casts,
+		"catches": catches,
+		"kept_count": kept_count,
+		"from_shadow": from_shadow,
+		"hidden": hidden,
+		"snaps": snaps,
+		"dead_drifts": dead_drifts,
+		"mean_cast_to_bite_s": snappedf(bite_wait_sum / maxf(1.0, float(bites)), 0.1),
+		"shadow_mismatches": shadow_mismatches,
+		"lengths": lengths_out,
+		"income": int(g.money),
+		"cheats_used": false,
+		"stuck": stuck,
+	}
 
 
 static func _run_natural(seed_val: int, policy: String) -> Dictionary:

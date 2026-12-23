@@ -147,3 +147,55 @@ func test_waters_without_shadows_keep_lane_aim(t) -> void:
 	g.load_area("stream2")
 	g.end_screen_reached = false
 	g.free_play = false
+
+
+# Natural single-area run (shadow play): natural:<area> spawns in the area and
+# fishes its shadows honestly. Verdict must carry every shadow-play field.
+func test_natural_area_reed_marsh_verdict(t) -> void:
+	var g := _autoload("Game")
+	t.assert_true(g != null, "Game autoload missing")
+	if g == null:
+		return
+	var saved := _save_loadout_ids(g)
+	var verdict: Dictionary = g.autoplay("natural:reed_marsh", 1)
+	for key in ["mode", "casts", "catches", "kept_count", "from_shadow", "hidden", "snaps", "dead_drifts", "mean_cast_to_bite_s", "shadow_mismatches", "lengths", "income", "stuck"]:
+		t.assert_true(verdict.has(key), "verdict must carry %s" % key)
+	t.assert_eq(str(verdict.get("mode", "")), "natural_area", "mode must be natural_area")
+	t.assert_eq((verdict.get("stuck", ["err"]) as Array).size(), 0, "natural area run must not get stuck (%s)" % str(verdict.get("stuck", [])))
+	t.assert_true(int(verdict.get("casts", 0)) > 0, "the run must cast")
+	t.assert_true(int(verdict.get("catches", 0)) >= 5, "the run must land fish (catches=%s)" % str(verdict.get("catches", 0)))
+	t.assert_true(int(verdict.get("from_shadow", 0)) >= 1, "at least one catch must come from a visible shadow")
+	# Dead drifts (fly landed outside a lane, no bite timer) are counted and the
+	# bot recasts from them; the run must still land fish.
+	t.assert_true(int(verdict.get("dead_drifts", -1)) >= 0, "dead drifts must be counted")
+	t.assert_true(int(verdict.get("catches", 0)) >= 5, "the bot must recover from dead drifts and keep landing fish")
+	t.assert_eq(int(verdict.get("shadow_mismatches", -1)), 0, "a risen shadow fish must match its shadow's species and length")
+	var lengths: Dictionary = verdict.get("lengths", {})
+	t.assert_true(lengths.size() >= 1, "lengths per species must be reported")
+	for sp in lengths.keys():
+		var b: Dictionary = lengths[sp]
+		t.assert_true(b.has("min") and b.has("mean") and b.has("max"), "length bucket needs min/mean/max")
+	t.assert_true(int(verdict.get("income", 0)) > 0, "keeping fish must earn something")
+	_restore_loadout_ids(g, saved)
+	g.load_area("stream2")
+	g.end_screen_reached = false
+	g.free_play = false
+
+
+# Waters without fish shadows (stream2 today) fall back to lane aiming: the run
+# still fishes, reports from_shadow == 0 and never gets stuck.
+func test_natural_area_without_shadows_falls_back(t) -> void:
+	var g := _autoload("Game")
+	t.assert_true(g != null, "Game autoload missing")
+	if g == null:
+		return
+	var saved := _save_loadout_ids(g)
+	var verdict: Dictionary = g.autoplay("natural:stream2", 1)
+	t.assert_eq(str(verdict.get("mode", "")), "natural_area", "mode must be natural_area")
+	t.assert_eq(int(verdict.get("from_shadow", -1)), 0, "no shadows means no shadow catches")
+	t.assert_true(int(verdict.get("catches", 0)) >= 1, "the run must still land fish")
+	t.assert_eq((verdict.get("stuck", ["err"]) as Array).size(), 0, "stream2 natural-area run must not get stuck (%s)" % str(verdict.get("stuck", [])))
+	_restore_loadout_ids(g, saved)
+	g.load_area("stream2")
+	g.end_screen_reached = false
+	g.free_play = false
