@@ -1,0 +1,20 @@
+{
+  "id": "volume-core",
+  "title": "GameSettings: saved master volume",
+  "size": "S",
+  "worker": "msi",
+  "deps": [],
+  "owns": [
+    "game/scripts/settings.gd",
+    "tests/test_volume_core.gd"
+  ],
+  "context": [
+    "tests/test_creel_full_message.gd"
+  ],
+  "brief": "Create game/scripts/settings.gd: `class_name GameSettings extends RefCounted`, static functions only, no autoload, typed GDScript. `path` static var default \"user://settings.json\" (tests point it at a temp file). `load_settings() -> Dictionary` ({\"volume\": 10} when missing or broken), `save_settings(d: Dictionary)`, `volume() -> int`, `set_volume(v: int)` clamps 0..10, saves and applies, `apply_volume(v: int)`: Master bus mute when 0, else unmuted at linear_to_db(v/10.0). Write tests/test_volume_core.gd first (extends RefCounted, func test_x(t), t.assert_true/assert_eq/assert_near): clamping, 0 mutes, 10 is 0 dB, save/reload round trip, broken json gives 10. Restore the Master bus and path afterwards.",
+  "checks": [
+    "test:tests/test_volume_core.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
