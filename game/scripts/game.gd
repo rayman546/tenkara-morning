@@ -42,6 +42,10 @@ var _fade_rect: ColorRect = null
 
 func _ready() -> void:
 	tuning = DataLoader.load_tuning()
+	# Saved master volume (pause-menu Volume row): apply at game start. gshot's
+	# muting lives in Sfx.muted and is independent of the bus volume, so it keeps
+	# working when a volume is applied here.
+	GameSettings.apply_volume(GameSettings.volume())
 	# Weather core: a new game gets a fresh world seed; apply_state() replaces
 	# it with the save's seed on Continue.
 	if world_seed == 0:
