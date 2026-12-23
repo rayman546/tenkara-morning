@@ -3648,6 +3648,168 @@ func _water_box_pos(min_x: float, max_x: float, level: float, min_z: float, max_
 	return Vector3((min_x + max_x) * 0.5, level - thick * 0.5, (min_z + max_z) * 0.5)
 
 
+## Cascade falls (Stairstep Falls playtest fix): one Node3D "Fall_<id>" per
+## "falls" entry, each joining two touching water rects at different levels.
+## The node carries a falling sheet facing +z that starts at the top level,
+## curves forward FALL_BEND_M and ends at the bottom level, plus a flat foam
+## strip about FALL_FOAM_DEPTH_M deep on the lower water. The sheet is painted
+## with vertical pale-blue/white streaks from a small generated texture at
+## FALL_TEX_PPU px/m (nearest filter) scrolling downward; the inline shader is
+## a plain LIT spatial shader (never unshaded), so night darkens the fall like
+## the rest of the scene. Areas without "falls" build nothing.
+const FALL_BEND_M := 0.25
+const FALL_FOAM_DEPTH_M := 0.4
+const FALL_TEX_PPU := 64.0
+const FALL_SCROLL_SPEED := 1.35
+const FALL_ALPHA := 0.8
+
+static var _fall_shader: Shader = null
+
+
+func _build_falls(data: Dictionary) -> void:
+	var falls: Variant = data.get("falls", null)
+	if not (falls is Array):
+		return
+	for raw in falls as Array:
+		if not (raw is Dictionary):
+			continue
+		_build_one_fall(raw as Dictionary)
+
+
+func _build_one_fall(fall: Dictionary) -> void:
+	var id := str(fall.get("id", ""))
+	if id == "":
+		return
+	var x0 := float(fall.get("x0", 0.0))
+	var x1 := float(fall.get("x1", 0.0))
+	var z := float(fall.get("z", 0.0))
+	var top := float(fall.get("top", 0.0))
+	var bottom := float(fall.get("bottom", 0.0))
+	var drop := top - bottom
+	if is_equal_approx(drop, 0.0) or is_equal_approx(x1, x0):
+		return
+	var root := Node3D.new()
+	root.name = "Fall_" + id
+	add_child(root)
+	var mat := _fall_material(_streak_texture(x1 - x0, drop))
+	_add_fall_sheet(root, x0, x1, z, top, bottom, mat)
+	_add_fall_foam(root, x0, x1, z, bottom, mat)
+
+
+## The falling sheet: a quad strip down a curve that starts flush with the
+## top rect edge (z, y = top), bulges forward about FALL_BEND_M and lands at
+## the bottom level FALL_BEND_M downstream. UV v runs 0 (top) -> 1 (bottom)
+## so the streak texture scrolls downward; UV u spans the sheet width.
+func _add_fall_sheet(root: Node3D, x0: float, x1: float, z: float, top: float, bottom: float, mat: Material) -> void:
+	const segs := 10
+	var vs := PackedVector3Array()
+	var ns := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var ix := PackedInt32Array()
+	for i in range(segs):
+		var t0 := float(i) / float(segs)
+		var t1 := float(i + 1) / float(segs)
+		var p00 := _fall_curve_point(x0, z, top, bottom, t0)
+		var p10 := _fall_curve_point(x1, z, top, bottom, t0)
+		var p01 := _fall_curve_point(x0, z, top, bottom, t1)
+		var p11 := _fall_curve_point(x1, z, top, bottom, t1)
+		_wedge_face(vs, ns, uvs, ix, [p00, p10, p11, p01], Vector3(0.0, 0.0, 1.0),
+				[Vector2(0.0, t0), Vector2(1.0, t0), Vector2(1.0, t1), Vector2(0.0, t1)])
+	var am := _arrays_to_mesh(vs, ns, uvs, ix)
+	var mi := MeshInstance3D.new()
+	mi.name = "Sheet"
+	mi.mesh = am
+	mi.material_override = mat
+	root.add_child(mi)
+
+
+func _fall_curve_point(x: float, z: float, top: float, bottom: float, t: float) -> Vector3:
+	var off := FALL_BEND_M * (t + 0.2 * sin(PI * t))
+	return Vector3(x, lerpf(top, bottom, t), z + off)
+
+
+## Flat foam strip on the lower water, just downstream of where the sheet
+## lands: about FALL_FOAM_DEPTH_M deep, hugging the bottom water level.
+func _add_fall_foam(root: Node3D, x0: float, x1: float, z: float, bottom: float, mat: Material) -> void:
+	var y := bottom + 0.02
+	var z0 := z + FALL_BEND_M
+	var z1 := z0 + FALL_FOAM_DEPTH_M
+	var vs := PackedVector3Array()
+	var ns := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var ix := PackedInt32Array()
+	_wedge_face(vs, ns, uvs, ix,
+			[Vector3(x0, y, z0), Vector3(x1, y, z0), Vector3(x1, y, z1), Vector3(x0, y, z1)],
+			Vector3(0.0, 1.0, 0.0),
+			[Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 1.0), Vector2(0.0, 1.0)])
+	var mi := MeshInstance3D.new()
+	mi.name = "Foam"
+	mi.mesh = _arrays_to_mesh(vs, ns, uvs, ix)
+	mi.material_override = mat
+	root.add_child(mi)
+
+
+func _arrays_to_mesh(vs: PackedVector3Array, ns: PackedVector3Array, uvs: PackedVector2Array, ix: PackedInt32Array) -> ArrayMesh:
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vs
+	arrays[Mesh.ARRAY_NORMAL] = ns
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = ix
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return am
+
+
+## One shared inline shader: streak texture sampled with UV scrolled DOWN over
+## time, pale-blue/white albedo at FALL_ALPHA, LIT (no unshaded flag) so the
+## scene's day/night light darkens the fall like every other surface. Never
+## edits an existing shader file; the code lives here only.
+static func _fall_material(streak: Texture2D) -> ShaderMaterial:
+	if _fall_shader == null:
+		_fall_shader = Shader.new()
+		_fall_shader.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D streak_tex : source_color, filter_nearest, repeat_enable;
+uniform float scroll_speed = 1.35;
+void fragment() {
+\tvec4 tex = texture(streak_tex, vec2(UV.x, fract(UV.y + TIME * scroll_speed)));
+\tALBEDO = tex.rgb;
+\tALPHA = 0.8;
+}"""
+	var sm := ShaderMaterial.new()
+	sm.shader = _fall_shader
+	sm.set_shader_parameter("streak_tex", streak)
+	sm.set_shader_parameter("scroll_speed", FALL_SCROLL_SPEED)
+	return sm
+
+
+## Small generated streak texture at FALL_TEX_PPU px per metre: vertical
+## pale-blue body with lighter/white streak columns (deterministic hash so the
+## look is stable); alpha 1 (the shader carries the 0.8 transparency).
+static func _streak_texture(width_m: float, height_m: float) -> ImageTexture:
+	var w := maxi(int(ceil(width_m * FALL_TEX_PPU)), 8)
+	var h := maxi(int(ceil(height_m * FALL_TEX_PPU)), 8)
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for x in range(w):
+		var r := _fall_hash01(x * 7919 + 13)
+		var col := Color(0.50, 0.68, 0.83, 1.0) # pale-blue body
+		if r > 0.74:
+			col = Color(0.93, 0.97, 1.0, 1.0) # white streak
+		elif r > 0.56:
+			col = Color(0.68, 0.82, 0.92, 1.0) # light streak
+		for y in range(h):
+			img.set_pixel(x, y, col)
+	return ImageTexture.create_from_image(img)
+
+
+static func _fall_hash01(n: int) -> float:
+	var x: int = (n * 2654435761) % 4294967291
+	if x < 0:
+		x += 4294967291
+	return float(x) / 4294967291.0
+
+
 ## A water box with a sloped top (the riffle): the top runs from level l0 at
 ## min_x down/up to l1 at max_x over a flat base at min(l0, l1), so both
 ## vertical end faces stay flush with the axis-aligned neighbour boxes and no
@@ -3729,6 +3891,7 @@ func _build_terrain(data: Dictionary) -> void:
 	if terrain is Dictionary and not (terrain as Dictionary).is_empty():
 		_build_terrain_model(terrain as Dictionary)
 		_build_waters(data)
+		_build_falls(data)
 	if data.has("bank"):
 		var b: Dictionary = data["bank"]
 		_bank_mat = SceneLook.ground_material(_arr_color(b["color"]))
