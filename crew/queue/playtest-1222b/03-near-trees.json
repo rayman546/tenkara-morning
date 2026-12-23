@@ -11,7 +11,8 @@
   "owns": [
     "data/areas/terraced_pool.json",
     "data/areas/reed_marsh.json",
-    "data/areas/cascade_steps.json"
+    "data/areas/cascade_steps.json",
+    "tests/test_tree_camera_clear.gd"
   ],
   "context": [
     "tests/test_terraced_pool_look.gd",
