@@ -8,6 +8,7 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 
 ## 2026-12-22 late night (two-view camera + fish shadows: SPEC DRAFT, awaiting Topher's OK; nothing queued)
 - **Topher (via design session, handoff `tenkara-reference/handoff/2026-12-22-two-view-camera-fish-shadows.md`):** low walking camera; camera swings overhead when the rod is out; dark shapes are real fish, shadow size = landed size; unseen fish still bite now and then. Prove on Heron Reach first.
+- **Art rules added (same night):** every fishable water must look good from both views and mid-swing; every asset/zone job saves both frames for Topher. Town and interiors exempt.
 - **Spec:** `docs/design/2026-12-22-two-view-camera-fish-shadows.md`. Open: price normalisation (rolled sizes would cut income 12-22%), wading scatters shadows.
 - **Playtest after wiring (notes `2026-12-22_230847..231031`):** cascade pools read as flat shelves (rectangle water); Cloudstep north bridge overshoots the far bank, so it cannot be left sideways (walk test missed it); water stops 12.5 m out while terrain runs to 16 m; cliff tile repeats as a grid. Not yet queued.
 

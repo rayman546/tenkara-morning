@@ -6,15 +6,21 @@ Source: Topher's decisions via the design session
 
 ## Intent
 Walking should show the place; fishing should let you read the water. Dark shapes are real fish you can hunt.
+Every water you can fish has to look good from both.
 
 ## Topher's decisions (fixed)
 1. Walking: camera low, lots of background, fixed per area.
 2. Rod out: camera swings overhead onto the water.
 3. Shadows are real fish; shadow size matches the fish landed.
 4. A fish you cannot see can still bite now and then.
+5. Every fishable water looks good from the low walking camera, the overhead fishing camera and the swing
+   between. Each asset job and zone job saves frames from both views for Topher to judge.
 
 ## Scope
-Heron Reach (`reed_marsh`) only. Everything is switched on by area data, so rollout later is data plus scenery.
+Camera and shadows are built and proven on Heron Reach (`reed_marsh`) only, then rolled out to Cedar Brook
+(`stream2`), Circumference Pond, Cloudstep Pool and Stairstep Falls. Town and interiors are exempt (town has
+no fishing view). The camera switch is area data; **each rollout also needs its own scenery pass**, not data
+alone.
 Not in scope: water shader, NPC talk about shadows, per-fish memory, R7 distance-falloff and running sources,
 the cascade water rebuild, the Cloudstep bridge fix.
 
@@ -31,6 +37,33 @@ the cascade water rebuild, the Cloudstep bridge fix.
   both; the wading waterline must be checked for either.
 - Foreground strip and near-camera fade: fade out in the fishing view.
 - **Gate:** 35 / 45 / 55 deg renders (walking view and mid-swing too) go to Topher; he picks before lock.
+
+## Art rules: both views (all fishable waters)
+These apply to every asset and zone job from now on, including ones outside this feature.
+- Seen in-game from both cameras and mid-swing, or it is not done.
+- Real volume: rocks, banks, ledges, piers and bridges have modelled, textured tops as well as fronts; check
+  silhouettes from above. The flat orange bridge slab is what failing looks like.
+- No see-through: ground, water edges and ledges run past the frame in both views; no open backs, floating
+  slabs, gaps or grey void.
+- Flat cards (grass, reeds, foliage, forest backdrop, light shafts) are checked from above; use crossed or
+  tilted cards or real clumps where an upright card turns into a line.
+- Fishing view keeps water and angler clear: no tree, signpost, lantern or foreground strip over them. Tall
+  framing belongs to the low view and fades or moves during the swing.
+- Depth per view: backdrop, skyline and tree layers for walking; bank detail, rocks, weed beds, pads and
+  streambed shapes for fishing. No water prop may read as a fish shadow.
+- 64 px per metre in both views.
+
+### The gate
+- A small tool, `tools/two-view <scene> <spot>`, saves a walking frame and a fishing frame from the same spot
+  (and a mid-swing frame for zones) into `tenkara-reference/review/`, with a private save dir.
+- Every asset job and zone job runs it and names the frames in its report; Topher judges them.
+- `frame_guard` and `zone_gates` run on both views. Today's numbers were calibrated at 13 deg, so the fishing
+  view gets its own thresholds once the pitch is picked. Numbers are a floor; the frames decide.
+- Render jobs run on Tomato (MSI timed out on frame rendering).
+
+### Already failing these rules
+Cascade water (floating rectangles), the flat orange bridge, the repeating cliff tile, Cloudstep's water
+stopping short of the map edge. Each is fixed when its water is rolled out, or sooner if Topher says.
 
 ## Fish shadows
 - A visible draw from the existing ecology, not a second population. Species use today's `bite_weight`
@@ -72,19 +105,23 @@ Camera: two views with a blend (chosen) over one compromise pitch (reads neither
 (every scene would need to hold from all angles).
 
 ## Build order (jobs written after approval; test-first)
-1. Camera fishing view + blend + sprite stretch/tilt, renders for the pitch pick. **Topher gate.**
-2. Heron lanes (test: every point in water and within reach of walkable ground).
-3. Shadow model, pure logic with seeded tests (counts, never empty, size skew, monotonic shadow length,
+1. `tools/two-view` and the frame checks on both views (everything after this uses it).
+2. Camera fishing view + blend + sprite stretch/tilt, renders for the pitch pick. **Topher gate.**
+3. Heron lanes (test: every point in water and within reach of walkable ground).
+4. Shadow model, pure logic with seeded tests (counts, never empty, size skew, monotonic shadow length,
    stock independence, refill, spook).
-4. Bite integration, rolled sizes, price normalisation (simulation tests; koi finish still reachable).
-5. Shadow visuals and darting.
-6. `keybot.gd` and natural autoplay aim at shadows; both stay green.
-7. Scenery pass: both views and mid-swing, frames from map edges, walk sweep. **Topher judges and plays.**
+5. Bite integration, rolled sizes, price normalisation (simulation tests; koi finish still reachable).
+6. Shadow visuals and darting.
+7. `keybot.gd` and natural autoplay aim at shadows; both stay green.
+8. Heron scenery pass to the art rules: frames from both views and mid-swing, map-edge frames, walk sweep.
+   **Topher judges and plays.**
+9. Only then: roll out water by water, each with its own scenery pass and frames.
 
-3 and 2 can run alongside 1; 4-6 depend on 3; 7 is last.
+3 and 4 can run alongside 1-2; 5-7 depend on 4; 8 needs all of them.
 
 ## DESIGN.md edits after approval
-Look canon item 8 and camera numbers (two views); R7 spooking (shadow release/wade only); fish shadows.
+Look canon item 8 and camera numbers (two views); the two-view art rules under art conventions; R7 spooking
+(shadow release/wade only); fish shadows.
 
 ## Open for Topher
 1. Average-income-unchanged pricing, or let income drop/rise with size?
