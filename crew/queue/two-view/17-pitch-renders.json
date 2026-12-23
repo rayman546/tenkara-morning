@@ -4,8 +4,7 @@
   "size": "S",
   "worker": "tomato",
   "deps": [
-    "two-view-tool",
-    "bots-shadows"
+    "two-view-tool"
   ],
   "owns": [
     "docs/art/look-notes/two-view-pitch.md"

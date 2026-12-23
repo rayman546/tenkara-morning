@@ -6,6 +6,10 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-23 early (two-view camera + fish shadows APPROVED and queued; orchestrator: Claude)
+- **Topher:** approved; average sale income unchanged; wading scatters shadows; fix: a failed hidden-fish roll restarts the bite timer (tested).
+- Crew milestone `two-view` (`crew/queue/two-view/`), ends at the pitch renders (35/45/55 deg, stretch vs tilt): **Topher's gate**. Heron scenery pass to the both-views art rules is queued only after the pick. Nothing merged yet.
+
 ## 2026-12-22 late night (two-view camera + fish shadows: SPEC DRAFT, awaiting Topher's OK; nothing queued)
 - **Topher (via design session, handoff `tenkara-reference/handoff/2026-12-22-two-view-camera-fish-shadows.md`):** low walking camera; camera swings overhead when the rod is out; dark shapes are real fish, shadow size = landed size; unseen fish still bite now and then. Prove on Heron Reach first.
 - **Art rules added (same night):** every fishable water must look good from both views and mid-swing; every asset/zone job saves both frames for Topher. Town and interiors exempt.
