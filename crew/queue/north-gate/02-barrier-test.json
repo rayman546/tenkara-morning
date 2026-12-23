@@ -1,0 +1,20 @@
+{
+  "id": "barrier-test",
+  "title": "Town barrier test: the north exit is open now",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [],
+  "owns": [
+    "tests/test_town_barriers.gd"
+  ],
+  "context": [
+    "tests/test_town_barriers.gd",
+    "data/areas/town.json"
+  ],
+  "brief": "tests/test_town_barriers.gd::test_town_json_places_barriers_at_all_six_closed_exits fails because the town north exit (exit_N) is now an OPEN exit to Cloudstep Pool and its roadblock props were deliberately removed. Update the test so it covers the FIVE still-closed exits (drop exit_N from its list, rename the function to ..._five_closed_exits, fix any count or wording that says six) and keep every assertion for the other five unchanged. Do not touch data.",
+  "checks": [
+    "test:tests/test_town_barriers.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
