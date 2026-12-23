@@ -415,7 +415,35 @@ func move(from: Vector3, step: Vector2) -> Vector3:
 	var sz: Variant = _try_step(from, Vector2(0.0, step.y))
 	if sz != null:
 		return sz as Vector3
-	return from
+	return _escape_step(from)
+
+
+func _escape_step(from: Vector3) -> Vector3:
+	# Stuck-escape (no-traps fix, playtest 2026-06: angler swallowed by a one-cell
+	# notch in the reed_marsh bank edge). When every normal move from a position is
+	# blocked the angler would be trapped forever; let them step back up over the
+	# blocking edge instead. This fires only when NO axis move is even ordinarily
+	# legal from `from` (a true trap), so ordinary refusals — walking into a cliff,
+	# deep water — still just stop the angler, and routes, bridges, stairs and
+	# wading are untouched. The 30 degree slope limit is lifted for this one step;
+	# NaN ground and water deeper than geo_wade_max_depth still block it.
+	var gy_from := ground_y(from.x, from.z)
+	var best := from
+	var best_d := 1e18
+	for d in [Vector2(1.0, 0.0), Vector2(-1.0, 0.0), Vector2(0.0, 1.0), Vector2(0.0, -1.0)]:
+		if _try_step(from, d * _max_step) != null:
+			return from  # an ordinary move exists; this is a refusal, not a trap
+		var target: Vector2 = Vector2(from.x, from.z) + d * _max_step
+		var gy_t := ground_y(target.x, target.y)
+		if is_nan(gy_t):
+			continue
+		if depth(target.x, target.y) > _wade_max_depth:
+			continue
+		var dd := 0.0 if is_nan(gy_from) else absf(gy_t - gy_from)
+		if dd < best_d:
+			best_d = dd
+			best = Vector3(target.x, gy_t, target.y)
+	return best
 
 
 func _try_step(from: Vector3, step: Vector2) -> Variant:
