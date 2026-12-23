@@ -1,0 +1,21 @@
+{
+  "id": "creel-message",
+  "title": "Creel-full message says the release helps",
+  "size": "S",
+  "worker": "msi",
+  "deps": [],
+  "owns": [
+    "game/scripts/fishing/fishing.gd",
+    "tests/test_creel_full_message.gd"
+  ],
+  "context": [
+    "tests/test_living_world_economy.gd"
+  ],
+  "brief": "In game/scripts/fishing/fishing.gd resolve_catch, when the creel is full the fish is released and Creel.last_message is \"Creel full \u2014 released automatically.\". Change it to \"Creel full \u2014 released. The water will thank you.\" when the Ecology autoload took the release, and keep the old text otherwise. Test in tests/test_creel_full_message.gd: fill the creel to capacity, keep one more fish, check the message, that the fish is not in the creel, and that Ecology stock did not fall. Restore all autoload state afterwards. fishing.gd is over 1000 lines: read only the part around `Creel full`. Tests: `extends RefCounted`, synchronous `func test_x(t)`, t.assert_true/assert_eq/assert_near; write them first.",
+  "checks": [
+    "test:tests/test_creel_full_message.gd",
+    "test:tests/test_fishing_loop.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

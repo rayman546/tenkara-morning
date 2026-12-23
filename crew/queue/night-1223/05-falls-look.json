@@ -1,0 +1,26 @@
+{
+  "id": "falls-look",
+  "title": "Waterfalls look like water, not striped curtains",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "stone-wide"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "tests/test_cascade_falls.gd",
+    "docs/art/look-notes/falls-look.md"
+  ],
+  "context": [
+    "tests/test_cascade_falls.gd",
+    "data/areas/cascade_steps.json",
+    "tools/two-view"
+  ],
+  "brief": "In Stairstep Falls the three falls (area_base.gd _build_falls, _streak_texture, _fall_material, _add_fall_foam) read as pale striped curtains with a hard straight hem. Make them read as water: base colour is the pool water teal, slightly lighter, with only about 25-35% broken white streaks of uneven width and length (not full-height bars), denser at the lip and bottom; uneven bottom edge hidden in an irregular foam patch about 0.5 m deep with gaps; a thin bright lip line; streaks scroll down at about 1.2 m/s and must loop without a jump. 64 px/m, nearest filter, lit so it darkens at night. No existing shader may change. Keep the tests green and add: white share of the streak texture is between 0.2 and 0.4. Save tools/two-view cascade_steps 0 5.8 frames before and after, plus one after at --hour 22, into ./shots/falls-look/, open them and describe them honestly in docs/art/look-notes/falls-look.md.",
+  "checks": [
+    "test:tests/test_cascade_falls.gd",
+    "bash -c 'test $(find shots/falls-look -name \"*.png\" | wc -l) -ge 7'"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

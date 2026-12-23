@@ -1,0 +1,23 @@
+{
+  "id": "play-check",
+  "title": "Every water still plays end to end",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "zone-sweep"
+  ],
+  "owns": [
+    "docs/art/look-notes/play-check-1223.md"
+  ],
+  "context": [
+    "tools/gshot",
+    "game/scripts/autoplay.gd",
+    "game/scripts/keybot.gd"
+  ],
+  "brief": "The two-view camera and fish shadows are merged. Check play on stream2, circumference_pond, terraced_pool, cascade_steps, reed_marsh with the existing `tools/gshot --autoplay <area> --seed N` (seeds 1, 2, 3) and, where it exists, natural mode and the keybot. Record in docs/art/look-notes/play-check-1223.md per run: landed or lost, species, length, errors, and on reed_marsh whether the caught fish came from a visible shadow. For any failure give the exact command and the error line. Fix nothing.",
+  "checks": [
+    "test -f docs/art/look-notes/play-check-1223.md"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

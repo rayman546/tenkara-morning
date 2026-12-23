@@ -1,0 +1,23 @@
+{
+  "id": "provenance",
+  "title": "Provenance list of shipped assets",
+  "size": "M",
+  "worker": "any",
+  "deps": [],
+  "owns": [
+    "tools/provenance",
+    "docs/provenance.md",
+    "tools/tests/test_provenance.py"
+  ],
+  "context": [
+    "research/commercial.md"
+  ],
+  "brief": "DESIGN.md requires a provenance list: one row per shipped asset with file, tool/model, licence, date, human edits; anything made with a non-commercial model (Qwen-Image-2.1 and Turbo, RMBG-2.0, FLUX.2-klein-9B) is a placeholder to replace before release. Write tools/provenance (python3, stdlib only) that walks files tracked by git under game/assets, reads sibling `.source.json` files and assets-src/prompts metadata where they exist, takes the date from git log, and writes docs/provenance.md: a summary (count per licence state: ok / placeholder / unknown), then a table grouped by folder (group numbered animation frames of one character into one row). NEVER guess: no evidence means `unknown`. This repo is PUBLIC: never print absolute paths, usernames, or any path outside the repo; replace such values with `private source`. `--check` exits 1 if docs/provenance.md is out of date. Tests in tools/tests/test_provenance.py use a temp folder.",
+  "checks": [
+    "python3 -m unittest tools/tests/test_provenance.py",
+    "bash -c 'python3 tools/provenance --check'",
+    "bash -c '! grep -nE \"/home/|tenkara-reference|/mnt/\" docs/provenance.md'"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

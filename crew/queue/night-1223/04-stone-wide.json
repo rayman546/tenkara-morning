@@ -1,0 +1,35 @@
+{
+  "id": "stone-wide",
+  "title": "Cliff stone tile 4 m wide instead of 1 m",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [],
+  "owns": [
+    "tools/terraced_pool/make_tiles.py",
+    "tools/tests/test_make_tiles.py",
+    "game/assets/textures/tiles/tp_fieldstone_wide.png",
+    "game/assets/textures/tiles/tp_fieldstone_wide.png.import",
+    "game/shaders/terrain_tile.gdshader",
+    "game/scripts/area_base.gd",
+    "data/areas/terraced_pool.json",
+    "data/areas/cascade_steps.json",
+    "data/areas/reed_marsh.json",
+    "tests/test_wall_detile.gd",
+    "docs/art/look-notes/cliff-repeat.md"
+  ],
+  "context": [
+    "tools/terraced_pool/make_tiles.py",
+    "tools/tests/test_make_tiles.py",
+    "game/shaders/terrain_tile.gdshader",
+    "docs/art/look-notes/cliff-repeat.md",
+    "tools/two-view"
+  ],
+  "brief": "The cliffs of the three zones still look tiled: every stone returns each metre. Real fix: add a kind `fieldstone_wide` to tools/terraced_pool/make_tiles.py: 256x256 px (4 m at 64 px/m), seamless in x and y, same palette and mortar style as `fieldstone`, but irregular coursed stones of clearly varied size (about 12 to 48 px wide, 10 to 26 px high), a few darker or mossy ones, no stone repeated in a visible rhythm. Save game/assets/textures/tiles/tp_fieldstone_wide.png beside tp_fieldstone.png. Add a shader uniform `tile_a_metres` (default 1.0 = identical output; uv divided by it before sampling), passed through from terrain.tiles.<surface>, and use the wide tile with 4.0 on `rock` in the three zones. Row shifting in use_wall_detile must not cut stones: with tile_a_metres > 1 skip the row shift and keep only the soft brightness patches. Nearest filtering stays. Do NOT touch water.gdshader. Extend tests/test_wall_detile.gd and tools/tests/test_make_tiles.py. Save tools/two-view frames for cascade_steps at (0, 5.8) and terraced_pool at (2.5, 5.0) before and after into ./shots/stone-wide/before and /after, open them, and update docs/art/look-notes/cliff-repeat.md honestly.",
+  "checks": [
+    "test:tests/test_wall_detile.gd",
+    "python3 -m unittest tools/tests/test_make_tiles.py",
+    "bash -c 'test $(ls shots/stone-wide/after/*.png | wc -l) -ge 6'"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

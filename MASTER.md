@@ -6,6 +6,13 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-23 03:3x (`two-view` MERGED to local `main` `4392e65`, suite 777/0; NOT pushed; orchestrator: Claude)
+- **Built:** two-view camera on Heron Reach (default 50 deg), fish shadows driving the bite, timer restart on a failed hidden roll (tested on the real area), rolled sizes at unchanged average income, own lanes for Heron, tools/two-view.
+- **Playtest fixes:** Cloudstep water to the map edge, bridges shortened (5.0 / 3.4 m) so both ends can be left sideways, one pothole cell in the height grid (invisible wall) + a guard test, cascade water narrowed and joined by falls, cliff rows staggered.
+- **Topher's gate:** camera pitch + stretch vs tilt: `tenkara-reference/review/2026-12-23-pitch-pick/` (SHEET_bank, SHEET_pier). Heron scenery pass waits on it. Also his eye: fish shadows are small and faint.
+- Honest look notes: falls read as striped curtains, cliffs still tiled (both in the next queue).
+- **Running next:** `crew/queue/night-1223/` (unreachable-ground sweep, 4 m stone tile, falls look, play check on all waters, creel message, provenance list, volume setting).
+
 ## 2026-12-23 00:2x (Topher: work through the night)
 - **Topher:** after this run keep going on the project until ~9 AM, knock out more milestones; playtests in batches. Topher then leaves for Pratt with the MSI and playtests over Sunshine/Moonlight.
 - Orchestrator limits: decisions stay Topher's (camera pitch pick is open); nothing pushed; MSI leaves in the morning, so no job may be left mid-flight on it.

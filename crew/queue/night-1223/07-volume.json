@@ -1,0 +1,24 @@
+{
+  "id": "volume",
+  "title": "Master volume in the pause menu",
+  "size": "M",
+  "worker": "any",
+  "deps": [
+    "creel-message"
+  ],
+  "owns": [
+    "game/scripts/settings.gd",
+    "game/ui/pause_menu.gd",
+    "game/scripts/game.gd",
+    "tests/test_volume_setting.gd"
+  ],
+  "context": [
+    "game/ui/pause_menu.gd"
+  ],
+  "brief": "Backlog item: a volume setting. Add game/scripts/settings.gd as a static helper class (class_name GameSettings, NO new autoload, do NOT edit project.godot): load/save user://settings.json with `volume` 0..10 (default 10), apply it to the Master audio bus (0 mutes, otherwise linear_to_db(volume/10)). In game/ui/pause_menu.gd add a `Volume  < 7 >` row changed with left/right and by mouse, in the same style as the other rows, applied at once and saved. Apply the saved value at game start from game/scripts/game.gd _ready. Keep gshot muting working. Test: clamping, 0 mutes, 10 is 0 dB, save and reload round trip, and the row exists.",
+  "checks": [
+    "test:tests/test_volume_setting.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
