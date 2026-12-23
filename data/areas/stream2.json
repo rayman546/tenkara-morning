@@ -200,6 +200,7 @@
 		"end_hour": 8.0
 	},
 	"signposts": [
-		{"id": "to_town", "label": "Cedar Town", "pos": [10.6, 0.25, 7.4], "target_area": "town", "target_scene": "res://game/scenes/town.tscn", "model": "res://game/assets/models/signpost.glb", "target_height_m": 2.1, "rot_y": -90.0}
+		{"id": "to_town", "label": "Cedar Town", "pos": [10.6, 0.25, 7.4], "target_area": "town", "target_scene": "res://game/scenes/town.tscn", "model": "res://game/assets/models/signpost.glb", "target_height_m": 2.1, "rot_y": -90.0},
+		{"id": "to_stairstep_falls", "label": "Stairstep Falls", "pos": [-17.5, 1.1, 7.0], "target_area": "cascade_steps", "target_scene": "res://game/scenes/cascade_steps.tscn", "target_spawn": [0.0, 0.55, 6.2], "status": "open", "direction": "W", "model": "res://game/assets/models/signpost_w.glb", "target_height_m": 2.1, "rot_y": -90.0}
 	]
 }
