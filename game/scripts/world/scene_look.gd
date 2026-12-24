@@ -92,10 +92,19 @@ var _wx_fog_color := Color.WHITE
 var _wx_base_valid: bool = false
 
 
+## Cached look.json "god_ray_intensity" scale (-1.0 = not loaded yet): god_ray_intensity()
+## runs on EVERY daylight refresh (per frame while the clock moves), so the file
+## read is cached instead of re-opening + re-parsing look.json every tick
+## (local-mist-and-dapple-fix review). Reset by set_area_look so a per-area
+## override of the key is still honoured once per area load.
+static var _god_ray_scale_cache: float = -1.0
+
+
 ## Store the per-area look overrides (deep copy); every load_look() call then
 ## replaces the matching keys of data/look.json with them.
 static func set_area_look(overrides: Dictionary) -> void:
 	_area_look = overrides.duplicate(true)
+	_god_ray_scale_cache = -1.0
 
 
 ## The area currently being built (AreaBase._ready calls this right after
@@ -169,14 +178,15 @@ func build_environment(parent: Node, season: Dictionary, hour: float = -1.0) -> 
 	env.fog_enabled = true
 	env.fog_light_color = fog_col
 	env.fog_density = float(season.get("fog_density", 0.004))
-	# Volumetric fog must be on for FogVolume (WaterMist / fog pockets) to
-	# render at all (docs/archive/art/hd2d-look-target.md trait 4), but the
-	# density is FORCED to 0.0 here (2026-12-23 HD-2D atmosphere research):
+	# Volumetric fog starts OFF: it is only needed for FogVolume (WaterMist /
+	# fog pockets) to render at all (docs/archive/art/hd2d-look-target.md
+	# trait 4), so build_mist() / build_fog_pocket() enable it when they
+	# actually place a volume (local-mist-and-dapple-fix review). The density
+	# is FORCED to 0.0 here anyway (2026-12-23 HD-2D atmosphere research):
 	# uniform haze washes out the sunlit scenes, and per-area look overrides
 	# must not be able to reintroduce it. Every visible fog comes from
-	# localized FogVolume nodes (build_mist / build_fog_pocket) with their own
-	# materials.
-	env.volumetric_fog_enabled = true
+	# localized FogVolume nodes with their own materials.
+	env.volumetric_fog_enabled = false
 	env.volumetric_fog_density = 0.0
 	env.volumetric_fog_albedo = _arr_color(_look, "volumetric_fog_albedo", [0.85, 0.88, 0.92])
 	env.volumetric_fog_emission_energy = float(_look.get("volumetric_fog_emission_energy", 0.0))
@@ -261,6 +271,11 @@ func build_mist(parent: Node, water_center: Vector3, water_size: Vector3) -> Fog
 	mat.height_falloff = float(_look.get("mist_height_falloff", 0.8))
 	fv.material = mat
 	parent.add_child(fv)
+	# A FogVolume was actually placed: volumetric fog must be on for it to
+	# render (build_environment starts it false so volume-less scenes pay
+	# nothing for the pass).
+	if env != null:
+		env.volumetric_fog_enabled = true
 	return fv
 
 
@@ -287,6 +302,11 @@ func build_fog_pocket(parent: Node, pocket_name: String, center: Vector3, size: 
 	mat.height_falloff = float(_look.get("fog_pocket_height_falloff", 0.8))
 	fv.material = mat
 	parent.add_child(fv)
+	# A FogVolume was actually placed: volumetric fog must be on for it to
+	# render (build_environment starts it false so volume-less scenes pay
+	# nothing for the pass).
+	if env != null:
+		env.volumetric_fog_enabled = true
 	return fv
 
 
@@ -318,7 +338,11 @@ static func god_ray_intensity(hour: float) -> float:
 	var d := daylight_blend(hour)
 	var sun_energy := float(d.get("sun_energy", 0.0))
 	var t := clampf((sun_energy - 0.12) / 0.88, 0.0, 1.0)
-	return t * clampf(float(load_look().get("god_ray_intensity", 0.55)), 0.0, 1.0)
+	# Cached scale: this runs every daylight refresh, so look.json is read at
+	# most once per area load (set_area_look resets the cache), never per frame.
+	if _god_ray_scale_cache < 0.0:
+		_god_ray_scale_cache = clampf(float(load_look().get("god_ray_intensity", 0.55)), 0.0, 1.0)
+	return t * _god_ray_scale_cache
 
 
 ## Full-screen vignette (CanvasLayer + ColorRect "Vignette" with

@@ -221,7 +221,11 @@ void fragment() {
 	// Soft canopy dapple: low-frequency world-XZ field, smoothstepped into
 	// broad light/shade patches; dapple_strength 0 leaves col untouched.
 	if (dapple_strength > 0.0) {
-		vec2 dp = wc * 0.30;
+		// Raw world texel centre WITHOUT patch_offset: the same phase
+		// rock.gdshader samples, so ground and rocks in one area share the
+		// canopy dapple phase (local-mist-and-dapple-fix review).
+		vec2 rw = (q + 0.5) / density;
+		vec2 dp = rw * 0.30;
 		float dn = 0.62 * vnoise(dp) + 0.38 * vnoise(dp * 2.3 + vec2(17.3, 5.1));
 		col *= 1.0 + dapple_strength * (smoothstep(0.38, 0.72, dn) - 0.5) * 2.0;
 	}

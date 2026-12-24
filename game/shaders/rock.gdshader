@@ -312,8 +312,9 @@ void fragment() {
 	float wet = 1.0 - smoothstep(-0.42, -0.05, obj_y);
 	col *= 1.0 - wet_amount * wet;
 
-	// Soft canopy dapple (the same world-XZ field as the ground shader):
-	// dapple_strength 0 leaves col untouched.
+	// Soft canopy dapple (the same world-XZ field as the ground shader, both
+	// sampling the RAW texel centre without patch_offset so ground and rocks
+	// share one canopy phase): dapple_strength 0 leaves col untouched.
 	if (dapple_strength > 0.0) {
 		vec2 dp = wc * 0.30;
 		float dn = 0.62 * vnoise2(dp) + 0.38 * vnoise2(dp * 2.3 + vec2(17.3, 5.1));

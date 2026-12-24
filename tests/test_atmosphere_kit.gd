@@ -13,9 +13,17 @@ extends RefCounted
 #     uniform (0.0 default, no extra shadow maps / texture reads) and the
 #     outdoor proof zones (look.json dapple_areas) wire a nonzero value;
 #  4) the proof zones build >= 2 CROSSED god-ray quads over the focal pool.
-# Headless runs use the dummy renderer (no real shader compile), so shader
+# Headless runs use the dummy renderer (no real GPU compile), so shader
 # correctness is asserted on the source: exact uniform declarations, the
-# dapple multiply present, and zero sampler2D/texture() reads.
+# dapple multiply present, and zero sampler2D/texture() reads — PLUS an
+# engine-level check (test_shaders_parse_and_bind_without_errors): FRESH
+# Shader resources are built from the on-disk source under an active error
+# logger (ResourceLoader.load on the res:// paths would return the resources
+# SceneLook preloaded, i.e. cached), the engine's shader parse/uniform path
+# is forced via get_shader_uniform_list(), and zero errors are asserted —
+# with a broken-shader sanity case proving the probe catches real errors.
+# The dummy renderer still cannot GPU-compile; the real-renderer gate stays
+# the gshot/frame-diff flow.
 
 const LOOK_PATH := "res://data/look.json"
 const GROUND_SHADER := "res://game/shaders/ground.gdshader"
@@ -42,6 +50,14 @@ func _collect_by_prefix(node: Node, prefix: String, out: Array[Node]) -> void:
 		if str(c.name).begins_with(prefix):
 			out.append(c)
 		_collect_by_prefix(c, prefix, out)
+
+
+## One colour key from a look dict (same rule as SceneLook._arr_color).
+static func _arr_color(source: Dictionary, key: String, fallback: Array) -> Color:
+	var a: Array = source.get(key, fallback) as Array
+	if a.size() >= 3:
+		return Color(float(a[0]), float(a[1]), float(a[2]))
+	return Color(float(fallback[0]), float(fallback[1]), float(fallback[2]))
 
 
 ## The dapple strength the material builders hand to a shader for the current
@@ -95,7 +111,10 @@ func _focal_water(t, area_id: String) -> Dictionary:
 ## 1) The global volumetric fog density is exactly 0.0 in data/look.json AND
 ## on a built environment (stream2 carries no override, so it inherits the
 ## global value; the proof-zone overrides are asserted in the proof-zone
-## test). Volumetric fog stays enabled (FogVolume needs it).
+## test). Volumetric fog is enabled ON DEMAND: build_environment starts it
+## false and build_mist/build_fog_pocket turn it on when they place a
+## FogVolume — stream2 places a WaterMist, so its built environment reads
+## enabled here (test_volumetric_fog_gated_on_fog_volumes covers both sides).
 func test_global_volumetric_fog_density_is_zero(t) -> void:
 	var look := _load_look(t)
 	if look.is_empty():
@@ -127,8 +146,43 @@ func test_global_volumetric_fog_density_is_zero(t) -> void:
 		t.assert_near(we.environment.volumetric_fog_density, 0.0, 0.0000001,
 			"a built environment must read volumetric_fog_density == 0.0 (got %.6f)" % we.environment.volumetric_fog_density)
 		t.assert_true(we.environment.volumetric_fog_enabled,
-			"volumetric_fog must stay ENABLED so the localized FogVolume nodes render")
+			"volumetric_fog must be ENABLED on stream2: it places a WaterMist FogVolume (build_mist turns the pass on)")
 	area.free()
+
+
+## Volumetric fog is gated on FogVolume placement (local-mist-and-dapple-fix
+## review): build_environment() starts the pass OFF, and build_mist() /
+## build_fog_pocket() enable it only when they actually add a volume. A
+## volume-less scene pays nothing for the volumetric pass.
+func test_volumetric_fog_gated_on_fog_volumes(t) -> void:
+	var holder := Node3D.new()
+	var sl := SceneLook.new()
+	sl.build_environment(holder, {})
+	t.assert_true(sl.env != null, "build_environment must create an Environment")
+	if sl.env == null:
+		holder.free()
+		return
+	t.assert_near(sl.env.volumetric_fog_density, 0.0, 0.0000001,
+		"the global volumetric fog density must stay 0.0")
+	t.assert_true(not sl.env.volumetric_fog_enabled,
+		"build_environment must start volumetric fog DISABLED (no FogVolume placed yet)")
+	t.assert_true(sl.build_mist(holder, Vector3.ZERO, Vector3(2.0, 1.0, 2.0)) != null,
+		"build_mist must return the FogVolume it places")
+	t.assert_true(sl.env.volumetric_fog_enabled,
+		"build_mist must ENABLE volumetric fog when it places a FogVolume")
+	var holder2 := Node3D.new()
+	var sl2 := SceneLook.new()
+	sl2.build_environment(holder2, {})
+	t.assert_true(not sl2.env.volumetric_fog_enabled,
+		"a fresh environment with no volumes must stay disabled")
+	t.assert_true(sl2.build_fog_pocket(holder2, "P", Vector3.ZERO, Vector3(1.0, 0.5, 1.0)) != null,
+		"build_fog_pocket must return the FogVolume it places")
+	t.assert_true(sl2.env.volumetric_fog_enabled,
+		"build_fog_pocket must ENABLE volumetric fog when it places a FogVolume")
+	# Free both holders: the WorldEnvironment/FogVolume/Environment children
+	# (and their dummy-renderer RIDs) are owned by them.
+	holder.free()
+	holder2.free()
 
 
 ## 2) God-ray intensity is exactly 0.0 across the whole night window
@@ -170,6 +224,56 @@ func test_god_ray_intensity_night_zero_day_positive(t) -> void:
 	t.assert_true(rb <= 42.0, "the wired god-ray color must stay warm pale ivory (R-B <= 42/255, got %.1f)" % rb)
 
 
+## 2b) Material-level intensity on the INSTANTIATED GodRay_* materials
+## (local-mist-and-dapple-fix review): drive each proof area's daylight
+## updater at 00:00 and 08:00 and read the "intensity" shader parameter back
+## off every fan material — 0.0 exactly at night, the full 08:00 scale (and
+## the per-quad factors <= 1) in the morning.
+func test_god_ray_material_intensity_night_zero_morning_positive(t) -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	t.assert_true(root != null, "main loop root must exist")
+	if root == null:
+		return
+	for area_id in PROOF_AREAS:
+		var scene := load("res://game/scenes/%s.tscn" % area_id) as PackedScene
+		t.assert_true(scene != null, "%s scene must load" % area_id)
+		if scene == null:
+			continue
+		var area := scene.instantiate() as Node3D
+		t.assert_true(area != null, "%s must instantiate" % area_id)
+		if area == null:
+			continue
+		root.add_child(area)
+		var rays: Array[Node] = []
+		_collect_by_prefix(area, "GodRay_", rays)
+		t.assert_true(rays.size() >= 2, "%s must build god-ray fans to test" % area_id)
+		# 00:00: every fan material reads exactly 0.0.
+		area.call("_update_god_rays", 0.0)
+		for r in rays:
+			var mi := r as MeshInstance3D
+			if mi == null or not (mi.material_override is ShaderMaterial):
+				continue
+			var inten := float((mi.material_override as ShaderMaterial).get_shader_parameter("intensity"))
+			t.assert_eq(inten, 0.0,
+				"%s: %s intensity at 00:00 must be exactly 0.0 (got %.4f)" % [area_id, mi.name, inten])
+		# 08:00: every fan reads (0, base]; the first fan (base factor 1.0)
+		# reads the full SceneLook.god_ray_intensity(8.0).
+		area.call("_update_god_rays", 8.0)
+		var base := SceneLook.god_ray_intensity(8.0)
+		t.assert_true(base > 0.0, "%s: god_ray_intensity(8.0) must be > 0" % area_id)
+		for i in rays.size():
+			var mi := rays[i] as MeshInstance3D
+			if mi == null or not (mi.material_override is ShaderMaterial):
+				continue
+			var inten := float((mi.material_override as ShaderMaterial).get_shader_parameter("intensity"))
+			t.assert_true(inten > 0.0 and inten <= base + 0.0000001,
+				"%s: %s intensity at 08:00 must sit in (0, %.3f] (got %.4f)" % [area_id, mi.name, base, inten])
+			if i == 0:
+				t.assert_near(inten, base, 0.0000001,
+					"%s: the first fan (factor 1.0) must read the full 08:00 intensity" % area_id)
+		area.free()
+
+
 ## 3) Shader source assertions (headless uses the dummy renderer, so no real
 ## compile happens — assert the source instead): the dapple uniform is
 ## declared exactly once with hint_range(0.0, 0.5) = 0.0, the fragment applies
@@ -208,6 +312,141 @@ func test_atmosphere_shaders_compile_clean(t) -> void:
 			"%s must read zero textures (no extra shadow maps for the dapple)" % path)
 
 
+## 3b) Engine-level shader check (local-mist-and-dapple-fix review, round 2):
+## the source tests alone never touch the engine, and ResourceLoader.load() on
+## the res:// paths returns the resources SceneLook preloaded (cached), which
+## would hide any parse error. So each shader source is copied to a UNIQUE
+## user:// path and loaded as a FRESH Shader resource while an error logger is
+## active; get_shader_uniform_list() then forces the engine's shader
+## parse/uniform path, and ZERO logged errors are asserted. A deliberately
+## broken shader runs the same path FIRST and must log an error — proving the
+## check is not vacuous. Every uniform the SceneLook builders wire is asserted
+## present in the fresh shader's own uniform list (catches GDScript<->GLSL
+## name drift), and every declared uniform round-trips through a ShaderMaterial.
+## NOTE: the headless dummy renderer cannot GPU-compile GLSL; what this
+## verifies is engine shader parse/uniform binding + the source-level checks
+## above. The real-renderer gate stays the gshot/frame-diff flow.
+func test_shaders_parse_and_bind_without_errors(t) -> void:
+	var required := {
+		GROUND_SHADER: [
+			"base_color", "roughness", "texel_density", "stroke_lean", "stroke_coverage",
+			"patch_scale_m", "patch_amount", "lush_darken", "dry_lighten", "field_bias",
+			"dirt_threshold", "dark_tone", "light_tone", "dirt_tint", "moss_tint",
+			"highlight_amount", "albedo_scale", "dirt_mix", "saturation", "patch_offset",
+			"sun_direction", "dapple_strength",
+		],
+		ROCK_SHADER: [
+			"base_color", "roughness", "texel_density", "cell_scale_m", "cell_nudge",
+			"dark_tone", "light_tone", "crack_amount", "crack_width", "band_lit",
+			"band_shadow", "moss_amount", "moss_up", "moss_tint", "albedo_scale",
+			"wet_amount", "top_lift", "noise_scale", "noise_amount", "base_flat",
+			"base_compress", "sun_direction", "dapple_strength", "splash_wetness",
+			"splash_height_m", "water_surface_y", "use_mesh_normal", "strata_stretch",
+			"strata_y",
+		],
+		GOD_RAYS_SHADER: [
+			"ray_color", "intensity", "ray_count", "ray_contrast", "sway_speed",
+			"edge_softness", "length_falloff", "near_fade_start", "near_fade_end",
+		],
+	}
+	var probe := _ShaderErrProbe.new()
+	OS.add_logger(probe)
+	# Sanity (non-vacuity): a broken shader through the SAME fresh-load +
+	# uniform-list path must log an error, otherwise the zero-error assertion
+	# below would prove nothing.
+	var broken_file := "broken_%d.gdshader" % int(Time.get_ticks_usec())
+	var broken_src := "uniform float x = ;\nthis is not a shader {{{\n"
+	var bf := FileAccess.open("user://" + broken_file, FileAccess.WRITE)
+	bf.store_string(broken_src)
+	bf.close()
+	var broken := ResourceLoader.load("user://" + broken_file) as Shader
+	if broken != null:
+		broken.get_shader_uniform_list()
+	t.assert_true(not probe.all_errs.is_empty(),
+		"the error probe must catch a deliberately broken shader (sanity check — the zero-error assertion is otherwise meaningless)")
+	probe.all_errs.clear()
+	var dir := DirAccess.open("user://")
+	if dir != null:
+		dir.remove(broken_file)
+	for path in required:
+		# Fresh resource from the on-disk source: unique user:// path so no
+		# preloaded/cached resource is reused and the engine re-parses.
+		var fresh_file := "%s_%d.gdshader" % [path.get_file().get_basename(), int(Time.get_ticks_usec())]
+		var ff := FileAccess.open("user://" + fresh_file, FileAccess.WRITE)
+		ff.store_string(FileAccess.get_file_as_string(path))
+		ff.close()
+		var sh := ResourceLoader.load("user://" + fresh_file) as Shader
+		if dir != null:
+			dir.remove(fresh_file)
+		t.assert_true(sh != null, "%s must load as a fresh Shader resource" % path)
+		if sh == null:
+			continue
+		var names: Array[String] = []
+		for u in sh.get_shader_uniform_list():
+			var ud := u as Dictionary
+			if ud != null:
+				names.append(str(ud.get("name", "")))
+		t.assert_true(not names.is_empty(),
+				"%s must expose uniforms after a fresh parse (got none)" % path)
+		for need in required[path]:
+			t.assert_true(names.has(need),
+				"%s must declare uniform '%s' (SceneLook wires it; the shader list is the engine's own view)" % [path, need])
+		# Round-trip every DECLARED uniform through a ShaderMaterial: set a
+		# typed value, read it back — the name comes from the shader itself,
+		# so a successful get proves the engine bound it.
+		var sm := ShaderMaterial.new()
+		sm.shader = sh
+		for u in sh.get_shader_uniform_list():
+			var ud := u as Dictionary
+			if ud == null:
+				continue
+			var uname := str(ud.get("name", ""))
+			var utype := int(ud.get("type", -1))
+			var val: Variant = null
+			match utype:
+				1:
+					val = true
+				3:
+					val = 0.5
+				5:
+					val = Vector2(0.5, 0.5)
+				9:
+					val = Vector3(0.5, 0.5, 0.5)
+				20:
+					val = Color(0.5, 0.5, 0.5, 1.0)
+			if val == null:
+				continue
+			sm.set_shader_parameter(uname, val)
+			var rb: Variant = sm.get_shader_parameter(uname)
+			t.assert_true(rb != null,
+				"%s: uniform '%s' must read back after a set (binding broken?)" % [path, uname])
+			if rb == null:
+				continue
+			if utype == 3:
+				t.assert_near(float(rb), 0.5, 0.0001,
+					"%s: uniform '%s' must round-trip its value" % [path, uname])
+			else:
+				t.assert_true(str(rb) == str(val),
+					"%s: uniform '%s' must round-trip its value (set %s, got %s)" % [path, uname, str(val), str(rb)])
+	OS.remove_logger(probe)
+	t.assert_true(probe.all_errs.is_empty(),
+		"fresh shader parse/uniform binding must log zero engine/shader errors (got: %s)" % str(probe.all_errs))
+
+
+## Logger that records engine errors during the shader parse/binding test.
+class _ShaderErrProbe extends Logger:
+	var all_errs: Array[String] = []
+
+	func _log_error(_function: String, file: String, line: int, code: String, rationale: String,
+			_editor_notify: bool, error_type: int, _bt: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_WARNING:
+			return
+		all_errs.append("%s (%s:%d)" % [rationale if rationale != "" else code, file, line])
+
+	func _log_message(_message: String, _error: bool) -> void:
+		pass
+
+
 ## 4) The dapple gate: every material builder hands the outdoor proof zones
 ## (look.json dapple_areas) a nonzero dapple_strength inside 0.14-0.20, and
 ## non-proof areas keep exactly 0.0. (cascade_steps' terrain uses baked
@@ -240,6 +479,7 @@ func test_proof_areas_build_god_rays_and_fog_pockets(t) -> void:
 	t.assert_true(root != null, "main loop root must exist")
 	if root == null:
 		return
+	var look := _load_look(t)
 	for area_id in PROOF_AREAS:
 		var scene := load("res://game/scenes/%s.tscn" % area_id) as PackedScene
 		t.assert_true(scene != null, "%s scene must load" % area_id)
@@ -262,6 +502,8 @@ func test_proof_areas_build_god_rays_and_fog_pockets(t) -> void:
 			t.assert_near(we.environment.volumetric_fog_density, 0.0, 0.0000001,
 				"%s: built volumetric_fog_density must be 0.0 despite the area override (got %.6f)"
 				% [area_id, we.environment.volumetric_fog_density])
+			t.assert_true(we.environment.volumetric_fog_enabled,
+				"%s: volumetric fog must be enabled (the area places WaterMist / FogPocket volumes)" % area_id)
 		# (b) >= 2 crossed god-ray quads over the focal pool.
 		var rays: Array[Node] = []
 		_collect_by_prefix(area, "GodRay_", rays)
@@ -310,6 +552,21 @@ func test_proof_areas_build_god_rays_and_fog_pockets(t) -> void:
 			t.assert_true(pockets.size() >= 1, "%s must build a localized FogPocket FogVolume" % area_id)
 			for p in pockets:
 				t.assert_true(p is FogVolume, "%s: FogPocket must be a FogVolume" % area_id)
+				var fv := p as FogVolume
+				t.assert_true(fv != null and fv.material is FogMaterial,
+					"%s: FogPocket must carry a FogMaterial" % area_id)
+				if fv != null and fv.material is FogMaterial:
+					var fm := fv.material as FogMaterial
+					t.assert_near(fm.density, float(look.get("fog_pocket_density", 0.05)), 0.0001,
+						"%s: FogPocket density must match look.json fog_pocket_density (got %.3f)" % [area_id, fm.density])
+					t.assert_near(fm.edge_fade, float(look.get("fog_pocket_edge_fade", 0.6)), 0.0001,
+						"%s: FogPocket edge_fade must match look.json fog_pocket_edge_fade (got %.3f)" % [area_id, fm.edge_fade])
+					t.assert_near(fm.height_falloff, float(look.get("fog_pocket_height_falloff", 0.8)), 0.0001,
+						"%s: FogPocket height_falloff must match look.json fog_pocket_height_falloff (got %.3f)" % [area_id, fm.height_falloff])
+					var want_col: Color = _arr_color(look, "fog_pocket_color", [0.85, 0.88, 0.92])
+					t.assert_near(fm.albedo.r, want_col.r, 0.0001, "%s: FogPocket albedo must match look.json fog_pocket_color" % area_id)
+					t.assert_near(fm.albedo.g, want_col.g, 0.0001, "%s: FogPocket albedo must match look.json fog_pocket_color" % area_id)
+					t.assert_near(fm.albedo.b, want_col.b, 0.0001, "%s: FogPocket albedo must match look.json fog_pocket_color" % area_id)
 		else:
 			t.assert_eq(pockets.size(), 0, "%s is not a fog-pocket area (look.json fog_pocket_areas)" % area_id)
 		area.free()
