@@ -1,8 +1,8 @@
 {
   "id": "area-exits-schema",
   "title": "Populate walkable exits[] schema in area JSON files",
-  "size": "S",
-  "worker": "msi",
+  "size": "M",
+  "worker": "tomato",
   "deps": [],
   "owns": [
     "data/areas/town.json",
