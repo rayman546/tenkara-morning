@@ -3708,7 +3708,10 @@ func _build_waters(data: Dictionary) -> void:
 		var min_z := float(w.get("min_z", 0.0))
 		var max_z := float(w.get("max_z", 0.0))
 		var box_name := "Water_" + str(w.get("id", ""))
-		var mat := SceneLook.water_material(color, "stream")
+		var w_kind := str(w.get("kind", "stream"))
+		if w_kind != "pond":
+			w_kind = "stream"
+		var mat := SceneLook.water_material(color, w_kind)
 		_look.water_mats.append(mat)
 		var level_x: Variant = w.get("level_x", null)
 		if level_x is Array and (level_x as Array).size() >= 2:
