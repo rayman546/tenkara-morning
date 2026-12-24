@@ -6,6 +6,11 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-23 20:4x (`water-rework` MERGED to local `main`, NOT pushed; awaiting Topher Moonlight playtest; orchestrator: Antigravity)
+- **Built (7/7 jobs merged on attempt 1):** decoupled `moon_glow` curve + `moon_direction` (`data/daylight.json`, `SceneLook`), seamless `256x256` `wave_normal.png` + `caustic_foam.png` (`tools/make_water_tiles.py`), dual-scrolling wave normals, reverse-Z depth gradient + lacy shoreline foam + shallow caustics (`blend_mix, depth_draw_never`), custom view-space rippled SSR (`ssr_enabled` toggle) + `fishing_view_mix` damping from `area_base.gd` so dark fish shadows stay crisp.
+- **Checks:** `--import` run on main checkout for the new PNGs; `test_water_rework` 8/0, `test_moon_glow` 6/0, `test_scene_look` 3/0, zero `SCRIPT ERROR`. Visual notes: `docs/art/look-notes/water-rework.md`.
+- **Known polish items for `water-rework-r2` (after Topher playtest notes):** (1) `area_base.gd:3711` hard-codes `"stream"` for `waters[]` bodies (so Heron Reach / Circumference Pond / Cloudstep Pool do not yet get `"pond"` presets); (2) night glitter speckles eat the moon disc/column at 00:00 (gate glitter down by `moon_glow`); (3) boost rippled SSR contrast in the low walking view.
+
 ## 2026-12-23 14:4x (`stuck-fix` MERGED to local `main`, suite 831/0; NOT pushed; crew idle; orchestrator: Claude)
 - Heron notch cell repaired; `AreaGeo` lets a truly boxed-in angler step out in the pressed direction (never at ordinary walls); replayed Topher's exact spot with real keys: frozen on the old build, walks free on the new one.
 - `!v.is_finite()` flood solved: a refilled fish shadow under the pier got no water height and a NaN position; now hidden there (1029 errors -> 0).
