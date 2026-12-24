@@ -25,7 +25,8 @@
     "test:tests/test_transition_manager.gd",
     "test:tests/test_area_exits.gd",
     "test:tests/test_zone_wiring.gd",
-    "test:tests/test_save_fix.gd"
+    "test:tests/test_save_slot.gd",
+    "test:tests/test_save_new_zones.gd"
   ],
   "review": true,
   "max_attempts": 2
