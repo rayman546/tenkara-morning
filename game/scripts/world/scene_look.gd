@@ -13,6 +13,7 @@ const WATER_SHADER := preload("res://game/shaders/water.gdshader")
 const GROUND_SHADER := preload("res://game/shaders/ground.gdshader")
 const ROCK_SHADER := preload("res://game/shaders/rock.gdshader")
 const VIGNETTE_SHADER := preload("res://game/shaders/vignette.gdshader")
+const GOD_RAYS_SHADER := preload("res://game/shaders/fake_god_rays.gdshader")
 
 var _look: Dictionary = {}
 var env: Environment = null
@@ -97,6 +98,25 @@ static func set_area_look(overrides: Dictionary) -> void:
 	_area_look = overrides.duplicate(true)
 
 
+## The area currently being built (AreaBase._ready calls this right after
+## Game.load_area, before any material is built). The canopy-dapple gate below
+## keys off it, so dapple only reaches the outdoor proof zones.
+static var _current_area_id: String = ""
+
+static func set_current_area(id: String) -> void:
+	_current_area_id = id
+
+
+## Canopy dapple strength for the current area: look.json "dapple_areas"
+## lists the outdoor proof zones (they run 0.14-0.20 per the 2026-12-23
+## research); every other area keeps 0.0 so non-proof surfaces stay clean.
+static func _dapple(look: Dictionary, key: String) -> float:
+	var areas: Variant = look.get("dapple_areas", [])
+	if not (areas is Array) or not (areas as Array).has(_current_area_id):
+		return 0.0
+	return clampf(float(look.get(key, 0.0)), 0.0, 0.5)
+
+
 ## Parse data/look.json (with any area overrides applied); empty Dictionary
 ## when it is missing or malformed.
 ## AgX by default (the HD-2D target); other names still supported for tests.
@@ -149,11 +169,15 @@ func build_environment(parent: Node, season: Dictionary, hour: float = -1.0) -> 
 	env.fog_enabled = true
 	env.fog_light_color = fog_col
 	env.fog_density = float(season.get("fog_density", 0.004))
-	# Volumetric fog must be on for FogVolume (WaterMist) to render at all
-	# (docs/archive/art/hd2d-look-target.md trait 4). Keep the global density tiny: the visible
-	# dawn mist comes from the WaterMist volume, not this.
+	# Volumetric fog must be on for FogVolume (WaterMist / fog pockets) to
+	# render at all (docs/archive/art/hd2d-look-target.md trait 4), but the
+	# density is FORCED to 0.0 here (2026-12-23 HD-2D atmosphere research):
+	# uniform haze washes out the sunlit scenes, and per-area look overrides
+	# must not be able to reintroduce it. Every visible fog comes from
+	# localized FogVolume nodes (build_mist / build_fog_pocket) with their own
+	# materials.
 	env.volumetric_fog_enabled = true
-	env.volumetric_fog_density = float(_look.get("volumetric_fog_density", 0.0008))
+	env.volumetric_fog_density = 0.0
 	env.volumetric_fog_albedo = _arr_color(_look, "volumetric_fog_albedo", [0.85, 0.88, 0.92])
 	env.volumetric_fog_emission_energy = float(_look.get("volumetric_fog_emission_energy", 0.0))
 
@@ -238,6 +262,63 @@ func build_mist(parent: Node, water_center: Vector3, water_size: Vector3) -> Fog
 	fv.material = mat
 	parent.add_child(fv)
 	return fv
+
+
+## Localized fog pocket (2026-12-23 HD-2D atmosphere research): one FogVolume
+## with a gentle FogMaterial over a focal pocket (cascade plunge pool, reed
+## pocket). Global volumetric fog stays at density 0.0; these pockets (plus
+## WaterMist) are the only visible fog. Soft edge_fade + height_falloff hide
+## the volume borders, and the low density (~0.05, look.json fog_pocket_*)
+## keeps the night lanterns from banding. `center` is the water-surface
+## centre, `size` the FULL extent (it may dip below the surface).
+func build_fog_pocket(parent: Node, pocket_name: String, center: Vector3, size: Vector3) -> FogVolume:
+	if parent == null:
+		return null
+	var fv := FogVolume.new()
+	fv.name = pocket_name
+	fv.position = center
+	fv.size = size
+	var mat := FogMaterial.new()
+	mat.albedo = _arr_color(_look, "fog_pocket_color", [0.85, 0.88, 0.92])
+	mat.density = float(_look.get("fog_pocket_density", 0.05))
+	# FogMaterial has no emission energy: fold it into the emission colour.
+	mat.emission = mat.albedo * float(_look.get("fog_pocket_emission_energy", 0.0))
+	mat.edge_fade = float(_look.get("fog_pocket_edge_fade", 0.6))
+	mat.height_falloff = float(_look.get("fog_pocket_height_falloff", 0.8))
+	fv.material = mat
+	parent.add_child(fv)
+	return fv
+
+
+## The canopy god-ray fan material (game/shaders/fake_god_rays.gdshader,
+## 2026-12-23 HD-2D atmosphere research): additive, zero-texture. area_base
+## drives "intensity" from god_ray_intensity(hour) on every daylight refresh,
+## so the fans read exactly 0.0 through the night. Warm pale ivory from
+## look.json god_ray_color (default keeps R-B <= 42/255).
+static func god_ray_material() -> ShaderMaterial:
+	var look := load_look()
+	var sm := ShaderMaterial.new()
+	sm.shader = GOD_RAYS_SHADER
+	sm.set_shader_parameter("ray_color", _arr_color(look, "god_ray_color", [1.0, 0.94, 0.84]))
+	sm.set_shader_parameter("intensity", 0.0)
+	return sm
+
+
+## The god-ray fan intensity at `hour` (2026-12-23 HD-2D atmosphere
+## research), coupled to SceneLook daylight: exactly 0.0 through the night
+## window 19:30-05:00 INCLUSIVE of both endpoints (19:30 and 05:00 read 0.0,
+## including 00:00), otherwise the daylight sun energy ramped off its night
+## floor (0.12) up to full daylight (1.0), scaled by look.json
+## "god_ray_intensity" (default 0.55). At 08:00 the fans run at full scale
+## in warm pale ivory (the shader's ray_color, R-B <= 42/255).
+static func god_ray_intensity(hour: float) -> float:
+	var h := fposmod(hour, 24.0)
+	if h >= 19.5 or h <= 5.0:
+		return 0.0
+	var d := daylight_blend(hour)
+	var sun_energy := float(d.get("sun_energy", 0.0))
+	var t := clampf((sun_energy - 0.12) / 0.88, 0.0, 1.0)
+	return t * clampf(float(load_look().get("god_ray_intensity", 0.55)), 0.0, 1.0)
 
 
 ## Full-screen vignette (CanvasLayer + ColorRect "Vignette" with
@@ -969,6 +1050,9 @@ static func ground_material(color: Color) -> ShaderMaterial:
 	sm.set_shader_parameter("saturation", float(look.get("ground_saturation", 1.0)))
 	sm.set_shader_parameter("patch_offset", _patch_offset)
 	sm.set_shader_parameter("sun_direction", _sun_direction(look))
+	# World-space canopy dapple (2026-12-23 research): gated to look.json
+	# dapple_areas (the outdoor proof zones run 0.14-0.20); 0.0 elsewhere.
+	sm.set_shader_parameter("dapple_strength", _dapple(look, "ground_dapple_strength"))
 	return sm
 
 
@@ -1033,6 +1117,9 @@ static func rock_material() -> ShaderMaterial:
 	sm.set_shader_parameter("base_flat", float(look.get("rock_base_flat", -0.26)))
 	sm.set_shader_parameter("base_compress", float(look.get("rock_base_compress", 0.45)))
 	sm.set_shader_parameter("sun_direction", _sun_direction(look))
+	# World-space canopy dapple (2026-12-23 research): gated to look.json
+	# dapple_areas (the outdoor proof zones run 0.14-0.20); 0.0 elsewhere.
+	sm.set_shader_parameter("dapple_strength", _dapple(look, "rock_dapple_strength"))
 	return sm
 
 
@@ -1081,6 +1168,7 @@ static func terrain_rock_material(kind: String) -> ShaderMaterial:
 	sm.set_shader_parameter("splash_height_m", _kind_f(look, kind, "splash_height_m", 0.65))
 	sm.set_shader_parameter("water_surface_y", _kind_f(look, kind, "water_surface_y", -999.0))
 	sm.set_shader_parameter("sun_direction", _sun_direction(look))
+	sm.set_shader_parameter("dapple_strength", _dapple(look, "rock_dapple_strength"))
 	return sm
 
 

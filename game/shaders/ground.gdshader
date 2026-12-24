@@ -74,6 +74,11 @@ uniform vec3 sun_direction = vec3(0.45, 0.72, 0.53);
 // file path, so stream/pond/hub (which spawn the angler at the same world
 // coordinates) never share the same patch layout (m6 polish fix).
 uniform vec2 patch_offset = vec2(0.0);
+// World-space soft canopy dapple (2026-12-23 HD-2D atmosphere research):
+// broad light/shade patches from two octaves of world-XZ value noise — pure
+// math, zero extra shadow maps. 0.0 (default) disables it; outdoor proof
+// zones run 0.14-0.20 via data/look.json ground_dapple_strength.
+uniform float dapple_strength : hint_range(0.0, 0.5) = 0.0;
 
 varying vec3 world_pos;
 
@@ -213,6 +218,13 @@ void fragment() {
 	col = mix(col, col * dry_lighten * vec3(1.12, 1.04, 0.80), dry_a);
 	// Gentle always-on tone wobble (no hue shift): no region is dead flat.
 	col *= 1.0 + 0.40 * (field - 0.5);
+	// Soft canopy dapple: low-frequency world-XZ field, smoothstepped into
+	// broad light/shade patches; dapple_strength 0 leaves col untouched.
+	if (dapple_strength > 0.0) {
+		vec2 dp = wc * 0.30;
+		float dn = 0.62 * vnoise(dp) + 0.38 * vnoise(dp * 2.3 + vec2(17.3, 5.1));
+		col *= 1.0 + dapple_strength * (smoothstep(0.38, 0.72, dn) - 0.5) * 2.0;
+	}
 	// Fine pixel grain: tiny, so the blade (not the texel) reads as the unit.
 	col *= 0.96 + 0.08 * hash12(q + vec2(3.1, 9.7));
 	// Chroma back (luma-preserving mix towards full saturation).

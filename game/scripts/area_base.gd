@@ -218,6 +218,11 @@ var _camera_zones: CameraZones = null
 ## Weather visuals (docs/design/2026-12-19-weather-visuals.md): exterior areas
 ## only; null for interiors (weather is outdoors).
 var _weather_fx: Node3D = null
+## Canopy god-ray fan materials + their per-quad base factors (2026-12-23
+## HD-2D atmosphere research): _refresh_daylight drives "intensity" from
+## SceneLook.god_ray_intensity(hour), so the fans read exactly 0.0 at night.
+var _god_ray_mats: Array[ShaderMaterial] = []
+var _god_ray_base: Array[float] = []
 
 
 func _enter_tree() -> void:
@@ -254,6 +259,7 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	var data := Game.load_area(area_id)
+	SceneLook.set_current_area(area_id)
 	if data.is_empty():
 		push_error("AreaBase: failed to load area " + area_id)
 		return
@@ -271,6 +277,8 @@ func _ready() -> void:
 		_build_edge_aprons(data)
 		_build_pond_details(data)
 		_build_water_mist(data)
+		_build_fog_pockets(data)
+		_build_god_rays(data)
 		_build_weather_fx()
 	_build_props(data)
 	_build_ice_bed(data)
@@ -661,6 +669,117 @@ func _refresh_daylight(force: bool = false) -> void:
 			if fm != null:
 				fm.set_shader_parameter("daylight_mul", wmul)
 	_apply_pool_lights(hour)
+	_update_god_rays(hour)
+
+
+## Canopy god-ray fans (2026-12-23 HD-2D atmosphere research): 3 crossed
+## additive fan quads (game/shaders/fake_god_rays.gdshader) descending across
+## the focal pool of every area listed in look.json "god_ray_areas" (the pool
+## comes from the area's water data: "pool"/"marsh", else the largest water
+## box). Intensity is pushed by _update_god_rays() on every daylight refresh
+## (0.0 at night).
+func _build_god_rays(data: Dictionary) -> void:
+	var areas: Variant = SceneLook.load_look().get("god_ray_areas", [])
+	if not (areas is Array) or not (areas as Array).has(area_id):
+		return
+	var focal := _focal_water(data)
+	if focal.is_empty():
+		return
+	var cx := (float(focal.get("min_x", 0.0)) + float(focal.get("max_x", 0.0))) * 0.5
+	var cz := (float(focal.get("min_z", 0.0)) + float(focal.get("max_z", 0.0))) * 0.5
+	var level := float(focal.get("level", 0.0))
+	var span_x := float(focal.get("max_x", 0.0)) - float(focal.get("min_x", 0.0))
+	var span_z := float(focal.get("max_z", 0.0)) - float(focal.get("min_z", 0.0))
+	var hour := 8.0
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		hour = float(get_tree().root.get_node("Clock").get("hour"))
+	var base := SceneLook.god_ray_intensity(hour)
+	var fan_h := 5.0
+	var fan_w := clampf(minf(span_x, span_z) * 0.75, 3.0, 12.0)
+	var holder := Node3D.new()
+	holder.name = "GodRays"
+	add_child(holder)
+	var factors: Array[float] = [1.0, 0.8, 0.65]
+	for i in 3:
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(fan_w, fan_h)
+		var mi := MeshInstance3D.new()
+		mi.name = "GodRay_%d" % i
+		mi.mesh = pm
+		var mat := SceneLook.god_ray_material()
+		mi.material_override = mat
+		# Near-vertical fans leaning 20 degrees off vertical, crossed 60 deg
+		# apart around the pool centre; the shafts descend with the quad.
+		mi.rotation_degrees = Vector3(-70.0, 60.0 * float(i), 0.0)
+		mi.position = Vector3(cx, level + fan_h * 0.42, cz)
+		holder.add_child(mi)
+		_god_ray_mats.append(mat)
+		_god_ray_base.append(factors[i])
+		_mat_set_god_ray_intensity(mat, base * factors[i])
+
+
+## Localized fog pockets (2026-12-23 HD-2D atmosphere research): one gentle
+## FogVolume over the focal pocket of every area in look.json "fog_pocket_
+## areas" (cascade plunge pool, reed marsh pocket). Global volumetric fog
+## stays at density 0.0; these pockets are the only visible fog.
+func _build_fog_pockets(data: Dictionary) -> void:
+	var areas: Variant = SceneLook.load_look().get("fog_pocket_areas", [])
+	if not (areas is Array) or not (areas as Array).has(area_id):
+		return
+	var focal := _focal_water(data)
+	if focal.is_empty():
+		return
+	var cx := (float(focal.get("min_x", 0.0)) + float(focal.get("max_x", 0.0))) * 0.5
+	var cz := (float(focal.get("min_z", 0.0)) + float(focal.get("max_z", 0.0))) * 0.5
+	var level := float(focal.get("level", 0.0))
+	var height := float(SceneLook.load_look().get("fog_pocket_height_m", 0.55))
+	# The footprint shrinks 1 m inside the water box and the volume dips 0.3 m
+	# below the surface, so the FogMaterial's soft edge fade hides the borders.
+	_look.build_fog_pocket(
+		self, "FogPocket_" + str(focal.get("id", "focal")),
+		Vector3(cx, level + height * 0.5 - 0.15, cz),
+		Vector3(
+			maxf(float(focal.get("max_x", 0.0)) - float(focal.get("min_x", 0.0)) - 2.0, 1.0),
+			height + 0.3,
+			maxf(float(focal.get("max_z", 0.0)) - float(focal.get("min_z", 0.0)) - 2.0, 1.0)))
+
+
+## The focal water of an area: the "pool"/"marsh" water when present, else
+## the largest water footprint (god-ray fans + fog pockets hang over it).
+func _focal_water(data: Dictionary) -> Dictionary:
+	var waters: Variant = data.get("waters", null)
+	if not (waters is Array):
+		return {}
+	var best: Dictionary = {}
+	var best_area := -1.0
+	for raw in waters as Array:
+		if not (raw is Dictionary):
+			continue
+		var w := raw as Dictionary
+		var wid := str(w.get("id", ""))
+		if wid == "pool" or wid == "marsh":
+			return w
+		var a := (float(w.get("max_x", 0.0)) - float(w.get("min_x", 0.0))) \
+				* (float(w.get("max_z", 0.0)) - float(w.get("min_z", 0.0)))
+		if a > best_area:
+			best_area = a
+			best = w
+	return best
+
+
+## One god-ray fan material's intensity (shared by build + daylight refresh).
+func _mat_set_god_ray_intensity(mat: ShaderMaterial, value: float) -> void:
+	if mat != null:
+		mat.set_shader_parameter("intensity", value)
+
+
+## Push the current daylight god-ray intensity into every fan material.
+func _update_god_rays(hour: float) -> void:
+	if _god_ray_mats.is_empty():
+		return
+	var base := SceneLook.god_ray_intensity(hour)
+	for i in _god_ray_mats.size():
+		_mat_set_god_ray_intensity(_god_ray_mats[i], base * _god_ray_base[i])
 
 
 func _process_aim_and_cast(delta: float) -> void:

@@ -89,6 +89,11 @@ uniform bool use_mesh_normal = false;
 // defaults reproduce the old round-cell pattern exactly.
 uniform float strata_stretch = 1.0;
 uniform float strata_y = 0.0;
+// World-space soft canopy dapple (2026-12-23 HD-2D atmosphere research):
+// two octaves of world-XZ value noise light/shade the rock like canopy
+// gaps; pure math, zero extra shadow maps. 0.0 (default) disables it;
+// outdoor proof zones run 0.14-0.20 via data/look.json rock_dapple_strength.
+uniform float dapple_strength : hint_range(0.0, 0.5) = 0.0;
 
 // Vertex lumps: noise features across the unit sphere and displacement
 // amplitude (object space). The builder uses a radius-0.5 sphere mesh, so
@@ -306,6 +311,14 @@ void fragment() {
 	// the camera's DOF blurs its cell texture away.
 	float wet = 1.0 - smoothstep(-0.42, -0.05, obj_y);
 	col *= 1.0 - wet_amount * wet;
+
+	// Soft canopy dapple (the same world-XZ field as the ground shader):
+	// dapple_strength 0 leaves col untouched.
+	if (dapple_strength > 0.0) {
+		vec2 dp = wc * 0.30;
+		float dn = 0.62 * vnoise2(dp) + 0.38 * vnoise2(dp * 2.3 + vec2(17.3, 5.1));
+		col *= 1.0 + dapple_strength * (smoothstep(0.38, 0.72, dn) - 0.5) * 2.0;
+	}
 
 	// Splash wetness: 0 above the splash band, full splash_wetness at (and
 	// below) the water surface. Albedo darkens up to *0.65 and roughness drops
