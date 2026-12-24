@@ -1,0 +1,26 @@
+{
+  "id": "cascade-falls-crest",
+  "title": "Upgrade cascade_steps waterfalls with curved crest, two-layer sheet, and plunge foam",
+  "size": "M",
+  "worker": "tomato",
+  "deps": ["rock-highlights-wetness"],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "tests/test_cascade_falls.gd"
+  ],
+  "context": [
+    "game/scripts/area_base.gd",
+    "data/areas/cascade_steps.json",
+    "tests/test_cascade_falls.gd",
+    "tests/test_no_traps.gd"
+  ],
+  "brief": "Per the 2026-12-23 HD-2D atmosphere research: Stairstep Falls' waterfall drops currently read as thin flat slabs. Upgrade the procedural waterfall builder in game/scripts/area_base.gd (used by cascade_steps falls[]) without touching AreaGeo walkable lanes (0.12 m step / 30 deg slope): (1) replace each flat vertical ribbon with a curved crest lip mesh (ArrayMesh rolling smoothly over the top edge onto the drop face); (2) add a slightly detached, faster-scrolling semi-transparent outer veil sheet slightly in front of the inner core sheet for real 3D parallax; (3) add a simple two-layer plunge boil foam collar (inner mound + wider soft apron) at the base of each drop where it hits the lower pool, scaled down smoothly by daylight_mul at night so falls never glow like neon. Keep total extra geometry tiny (< 2,000 tris total). Update tests/test_cascade_falls.gd verifying crest, veil, and plunge foam nodes exist and stay clear of walkable paths; ensure test_no_traps and test_zones_walkable stay green.",
+  "checks": [
+    "test:tests/test_cascade_falls.gd",
+    "test:tests/test_cascade_steps.gd",
+    "test:tests/test_no_traps.gd",
+    "test:tests/test_zones_walkable.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

@@ -1,0 +1,25 @@
+{
+  "id": "edge-rendered-smoke",
+  "title": "Run Forward+ rendered edge-transition smoke check",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "edge-guard-wiring"
+  ],
+  "owns": [
+    "docs/art/look-notes/edge-transitions.md"
+  ],
+  "context": [
+    "tools/gshot",
+    "tests/test_area_exits.gd"
+  ],
+  "brief": "Headless tests do NOT catch Godot 4.7.2 threaded-load deadlock #125989! Run a real windowed Forward+ tools/gshot smoke test walking/moving through real exits (e.g. circumference_pond <-> reed_marsh, checking fade swap, no freeze/deadlock, no ping-pong bounce-back, clean spawn position, and camera settled). Capture before/after arrival frames, open them with your image reader, and record honest pass/fail notes plus observed transition time (ms) in docs/art/look-notes/edge-transitions.md. Do NOT modify game code or data in this job.",
+  "checks": [
+    "test -f docs/art/look-notes/edge-transitions.md",
+    "grep -qi 'reed_marsh' docs/art/look-notes/edge-transitions.md",
+    "grep -qi 'ping-pong\\|bounce\\|deadlock\\|freeze' docs/art/look-notes/edge-transitions.md"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

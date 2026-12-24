@@ -1,0 +1,24 @@
+{
+  "id": "god-rays-kit",
+  "title": "Add zero-texture additive canopy god-rays shader and daylight coupling",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [],
+  "owns": [
+    "game/shaders/fake_god_rays.gdshader",
+    "game/shaders/fake_god_rays.gdshader.uid",
+    "tests/test_god_rays.gd",
+    "tests/test_god_rays.gd.uid"
+  ],
+  "context": [
+    "game/shaders/water.gdshader",
+    "game/scripts/world/scene_look.gd",
+    "data/daylight.json"
+  ],
+  "brief": "Per the 2026-12-23 HD-2D atmosphere research: create game/shaders/fake_god_rays.gdshader using render_mode blend_add, depth_draw_never, cull_disabled, unshaded, shadows_disabled, fog_disabled; — ZERO texture reads, ZERO depth-buffer reads, ZERO screen-texture reads. Procedural value-noise rays on a tilted quad with uniforms: ray_color (warm pale ivory, NOT saturated orange so R-B stays <= 42), intensity (0.0..1.0), ray_count, ray_contrast, sway_speed, edge_softness, length_falloff, near_fade_start, near_fade_end. Fades smoothly to zero alpha along edges, bottom tip, and when close to the camera. Write tests/test_god_rays.gd asserting the shader compiles cleanly, uses blend_add and zero hint_depth_texture/hint_screen_texture reads, and exposes intensity/ray_color/near_fade uniforms.",
+  "checks": [
+    "test:tests/test_god_rays.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

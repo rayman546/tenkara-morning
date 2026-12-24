@@ -1,0 +1,29 @@
+{
+  "id": "batch-drawcalls",
+  "title": "Verify budget gates and add perf regression test (instance only if over gate)",
+  "size": "M",
+  "worker": "tomato",
+  "deps": ["perf-probe"],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "tests/test_zone_perf_config.gd",
+    "tests/test_zone_perf_config.gd.uid",
+    "docs/art/look-notes/zone-perf-audit.md"
+  ],
+  "context": [
+    "docs/art/look-notes/zone-perf-audit.md",
+    "DESIGN.md",
+    "game/scripts/area_base.gd",
+    "tests/test_terrain_budget.gd"
+  ],
+  "brief": "Read docs/art/look-notes/zone-perf-audit.md. (1) Do NOT strip Octopath detail or chase a 1M rendered-prim cap. If any zone exceeds the DESIGN.md hard gates (draw calls > 450 or avg GPU/frame ms > 12 ms), add safe, non-destructive MultiMeshInstance3D batching or visibility_range_end culling ONLY for repeated small un-instanced flora/props in area_base.gd, then re-run tools/perf-probe and append before/after numbers to docs/art/look-notes/zone-perf-audit.md. If every zone already passes the hard gates, leave area_base.gd untouched and note the exact headroom. (2) Write tests/test_zone_perf_config.gd verifying: every fishing zone stays within the 1 shadowed sun + <= 2 local shadowed lights budget in area data, and existing terrain glbs stay within test_terrain_budget invariants.",
+  "checks": [
+    "test:tests/test_zone_perf_config.gd",
+    "test:tests/test_terrain_budget.gd",
+    "test:tests/test_reed_marsh.gd",
+    "test:tests/test_cascade_steps.gd",
+    "test:tests/test_terraced_pool.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

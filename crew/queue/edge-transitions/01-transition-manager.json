@@ -1,0 +1,23 @@
+{
+  "id": "transition-manager",
+  "title": "Add TransitionManager autoload with fade swap and capped threaded preloader",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [],
+  "owns": [
+    "game/scripts/world/transition_manager.gd",
+    "game/scripts/world/transition_manager.gd.uid",
+    "tests/test_transition_manager.gd",
+    "tests/test_transition_manager.gd.uid"
+  ],
+  "context": [
+    "game/scripts/game.gd",
+    "game/scripts/area_base.gd"
+  ],
+  "brief": "Build game/scripts/world/transition_manager.gd (class_name TransitionManager, extends CanvasLayer) per the 2026-12-21 seamless edge research. IMPORTANT: Do NOT edit project.godot (it has unrelated local edits on main; instantiate TransitionManager lazily or attach from game.gd if missing, or add a helper ensure_instance(tree)). Implement: (1) Fade overlay ColorRect (MOUSE_FILTER_IGNORE, black) with fade_out 0.3 s -> swap scene at peak alpha 1.0 -> wait 1 idle frame -> fade_in 0.5 s; exposes is_transitioning: bool and fade_to_area(exit_data: Dictionary). (2) Capped background preloader wrapping ResourceLoader.load_threaded_request() with HARD CONSTANT MAX_IN_FLIGHT := 2 (prevents Godot 4.7.2 deadlock #125989!). Queue additional requests FIFO and never exceed MAX_IN_FLIGHT active requests. Poll load_threaded_get_status() inside _process() and call load_threaded_get() ONLY when status == ResourceLoader.THREAD_LOAD_LOADED (never early!). Expose preload_scene(path: String), in_flight_count() -> int, is_loaded(path: String) -> bool, and take_loaded(path: String) -> PackedScene. (3) Write tests/test_transition_manager.gd verifying: MAX_IN_FLIGHT == 2 cap enforced when 5 paths are requested, FIFO order drains cleanly, fade durations are 0.3 / 0.5, is_transitioning guard ignores double triggers, and take_loaded returns null when not yet loaded (never calls blocking get early).",
+  "checks": [
+    "test:tests/test_transition_manager.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

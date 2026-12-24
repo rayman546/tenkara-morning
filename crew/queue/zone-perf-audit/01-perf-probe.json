@@ -1,0 +1,30 @@
+{
+  "id": "perf-probe",
+  "title": "Measure real GPU ms, draw calls, unique tris, and rendered prims across zones",
+  "size": "M",
+  "worker": "tomato",
+  "vision": false,
+  "deps": [],
+  "owns": [
+    "tools/perf-probe",
+    "tools/perf_probe.gd",
+    "tools/perf_probe.gd.uid",
+    "docs/art/look-notes/zone-perf-audit.md"
+  ],
+  "context": [
+    "DESIGN.md",
+    "tools/gshot",
+    "tools/zone_sweep.gd",
+    "docs/art/look-notes/terrain-diet.md"
+  ],
+  "brief": "Per revised DESIGN.md budgets (hard gates: GPU <= 12 ms at 1440p60 on RX 6700 XT, <= 450 draw calls, 1 shadowed sun + <= 2 local shadowed lights; soft guides: unique scene tris <= 1,000,000, RENDER_TOTAL_PRIMITIVES_IN_FRAME incl. shadow cascades <= 3,000,000). Build tools/perf_probe.gd + wrapper tools/perf-probe that loads each area (terraced_pool, reed_marsh, cascade_steps, stream2, circumference_pond, town) in windowed Forward+ mode at 08:00 clear, warms up 10 frames, then samples 30 frames reporting: avg/p95 frame ms, RENDER_TOTAL_DRAW_CALLS_IN_FRAME, RENDER_TOTAL_PRIMITIVES_IN_FRAME, RENDER_TOTAL_OBJECTS_IN_FRAME, shadow-casting light count, and unique triangle count summed over MeshInstance3D / MultiMeshInstance3D grouped by category (terrain, rock, trees, flora/ferns/flowers, props, water, other). Record exact numbers in docs/art/look-notes/zone-perf-audit.md, flag any zone exceeding the 450 draw-call or 12 ms hard gate, and identify the exact top 3 node categories contributing draw calls / primitives.",
+  "checks": [
+    "test -f docs/art/look-notes/zone-perf-audit.md",
+    "grep -qi 'terraced_pool' docs/art/look-notes/zone-perf-audit.md",
+    "grep -qi 'reed_marsh' docs/art/look-notes/zone-perf-audit.md",
+    "grep -qi 'cascade_steps' docs/art/look-notes/zone-perf-audit.md",
+    "grep -qi 'draw' docs/art/look-notes/zone-perf-audit.md"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

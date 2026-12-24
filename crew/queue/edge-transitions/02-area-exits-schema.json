@@ -1,0 +1,33 @@
+{
+  "id": "area-exits-schema",
+  "title": "Populate walkable exits[] schema in area JSON files",
+  "size": "S",
+  "worker": "msi",
+  "deps": [],
+  "owns": [
+    "data/areas/town.json",
+    "data/areas/stream2.json",
+    "data/areas/circumference_pond.json",
+    "data/areas/reed_marsh.json",
+    "data/areas/cascade_steps.json",
+    "data/areas/terraced_pool.json",
+    "tests/test_area_exits.gd",
+    "tests/test_area_exits.gd.uid"
+  ],
+  "context": [
+    "data/areas/town.json",
+    "data/areas/stream2.json",
+    "data/areas/circumference_pond.json",
+    "data/areas/reed_marsh.json",
+    "data/areas/cascade_steps.json",
+    "data/areas/terraced_pool.json"
+  ],
+  "brief": "Populate the 'exits' array in each of the 6 area JSON files matching the EXISTING open signposts (keep 'signposts' completely unchanged as landmarks and E fallback!). Each exit dict has: id, min_x, max_x, min_z, max_z (trigger box ~2.0-3.0 m wide strictly INSIDE the area's walkable bounds), outward_dir ([dx, dz] normalized), target_scene, target_spawn ([x, y, z] placed >= 2.5 m clear of any return exit band in the destination so arriving never ping-pongs!), and open (true for active links). Do NOT modify stream2 east ledge terrain; keep stream2's to_town exit inside the walkable verge around [10.6, 0.25, 7.4]. Leave closed/reserved town exits (S, NE, SE, SW, NW) either omitted or open: false. Write tests/test_area_exits.gd verifying: every open exit targets an existing scene file, every exit box lies within area bounds, outward_dir is normalized, every target_spawn is >= 2.0 m clear of ALL open exit boxes in the target area, and all 5 bidirectional links match.",
+  "checks": [
+    "test:tests/test_area_exits.gd",
+    "test:tests/test_zone_wiring.gd",
+    "test:tests/test_town_barriers.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

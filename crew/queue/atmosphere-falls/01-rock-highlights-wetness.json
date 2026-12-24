@@ -1,0 +1,27 @@
+{
+  "id": "rock-highlights-wetness",
+  "title": "Lower rock light_tone ceiling and add splash wetness darkening uniform",
+  "size": "S",
+  "worker": "msi",
+  "deps": [],
+  "owns": [
+    "game/shaders/rock.gdshader",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "tests/test_rock_shader.gd",
+    "tests/test_rock_shader.gd.uid"
+  ],
+  "context": [
+    "game/shaders/rock.gdshader",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json"
+  ],
+  "brief": "Per the 2026-12-23 HD-2D atmosphere research: rock.gdshader's Voronoi stone-plane ceiling light_tone=1.5 causes hot clipped highlights on sunlit cascade cliffs. (1) In data/look.json and game/shaders/rock.gdshader reduce rock_light_tone / default light_tone from 1.5 to 1.15 (keeping dark_tone cool grey-brown ~0.52 so crevices retain depth). (2) Add an optional uniform float splash_wetness : hint_range(0.0, 1.0) = 0.0 and uniform float splash_height_m = 0.65 (plus uniform float water_surface_y = -999.0, default disabled) in rock.gdshader so rocks near water/cascade splash zones darken albedo up to *0.65 and drop roughness toward 0.35 without affecting rocks far from water. (3) Wire rock_light_tone in SceneLook.rock_material() if not already wired. (4) Write tests/test_rock_shader.gd asserting light_tone <= 1.2, shader compiles cleanly with zero errors, and splash_wetness default leaves dry rocks untouched.",
+  "checks": [
+    "test:tests/test_rock_shader.gd",
+    "test:tests/test_scene_look.gd",
+    "test:tests/test_cascade_steps.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

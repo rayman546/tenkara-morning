@@ -1,0 +1,24 @@
+{
+  "id": "atmosphere-proof-frames",
+  "title": "Capture and verify atmosphere and waterfall frames across three zones",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": ["local-mist-and-dapple"],
+  "owns": [
+    "docs/art/look-notes/atmosphere-falls.md"
+  ],
+  "context": [
+    "tools/two-view",
+    "tools/gshot",
+    "tools/terraced_pool/zone_gates.py"
+  ],
+  "brief": "Capture fresh rendered frames via tools/two-view and tools/gshot for cascade_steps, terraced_pool, and reed_marsh at 08:00, 17:00, and 00:00. OPEN EVERY IMAGE and write honest notes in docs/art/look-notes/atmosphere-falls.md covering: (1) cascade_steps curved waterfall crests, two-sheet parallax, plunge boil foam, and rock highlight toning (no clipping); (2) canopy god rays at 08:00/17:00 and confirmed GONE at 00:00; (3) localized plunge/reed FogVolume mist with zero global washout and zero night banding around lanterns; (4) subtle canopy dapple readability; (5) zone_gates.py metrics (note worktree window resolution clearly) and any honest rough edges left. Do NOT modify game code or data.",
+  "checks": [
+    "test -f docs/art/look-notes/atmosphere-falls.md",
+    "grep -qi 'cascade_steps' docs/art/look-notes/atmosphere-falls.md",
+    "grep -qi 'god ray\\|shaft' docs/art/look-notes/atmosphere-falls.md"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
