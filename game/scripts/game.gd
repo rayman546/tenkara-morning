@@ -112,18 +112,7 @@ static func should_autosave_travel(from_scene_path: String, to_scene_path: Strin
 func travel_to(scene_path: String) -> void:
 	if is_traveling:
 		return
-	var prev_path := ""
-	if get_tree() != null and get_tree().current_scene != null:
-		prev_path = get_tree().current_scene.scene_file_path
-	# New game after a save was loaded earlier in this process: the title runs
-	# apply_state (Continue) before its own travel_to, so the flag is set for
-	# the Continue travel; a later title travel with the flag clear is a New
-	# Game and must get a fresh world seed instead of the old save's.
-	if prev_path.ends_with("title.tscn") and not _save_applied:
-		_fresh_world_seed()
-	_save_applied = false
-	if should_autosave_travel(prev_path, scene_path):
-		autosave()
+	_begin_travel(scene_path)
 	is_traveling = true
 	if _fade_rect != null and get_tree() != null:
 		var tw_out := get_tree().create_tween()
@@ -138,6 +127,57 @@ func travel_to(scene_path: String) -> void:
 		var tw_in := get_tree().create_tween()
 		tw_in.tween_property(_fade_rect, "color:a", 0.0, 0.14)
 		await tw_in.finished
+	is_traveling = false
+
+
+## Shared travel side effects (world-seed rules + autosave) for both travel
+## paths, extracted from travel_to() so travel_to_seamless() keeps them.
+func _begin_travel(scene_path: String) -> void:
+	var prev_path := ""
+	if get_tree() != null and get_tree().current_scene != null:
+		prev_path = get_tree().current_scene.scene_file_path
+	# New game after a save was loaded earlier in this process: the title runs
+	# apply_state (Continue) before its own travel_to, so the flag is set for
+	# the Continue travel; a later title travel with the flag clear is a New
+	# Game and must get a fresh world seed instead of the old save's.
+	if prev_path.ends_with("title.tscn") and not _save_applied:
+		_fresh_world_seed()
+	_save_applied = false
+	if should_autosave_travel(prev_path, scene_path):
+		autosave()
+
+
+## Seamless-edge travel (the walk-off edge guard and the E-at-signpost
+## fallback): the scene swap rides the lazily attached TransitionManager's fade
+## (ensure_instance attaches one on the tree root when missing, so an E before
+## the guard's first _process tick or an area without exits still gets the TM
+## path). travel_to()'s side effects (seed rules + autosave via _begin_travel)
+## are kept and Game.pending_spawn is left for the caller to set (the walk-off
+## path fills it from the exit's target_spawn). Travel is IGNORED while the TM
+## is mid-fade, and is_traveling is held for the whole TM fade, so a second
+## E/door/walk-off cannot double-travel. Falls back to the legacy travel_to()
+## only when the tree is unavailable.
+func travel_to_seamless(scene_path: String) -> void:
+	if is_traveling:
+		return
+	if get_tree() == null:
+		travel_to(scene_path)
+		return
+	var tm := TransitionManager.ensure_instance(get_tree())
+	if tm == null:
+		travel_to(scene_path)
+		return
+	if tm.is_transitioning:
+		return # the TM fade owns the screen: this travel is ignored
+	_begin_travel(scene_path)
+	is_traveling = true
+	if get_tree() != null and get_tree().root.has_node("Fishing"):
+		get_tree().root.get_node("Fishing").reset()
+	tm.fade_to_area({"scene": scene_path})
+	# Hold is_traveling until the fade-in completes (the TM releases its own
+	# is_transitioning guard on the same frame the fade-in tween ends).
+	while is_instance_valid(tm) and tm.is_transitioning and get_tree() != null:
+		await get_tree().process_frame
 	is_traveling = false
 
 
