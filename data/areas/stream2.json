@@ -199,6 +199,10 @@
 		"start_hour": 5.0,
 		"end_hour": 8.0
 	},
+	"exits": [
+		{"id": "to_town", "min_x": 9.35, "max_x": 11.85, "min_z": 6.15, "max_z": 8.65, "outward_dir": [0.8, 0.6], "target_scene": "res://game/scenes/town.tscn", "target_spawn": [-54.0, 0.3, -2.8], "open": true},
+		{"id": "to_stairstep_falls", "min_x": -17.4, "max_x": -14.9, "min_z": 5.75, "max_z": 8.25, "outward_dir": [-1.0, 0.0], "target_scene": "res://game/scenes/cascade_steps.tscn", "target_spawn": [-5.0, 0.55, 6.0], "open": true}
+	],
 	"signposts": [
 		{"id": "to_town", "label": "Cedar Town", "pos": [10.6, 0.25, 7.4], "target_area": "town", "target_scene": "res://game/scenes/town.tscn", "model": "res://game/assets/models/signpost.glb", "target_height_m": 2.1, "rot_y": -90.0},
 		{"id": "to_stairstep_falls", "label": "Stairstep Falls", "pos": [-17.5, 1.1, 7.0], "target_area": "cascade_steps", "target_scene": "res://game/scenes/cascade_steps.tscn", "target_spawn": [0.0, 0.55, 6.2], "status": "open", "direction": "W", "model": "res://game/assets/models/signpost_w.glb", "target_height_m": 2.1, "rot_y": -90.0}
