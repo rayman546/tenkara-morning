@@ -886,6 +886,27 @@ static func water_material(color: Color, kind: String) -> ShaderMaterial:
 		"wave_normal_x_stretch",
 		1.0 if is_pond else float(look.get("water_wave_normal_x_stretch", 0.4))
 	)
+	# Depth gradient, shoreline foam and shallow caustics (water-rework
+	# 5.1/5.3/5.4): the caustic/foam tile (G = foam collar, R = caustics) is
+	# bound when present; depth_range/feather_depth/foam_width/caustic_* come
+	# from data/look.json, foam_width per kind (streams get the wider broken
+	# streaks).
+	var cf_tex_path := "res://game/assets/textures/water/caustic_foam.png"
+	if ResourceLoader.exists(cf_tex_path):
+		var cf_tex: Variant = load(cf_tex_path)
+		if cf_tex is Texture2D:
+			sm.set_shader_parameter("caustic_foam_tex", cf_tex)
+	sm.set_shader_parameter("depth_range", float(look.get("water_depth_range", 1.5)))
+	sm.set_shader_parameter("feather_depth", float(look.get("water_feather_depth", 0.08)))
+	sm.set_shader_parameter(
+		"foam_width",
+		float(look.get("water_foam_width_pond" if is_pond else "water_foam_width_stream", 0.17))
+	)
+	sm.set_shader_parameter("foam_scale", float(look.get("water_foam_scale", 1.6)))
+	sm.set_shader_parameter("foam_strength", float(look.get("water_foam_strength", 0.9)))
+	sm.set_shader_parameter("caustic_depth", float(look.get("water_caustic_depth", 0.4)))
+	sm.set_shader_parameter("caustic_strength", float(look.get("water_caustic_strength", 0.55)))
+	sm.set_shader_parameter("caustic_scale", float(look.get("water_caustic_scale", 1.2)))
 	# Moon (water-rework 5.5): colour/disc/column tunables per kind; the
 	# clock-driven moon_glow and the fixed moon_direction are pushed by
 	# apply_daylight() into every registered water material.
