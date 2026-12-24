@@ -5065,6 +5065,9 @@
     "fish_sea_bass_t4": 0.1,
     "fish_shiner_t1": 0.5
   },
+  "exits": [
+    {"id": "to_circumference_pond", "min_x": -12.9, "max_x": -10.4, "min_z": 4.75, "max_z": 7.25, "outward_dir": [-1.0, 0.0], "target_scene": "res://game/scenes/circumference_pond.tscn", "target_spawn": [9.0, 0.3, -3.0], "open": true}
+  ],
   "signposts": [
   {
     "id": "to_circumference_pond",
