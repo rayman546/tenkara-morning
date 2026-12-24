@@ -20,6 +20,6 @@
     "grep -qi 'reed_marsh' docs/art/look-notes/edge-transitions.md",
     "grep -qi 'ping-pong\\|bounce\\|deadlock\\|freeze' docs/art/look-notes/edge-transitions.md"
   ],
-  "review": false,
+  "review": true,
   "max_attempts": 2
 }

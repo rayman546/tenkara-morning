@@ -3,7 +3,9 @@
   "title": "Verify budget gates and add perf regression test (instance only if over gate)",
   "size": "M",
   "worker": "tomato",
-  "deps": ["perf-probe"],
+  "deps": [
+    "perf-probe"
+  ],
   "owns": [
     "game/scripts/area_base.gd",
     "tests/test_zone_perf_config.gd",
@@ -24,6 +26,6 @@
     "test:tests/test_cascade_steps.gd",
     "test:tests/test_terraced_pool.gd"
   ],
-  "review": false,
+  "review": true,
   "max_attempts": 2
 }

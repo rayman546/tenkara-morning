@@ -22,6 +22,6 @@
     "test:tests/test_scene_look.gd",
     "test:tests/test_cascade_steps.gd"
   ],
-  "review": false,
+  "review": true,
   "max_attempts": 2
 }

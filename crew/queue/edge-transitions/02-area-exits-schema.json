@@ -28,6 +28,6 @@
     "test:tests/test_zone_wiring.gd",
     "test:tests/test_town_barriers.gd"
   ],
-  "review": false,
+  "review": true,
   "max_attempts": 2
 }

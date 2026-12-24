@@ -18,6 +18,6 @@
   "checks": [
     "test:tests/test_transition_manager.gd"
   ],
-  "review": false,
+  "review": true,
   "max_attempts": 2
 }

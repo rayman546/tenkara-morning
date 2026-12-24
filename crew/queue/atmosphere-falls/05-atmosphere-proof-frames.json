@@ -4,7 +4,9 @@
   "size": "M",
   "worker": "tomato",
   "vision": true,
-  "deps": ["local-mist-and-dapple"],
+  "deps": [
+    "local-mist-and-dapple"
+  ],
   "owns": [
     "docs/art/look-notes/atmosphere-falls.md"
   ],
@@ -19,6 +21,6 @@
     "grep -qi 'cascade_steps' docs/art/look-notes/atmosphere-falls.md",
     "grep -qi 'god ray\\|shaft' docs/art/look-notes/atmosphere-falls.md"
   ],
-  "review": false,
+  "review": true,
   "max_attempts": 2
 }

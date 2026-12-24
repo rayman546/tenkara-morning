@@ -3,7 +3,10 @@
   "title": "Add canopy god-ray fans, localized FogVolume plunge mist, and subtle dapple",
   "size": "M",
   "worker": "tomato",
-  "deps": ["god-rays-kit", "cascade-falls-crest"],
+  "deps": [
+    "god-rays-kit",
+    "cascade-falls-crest"
+  ],
   "owns": [
     "game/scripts/area_base.gd",
     "game/scripts/world/scene_look.gd",
@@ -29,6 +32,6 @@
     "test:tests/test_look_ground.gd",
     "test:tests/test_cascade_falls.gd"
   ],
-  "review": false,
+  "review": true,
   "max_attempts": 2
 }

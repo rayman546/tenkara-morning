@@ -3,7 +3,9 @@
   "title": "Upgrade cascade_steps waterfalls with curved crest, two-layer sheet, and plunge foam",
   "size": "M",
   "worker": "tomato",
-  "deps": ["rock-highlights-wetness"],
+  "deps": [
+    "rock-highlights-wetness"
+  ],
   "owns": [
     "game/scripts/area_base.gd",
     "tests/test_cascade_falls.gd"
@@ -21,6 +23,6 @@
     "test:tests/test_no_traps.gd",
     "test:tests/test_zones_walkable.gd"
   ],
-  "review": false,
+  "review": true,
   "max_attempts": 2
 }

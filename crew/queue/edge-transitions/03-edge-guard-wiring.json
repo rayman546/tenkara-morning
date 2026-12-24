@@ -3,7 +3,10 @@
   "title": "Wire 3-state walk-off edge guard, interpolation reset, and preload",
   "size": "M",
   "worker": "tomato",
-  "deps": ["transition-manager", "area-exits-schema"],
+  "deps": [
+    "transition-manager",
+    "area-exits-schema"
+  ],
   "owns": [
     "game/scripts/area_base.gd",
     "game/scripts/game.gd",
@@ -24,6 +27,6 @@
     "test:tests/test_zone_wiring.gd",
     "test:tests/test_save_fix.gd"
   ],
-  "review": false,
+  "review": true,
   "max_attempts": 2
 }

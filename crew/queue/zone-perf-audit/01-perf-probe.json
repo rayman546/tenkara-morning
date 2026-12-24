@@ -25,6 +25,6 @@
     "grep -qi 'cascade_steps' docs/art/look-notes/zone-perf-audit.md",
     "grep -qi 'draw' docs/art/look-notes/zone-perf-audit.md"
   ],
-  "review": false,
+  "review": true,
   "max_attempts": 2
 }
