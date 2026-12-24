@@ -1,0 +1,24 @@
+{
+  "id": "water-r2-frames",
+  "title": "Re-capture and verify water-rework-r2 frames across calm and flowing waters",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": ["wire-water-kinds", "night-moon-and-ssr"],
+  "owns": [
+    "docs/art/look-notes/water-rework-r2.md"
+  ],
+  "context": [
+    "docs/art/look-notes/water-rework.md",
+    "tools/two-view",
+    "tools/gshot"
+  ],
+  "brief": "Capture fresh rendered frames via tools/two-view and tools/gshot for reed_marsh (spawn walk + wading shadow fishing view at (-9,-1)), circumference_pond (spawn walk), and stream2 (spawn + mid) at 08:00, 17:00, and 00:00 (plus SSR off/on A/B on reed_marsh at 08:00). OPEN EVERY IMAGE with your image reader and write honest notes in docs/art/look-notes/water-rework-r2.md covering: (1) Heron Reach and Circumference Pond now genuinely using the calm pond preset vs stream2's directional stream preset; (2) 00:00 night water: confirm white sun speckles are gone and check whether the moon disc/column actually appears cleanly on the water without a milky halo; (3) SSR off vs on contrast: can you now clearly see rippled islet/pier/tree reflections in the walking view?; (4) fish shadow readability in overhead view at (-9,-1) across 08:00/17:00/00:00. Do NOT modify game code or data in this job.",
+  "checks": [
+    "test -f docs/art/look-notes/water-rework-r2.md",
+    "grep -qi 'moon' docs/art/look-notes/water-rework-r2.md",
+    "grep -qi 'ssr' docs/art/look-notes/water-rework-r2.md"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

@@ -1,0 +1,32 @@
+{
+  "id": "night-moon-and-ssr",
+  "title": "Fade sun glitter at night, aim moon onto water, boost rippled SSR",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [],
+  "owns": [
+    "game/shaders/water.gdshader",
+    "data/daylight.json",
+    "data/look.json",
+    "tests/test_water_rework.gd",
+    "tests/test_moon_glow.gd"
+  ],
+  "context": [
+    "game/shaders/water.gdshader",
+    "data/daylight.json",
+    "data/look.json",
+    "docs/art/look-notes/water-rework.md",
+    "tests/test_water_rework.gd",
+    "tests/test_moon_glow.gd"
+  ],
+  "brief": "Fix two visual gaps from docs/art/look-notes/water-rework.md. (1) In game/shaders/water.gdshader line ~324-325, sun glitter and sun_band are still multiplied by daylight_mul (floor 0.08), leaving uniform white speckles across midnight water that eat the moon reflection. Gate BOTH the sun sparkle term AND the sun_band term by clamp(1.0 - moon_glow, 0.0, 1.0) so daytime sun glitter smoothly clears out as moon_glow ramps up at dusk (18:30-19:30), while keeping subtle sky Fresnel lift. (2) Fix moon visibility on flat water from the low walking camera (~25-32 deg pitch looking north/-Z): a flat horizontal plane reflects a camera ray (-V) to roughly vec3(0.0, sin(pitch), -cos(pitch))! In data/daylight.json tune moon_direction to a normalized direction whose reflection actually lands across the mid-pond water surface in reed_marsh / circumference_pond (e.g. around [-0.12, 0.36, -0.92] normalized, elevation ~21 deg — verify the exact math in the test!). Slightly soften/widen pond moon disc (water_moon_disc_cos_pond ~0.9965, softness ~0.003) and keep core moon emission <= 1.15 so AgX pre-tonemap Glow never blooms into a milky halo. (3) Boost water_ssr_strength_pond slightly (e.g. 0.55 -> 0.85) and water_ssr_strength_stream (0.4 -> 0.52) and slightly deepen water_pond_darken (0.4 -> 0.52) so rippled Octopath-style reflections of reed islets, pier, trees and angler read clearly at a glance in the walking view while fishing_view_mix still damps SSR in overhead fishing view. (4) Update/extend tests/test_water_rework.gd and tests/test_moon_glow.gd verifying shader gates sun sparkle/band by (1.0 - moon_glow), moon_direction reflects into the camera's forward water view, and moon_core <= 1.15.",
+  "checks": [
+    "test:tests/test_water_rework.gd",
+    "test:tests/test_moon_glow.gd",
+    "test:tests/test_look_water.gd",
+    "test:tests/test_sun_path.gd",
+    "test:tests/test_shadow_visuals.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

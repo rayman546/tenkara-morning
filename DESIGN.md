@@ -378,7 +378,7 @@ for Topher to judge.
   meshes. GI starts with sky ambient + SSAO + baked vertex AO.
 - Occlusion: screen-space dithered cutout "bubble" (tuning default 40% normalized ellipse; per-area
   `occlusion_screen_fraction`, interior test uses 0.22).
-- **Budgets (1440p60 on RX 6700 XT): <= 1,000,000 triangles/scene (town target < 900,000), <= 450 draw calls, GPU <= 12 ms**, 1 shadowed sun + <= 2 local shadowed lights, FXAA or 2× MSAA (no TAA).
+- **Budgets (1440p60 on RX 6700 XT): hard gates GPU <= 12 ms, <= 450 draw calls, 1 shadowed sun + <= 2 local shadowed lights, FXAA or 2× MSAA (no TAA). Soft geometry guides (not hard blockers): unique scene triangles <= 1,000,000; total rendered primitives incl. shadow cascades (`RENDER_TOTAL_PRIMITIVES_IN_FRAME`) <= 3,000,000** — investigate only if GPU ms or draw calls spike. `[Topher 2026-12-24: avoid stripping Octopath detail for an artificial 1M rendered-prim cap]`
 - Blendkit flat colours need dark albedos (~0.15–0.30/channel) because `sun_energy` 9.5, or they glow
   white; rocks/ground usually take game shaders (`SceneLook.rock_material()`/`ground_material()`).
 

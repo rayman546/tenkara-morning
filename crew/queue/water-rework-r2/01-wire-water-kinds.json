@@ -1,0 +1,36 @@
+{
+  "id": "wire-water-kinds",
+  "title": "Read optional kind on waters[] bodies so ponds use pond preset",
+  "size": "S",
+  "worker": "msi",
+  "deps": [],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "data/areas/reed_marsh.json",
+    "data/areas/circumference_pond.json",
+    "data/areas/terraced_pool.json",
+    "data/areas/cascade_steps.json",
+    "tests/test_water_kinds.gd",
+    "tests/test_water_kinds.gd.uid"
+  ],
+  "context": [
+    "game/scripts/area_base.gd",
+    "game/scripts/world/scene_look.gd",
+    "data/areas/reed_marsh.json",
+    "data/areas/circumference_pond.json",
+    "data/areas/terraced_pool.json",
+    "data/areas/cascade_steps.json",
+    "docs/art/look-notes/water-rework.md"
+  ],
+  "brief": "Bug from water-rework look notes: area_base.gd:3711 hard-codes 'stream' in SceneLook.water_material(color, 'stream') for every waters[] body, so Heron Reach, Circumference Pond and Cloudstep Pool never get the calm 'pond' preset. Work test-first. (1) In game/scripts/area_base.gd around line 3711 change 'stream' to var w_kind := str(w.get('kind', 'stream')) (validating only 'pond' or 'stream', defaulting unknown values to 'stream') and pass w_kind to SceneLook.water_material(color, w_kind). (2) Set 'kind': 'pond' on: reed_marsh.json waters[id='marsh'], circumference_pond.json waters[id='pond'], terraced_pool.json waters[id='pool'], and cascade_steps.json waters[id='pool'] (leave upper/mid/low in cascade_steps and all of stream2 as default stream). (3) Write tests/test_water_kinds.gd asserting: all four pond bodies carry 'kind': 'pond', stream2 and cascade_steps upper/mid/low stay stream, and instantiating SceneLook.water_material with pond vs stream produces distinct flow_speed (0.0 vs >0), moon_disc_cos, and ssr_strength.",
+  "checks": [
+    "test:tests/test_water_kinds.gd",
+    "test:tests/test_water_rework.gd",
+    "test:tests/test_reed_marsh.gd",
+    "test:tests/test_terraced_pool.gd",
+    "test:tests/test_cascade_steps.gd",
+    "test:tests/test_stream2_water.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
