@@ -5,7 +5,8 @@
   "worker": "tomato",
   "vision": true,
   "deps": [
-    "local-mist-and-dapple"
+    "local-mist-and-dapple",
+    "local-mist-and-dapple-fix"
   ],
   "owns": [
     "docs/art/look-notes/atmosphere-falls.md"
