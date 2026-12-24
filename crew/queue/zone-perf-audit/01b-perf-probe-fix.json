@@ -1,0 +1,30 @@
+{
+  "id": "perf-probe-fix",
+  "title": "Fix-up: Measure real GPU ms, draw calls, unique tris, and rendered prims across zones",
+  "size": "M",
+  "worker": "tomato",
+  "owns": [
+    "tools/perf-probe",
+    "tools/perf_probe.gd",
+    "tools/perf_probe.gd.uid",
+    "docs/art/look-notes/zone-perf-audit.md"
+  ],
+  "context": [
+    "DESIGN.md",
+    "tools/gshot",
+    "tools/zone_sweep.gd",
+    "docs/art/look-notes/terrain-diet.md"
+  ],
+  "brief": "Fix the real bugs found by cloud review in perf_probe.gd and docs/art/look-notes/zone-perf-audit.md:\n1. Orchestrator approves warm-up = 60 frames (to exclude cold GPU clock / shader compile noise) \u2014 state that clearly in the report.\n2. Relabel the `RenderingServer.force_sync()` wall-time metric honestly as 'frame period (CPU+GPU sync, ms)' and stop claiming it drains the GPU (Godot 4 exposes no native GPU timestamp query here; add a clear note).\n3. Fix MultiMesh handling: treat `visible_instance_count < 0` as `instance_count` (never multiply by -1!), and skip zero-visible MultiMeshes in the draw-call proxy.\n4. Fix category attribution: stop the ancestor walk BEFORE the scene root so `ReedMarsh` doesn't match 'reed' and `CircumferencePond` doesn't match 'pond'.\n5. Fix `_count_shadow_lights`: check `light.is_visible_in_tree()` instead of `light.visible`.\n6. Orchestrator approves scene-geometry proxy attribution (labeled clearly as proxy): include a clean top-3 table by BOTH draw-call proxy AND unique tris, rerun `tools/perf-probe` once after these fixes, and update docs/art/look-notes/zone-perf-audit.md.",
+  "checks": [
+    "test -f docs/art/look-notes/zone-perf-audit.md",
+    "grep -qi 'terraced_pool' docs/art/look-notes/zone-perf-audit.md",
+    "grep -qi 'reed_marsh' docs/art/look-notes/zone-perf-audit.md",
+    "grep -qi 'cascade_steps' docs/art/look-notes/zone-perf-audit.md",
+    "grep -qi 'draw' docs/art/look-notes/zone-perf-audit.md"
+  ],
+  "review": true,
+  "max_attempts": 2,
+  "deps": [],
+  "base_branch": "crew/zone-perf-audit/perf-probe"
+}
