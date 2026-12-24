@@ -12,6 +12,20 @@ const _ROD_LINE_CFG_PATH := "res://data/rod_line.json"
 const _VIEW_BLEND_S := 0.7
 ## Scared fish-shadow dart time ("darts 0.8 m and fades before hiding").
 const _SHADOW_DART_S := 0.35
+## Walk-off edge guard (docs/design/2026-12-21 seamless edge research): the
+## 3-state machine that turns walking off an exit box into a TransitionManager
+## fade. DISARMED_ON_SPAWN until the angler is clear of every exit box, ARMED
+## once outside box + buffer, TRANSITIONING once a fade fired (never fires twice).
+enum EdgeGuardState { DISARMED_ON_SPAWN, ARMED, TRANSITIONING }
+## Arming buffer (metres): the guard arms only once the angler is farther than
+## this from EVERY exit trigger box (open and closed alike).
+const EDGE_BUFFER_M := 1.5
+## Preload range (metres): open exits within this distance of the angler get
+## TransitionManager.preload_scene() (its own cap: MAX_IN_FLIGHT = 2).
+const EDGE_PRELOAD_RANGE_M := 8.0
+## Outward-motion threshold: the movement direction dotted with the exit's
+## outward_dir must be strictly greater than this to trigger a walk-off.
+const EDGE_OUTWARD_DOT_MIN := 0.2
 
 
 ## Camera-facing ribbon mesh. This engine build does NOT bind
@@ -33,6 +47,12 @@ class RibbonMesh extends ImmediateMesh:
 @export var area_id: String = "stream2"
 
 var _angler: Angler = null
+## Walk-off edge guard state: starts DISARMED_ON_SPAWN, arms once the angler
+## is outside every exit box + EDGE_BUFFER_M, TRANSITIONING once a fade fired.
+var _edge_guard_state: int = EdgeGuardState.DISARMED_ON_SPAWN
+## Exit trigger boxes from the area data ("exits"): {id, min_x, max_x, min_z,
+## max_z, outward_dir, target_scene, target_spawn, open}.
+var _exits: Array[Dictionary] = []
 var _camera: Camera3D = null
 var _cam_offset: Vector3 = Vector3(0.0, 4.2, 6.0)
 var _cam_look_y: float = 0.85
@@ -260,6 +280,7 @@ func _ready() -> void:
 	_build_lights(data)
 	_build_signposts(data)
 	_build_doors(data)
+	_load_exits(data)
 	if not interior:
 		_build_current_seams(data)
 	_build_camp_chair(data)
@@ -323,6 +344,7 @@ func _input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_tick_world_clock(delta)
+	_update_edge_guard()
 	if _angler == null or _camera == null:
 		return
 	_update_occlusion_uniform()
@@ -1038,7 +1060,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				if sp.has("target_spawn") and typeof(sp["target_spawn"]) == TYPE_ARRAY \
 						and (sp["target_spawn"] as Array).size() == 3:
 					Game.pending_spawn = _arr_vec3(sp["target_spawn"])
-				Game.travel_to(str(sp.get("target_scene", "res://game/scenes/town.tscn")))
+				# Seamless edge: the E-at-signpost fallback rides the attached
+				# TransitionManager fade when one exists, else the legacy fade.
+				Game.travel_to_seamless(str(sp.get("target_scene", "res://game/scenes/town.tscn")))
 				get_viewport().set_input_as_handled()
 			return
 		var door := _nearest_door()
@@ -1707,6 +1731,131 @@ func _nearest_door(max_dist: float = 2.0) -> Dictionary:
 ## Every door in the area (headless checks read this).
 func get_doors() -> Array[Dictionary]:
 	return _doors
+
+
+## Loads the walk-off exit trigger boxes from the area data ("exits"; empty
+## when the area carries none — signposts stay the E fallback either way).
+func _load_exits(data: Dictionary) -> void:
+	_exits.clear()
+	for raw in data.get("exits", []):
+		if typeof(raw) == TYPE_DICTIONARY:
+			_exits.append(raw as Dictionary)
+
+
+## Walk-off edge guard: advance the 3-state machine. EVERY frame (spawn,
+## disarmed, armed, trigger) also asks the attached TransitionManager to
+## preload the open exits within EDGE_PRELOAD_RANGE_M. A trigger returned by
+## _edge_guard_step() rides the shared seamless travel path: the exit's
+## target_spawn becomes Game.pending_spawn (consumed by the destination's
+## _spawn_angler), then Game.travel_to_seamless() runs the travel side effects
+## (autosave) + the TransitionManager fade and holds is_traveling for the whole
+## fade. Never fires twice: the TRANSITIONING state, is_traveling and the
+## TransitionManager's own is_transitioning guard all block re-fires.
+func _update_edge_guard() -> void:
+	if _angler == null or _exits.is_empty() or get_tree() == null:
+		return
+	var pos_xz := Vector2(_angler.global_position.x, _angler.global_position.z)
+	var vel_xz := Vector2.ZERO
+	if _angler.is_moving:
+		vel_xz = _angler.facing
+	var tm := TransitionManager.ensure_instance(get_tree())
+	_preload_exits_near(pos_xz, tm)
+	# A travel or a TM fade owns the screen: skip arming AND triggering (the
+	# preload above may keep running). Triggering here mid-fade would clobber
+	# Game.pending_spawn (travel_to_seamless ignores the travel anyway) and
+	# flip the guard to TRANSITIONING, permanently deadening a walk-off exit
+	# triggered during the fade-in.
+	if Game.is_traveling or tm.is_transitioning:
+		return
+	var trigger := _edge_guard_step(pos_xz, vel_xz)
+	if trigger.is_empty():
+		return
+	var ts: Variant = trigger.get("target_spawn", null)
+	if typeof(ts) == TYPE_ARRAY and (ts as Array).size() == 3:
+		Game.pending_spawn = _arr_vec3(ts as Array)
+	Game.travel_to_seamless(str(trigger.get("target_scene", "")))
+
+
+## Pure step of the 3-state guard (no tree/scene access, so headless tests
+## drive it by hand): DISARMED_ON_SPAWN arms once outside every box + buffer;
+## ARMED returns the exit dict that triggers this frame (open exits only, only
+## outward motion) and flips to TRANSITIONING — later steps return {} forever
+## (never double-fires). Returns {} when this frame triggers nothing.
+func _edge_guard_step(pos_xz: Vector2, vel_xz: Vector2) -> Dictionary:
+	match _edge_guard_state:
+		EdgeGuardState.DISARMED_ON_SPAWN:
+			if is_armed_outside_exits(pos_xz, _exits, EDGE_BUFFER_M):
+				_edge_guard_state = EdgeGuardState.ARMED
+		EdgeGuardState.ARMED:
+			var trigger := first_edge_trigger_exit(pos_xz, vel_xz, _exits)
+			if not trigger.is_empty():
+				_edge_guard_state = EdgeGuardState.TRANSITIONING
+				return trigger
+	return {}
+
+
+## Preload every open exit's target scene within EDGE_PRELOAD_RANGE_M (the
+## TransitionManager caps concurrent loads at MAX_IN_FLIGHT on its own).
+func _preload_exits_near(pos_xz: Vector2, tm: TransitionManager) -> void:
+	for raw in _exits:
+		if not (raw is Dictionary):
+			continue
+		var exit := raw as Dictionary
+		if bool(exit.get("open", false)) != true:
+			continue
+		if exit_box_dist(pos_xz.x, pos_xz.y, exit) <= EDGE_PRELOAD_RANGE_M:
+			tm.preload_scene(str(exit.get("target_scene", "")))
+
+
+## Horizontal distance from (x, z) to the exit trigger box (0.0 inside).
+static func exit_box_dist(x: float, z: float, exit: Dictionary) -> float:
+	var cx := clampf(x, float(exit.get("min_x", 0.0)), float(exit.get("max_x", 0.0)))
+	var cz := clampf(z, float(exit.get("min_z", 0.0)), float(exit.get("max_z", 0.0)))
+	return Vector2(x - cx, z - cz).length()
+
+
+## True when (x, z) lies inside the exit trigger box.
+static func exit_box_contains(x: float, z: float, exit: Dictionary) -> bool:
+	return x >= float(exit.get("min_x", 0.0)) and x <= float(exit.get("max_x", 0.0)) \
+			and z >= float(exit.get("min_z", 0.0)) and z <= float(exit.get("max_z", 0.0))
+
+
+## True when (pos_xz) is farther than buffer_m from EVERY exit box (the
+## arming rule; closed boxes count too, so a spawn next to a locked gate never
+## arms straight onto the neighbouring open one).
+static func is_armed_outside_exits(pos_xz: Vector2, exits: Array, buffer_m: float) -> bool:
+	for raw in exits:
+		if raw is Dictionary and exit_box_dist(pos_xz.x, pos_xz.y, raw as Dictionary) <= buffer_m:
+			return false
+	return true
+
+
+## True when the movement direction points outward past EDGE_OUTWARD_DOT_MIN
+## (zero/stalled motion is never outward).
+static func is_outward_motion(vel_xz: Vector2, outward_dir: Vector2) -> bool:
+	if vel_xz.length_squared() < 0.0001:
+		return false
+	return vel_xz.normalized().dot(outward_dir) > EDGE_OUTWARD_DOT_MIN
+
+
+## The first OPEN exit whose box contains (pos_xz) and whose outward_dir the
+## motion satisfies (dot > EDGE_OUTWARD_DOT_MIN); {} when no exit may trigger.
+## Closed exits never trigger (Pillar 5: a closed exit is "not open yet").
+static func first_edge_trigger_exit(pos_xz: Vector2, vel_xz: Vector2, exits: Array) -> Dictionary:
+	for raw in exits:
+		if not (raw is Dictionary):
+			continue
+		var exit := raw as Dictionary
+		if bool(exit.get("open", false)) != true:
+			continue
+		if not exit_box_contains(pos_xz.x, pos_xz.y, exit):
+			continue
+		var od: Variant = exit.get("outward_dir", null)
+		if not (od is Array) or (od as Array).size() != 2:
+			continue
+		if is_outward_motion(vel_xz, Vector2(float((od as Array)[0]), float((od as Array)[1]))):
+			return exit
+	return {}
 
 
 func _build_pond_details(data: Dictionary) -> void:
@@ -4458,6 +4607,13 @@ func _spawn_angler(data: Dictionary) -> void:
 	_angler.bounds = data.get("bounds", {})
 	_angler.wade_bounds = data.get("wade_bounds", {})
 	add_child(_angler)
+	# Interpolation reset (seamless edge job): global_position FIRST, then
+	# reset_physics_interpolation() — never before. Without the reset the first
+	# physics frame interpolates from the pre-spawn position and drags the
+	# angler back across the previous area's edge. AreaBase is the scene root,
+	# so the freshly assigned local position IS the global position here.
+	_angler.global_position = _angler.position
+	_angler.reset_physics_interpolation()
 
 
 func _build_camera(data: Dictionary) -> void:
