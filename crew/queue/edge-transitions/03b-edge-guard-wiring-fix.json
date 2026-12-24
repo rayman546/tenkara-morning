@@ -1,0 +1,34 @@
+{
+  "id": "edge-guard-wiring-fix",
+  "title": "Fix-up: Wire 3-state walk-off edge guard, interpolation reset, and preload",
+  "size": "M",
+  "worker": "tomato",
+  "owns": [
+    "game/scripts/area_base.gd",
+    "game/scripts/game.gd",
+    "tests/test_edge_guard.gd",
+    "tests/test_edge_guard.gd.uid"
+  ],
+  "context": [
+    "game/scripts/world/transition_manager.gd",
+    "game/scripts/area_base.gd",
+    "game/scripts/game.gd",
+    "tests/test_area_exits.gd"
+  ],
+  "brief": "The reviewer asked for these changes:\n- `game/scripts/area_base.gd:_update_edge_guard()`: skip arming/triggering while `Game.is_traveling` or `tm.is_transitioning` (preload can remain separate). Currently the guard can overwrite `Game.pending_spawn` and switch to `TRANSITIONING` during an already-running fade, even though `travel_to_seamless()` ignores the travel. That clobbers E-signpost `pending_spawn` during fade-out and can permanently deaden a walk-off exit triggered during fade-in.\n- `game/scripts/game.gd:travel_to_seamless()`: use `TransitionManager.ensure_instance(get_tree())` (and use the returned instance) instead of only `root.get_node_or_null(\"TransitionManager\")`. Otherwise signpost travel before the guard's first `_process` tick, or in an area with no exits, silently falls back to the legacy fade instead of using the lazy TransitionManager wiring.\n- `tests/test_edge_guard.gd`: add coverage that a guard does not clobber `Game.pending_spawn` or flip state while a travel/TM fade is active, and pin the exact `dot == 0.2` boundary (current tests only cover 0.033 and ~0.196). Also worth covering E-signpost pending_spawn preservation through `travel_to_seamless()`.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nWire walk-off edge transitions into game/scripts/game.gd and game/scripts/area_base.gd using TransitionManager (without modifying project.godot: add a lazy TransitionManager child to Game.get_tree().root if missing via ensure_instance()). (1) Add a 3-state edge guard in area_base.gd: DISARMED_ON_SPAWN -> ARMED -> TRANSITIONING. On spawn, start DISARMED_ON_SPAWN; arm ONLY once the angler is outside every exit box plus a 1.5 m buffer. When ARMED, check open exits: trigger TransitionManager.fade_to_area(ex) only when inside the box AND moving toward the exit (outward velocity/input dot outward_dir > 0.2). Never trigger closed (open == false) exits (Pillar 5). (2) In _spawn_angler(), assign _angler.global_position FIRST, then call _angler.reset_physics_interpolation() SECOND (never before!). (3) When the angler comes within 8.0 m of an open exit, call TransitionManager.preload_scene(target_scene) (safe capped MAX_IN_FLIGHT=2). (4) Keep E-at-signpost travel working identically as a fallback (routing through TransitionManager fade if available, preserving Game.pending_spawn and save autosave). (5) Write tests/test_edge_guard.gd verifying: starts disarmed on spawn, stays disarmed inside exit+buffer, arms once outside, ignores closed exits, ignores brushing motion (dot <= 0.2), triggers on outward motion (dot > 0.2), and never double-fires.",
+  "checks": [
+    "test:tests/test_edge_guard.gd",
+    "test:tests/test_transition_manager.gd",
+    "test:tests/test_area_exits.gd",
+    "test:tests/test_zone_wiring.gd",
+    "test:tests/test_save_slot.gd",
+    "test:tests/test_save_new_zones.gd"
+  ],
+  "review": true,
+  "max_attempts": 2,
+  "deps": [
+    "transition-manager",
+    "area-exits-schema"
+  ],
+  "base_branch": "crew/edge-transitions/edge-guard-wiring"
+}
