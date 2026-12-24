@@ -5,7 +5,8 @@
   "worker": "tomato",
   "deps": [
     "god-rays-kit",
-    "cascade-falls-crest"
+    "cascade-falls-crest",
+    "god-rays-kit-fix"
   ],
   "owns": [
     "game/scripts/area_base.gd",

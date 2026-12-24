@@ -2,7 +2,7 @@
   "id": "rock-highlights-wetness",
   "title": "Lower rock light_tone ceiling and add splash wetness darkening uniform",
   "size": "S",
-  "worker": "msi",
+  "worker": "tomato",
   "deps": [],
   "owns": [
     "game/shaders/rock.gdshader",
