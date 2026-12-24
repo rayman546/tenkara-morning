@@ -157,3 +157,80 @@ Frame inventory (30 files, all opened): `shots/water-proof-frames/reed-marsh-h{8
 `shots/water-proof-frames/ssr-ab/{reed_marsh,stream2}_walk_ssr_{off,on}_{08,00}.png` (8),
 `shots/water-proof-frames/shadows/reed_marsh_{wade_walk_08,shadow_fishing_08,shadow_fishing_17,shadow_fishing_00}.png` (4).
 `shots/` is never committed; scenario JSONs for the two custom runs live in `.crew-scratch/`.
+
+## All Waters Verification (water-all-zones)
+
+Job "water-all-zones". Data-level tuning from §6 item 6 applied to `data/look.json`, then
+`circumference_pond`, `cascade_steps` and `terraced_pool` captured at 08:00 / 17:00 / 00:00 (clear,
+clock paused, natural bites off) in the default walking view, plus `tools/terraced_pool/zone_gates.py`.
+Runs: `GSHOT_FAST=1 GSHOT_TIMEOUT=240 tools/gshot .crew-scratch/water_all_zones/<zone>.json
+shots/water-all-zones` (3 runs, exit 0, no `WARN`/`TIMEOUT`; `EVAL null` lines are the harness echo of
+the eval steps). This worktree's gshot window renders 936×501 (Hyprland window rule), not 1280×720;
+gate frames were upscaled 936×501 → 1600×900 (LANCZOS) for `zone_gates.py`, which asserts that size.
+`data/look.json` changed (three keys only): `water_moon_disc_cos_pond` 0.995 → 0.999,
+`water_moon_column_strength` 0.3 → 0.55, `water_ssr_strength_stream` 0.3 → 0.4. Moon-core cap holds:
+disc ≤ 1.0 (max moon_color channel 1.0 × moon_glow ≤ 1.0), column core ≤ 0.55 × 1.45 ≈ 0.80
+(`water.gdshader:225-226`, `wave_ripple` clamped 0..1) — both ≤ 1.15; no milky halo in any night frame.
+All nine PNGs opened with the image reader; one line per frame. Labels: **TESTED** = run exited 0 and
+the frame was opened.
+
+### Frames opened — circumference_pond (walking view, spawn)
+
+- `circumference_pond_0800.png` — TESTED. Bright teal pond, dense fine white speckle over the whole
+  surface, stepping stones, bridge and pier reading; no flat slab; no moon (day).
+- `circumference_pond_1700.png` — TESTED. Darker teal water, speckle retained, warm light on bank/bridge.
+- `circumference_pond_night.png` — TESTED. Dark slate-teal pond with uniform scattered white speckles;
+  faint warm lantern bleed left of centre on the water; **no readable moon disc or column** in the walk
+  view (same as the proof zones); no halo.
+
+### Frames opened — cascade_steps (walking view, spawn)
+
+- `cascade_steps_0800.png` — TESTED. Three stacked pale falls slabs above a large round pool; pool reads
+  mid blue-grey with dense speckle; falls slabs read as flat pale bands, no crest geometry (known
+  non-goal); no halo.
+- `cascade_steps_1700.png` — TESTED. Pool dark with speckle; falls slabs cool pale against warm-lit
+  stone walls; directional relief not readable from this walk angle.
+- `cascade_steps_night.png` — TESTED. Near-black scene; falls faintly lit, pool dark slate with uniform
+  speckle; warm lantern bottom-left; no disc/column, no halo.
+
+### Frames opened — terraced_pool (walking view, spawn)
+
+- `terraced_pool_0800.png` — TESTED. Wide pale blue-grey channel behind the bridge, dense speckle;
+  warm-lit bank wall; an orange DOF-smear figure (the angler at spawn, foreground blur) centre-frame —
+  present at all three hours, not water-related; no halo.
+- `terraced_pool_1700.png` — TESTED. Channel darker with speckle + faint bright streak right of the
+  bridge; warm wall light; same smear figure.
+- `terraced_pool_night.png` — TESTED. Dark channel with sparse speckle and a faint cool sheen band;
+  lit lantern post left; no disc/column, no halo.
+
+### zone_gates (terraced_pool, upscaled frames)
+
+`python3 tools/terraced_pool/zone_gates.py shots/water-all-zones/gates terraced_pool` → 6 PASS / 2 FAIL:
+`0800_warm_cast_R-B_in_20..42` = 43.8 and `0800_angler_maxchan<=205` = 228.5. **Pre-existing, not from
+the tuning:** an A/B re-capture of the 08:00 frame with `water_ssr_strength_stream` reverted to 0.3
+(`shots/water-all-zones/ab-ssr030/`, same 17:00/night frames) prints byte-identical gate stats
+(std=53.8, R-B=43.8, angler=228.5), so both failures are unchanged by the three look.json values.
+They are environmental: the gate was authored against native 1600×900 captures (this worktree renders
+936×501), the warm-cast box includes the strong dawn sky, and the angler box lands on the DOF-smear
+figure/bridge pixels. Night gates pass strongly (warm lantern 71570 px ≥ 250, mean 38.8 ≥ 22).
+
+### Findings and remaining gaps
+
+1. The three moon/SSR tweaks are in and test-clean: all eight required suites pass
+   (`test_water_rework` 8/0, `test_look_water` 5/0, `test_water_seams` 3/0, `test_stream2_water` 7/0,
+   `test_moon_glow` 6/0, `test_sun_path` 11/0, `test_two_view_camera` 10/0, `test_shadow_visuals` 6/0,
+   no `SCRIPT ERROR`; the `ERROR: … leaked at exit` blocks are the usual shutdown noise).
+2. Night speckle still eats the moon everywhere: all three zones show the uniform glitter field at
+   00:00 and no disc/column in the walk view. Damping glitter at night needs a code change (gate
+   glitter by `moon_glow`), outside this job's file list — left as the top remaining gap, same as §6.
+3. The pond preset is still unwired (`area_base.gd:3711` hard-codes `"stream"` for every `waters[]`
+   body), so `water_moon_disc_cos_pond`/pond SSR only reach zones built through `_build_pond_details`
+   (`water_shape: "pond"`); the three zones here keep stream presets. Code change, not data.
+4. Primitive/frame observations: cascade_steps draws its falls as three stacked pale slabs over one
+   round pool box (no crest relief from the walk view); terraced_pool is one wide channel box;
+   circumference_pond one lobe field. No z-fighting, no NaN flashes, no doubled sprites in any frame;
+   frames are 936×501 in this worktree (see above).
+5. Frame inventory (9 files, all opened): `shots/water-all-zones/<zone>_{0800,1700,night}.png` for
+   `circumference_pond`, `cascade_steps`, `terraced_pool`; gate copies under `shots/water-all-zones/gates/`
+   and the A/B under `shots/water-all-zones/ab-ssr030/` + `ab-gates/`; scenarios in
+   `.crew-scratch/water_all_zones/`. `shots/` is never committed.
