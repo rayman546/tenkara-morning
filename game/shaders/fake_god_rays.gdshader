@@ -49,10 +49,13 @@ void fragment() {
 	float n = value_noise(vec2(x * 3.0, v_uv.y * 2.5 + TIME * sway_speed * 0.4));
 
 	// Contrast carves the bright core out of the noise: high contrast =
-	// thin crisp shafts, low contrast = broad soft haze. The floor keeps the
-	// smoothstep edges distinct at ray_contrast == 0 (equal edges are
-	// undefined in GLSL).
-	float ray = smoothstep(1.0 - max(ray_contrast, 0.001), 1.0, n);
+	// thin crisp shafts, low contrast = broad soft haze. The band width is
+	// 1 - 0.99 * ray_contrast, so ray_contrast == 0 gives the full 0..1 ramp
+	// (smoothstep(0, 1, n) = broad soft haze) and ray_contrast == 1 narrows
+	// to a 0.01-wide spike. The smoothstep edges never coincide, and the
+	// clamp keeps out-of-range values from degenerating them.
+	float band = 1.0 - 0.99 * clamp(ray_contrast, 0.0, 1.0);
+	float ray = smoothstep(1.0 - band, 1.0, n);
 
 	// Side-edge softness: fades to zero along both quad borders. The right
 	// edge is written as 1.0 - smoothstep(1.0 - s, 1.0, x) because GLSL
@@ -70,6 +73,9 @@ void fragment() {
 	float near = smoothstep(near_fade_start, max(near_fade_end, near_fade_start + 0.001), -VERTEX.z);
 
 	float alpha = ray * edge * len * near * intensity;
-	ALBEDO = ray_color.rgb * alpha;
+	// blend_add multiplies source RGB by src.a itself, so ALBEDO is emitted
+	// unpremultiplied; premultiplying here would square alpha (ray_color *
+	// alpha^2) and make intensity non-linear.
+	ALBEDO = ray_color.rgb;
 	ALPHA = alpha;
 }

@@ -48,14 +48,19 @@ static func _code_without_comments(code: String) -> String:
 	return out
 
 
-func test_god_rays_shader_loads_and_compiles(t) -> void:
+func test_god_rays_shader_loads_with_expected_modes(t) -> void:
+	# NOTE: ResourceLoader.load() only parses the source into a Shader
+	# resource; under the headless dummy renderer the GLSL is NOT actually
+	# compiled, so "loads" does not prove the fragment shader compiles on a
+	# real GPU. Everything asserted here is a static source check (on the
+	# comment-stripped code, so documentation text cannot satisfy them).
 	t.assert_true(ResourceLoader.exists(GOD_RAYS_SHADER_PATH), "%s must exist" % GOD_RAYS_SHADER_PATH)
 	var sh := ResourceLoader.load(GOD_RAYS_SHADER_PATH) as Shader
-	t.assert_true(sh != null, "%s must load as a Shader (compiles cleanly)" % GOD_RAYS_SHADER_PATH)
+	t.assert_true(sh != null, "%s must load as a Shader resource" % GOD_RAYS_SHADER_PATH)
 	if sh == null:
 		return
 	t.assert_eq(sh.resource_path, GOD_RAYS_SHADER_PATH, "shader must be loaded from %s" % GOD_RAYS_SHADER_PATH)
-	var code := sh.code
+	var code := _code_without_comments(sh.code)
 	t.assert_true(code.contains("shader_type spatial"), "god-rays shader must be shader_type spatial")
 	for mode in ["blend_add", "depth_draw_never", "cull_disabled", "unshaded", "shadows_disabled", "fog_disabled"]:
 		t.assert_true(code.contains(mode), "god-rays render_mode must contain '%s'" % mode)
@@ -70,9 +75,11 @@ func test_god_rays_shader_uses_zero_texture_reads(t) -> void:
 	t.assert_true(not code.contains("sampler2D"), "god-rays shader must declare no sampler2D uniforms")
 	t.assert_true(not code.contains("hint_depth_texture"), "god-rays shader must not read the depth buffer (hint_depth_texture)")
 	t.assert_true(not code.contains("hint_screen_texture"), "god-rays shader must not read a screen texture (hint_screen_texture)")
-	t.assert_true(not code.contains("texture("), "god-rays shader must not call texture() anywhere")
-	for fn in ["textureLod", "textureGrad", "textureProj"]:
-		t.assert_true(not code.contains(fn + "("), "god-rays shader must not call %s() anywhere" % fn)
+	# Match texture*() broadly (texture, textureLod, textureCube, textureTV,
+	# textureProj, ...) so no sampler family slips through.
+	var rx := RegEx.new()
+	rx.compile("texture\\w*\\(")
+	t.assert_true(rx.search(code) == null, "god-rays shader must not call any texture*() function (regex texture\\w*\\()")
 
 
 func test_god_rays_shader_exposes_documented_uniforms(t) -> void:
@@ -138,8 +145,8 @@ func test_god_rays_fades_use_defined_godot_math(t) -> void:
 			"near-camera fade must use negated view depth (-VERTEX.z): Godot view space runs along negative Z, so VERTEX.z is 0 (and the fade dead) for every visible fragment")
 	t.assert_true(not code.contains("smoothstep(1.0, 1.0 -"),
 			"right-edge fade must not call smoothstep with edge0 > edge1 (undefined in GLSL)")
-	t.assert_true(code.contains("max(ray_contrast, 0.001)"),
-			"ray smoothstep must guard ray_contrast == 0 (max(ray_contrast, 0.001)) so the smoothstep edges never coincide")
+	t.assert_true(code.contains("1.0 - 0.99 * clamp(ray_contrast, 0.0, 1.0)"),
+			"ray_contrast must map to band width 1 - 0.99 * clamp(ray_contrast, 0, 1): 0 gives the full-range broad-haze ramp, 1 a 0.01-wide spike, and the smoothstep edges never coincide")
 
 
 func test_god_rays_probe_alpha_is_nonzero_mid_quad_and_zero_at_fades(t) -> void:
@@ -185,6 +192,25 @@ func test_god_rays_probe_alpha_is_nonzero_mid_quad_and_zero_at_fades(t) -> void:
 			"alpha must ramp through the near-fade band (mid %.3f < far %.3f)" % [a_mid, best])
 
 
+func test_god_rays_fragment_output_is_linear_in_alpha(t) -> void:
+	# blend_add multiplies source RGB by src.a itself, so the fragment must
+	# emit ALBEDO WITHOUT alpha premultiplication — doing both squares alpha
+	# (ray_color * alpha^2) and makes intensity non-linear. Asserts the
+	# emitted colour/alpha relationship from the comment-stripped source:
+	# ALBEDO driven by ray_color only, ALPHA carrying the computed alpha.
+	var sh := ResourceLoader.load(GOD_RAYS_SHADER_PATH) as Shader
+	t.assert_true(sh != null, "%s must load as a Shader" % GOD_RAYS_SHADER_PATH)
+	if sh == null:
+		return
+	var code := _code_without_comments(sh.code)
+	var albedo := _assignment_rhs(code, "ALBEDO")
+	var alpha_out := _assignment_rhs(code, "ALPHA")
+	t.assert_true(albedo.contains("ray_color"), "ALBEDO must be driven by ray_color (got '%s')" % albedo)
+	t.assert_true(not albedo.contains("alpha"),
+			"ALBEDO must NOT be premultiplied by alpha under blend_add (would square alpha; got '%s')" % albedo)
+	t.assert_true(alpha_out.contains("alpha"), "ALPHA must carry the computed alpha (got '%s')" % alpha_out)
+
+
 ## Uniform type enum value for `name` (TYPE_*), or -1 when missing.
 static func _uniform_type(sh: Shader, name: String) -> int:
 	for u in sh.get_shader_uniform_list():
@@ -192,6 +218,18 @@ static func _uniform_type(sh: Shader, name: String) -> int:
 		if ud != null and ud.get("name", "") == name:
 			return int(ud.get("type", -1))
 	return -1
+
+
+## Right-hand side of the first `<lhs> = ...;` assignment in `code`.
+static func _assignment_rhs(code: String, lhs: String) -> String:
+	var i := code.find(lhs + " =")
+	if i < 0:
+		return ""
+	var start := i + lhs.length() + 3
+	var end := code.find(";", start)
+	if end < 0:
+		return ""
+	return code.substr(start, end - start).strip_edges()
 
 
 ## The four float literals inside `uniform vec4 <name> ... = vec4(a,b,c,d)`.
@@ -278,7 +316,8 @@ static func _probe_alpha(u: float, v: float, depth: float, p: Dictionary, time: 
 	var sway := sin(time * sway_speed + v * 4.0) * 0.18
 	var x := u * ray_count + sway
 	var n := _value_noise(Vector2(x * 3.0, v * 2.5 + time * sway_speed * 0.4))
-	var ray := _smooth(1.0 - max(ray_contrast, 0.001), 1.0, n)
+	var band: float = 1.0 - 0.99 * clamp(ray_contrast, 0.0, 1.0)
+	var ray := _smooth(1.0 - band, 1.0, n)
 	var es: float = max(edge_softness, 0.001)
 	var edge := _smooth(0.0, es, u) * (1.0 - _smooth(1.0 - es, 1.0, u))
 	var len := _smooth(0.0, max(length_falloff, 0.001), v)
