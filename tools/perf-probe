@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# perf-probe [areas-csv]   windowed Forward+ perf probe per area (crew job perf-probe).
+#   Loads each area scene at 08:00 clear, 2560x1440, vsync off (unbounded fps), warms up
+#   PERF_WARMUP (60, orchestrator-approved; cold-start exclusion) frames, samples
+#   PERF_SAMPLES (30): frame period
+#   (CPU+GPU sync, ms) avg/p95 (force_sync()-bracketed; no native GPU timestamps in Godot 4),
+#   draw calls, rendered prims, objects, shadow sun/local lights,
+#   unique tris by category.
+#   Default areas: terraced_pool,reed_marsh,cascade_steps,stream2,circumference_pond,town.
+# Prints PERF/PROBE_JSON/GATE lines. Exit 0 ok, 2 timeout, 3 script error. ALWAYS kills Godot.
+# Timeout knob: PERF_TIMEOUT_S (also honors legacy PERF_TIMEOUT), default 420.
+set -u
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+AREAS="${1:-terraced_pool,reed_marsh,cascade_steps,stream2,circumference_pond,town}"
+T="${PERF_TIMEOUT_S:-${PERF_TIMEOUT:-420}}"
+mkdir -p "$ROOT/.crew-scratch"
+LOG="$(mktemp)"; GPID=""
+# Keep the probe window off the user's desktop: floating 2560x1440 on a hidden special
+# workspace (Hyprland), removed again on exit (same trick as tools/gshot).
+if command -v hyprctl >/dev/null; then hyprctl eval 'hl.window_rule({ name = "perf-probe", enabled = true, match = { class = "^Tenkara Morning$" }, float = true, size = {2560, 1440}, workspace = "special:gshot silent", no_focus = true })' >/dev/null 2>&1; fi
+cleanup(){ [ -n "$GPID" ] && kill -9 "$GPID" 2>/dev/null; sleep 0.3
+  command -v hyprctl >/dev/null && hyprctl eval 'hl.window_rule({ name = "perf-probe", enabled = false })' >/dev/null 2>&1
+  left=$(pgrep -x godot -u "$USER" | wc -l); [ "$left" -gt 0 ] && echo "WARN: $left godot process(es) still running - run: pkill -x godot" >&2; }
+trap cleanup EXIT
+PERF_AREAS="$AREAS" godot --path "$ROOT" --resolution 2560x1440 --disable-vsync -s "$ROOT/tools/perf_probe.gd" >"$LOG" 2>&1 &
+GPID=$!
+i=0
+while kill -0 "$GPID" 2>/dev/null; do sleep 0.25; i=$((i+1)); [ "$i" -ge $((T*4)) ] && { echo "TIMEOUT after ${T}s (Godot killed)" >&2; grep -E 'PERF |PROBE_JSON|GATE|ERROR' "$LOG"; exit 2; }; done
+wait "$GPID"; RC=$?
+grep -E '^(PERF |PROBE_JSON|GATE)|ERROR|SKIP' "$LOG"
+if [ "$RC" -eq 0 ] && grep -q 'SCRIPT ERROR' "$LOG"; then RC=3; fi
+[ "$RC" -ne 0 ] && [ "$RC" -ne 2 ] && RC=3
+exit $RC
