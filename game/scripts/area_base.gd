@@ -1760,6 +1760,13 @@ func _update_edge_guard() -> void:
 		vel_xz = _angler.facing
 	var tm := TransitionManager.ensure_instance(get_tree())
 	_preload_exits_near(pos_xz, tm)
+	# A travel or a TM fade owns the screen: skip arming AND triggering (the
+	# preload above may keep running). Triggering here mid-fade would clobber
+	# Game.pending_spawn (travel_to_seamless ignores the travel anyway) and
+	# flip the guard to TRANSITIONING, permanently deadening a walk-off exit
+	# triggered during the fade-in.
+	if Game.is_traveling or tm.is_transitioning:
+		return
 	var trigger := _edge_guard_step(pos_xz, vel_xz)
 	if trigger.is_empty():
 		return

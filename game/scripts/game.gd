@@ -148,19 +148,22 @@ func _begin_travel(scene_path: String) -> void:
 
 
 ## Seamless-edge travel (the walk-off edge guard and the E-at-signpost
-## fallback): the scene swap rides the attached TransitionManager's fade when
-## one is present. travel_to()'s side effects (seed rules + autosave via
-## _begin_travel) are kept and Game.pending_spawn is left for the caller to
-## set (the walk-off path fills it from the exit's target_spawn). Travel is
-## IGNORED while the TM is mid-fade, and is_traveling is held for the whole
-## TM fade, so a second E/door/walk-off cannot double-travel. Falls back to
-## the legacy travel_to() when no TransitionManager is attached.
+## fallback): the scene swap rides the lazily attached TransitionManager's fade
+## (ensure_instance attaches one on the tree root when missing, so an E before
+## the guard's first _process tick or an area without exits still gets the TM
+## path). travel_to()'s side effects (seed rules + autosave via _begin_travel)
+## are kept and Game.pending_spawn is left for the caller to set (the walk-off
+## path fills it from the exit's target_spawn). Travel is IGNORED while the TM
+## is mid-fade, and is_traveling is held for the whole TM fade, so a second
+## E/door/walk-off cannot double-travel. Falls back to the legacy travel_to()
+## only when the tree is unavailable.
 func travel_to_seamless(scene_path: String) -> void:
 	if is_traveling:
 		return
-	var tm: TransitionManager = null
-	if get_tree() != null:
-		tm = get_tree().root.get_node_or_null("TransitionManager") as TransitionManager
+	if get_tree() == null:
+		travel_to(scene_path)
+		return
+	var tm := TransitionManager.ensure_instance(get_tree())
 	if tm == null:
 		travel_to(scene_path)
 		return

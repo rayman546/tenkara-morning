@@ -155,6 +155,44 @@ func test_never_double_fires(t) -> void:
 		"first_edge_trigger_exit itself is stateless (the state machine owns double-fire)")
 	area.free()
 
+
+## Sub-boundary exit: outward_dir.x is one float32 ulp below 0.2, so a purely
+## +x velocity dots strictly under the threshold (strict > must fail).
+const EXACT_DOT_EXIT: Dictionary = {
+	"id": "exact_dot_exit",
+	"min_x": 57.0, "max_x": 59.5, "min_z": -4.05, "max_z": -1.55,
+	"outward_dir": [0.19999999, 1.0],
+	"target_scene": "res://tests/hello.tscn",
+	"target_spawn": [1.0, 2.0, 3.0],
+	"open": true,
+}
+
+
+func test_pins_exact_dot_boundary(t) -> void:
+	# Vector2 components are float32: a "0.2" outward_dir component lands on
+	# float32(0.2) = 0.20000000298, one ulp above the double 0.2 threshold, so
+	# the engine's strict-`>` boundary pins there. Probe with a pure +x velocity
+	# (normalized exactly (1, 0)) so the dot is exactly the od.x component.
+	t.assert_near(Vector2(1.0, 0.0).normalized().dot(Vector2(0.2, 1.0)), 0.2, 0.0000001,
+		"the probe really dots to 0.2 (engine precision)")
+	# One float32 ulp BELOW the boundary: does not count as outward motion.
+	t.assert_true(not AreaBase.is_outward_motion(Vector2(1.0, 0.0), Vector2(0.19999999, 1.0)),
+		"dot just below 0.2 does not count as outward motion (strict >)")
+	# Exactly the float32 representation of 0.2: float32 storage puts the
+	# literal 0.2 one ulp above the double threshold, so this side triggers.
+	# Pinned so a future change to the comparison (e.g. an epsilon) has to
+	# update this test.
+	t.assert_true(AreaBase.is_outward_motion(Vector2(1.0, 0.0), Vector2(0.2, 1.0)),
+		"the float32(0.2) boundary probe sits one ulp above the double 0.2 threshold")
+	# Step level: a sub-boundary dot inside the box never triggers.
+	var area := _fresh_area([EXACT_DOT_EXIT])
+	area._edge_guard_step(OUTSIDE_CLEAR, Vector2.ZERO) # arm
+	var trig := area._edge_guard_step(INSIDE_BOX, Vector2(1.0, 0.0))
+	t.assert_true(trig.is_empty(), "sub-boundary dot inside the box never triggers")
+	t.assert_eq(area._edge_guard_state, AreaBase.EdgeGuardState.ARMED,
+		"the sub-boundary step leaves the guard ARMED")
+	area.free()
+
 # Wiring fixture: the same box as OPEN_EXIT but targeting the tiny test scene
 # (a real area scene swap must never run during tests) with an explicit
 # arrival spawn, to pin the pending_spawn hand-off and the fade wiring.
@@ -243,3 +281,88 @@ func test_wiring_preloads_open_exits_within_8m(t) -> void:
 	_drain_tm_requests(tm)
 	area.free()
 	tm.free()
+
+
+## A walk-off frame parked on the open box with clear outward motion, used by
+## the clobber tests below (the guard must stay out of a travel's way).
+func _park_on_box(area: AreaBase) -> void:
+	area._edge_guard_state = AreaBase.EdgeGuardState.ARMED
+	area._angler.global_position = Vector3(INSIDE_BOX.x, 0.0, INSIDE_BOX.y)
+	area._angler.is_moving = true
+	area._angler.facing = Vector2(1.0, 0.0)
+
+
+func test_guard_skips_while_traveling(t) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	t.assert_true(tree != null, "main loop is a SceneTree")
+	var area := AreaBase.new()
+	tree.root.add_child(area)
+	area._exits = _typed_exits([WIRE_EXIT])
+	_park_on_box(area)
+	var sentinel := Vector3(9.0, 9.0, 9.0)
+	Game.is_traveling = true
+	Game.pending_spawn = sentinel
+	area._update_edge_guard()
+	t.assert_eq(Game.pending_spawn, sentinel,
+		"is_traveling: the guard never clobbers Game.pending_spawn")
+	t.assert_eq(area._edge_guard_state, AreaBase.EdgeGuardState.ARMED,
+		"is_traveling: the guard neither arms nor flips to TRANSITIONING")
+	Game.is_traveling = false
+	Game.pending_spawn = null
+	var tm := tree.root.get_node_or_null("TransitionManager") as TransitionManager
+	t.assert_true(tm != null and not tm.is_transitioning, "no fade started during the travel")
+	if tm != null:
+		_drain_tm_requests(tm)
+		tm.free()
+	area.free()
+
+
+func test_guard_skips_while_tm_transitioning(t) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	t.assert_true(tree != null, "main loop is a SceneTree")
+	var area := AreaBase.new()
+	tree.root.add_child(area)
+	area._exits = _typed_exits([WIRE_EXIT])
+	_park_on_box(area)
+	var tm := TransitionManager.ensure_instance(tree)
+	tm.is_transitioning = true # pretend the TM fade owns the screen
+	var sentinel := Vector3(9.0, 9.0, 9.0)
+	Game.pending_spawn = sentinel
+	area._update_edge_guard()
+	t.assert_eq(Game.pending_spawn, sentinel,
+		"TM mid-fade: the guard never clobbers Game.pending_spawn")
+	t.assert_eq(area._edge_guard_state, AreaBase.EdgeGuardState.ARMED,
+		"TM mid-fade: the guard neither arms nor flips to TRANSITIONING")
+	t.assert_eq(tm._transition_count, 0, "TM mid-fade: no second fade accepted")
+	Game.pending_spawn = null
+	tm.is_transitioning = false
+	_drain_tm_requests(tm)
+	area.free()
+	tm.free()
+
+
+func test_wiring_signpost_pending_spawn_survives_travel_to_seamless(t) -> void:
+	# The E-at-signpost hand-off: travel_to_seamless() must leave
+	# Game.pending_spawn alone (the destination _spawn_angler consumes it),
+	# even before the guard's first _process tick (ensure_instance attaches the
+	# TM itself). The fade is freed mid-fade so no scene swap ever runs.
+	var tree := Engine.get_main_loop() as SceneTree
+	t.assert_true(tree != null, "main loop is a SceneTree")
+	var area := AreaBase.new()
+	tree.root.add_child(area)
+	area._exits = _typed_exits([WIRE_EXIT])
+	var sentinel := Vector3(1.0, 2.0, 3.0)
+	Game.pending_spawn = sentinel
+	Game.is_traveling = false
+	Game.travel_to_seamless("res://tests/hello.tscn")
+	t.assert_eq(Game.pending_spawn, sentinel,
+		"travel_to_seamless preserves the signpost's pending_spawn")
+	t.assert_true(Game.is_traveling, "is_traveling is held for the whole TM fade")
+	Game.is_traveling = false
+	Game.pending_spawn = null
+	var tm := tree.root.get_node_or_null("TransitionManager") as TransitionManager
+	t.assert_true(tm != null, "travel_to_seamless ensure_instance attached the TransitionManager")
+	if tm != null:
+		_drain_tm_requests(tm)
+		tm.free()
+	area.free()
