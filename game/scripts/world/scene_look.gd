@@ -923,6 +923,20 @@ static func water_material(color: Color, kind: String) -> ShaderMaterial:
 	)
 	sm.set_shader_parameter("moon_column_strength", float(look.get("water_moon_column_strength", 0.0)))
 	sm.set_shader_parameter("moon_column_exp", float(look.get("water_moon_column_exp", 24.0)))
+	# Custom rippled SSR (water-rework 5.6): strength per kind (calm pond keeps
+	# steadier, stronger reflections; the stream is lower/more fragmented),
+	# soft darkened Octopath tint and ripple perturbation. ssr_enabled is the
+	# quality toggle; fishing_view_mix starts at 0.0 (walking view) and
+	# area_base pushes it live from the two-view camera blend.
+	sm.set_shader_parameter("ssr_enabled", bool(look.get("water_ssr_enabled", true)))
+	sm.set_shader_parameter(
+		"ssr_strength",
+		float(look.get("water_ssr_strength_pond" if is_pond else "water_ssr_strength_stream", 0.45))
+	)
+	var ssr_tint: Color = _arr_color(look, "water_ssr_tint", [0.62, 0.70, 0.76])
+	sm.set_shader_parameter("ssr_tint", Vector3(ssr_tint.r, ssr_tint.g, ssr_tint.b))
+	sm.set_shader_parameter("ssr_ripple_strength", float(look.get("water_ssr_ripple_strength", 0.45)))
+	sm.set_shader_parameter("fishing_view_mix", 0.0)
 	return sm
 
 

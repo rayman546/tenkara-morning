@@ -1,14 +1,15 @@
 extends RefCounted
 
-# Water rework phases 1 + 3 (docs/design/2026-12-23-water-rework-design.md
-# 5.1/5.2/5.3/5.4/5.5): the water shader is now the transparent depth-safe
+# Water rework phases 1 + 3 + 5.6 (docs/design/2026-12-23-water-rework-design.md
+# 5.1/5.2/5.3/5.4/5.5 + 5.6): the water shader is now the transparent depth-safe
 # surface (render_mode blend_mix, depth_draw_never, cull_back) with
 # reverse-Z depth reconstruction (raw depth into INV_PROJECTION_MATRIX, no
 # * 2.0 - 1.0 remap), a shallow->deep depth gradient, a lacy G-channel foam
 # collar, R-channel dual-scrolling shallow caustics and an alpha feather that
 # laps the water into the banks; pond vs stream keep distinct presets from
-# data/look.json and the moon stays DECOUPLED from daylight_mul. All checks
-# are dynamic so a missing API prints a FAIL line, never a SCRIPT ERROR.
+# data/look.json, the moon stays DECOUPLED from daylight_mul, and 5.6 adds the
+# custom rippled SSR (screen texture, gated march, fishing_view_mix damping).
+# All checks are dynamic so a missing API prints a FAIL line, never a SCRIPT ERROR.
 
 const WATER_SHADER_PATH := "res://game/shaders/water.gdshader"
 const EPS := 0.0001
@@ -35,10 +36,15 @@ const LOOK_REWORK_KEYS: Array[String] = [
 	"water_caustic_depth",
 	"water_caustic_strength",
 	"water_caustic_scale",
+	"water_ssr_enabled",
+	"water_ssr_strength_pond",
+	"water_ssr_strength_stream",
+	"water_ssr_tint",
+	"water_ssr_ripple_strength",
 ]
 
 # Uniforms the shader must expose (5.2/5.3 wave normals + 5.5 moon + 5.1/5.3/
-# 5.4 depth gradient, foam and caustics).
+# 5.4 depth gradient, foam and caustics + 5.6 custom rippled SSR).
 const SHADER_UNIFORMS: Array[String] = [
 	"wave_normal_tex",
 	"wave_normal_strength",
@@ -62,6 +68,12 @@ const SHADER_UNIFORMS: Array[String] = [
 	"caustic_strength",
 	"caustic_scale",
 	"caustic_foam_tex",
+	"screen_tex",
+	"ssr_enabled",
+	"ssr_strength",
+	"ssr_tint",
+	"ssr_ripple_strength",
+	"fishing_view_mix",
 ]
 
 
@@ -236,3 +248,93 @@ func test_depth_foam_caustic_params_come_from_look_json(t) -> void:
 	t.assert_true(float(pond_sm.get_shader_parameter("depth_range")) >= 1.2 and float(pond_sm.get_shader_parameter("depth_range")) <= 1.8, "depth_range must sit in the design's 1.2-1.8 m window")
 	t.assert_true(float(pond_sm.get_shader_parameter("feather_depth")) > 0.0 and float(pond_sm.get_shader_parameter("feather_depth")) < 0.2, "feather_depth must feather within the bank line (< 0.2 m)")
 	t.assert_true(float(stream_sm.get_shader_parameter("foam_width")) > float(pond_sm.get_shader_parameter("foam_width")), "stream foam collar must be wider (broken streaks) than the pond's")
+
+
+## 7. Custom rippled SSR (water-rework 5.6): the shader samples the screen
+## texture with the right hints, gates the ray-march behind uniform bool
+## ssr_enabled (disabling skips it cleanly), marches along reflect(view_dir,
+## view_normal) with a thickness tolerance and a fixed step budget, compares
+## hit depths in view space (-pos.z) for reverse-Z safety, perturbs the hit UV
+## by ssr_ripple_strength and blends everything inside EMISSION. fishing_view_mix
+## damps SSR (mix(1.0, 0.35, ...)) and peak foam brightness (mix(1.0, 0.72,
+## ...)) in the overhead fishing view.
+func test_ssr_march_is_gated_and_view_space_safe(t) -> void:
+	t.assert_true(ResourceLoader.exists(WATER_SHADER_PATH), "%s must exist" % WATER_SHADER_PATH)
+	var sh := load(WATER_SHADER_PATH) as Shader
+	t.assert_true(sh != null, "water shader must load as a Shader resource")
+	if sh == null:
+		return
+	var code := sh.code
+	# Screen texture sampling hints (5.6).
+	t.assert_true(code.contains("hint_screen_texture"), "SSR must sample the screen texture (hint_screen_texture)")
+	t.assert_true(code.contains("filter_linear_mipmap"), "the screen texture must be filter_linear_mipmap")
+	t.assert_true(code.contains("repeat_disable"), "the screen texture must be repeat_disable")
+	t.assert_true(code.contains("uniform sampler2D screen_tex"), "the shader must declare the screen_tex sampler")
+	# Quality toggle gates the march.
+	t.assert_true(code.contains("uniform bool ssr_enabled"), "the shader must expose uniform bool ssr_enabled (quality toggle)")
+	var gate := code.find("if (ssr_enabled)")
+	if gate < 0:
+		gate = code.find("if ssr_enabled")
+	t.assert_true(gate >= 0, "the SSR ray-march must be gated by ssr_enabled so disabling skips it cleanly")
+	# View-space march along the reflected view direction with a thickness.
+	t.assert_true(code.contains("reflect(view_dir"), "SSR must march along reflect(view_dir, view_normal)")
+	t.assert_true(code.contains("SSR_THICKNESS"), "SSR must apply a thickness tolerance on the hit")
+	t.assert_true(code.contains("SSR_STEPS") and code.contains("SSR_REFINE"), "SSR must use a fixed coarse+refine step budget")
+	# Reverse-Z safe: hit depths compared in view space (-pos.z).
+	t.assert_true(code.contains("d_march = -p.z") and code.contains("d_scene = -sv.z"), "SSR hit depths must compare in view space (-pos.z) for reverse-Z safety")
+	# Ripple perturbation + fishing-view damping formulas land in the shader.
+	t.assert_true(code.contains("ssr_ripple_strength"), "SSR hit UV must be perturbed by ssr_ripple_strength")
+	t.assert_true(code.contains("uniform float fishing_view_mix : hint_range(0.0, 1.0)"), "fishing_view_mix must be a 0..1 uniform")
+	t.assert_true(code.contains("mix(1.0, 0.35, fishing_view_mix)"), "SSR strength must damp by mix(1.0, 0.35, fishing_view_mix) in the fishing view")
+	t.assert_true(code.contains("mix(1.0, 0.72, fishing_view_mix)"), "peak foam brightness must damp by mix(1.0, 0.72, fishing_view_mix) in the fishing view")
+	# SSR blends inside EMISSION (all reflections stay emission).
+	var ssr_emit := code.find("EMISSION += ssr_col")
+	t.assert_true(ssr_emit >= 0, "the SSR term must be added in EMISSION (reflections stay emission)")
+	if ssr_emit >= 0:
+		t.assert_true(not code.get_slice("\n", ssr_emit).contains("daylight_mul"), "the SSR emission line must not scale by daylight_mul")
+
+
+## 8. SSR tunables come from data/look.json: the pond keeps steadier, stronger
+## reflections than the (lower/fragmented) stream, ssr_enabled defaults on, the
+## soft darkened tint and ripple strength are data-driven, and fishing_view_mix
+## starts at 0.0 (walking view) until area_base pushes the camera blend.
+func test_ssr_params_come_from_look_json(t) -> void:
+	var look := _load_look()
+	if look.is_empty():
+		return
+	for key in ["water_ssr_enabled", "water_ssr_strength_pond", "water_ssr_strength_stream", "water_ssr_tint", "water_ssr_ripple_strength"]:
+		t.assert_true(look.has(key), "data/look.json must contain key '%s'" % key)
+	var pond := _mat(t, "pond")
+	var stream := _mat(t, "stream")
+	if pond == null or stream == null:
+		return
+	# Quality toggle: on by default on both presets.
+	for sm in [pond, stream]:
+		var on: Variant = sm.get_shader_parameter("ssr_enabled")
+		var on_ok := false
+		if on is bool:
+			on_ok = on as bool
+		elif on is int:
+			on_ok = (on as int) != 0
+		t.assert_true(on_ok, "ssr_enabled must default to true")
+	# Strength per kind from look.json; pond steadier/stronger than stream.
+	var pond_ssr: Variant = pond.get_shader_parameter("ssr_strength")
+	var stream_ssr: Variant = stream.get_shader_parameter("ssr_strength")
+	t.assert_true(pond_ssr != null and stream_ssr != null, "both presets must expose ssr_strength")
+	if pond_ssr == null or stream_ssr == null:
+		return
+	t.assert_near(float(pond_ssr), float(look.get("water_ssr_strength_pond", 0.45)), EPS, "pond ssr_strength must come from look.json water_ssr_strength_pond")
+	t.assert_near(float(stream_ssr), float(look.get("water_ssr_strength_stream", 0.3)), EPS, "stream ssr_strength must come from look.json water_ssr_strength_stream")
+	t.assert_true(float(pond_ssr) > float(stream_ssr), "pond SSR must be stronger (steadier) than the stream's (lower/fragmented)")
+	# Tint + ripple strength are data-driven.
+	var tint: Variant = pond.get_shader_parameter("ssr_tint")
+	t.assert_true(tint is Vector3, "ssr_tint must be a vec3 uniform")
+	if tint is Vector3:
+		var arr: Variant = look.get("water_ssr_tint")
+		if arr is Array and (arr as Array).size() == 3:
+			var tc := Vector3(float((arr as Array)[0]), float((arr as Array)[1]), float((arr as Array)[2]))
+			t.assert_true((tint as Vector3).distance_to(tc) < 0.01, "ssr_tint must come from look.json water_ssr_tint")
+	t.assert_near(float(pond.get_shader_parameter("ssr_ripple_strength")), float(look.get("water_ssr_ripple_strength", 0.45)), EPS, "ssr_ripple_strength must come from look.json water_ssr_ripple_strength")
+	# fishing_view_mix starts at 0.0 (walking view) on both presets.
+	t.assert_near(float(pond.get_shader_parameter("fishing_view_mix")), 0.0, EPS, "fishing_view_mix must start at 0.0 (walking view)")
+	t.assert_near(float(stream.get_shader_parameter("fishing_view_mix")), 0.0, EPS, "fishing_view_mix must start at 0.0 (walking view)")

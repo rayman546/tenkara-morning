@@ -91,6 +91,15 @@
 	"water_moon_disc_softness_stream": 0.06,
 	"water_moon_column_strength": 0.3,
 	"water_moon_column_exp": 24.0,
+	"water_ssr_enabled": true,
+	"water_ssr_strength_pond": 0.55,
+	"water_ssr_strength_stream": 0.3,
+	"water_ssr_tint": [
+		0.62,
+		0.7,
+		0.76
+	],
+	"water_ssr_ripple_strength": 0.45,
 	"volumetric_fog_density": 0.0008,
 	"volumetric_fog_albedo": [
 		0.85,
