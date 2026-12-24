@@ -6,6 +6,11 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-24 01:2x (`water-rework-r2` MERGED & PUSHED to `main`; orchestrator: Antigravity)
+- **Built (3/3 jobs, attempt 1, 18m):** `waters[].kind` read in `area_base.gd` (`reed_marsh`/`circumference_pond`/`terraced_pool`/`cascade_steps` pool = `"pond"`, flowing channels = `"stream"`); sun glitter & `sun_band` gated by `(1.0 - moon_glow)` so midnight water is calm & noise-free; moon column damped inside disc core (`<= 1.15`, zero halo); `moon_direction` nudged to `[-0.12, 0.468, -0.875]`; SSR boosted (`pond 0.85`, `stream 0.52`, `pond_darken 0.52`).
+- **Checks:** `test_water_kinds` 3/0, `test_water_rework` 9/0, `test_moon_glow` 8/0, zero `SCRIPT ERROR`. Opened PNGs (`docs/art/look-notes/water-rework-r2.md`): night speckle completely gone, soft lantern & moonlit shimmer visible, distinct pond vs stream presets, soft Octopath SSR bleeds under islets/pier/angler.
+- **Note for morning Moonlight playtest:** moon reads as a soft sheen patch rather than a crisp disc on `circumference_pond`; daytime glitter density can be tuned down over fish-shadow lanes if wanted.
+
 ## 2026-12-23 20:4x (`water-rework` MERGED to local `main`, NOT pushed; awaiting Topher Moonlight playtest; orchestrator: Antigravity)
 - **Built (7/7 jobs merged on attempt 1):** decoupled `moon_glow` curve + `moon_direction` (`data/daylight.json`, `SceneLook`), seamless `256x256` `wave_normal.png` + `caustic_foam.png` (`tools/make_water_tiles.py`), dual-scrolling wave normals, reverse-Z depth gradient + lacy shoreline foam + shallow caustics (`blend_mix, depth_draw_never`), custom view-space rippled SSR (`ssr_enabled` toggle) + `fishing_view_mix` damping from `area_base.gd` so dark fish shadows stay crisp.
 - **Checks:** `--import` run on main checkout for the new PNGs; `test_water_rework` 8/0, `test_moon_glow` 6/0, `test_scene_look` 3/0, zero `SCRIPT ERROR`. Visual notes: `docs/art/look-notes/water-rework.md`.
