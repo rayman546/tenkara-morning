@@ -71,6 +71,15 @@ func test_stream_scene_uses_look_json(t) -> void:
 	var look := _load_look(t)
 	if look.is_empty():
 		return
+	# The daylight.json dawn ramp scales the keyframe energies below 1.0
+	# around Clock.hour ~5.0 (the spawn hour), so pin the clock to 8.0 where
+	# the blend is exactly 1.0 and the raw look.json energies must stand;
+	# restore whatever hour the clock had afterwards.
+	var clk: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Clock")
+	var saved_hour := -1.0
+	if clk != null:
+		saved_hour = float(clk.get("hour"))
+		clk.set("hour", 8.0)
 	var scene := load("res://game/scenes/stream2.tscn") as PackedScene
 	t.assert_true(scene != null, "stream2.tscn must load")
 	if scene == null:
@@ -88,11 +97,27 @@ func test_stream_scene_uses_look_json(t) -> void:
 	t.assert_true(sun != null, "stream2 must have a DirectionalLight3D named Sun")
 	if we != null and we.environment != null:
 		var env := we.environment
+		# The spawn weather tint (data/weather_fx.json) multiplies the daylight
+		# energies too, so fold its current params into the expectation.
+		var wparams := {}
+		var fx := area.get_node_or_null("WeatherFx")
+		if fx != null and fx.has_method("current_params"):
+			var cp: Variant = fx.call("current_params")
+			if cp is Dictionary:
+				wparams = cp
+		var sun_mul := float(wparams.get("sun_mul", 1.0))
+		var amb_mul := float(wparams.get("ambient_mul", 1.0))
 		t.assert_near(env.glow_intensity, float(look.get("glow_intensity", 0.0)), 0.0001, "environment.glow_intensity must come from look.json glow_intensity")
 		t.assert_near(env.glow_bloom, float(look.get("glow_bloom", 0.0)), 0.0001, "environment.glow_bloom must come from look.json glow_bloom")
-		t.assert_near(env.ambient_light_energy, float(look.get("ambient_energy", 0.0)), 0.0001, "environment.ambient_light_energy must come from look.json ambient_energy")
+		t.assert_near(env.ambient_light_energy, float(look.get("ambient_energy", 0.0)) * amb_mul, 0.0001, "environment.ambient_light_energy must come from look.json ambient_energy (x weather ambient_mul)")
 	if sun != null:
-		t.assert_near(sun.light_energy, float(look.get("sun_energy", 0.0)), 0.0001, "Sun.light_energy must come from look.json sun_energy")
+		var wparams2 := {}
+		var fx2 := area.get_node_or_null("WeatherFx")
+		if fx2 != null and fx2.has_method("current_params"):
+			var cp2: Variant = fx2.call("current_params")
+			if cp2 is Dictionary:
+				wparams2 = cp2
+		t.assert_near(sun.light_energy, float(look.get("sun_energy", 0.0)) * float(wparams2.get("sun_mul", 1.0)), 0.0001, "Sun.light_energy must come from look.json sun_energy (x weather sun_mul)")
 		var anchor_rot := _rot_from_json(t, look.get("sun_rotation_deg"))
 		var want_rot := SceneLook.sun_rotation_at(Clock.hour, anchor_rot)
 		t.assert_near(sun.rotation_degrees.x, want_rot.x, 0.0001, "Sun.rotation_degrees must come from look.json sun_rotation_deg")
@@ -109,6 +134,8 @@ func test_stream_scene_uses_look_json(t) -> void:
 			t.assert_near(a.dof_blur_far_transition, float(look.get("dof_far_transition", 0.0)), 0.0001, "dof_blur_far_transition must come from look.json dof_far_transition")
 			t.assert_near(a.dof_blur_near_transition, float(look.get("dof_near_transition", 0.0)), 0.0001, "dof_blur_near_transition must come from look.json dof_near_transition")
 	area.free()
+	if clk != null and saved_hour >= 0.0:
+		clk.set("hour", saved_hour)
 
 
 func test_area_base_no_longer_builds_look(t) -> void:

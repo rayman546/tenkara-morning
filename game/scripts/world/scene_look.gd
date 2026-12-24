@@ -746,9 +746,17 @@ func apply_daylight(hour: float) -> void:
 	# midnight dims the sky reflection/glitter to a faint moonlit shimmer.
 	if not water_mats.is_empty():
 		var wmul := water_daylight_mul(hour)
+		# Moon is DECOUPLED from daylight_mul (water-rework 5.5): moon_glow
+		# follows its own daylight.json curve and moon_direction is the fixed
+		# world direction, so midnight water keeps a clean moon reflection
+		# even when daylight_mul sits at its ~0.08 floor.
+		var mg := moon_glow_at(hour)
+		var mdir := moon_direction()
 		for wm in water_mats:
 			if wm != null:
 				wm.set_shader_parameter("daylight_mul", wmul)
+				wm.set_shader_parameter("moon_glow", mg)
+				wm.set_shader_parameter("moon_direction", mdir)
 	if env == null or sun == null:
 		return
 	var d := daylight_blend(hour)
@@ -858,6 +866,42 @@ static func water_material(color: Color, kind: String) -> ShaderMaterial:
 		"flow_speed",
 		0.0 if kind == "pond" else float(look.get("water_flow_speed", 0.3))
 	)
+	# Wave-normal tile (water-rework 5.2/5.3): optional seamless normal map,
+	# dual-scrolling. Strength 0 (or a missing tile) keeps the flat normal.
+	# Streams stretch the taps downstream along +x (x_stretch < 1) with
+	# stronger relief; ponds drift them gently and isotropically.
+	var is_pond := kind == "pond"
+	var wave_tex_path := "res://game/assets/textures/water/wave_normal.png"
+	if ResourceLoader.exists(wave_tex_path):
+		var wave_tex: Variant = load(wave_tex_path)
+		if wave_tex is Texture2D:
+			sm.set_shader_parameter("wave_normal_tex", wave_tex)
+	sm.set_shader_parameter(
+		"wave_normal_strength",
+		float(look.get("water_wave_normal_strength_pond" if is_pond else "water_wave_normal_strength_stream", 0.0))
+	)
+	sm.set_shader_parameter("wave_normal_scale", float(look.get("water_wave_normal_scale", 3.0)))
+	sm.set_shader_parameter("wave_normal_speed", float(look.get("water_wave_normal_speed", 1.0)))
+	sm.set_shader_parameter(
+		"wave_normal_x_stretch",
+		1.0 if is_pond else float(look.get("water_wave_normal_x_stretch", 0.4))
+	)
+	# Moon (water-rework 5.5): colour/disc/column tunables per kind; the
+	# clock-driven moon_glow and the fixed moon_direction are pushed by
+	# apply_daylight() into every registered water material.
+	sm.set_shader_parameter("moon_color", _arr_color(look, "water_moon_color", [0.72, 0.84, 1.0]))
+	sm.set_shader_parameter("moon_direction", moon_direction())
+	sm.set_shader_parameter("moon_glow", 0.0)
+	sm.set_shader_parameter(
+		"moon_disc_cos",
+		float(look.get("water_moon_disc_cos_pond" if is_pond else "water_moon_disc_cos_stream", 0.995))
+	)
+	sm.set_shader_parameter(
+		"moon_disc_softness",
+		float(look.get("water_moon_disc_softness_pond" if is_pond else "water_moon_disc_softness_stream", 0.004))
+	)
+	sm.set_shader_parameter("moon_column_strength", float(look.get("water_moon_column_strength", 0.0)))
+	sm.set_shader_parameter("moon_column_exp", float(look.get("water_moon_column_exp", 24.0)))
 	return sm
 
 

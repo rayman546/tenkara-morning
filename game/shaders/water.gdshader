@@ -28,7 +28,34 @@ uniform float sun_band_exponent = 6.0;
 // Daylight multiplier on every emission term (polish-1219): SceneLook drives
 // it from the daylight keyframes so midnight water stays calm and dark with
 // only a faint moonlit shimmer. Default 1.0 keeps daytime unchanged.
+// NOTE: the moon block below is deliberately NOT scaled by daylight_mul
+// (docs/design/2026-12-23-water-rework-design.md 5.5): moonlight is driven
+// by its own moon_glow curve so the moon reflects cleanly even when the
+// daylight term is at its midnight floor.
 uniform float daylight_mul : hint_range(0.0, 2.0) = 1.0;
+
+// Wave-normal perturbation (water-rework 5.2/5.3): an optional seamless
+// normal tile sampled twice with offset scrolling (streams stretch the taps
+// downstream along +x, ponds drift them gently and isotropically). Optional:
+// wave_normal_strength 0 keeps the flat up-normal (no texture required).
+uniform sampler2D wave_normal_tex : repeat_enable, filter_linear_mipmap;
+uniform float wave_normal_strength : hint_range(0.0, 4.0) = 0.0;
+uniform float wave_normal_scale : hint_range(0.1, 64.0) = 3.0;
+uniform float wave_normal_speed : hint_range(0.0, 8.0) = 1.0;
+uniform float wave_normal_x_stretch : hint_range(0.05, 4.0) = 1.0;
+
+// Decoupled moon reflection (water-rework 5.5): moon_direction/moon_glow are
+// pushed by SceneLook.apply_daylight from data/daylight.json (never derived
+// from sun_path, never scaled by daylight_mul). The disc core stays inside
+// the AgX pre-tonemap Glow cap (~0.75-1.15; moon_color max channel 1.0 and
+// disc peaks at 1.0), only sparse shimmer tips may cross into 1.15-1.45.
+uniform vec3 moon_direction = vec3(-0.35, 0.42, -0.84);
+uniform vec4 moon_color : source_color = vec4(0.72, 0.84, 1.0, 1.0);
+uniform float moon_glow : hint_range(0.0, 2.0) = 0.0;
+uniform float moon_disc_cos : hint_range(0.9, 0.99999) = 0.995;
+uniform float moon_disc_softness : hint_range(0.0001, 0.5) = 0.004;
+uniform float moon_column_strength : hint_range(0.0, 2.0) = 0.0;
+uniform float moon_column_exp : hint_range(1.0, 128.0) = 24.0;
 
 varying vec3 world_pos;
 varying vec3 cam_pos;
@@ -46,8 +73,8 @@ void vertex() {
 }
 
 void fragment() {
-	// Water surfaces here are flat, so a constant up normal is enough (no
-	// screen-space reflections, no normal sampling: cheap on purpose).
+	// Flat up-normal base; the optional wave-normal taps below tilt it
+	// (docs/design/2026-12-23-water-rework-design.md 5.2/5.3).
 	vec3 n = vec3(0.0, 1.0, 0.0);
 	vec3 V = normalize(cam_pos - world_pos);
 	float ndv = clamp(dot(n, V), 0.0, 1.0);
@@ -71,6 +98,24 @@ void fragment() {
 	// data-driven (water_pond_darken / water_pond_reflect_scale).
 	float still = 1.0 - step(0.0001, abs(flow_speed));
 	base = mix(base, deep_color.rgb, still * pond_darken);
+
+	// Dual-scrolling wave-normal perturbation (5.2/5.3). Optional: strength 0
+	// (or no texture bound) keeps the flat up-normal. Tap A scrolls with the
+	// flow (+x on streams, where wave_normal_x_stretch < 1 stretches the taps
+	// downstream); tap B counter-drifts so the layers interfere into moving
+	// crests/troughs. Ponds (flow_speed 0) get the gentle isotropic drift.
+	float wave_ripple = 0.0;
+	if (wave_normal_strength > 0.0001) {
+		vec2 nuv = vec2(fp.x * wave_normal_x_stretch, fp.y) * wave_normal_scale;
+		vec2 off_a = vec2(TIME * wave_normal_speed * (0.35 + flow_speed), TIME * wave_normal_speed * 0.22);
+		vec2 off_b = vec2(-TIME * wave_normal_speed * 0.28, TIME * wave_normal_speed * 0.17);
+		vec3 t_a = texture(wave_normal_tex, nuv + off_a).rgb * 2.0 - 1.0;
+		vec3 t_b = texture(wave_normal_tex, nuv * 1.7 + off_b + vec2(0.37)).rgb * 2.0 - 1.0;
+		vec3 perturb = (t_a + t_b) * 0.5;
+		perturb.y = 0.0; // keep the normal horizontal; tilt in x/z only
+		n = normalize(n + perturb * wave_normal_strength);
+		wave_ripple = clamp(0.5 + perturb.x, 0.0, 1.0);
+	}
 
 	// Fresnel lift toward the sky at grazing angles, scaled down on still water.
 	float refl = reflect_strength * (1.0 - still * (1.0 - pond_reflect_scale));
@@ -96,12 +141,26 @@ void fragment() {
 	float sunward = 0.3 + 1.4 * sun_glint;
 
 
+	// Decoupled moon reflection (5.5): disc + horizontal shimmer column, both
+	// pure EMISSION and both driven ONLY by moon_glow (never daylight_mul).
+	// The disc is perturbed by the wave normals above, so streams (weaker disc
+	// cos, softer edge) break it while ponds keep a crisp round one; the
+	// column is modulated by the same ripple layer so it shimmers instead of
+	// reading as a solid stripe.
+	vec3 md = normalize(moon_direction);
+	float mnd = max(dot(R, md), 0.0);
+	float moon_disc = smoothstep(moon_disc_cos, min(moon_disc_cos + moon_disc_softness, 0.99999), mnd);
+	float moon_col = pow(mnd, moon_column_exp) * moon_column_strength * (0.55 + 0.9 * wave_ripple);
+	vec3 moon_emit = moon_color.rgb * moon_glow * (moon_disc + moon_col);
+
 	ALBEDO = base;
 	// Emission carries everything that must not be lit like paint: the sky
 	// reflection, the hot sparkle cells (the glow/DOF pass turns them into
 	// bokeh) and a broad warm sun sheen toward the sun direction.
 	EMISSION = (refl_col + sun_color.rgb * sparkle * glitter_strength * sunward * 2.0) * daylight_mul;
 	EMISSION += sun_color.rgb * pow(max(dot(R, normalize(sun_direction)), 0.0), sun_band_exponent) * sun_band_strength * (0.6 + 0.4 * twinkle) * daylight_mul;
+	// Moon: no daylight_mul here — the midnight floor must not eat the moon.
+	EMISSION += moon_emit;
 	ROUGHNESS = surface_roughness;
 	SPECULAR = specular_amount;
 	METALLIC = 0.0;
