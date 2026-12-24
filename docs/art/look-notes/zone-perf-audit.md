@@ -148,3 +148,43 @@ scene-geometry attribution, see caveat above (pass 9):
 - Reproduce: `tools/perf-probe` (all six zones); env knobs `PERF_WARMUP` (60, orchestrator-
   approved), `PERF_SAMPLES` (30), `PERF_TIMEOUT_S` (420). Pass logs: `.crew-scratch/perf-pass1..9.log`
   (scratch, not committed; regenerate with the tool).
+
+## Rev 4 verification (batch-drawcalls job, 2026-12-24): all zones within the hard gates — area_base.gd untouched
+
+The batch-drawcalls job re-ran `tools/perf-probe` (revised methodology, warm-up 60 / 30 samples)
+before deciding on any batching. Result: **every zone printed `GATE <zone>: within all gates`** —
+no zone exceeds the hard gates (draw calls > 450, frame period > 12 ms, or the shadowed-light
+budget), so per the job brief `game/scripts/area_base.gd` was **left untouched** (no MultiMesh
+batching, no `visibility_range_end` culling added). Before == after; the numbers below are the
+verification run itself:
+
+| zone | frame period avg | p95 | draw calls avg/max | prims avg/max | objects avg/max | shadow sun/local | unique tris |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| terraced_pool | 3.89 | 3.96 | 238/238 | 2,157,036/2,157,036 | 4,859/4,859 | 1/0 | 660,192 |
+| reed_marsh | 3.62 | 3.68 | 222/222 | 1,990,112/1,990,112 | 3,673/3,673 | 1/0 | 573,140 |
+| cascade_steps | 3.54 | 3.60 | 197/197 | 1,172,363/1,172,363 | 1,207/1,207 | 1/0 | 303,643 |
+| stream2 | 2.46 | 2.54 | 180/180 | 202,602/202,602 | 314/314 | 1/0 | 56,708 |
+| circumference_pond | 3.55 | 4.13 | 111/111 | 599,529/599,529 | 265/265 | 1/0 | 149,259 |
+| town | 7.17 | 7.41 | 151/151 | 886,352/886,352 | 202/202 | 1/0 | 528,586 |
+
+**Exact headroom against the DESIGN.md hard gates:**
+
+- **Draw calls (<= 450):** max observed 238 (terraced_pool) — **212 calls of headroom**, i.e.
+  47.1% of the gate still unused (238 calls = 52.9% used); the tightest zone is terraced_pool,
+  then reed_marsh at 222 (228 calls / 50.7% headroom).
+- **Frame period (<= 12 ms hard):** max avg 7.17 ms and max p95 7.41 ms, both town — **4.83 ms
+  avg / 4.59 ms p95 of headroom**, i.e. ~40.3% avg / ~38.3% p95 of the gate still unused (town
+  uses ~59.8% avg / ~61.8% p95); tightest zone is town, then terraced_pool at 3.96 ms p95.
+- **Shadowed lights (1 shadowed sun + <= 2 shadowed local):** every zone runs **1 shadowed sun +
+  0 shadowed local lights** — 2 local lights of headroom in every zone (the probe counts sun and
+  local separately; `tests/test_zone_perf_config.gd` now pins this from both the area data and the
+  instantiated scenes).
+- **Soft guides (not hard blockers):** max unique tris 660,192 (terraced_pool) vs 1,000,000 —
+  339,808 tris of headroom; max rendered prims 2,157,036 (terraced_pool) vs 3,000,000 — 842,964
+  prims of headroom. Per the 2026-12-24 Topher note, no Octopath detail was stripped and no 1M
+  rendered-prim cap was chased.
+
+The one recorded breach (pass 1, terraced_pool p95 95.67 ms, cold-start suspicion) did not
+reproduce: this run and passes 4–9 (37 zone-runs under the revised methodology) stay under every
+gate. Regression guard added by the same job: `tests/test_zone_perf_config.gd` (fishing-zone light
+budget from area data + scenes; terrain glb invariants via `tests/test_terrain_budget.gd`).
