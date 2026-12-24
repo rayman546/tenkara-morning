@@ -55,6 +55,15 @@ static var _window_glow_frames: Array = []
 ## sorted [{hour, value}], the 0..1 dusk-to-dawn multiplier for the area
 ## trail lanterns. Empty when missing.
 static var _lantern_glow_frames: Array = []
+## data/daylight.json "moon_glow" keyframes (water-rework 5.5):
+## sorted [{hour, value}], the 0..1 moonlight multiplier. Empty when missing.
+static var _moon_glow_frames: Array = []
+## data/daylight.json "moon_direction": normalized world direction of the
+## moon reflection, DECOUPLED from sun_path. ZERO when missing/unparseable
+## (moon_direction() then returns its fallback).
+static var _moon_direction: Vector3 = Vector3.ZERO
+
+const MOON_DIRECTION_FALLBACK := Vector3(-0.35, 0.42, -0.84)
 
 
 func _init() -> void:
@@ -430,6 +439,8 @@ static func _load_daylight_frames() -> Array:
 	_pool_light_frames = _parse_pool_light(parsed, "pool_light")
 	_window_glow_frames = _parse_pool_light(parsed, "window_glow")
 	_lantern_glow_frames = _parse_pool_light(parsed, "lantern_glow")
+	_moon_glow_frames = _parse_pool_light(parsed, "moon_glow")
+	_moon_direction = _parse_moon_direction(parsed)
 	return out
 
 
@@ -535,6 +546,63 @@ static func lantern_glow_at(hour: float) -> float:
 			h += 24.0
 	var t := clampf((h - ha) / maxf(0.0001, hb - ha), 0.0, 1.0)
 	return lerpf(float(a["value"]), float(b["value"]), t)
+
+
+## The moonlight multiplier at `hour`: the same loader and blend scheme as
+## lantern_glow_at over the data/daylight.json "moon_glow" keyframes
+## (docs/design/2026-12-23-water-rework-design.md 5.5): 0 through the day,
+## ramping up 18.5 -> 19.5, 1 through the night 19.5 - 05.0, ramping down to
+## 0 by 06.0. Fallback 0.0 when data/daylight.json has no "moon_glow" key
+## (no moonlight, the water keeps its pre-water-rework look).
+static func moon_glow_at(hour: float) -> float:
+	if _moon_glow_frames.is_empty():
+		_load_daylight_frames()
+	if _moon_glow_frames.is_empty():
+		return 0.0
+	var frames := _moon_glow_frames
+	var h := fposmod(hour, 24.0)
+	var a: Dictionary = frames[frames.size() - 1]
+	var b: Dictionary = frames[0]
+	for i in frames.size():
+		if float(frames[i]["hour"]) <= h:
+			a = frames[i]
+			b = frames[(i + 1) % frames.size()]
+	var ha := float(a["hour"])
+	var hb := float(b["hour"])
+	if hb <= ha:
+		hb += 24.0
+		if h < ha:
+			h += 24.0
+	var t := clampf((h - ha) / maxf(0.0001, hb - ha), 0.0, 1.0)
+	return lerpf(float(a["value"]), float(b["value"]), t)
+
+
+## The fixed moon direction (normalized world vector) from
+## data/daylight.json "moon_direction". DECOUPLED from sun_path
+## (docs/design/2026-12-23-water-rework-design.md 5.5): never derive it from
+## the sun. Fallback (-0.35, 0.42, -0.84).normalized() when missing.
+static func moon_direction() -> Vector3:
+	if _moon_direction == Vector3.ZERO:
+		_load_daylight_frames()
+	if _moon_direction == Vector3.ZERO:
+		return MOON_DIRECTION_FALLBACK.normalized()
+	return _moon_direction.normalized()
+
+
+## Parse data/daylight.json "moon_direction": a 3-number array -> normalized
+## Vector3, or Vector3.ZERO when missing/malformed (callers fall back).
+static func _parse_moon_direction(parsed: Dictionary) -> Vector3:
+	var md: Variant = parsed.get("moon_direction", null)
+	if not (md is Array) or (md as Array).size() != 3:
+		return Vector3.ZERO
+	var arr := md as Array
+	for c in arr:
+		if not (c is float or c is int):
+			return Vector3.ZERO
+	var v := Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
+	if not v.is_finite() or v.length_squared() <= 0.0:
+		return Vector3.ZERO
+	return v.normalized()
 
 
 ## Parse the "sun_path" keyframes (docs/design/2026-12-16-sun-path.md): {hour:
