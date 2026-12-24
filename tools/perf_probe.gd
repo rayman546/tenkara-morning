@@ -3,17 +3,21 @@ extends SceneTree
 # For each area scene (default: terraced_pool, reed_marsh, cascade_steps, stream2,
 # circumference_pond, town) at 08:00 clear weather: warm up N frames, then sample M
 # frames and report per zone:
-#   - frame ms avg / p95: wall time of one full frame (CPU process + draw + GPU drain
-#     via RenderingServer.force_sync(), unbounded fps, vsync off). No native GPU timer
-#     exists in Godot 4, so this forced-sync frame period is the honest CPU+GPU cost.
+#   - frame period avg / p95 (CPU+GPU sync, ms): wall time between consecutive
+#     RenderingServer.force_sync() sample points (unbounded fps, vsync off). NOTE: Godot 4
+#     exposes no native GPU timestamp query from GDScript, so this is NOT a measurement of
+#     pure GPU time and is not claimed to "drain the GPU"; it is the frame period under a
+#     forced command-queue sync, i.e. CPU work + sync wait combined.
 #   - RENDER_TOTAL_DRAW_CALLS_IN_FRAME / RENDER_TOTAL_PRIMITIVES_IN_FRAME /
-#     RENDER_TOTAL_OBJECTS_IN_FRAME (Performance monitors, read after the drain).
+#     RENDER_TOTAL_OBJECTS_IN_FRAME (Performance monitors, read after the forced sync).
 #   - shadow-casting light count, split into shadowed suns (DirectionalLight3D) and
 #     shadowed local lights (Omni/SpotLight3D); gates: <= 1 shadowed sun, <= 2 local.
 #   - unique scene triangles summed over visible MeshInstance3D / MultiMeshInstance3D
-#     (MultiMesh counts visible_instance_count), grouped by category (terrain, rock,
-#     trees, flora, props, water, other) from node names (nearest named ancestor when
-#     the instance itself is unnamed). Visibility = Node3D.is_visible_in_tree() plus a
+#     (MultiMesh: visible_instance_count < 0 is treated as instance_count, never as -1;
+#     zero-visible MultiMeshes are skipped), grouped by category (terrain, rock, trees,
+#     flora, props, water, other) from node names (nearest named ancestor when the instance
+#     itself is unnamed; the ancestor walk stops BEFORE the scene root, so root names like
+#     "ReedMarsh" / "CircumferencePond" never categorize their own subtree). Visibility = Node3D.is_visible_in_tree() plus a
 #     GeometryInstance3D.visible ancestor walk. NOTE: RENDER_TOTAL_* engine counters are
 #     global per-frame totals (post-culling, no per-instance breakdown), so per-category
 #     draw-call/primitive numbers are scene-geometry attribution (what the scene holds,
@@ -21,7 +25,8 @@ extends SceneTree
 # Prints one "PERF <area> ..." line + one "PROBE_JSON {...}" line per zone, then a
 # markdown table and gate flags (hard: 12 ms p95, 450 draw calls, 1 sun + 2 local shadow
 # lights; soft: 1M unique tris, 3M rendered prims). Env: PERF_AREAS (csv),
-# PERF_WARMUP (60, cold-start exclusion: shader compiles + GPU clock ramp), PERF_SAMPLES
+# PERF_WARMUP (60, orchestrator-approved; cold-start exclusion: shader compiles + GPU clock
+# ramp), PERF_SAMPLES
 # (30), PERF_TIMEOUT_S (420). Always quits on every path (watchdog + explicit quit).
 
 const DEFAULT_AREAS := ["terraced_pool", "reed_marsh", "cascade_steps", "stream2",
@@ -164,7 +169,9 @@ func _count_shadow_lights(scene: Node) -> Dictionary:
 	var local := 0
 	for l in scene.find_children("*", "Light3D", true, false):
 		var light := l as Light3D
-		if not (light.shadow_enabled and light.visible):
+		# is_visible_in_tree(), not the raw .visible flag: a light under an invisible
+		# ancestor is not rendered and must not be counted.
+		if not (light.shadow_enabled and light.is_visible_in_tree()):
 			continue
 		if light is DirectionalLight3D:
 			sun += 1
@@ -179,7 +186,7 @@ func _unique_tris_by_category(scene: Node, inst_by_cat: Dictionary) -> Dictionar
 		var m := mi as MeshInstance3D
 		if not _visible_in_tree(m) or m.mesh == null:
 			continue
-		var cat := _category_of(m)
+		var cat := _category_of(m, scene)
 		out[cat] = int(out[cat]) + _mesh_tris(m.mesh)
 		# One MeshInstance3D ~= one draw call per surface: count surfaces as the
 		# draw-call-contribution proxy (a MultiMeshInstance3D below is one call).
@@ -196,8 +203,16 @@ func _unique_tris_by_category(scene: Node, inst_by_cat: Dictionary) -> Dictionar
 		if mm.mesh != null:
 			per = _mesh_tris(mm.mesh)
 			surfaces = mm.mesh.get_surface_count()
-		var cat := _category_of(mm_i)
-		out[cat] = int(out[cat]) + per * mm.visible_instance_count
+		# visible_instance_count < 0 means "render every instance" -> use instance_count;
+		# never multiply triangle counts by the raw -1. Zero-visible MultiMeshes render
+		# nothing, so they are skipped in both the tris and the draw-call proxy.
+		var vis := mm.visible_instance_count
+		if vis < 0:
+			vis = mm.instance_count
+		if vis == 0:
+			continue
+		var cat := _category_of(mm_i, scene)
+		out[cat] = int(out[cat]) + per * vis
 		inst_by_cat[cat] = int(inst_by_cat[cat]) + surfaces
 	return out
 
@@ -240,9 +255,11 @@ const _CAT_WORDS := {
 }
 
 
-func _category_of(n: Node) -> String:
+func _category_of(n: Node, stop: Node) -> String:
+	# Stop the ancestor walk BEFORE the scene root: the root's own name (e.g.
+	# "ReedMarsh", "CircumferencePond") must not categorize its whole subtree.
 	var cur: Node = n
-	while cur != null:
+	while cur != null and cur != stop:
 		var nm := cur.name.to_lower()
 		for cat in _CAT_WORDS:
 			for w in _CAT_WORDS[cat]:
@@ -285,7 +302,11 @@ func _r2(v: float) -> float:
 
 func _print_report() -> void:
 	print("")
-	print("| zone | frame ms avg | frame ms p95 | draw calls avg/max | rendered prims avg/max | objects avg/max | shadow sun/local | unique tris |")
+	print("NOTE: frame period (CPU+GPU sync, ms) = wall time between consecutive "
+			+ "RenderingServer.force_sync() samples. Godot 4 exposes no native GPU timestamp "
+			+ "query from GDScript, so this is not a pure-GPU-time measurement.")
+	print("")
+	print("| zone | frame period CPU+GPU sync (ms) avg | p95 | draw calls avg/max | rendered prims avg/max | objects avg/max | shadow sun/local | unique tris |")
 	print("|---|---:|---:|---:|---:|---:|---:|---:|")
 	for res in _results:
 		var tris: Dictionary = res["tris"]
