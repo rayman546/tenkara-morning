@@ -1,12 +1,14 @@
 extends RefCounted
 
-# Water rework phase 1 (docs/design/2026-12-23-water-rework-design.md 5.1/5.2/
-# 5.3/5.5): the water shader gains optional dual-scrolling wave normals and a
-# DECOUPLED moon reflection (own moon_glow curve, fixed moon_direction, never
-# scaled by daylight_mul), pond vs stream get distinct presets from
-# data/look.json, and the surface stays OPAQUE (render_mode cull_back, no
-# blend) until the transparency job. All checks are dynamic so a missing API
-# prints a FAIL line, never a SCRIPT ERROR.
+# Water rework phases 1 + 3 (docs/design/2026-12-23-water-rework-design.md
+# 5.1/5.2/5.3/5.4/5.5): the water shader is now the transparent depth-safe
+# surface (render_mode blend_mix, depth_draw_never, cull_back) with
+# reverse-Z depth reconstruction (raw depth into INV_PROJECTION_MATRIX, no
+# * 2.0 - 1.0 remap), a shallow->deep depth gradient, a lacy G-channel foam
+# collar, R-channel dual-scrolling shallow caustics and an alpha feather that
+# laps the water into the banks; pond vs stream keep distinct presets from
+# data/look.json and the moon stays DECOUPLED from daylight_mul. All checks
+# are dynamic so a missing API prints a FAIL line, never a SCRIPT ERROR.
 
 const WATER_SHADER_PATH := "res://game/shaders/water.gdshader"
 const EPS := 0.0001
@@ -24,9 +26,19 @@ const LOOK_REWORK_KEYS: Array[String] = [
 	"water_moon_disc_softness_stream",
 	"water_moon_column_strength",
 	"water_moon_column_exp",
+	"water_depth_range",
+	"water_feather_depth",
+	"water_foam_width_pond",
+	"water_foam_width_stream",
+	"water_foam_scale",
+	"water_foam_strength",
+	"water_caustic_depth",
+	"water_caustic_strength",
+	"water_caustic_scale",
 ]
 
-# Uniforms the phase-1 shader must expose (5.2/5.3 wave normals + 5.5 moon).
+# Uniforms the shader must expose (5.2/5.3 wave normals + 5.5 moon + 5.1/5.3/
+# 5.4 depth gradient, foam and caustics).
 const SHADER_UNIFORMS: Array[String] = [
 	"wave_normal_tex",
 	"wave_normal_strength",
@@ -40,6 +52,16 @@ const SHADER_UNIFORMS: Array[String] = [
 	"moon_disc_softness",
 	"moon_column_strength",
 	"moon_column_exp",
+	"depth_tex",
+	"depth_range",
+	"feather_depth",
+	"foam_width",
+	"foam_scale",
+	"foam_strength",
+	"caustic_depth",
+	"caustic_strength",
+	"caustic_scale",
+	"caustic_foam_tex",
 ]
 
 
@@ -59,10 +81,11 @@ func _mat(t, kind: String) -> ShaderMaterial:
 	return mat as ShaderMaterial
 
 
-## 1. The shader stays the opaque cull_back spatial shader of this phase and
-## carries every new uniform; transparency (blend_mix / depth_draw_never) is
-## the NEXT job and must not have landed yet.
-func test_shader_is_opaque_cull_back_with_new_uniforms(t) -> void:
+## 1. The shader is the transparent depth-safe spatial shader of this phase
+## (blend_mix + depth_draw_never, water-rework 5.1) and carries every new
+## uniform; the reverse-Z depth reconstruction feeds RAW depth into
+## INV_PROJECTION_MATRIX (NO * 2.0 - 1.0 remap).
+func test_shader_is_transparent_cull_back_with_new_uniforms(t) -> void:
 	t.assert_true(ResourceLoader.exists(WATER_SHADER_PATH), "%s must exist" % WATER_SHADER_PATH)
 	var sh := load(WATER_SHADER_PATH) as Shader
 	t.assert_true(sh != null, "water shader must load as a Shader resource")
@@ -70,10 +93,23 @@ func test_shader_is_opaque_cull_back_with_new_uniforms(t) -> void:
 		return
 	var code := sh.code
 	t.assert_true(code.contains("shader_type spatial"), "water shader must stay a spatial shader")
-	t.assert_true(code.contains("render_mode cull_back"), "water shader must keep render_mode cull_back (opaque) in this job")
-	t.assert_true(not code.contains("blend_mix"), "transparency (blend_mix) belongs to the NEXT job; this one stays opaque")
+	t.assert_true(code.contains("render_mode blend_mix"), "water shader must render with blend_mix (transparent)")
+	t.assert_true(code.contains("depth_draw_never"), "water shader must never write depth (depth_draw_never)")
+	t.assert_true(code.contains("cull_back"), "water shader must keep render_mode cull_back")
 	for u in SHADER_UNIFORMS:
 		t.assert_true(code.contains("uniform") and code.contains(u), "water shader must declare uniform '%s'" % u)
+	# Reverse-Z depth reconstruction (5.1): hint_depth_texture + raw depth into
+	# INV_PROJECTION_MATRIX, and the depth gap formula.
+	t.assert_true(code.contains("hint_depth_texture"), "depth_tex must use hint_depth_texture (engine depth buffer)")
+	var inv_line := code.find("INV_PROJECTION_MATRIX")
+	t.assert_true(inv_line >= 0, "reverse-Z depth must reconstruct the view position with INV_PROJECTION_MATRIX")
+	if inv_line >= 0:
+		t.assert_true(
+			not code.get_slice("\n", inv_line).contains("2.0 - 1.0"),
+			"raw depth must go straight into INV_PROJECTION_MATRIX (no * 2.0 - 1.0 remap)"
+		)
+	t.assert_true(code.contains("water_depth = max("), "water_depth must be the clamped surface-to-bed gap")
+	t.assert_true(code.contains("ALPHA ="), "alpha must feather at the shoreline (water_depth < feather_depth)")
 	# The moon block must live in EMISSION and must not be scaled by daylight_mul.
 	var moon_block := code.find("moon_emit")
 	t.assert_true(moon_block >= 0, "water shader must compute the moon emission")
@@ -171,3 +207,32 @@ func test_moon_glow_is_decoupled_from_daylight_mul(t) -> void:
 	t.assert_true(float(sm.get_shader_parameter("daylight_mul")) > 0.9, "daylight_mul must be ~1.0 at noon")
 	# The moon direction must not have moved with the sun (decoupling).
 	t.assert_true((sm.get_shader_parameter("moon_direction") as Vector3).distance_to(SceneLook.moon_direction()) < 0.001, "moon_direction must stay fixed regardless of the hour")
+
+
+## 6. Depth gradient, foam and caustic tunables (water-rework 5.1/5.3/5.4)
+## reach the material from look.json, the caustic/foam tile is bound on both
+## presets, streams get the wider foam collar, and depth_range sits in the
+## design's 1.2-1.8 m window.
+func test_depth_foam_caustic_params_come_from_look_json(t) -> void:
+	var look := _load_look()
+	if look.is_empty():
+		return
+	for kind in ["pond", "stream"]:
+		var sm := _mat(t, kind)
+		if sm == null:
+			continue
+		t.assert_near(float(sm.get_shader_parameter("depth_range")), float(look.get("water_depth_range", 1.5)), EPS, "%s depth_range must come from look.json water_depth_range" % kind)
+		t.assert_near(float(sm.get_shader_parameter("feather_depth")), float(look.get("water_feather_depth", 0.08)), EPS, "%s feather_depth must come from look.json water_feather_depth" % kind)
+		var foam_key := "water_foam_width_pond" if kind == "pond" else "water_foam_width_stream"
+		t.assert_near(float(sm.get_shader_parameter("foam_width")), float(look.get(foam_key, 0.17)), EPS, "%s foam_width must come from look.json %s" % [kind, foam_key])
+		t.assert_near(float(sm.get_shader_parameter("caustic_depth")), float(look.get("water_caustic_depth", 0.4)), EPS, "%s caustic_depth must come from look.json water_caustic_depth" % kind)
+		t.assert_near(float(sm.get_shader_parameter("caustic_strength")), float(look.get("water_caustic_strength", 0.55)), EPS, "%s caustic_strength must come from look.json water_caustic_strength" % kind)
+		var tex: Variant = sm.get_shader_parameter("caustic_foam_tex")
+		t.assert_true(tex is Texture2D, "%s water material must have the caustic_foam tile bound" % kind)
+	var pond_sm := _mat(t, "pond")
+	var stream_sm := _mat(t, "stream")
+	if pond_sm == null or stream_sm == null:
+		return
+	t.assert_true(float(pond_sm.get_shader_parameter("depth_range")) >= 1.2 and float(pond_sm.get_shader_parameter("depth_range")) <= 1.8, "depth_range must sit in the design's 1.2-1.8 m window")
+	t.assert_true(float(pond_sm.get_shader_parameter("feather_depth")) > 0.0 and float(pond_sm.get_shader_parameter("feather_depth")) < 0.2, "feather_depth must feather within the bank line (< 0.2 m)")
+	t.assert_true(float(stream_sm.get_shader_parameter("foam_width")) > float(pond_sm.get_shader_parameter("foam_width")), "stream foam collar must be wider (broken streaks) than the pond's")

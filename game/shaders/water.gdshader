@@ -1,5 +1,8 @@
 shader_type spatial;
-render_mode cull_back;
+// Transparent depth-safe water (docs/design/2026-12-23-water-rework-design.md
+// 5.1): blends over the bed, never writes depth (fish shadows and wading
+// stay clean), back faces culled.
+render_mode blend_mix, depth_draw_never, cull_back;
 
 // Dark, reflective HD-2D water with sun glitter (docs/archive/art/hd2d-look-target.md
 // trait 7). All tunables come from data/look.json via SceneLook.water_material().
@@ -43,6 +46,25 @@ uniform float wave_normal_strength : hint_range(0.0, 4.0) = 0.0;
 uniform float wave_normal_scale : hint_range(0.1, 64.0) = 3.0;
 uniform float wave_normal_speed : hint_range(0.0, 8.0) = 1.0;
 uniform float wave_normal_x_stretch : hint_range(0.05, 4.0) = 1.0;
+
+// Reverse-Z depth reconstruction (water-rework 5.1): engine-provided scene
+// depth buffer. Raw depth goes straight into INV_PROJECTION_MATRIX (NO
+// * 2.0 - 1.0 remap) to recover the view-space position of whatever was
+// drawn at this pixel; the gap to the water surface is water_depth.
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+
+// Depth gradient, shoreline foam and shallow caustics (water-rework
+// 5.1/5.3/5.4); every tunable driven from data/look.json via
+// SceneLook.water_material().
+uniform float depth_range = 1.5;      // shallow -> deep blend span, metres
+uniform float feather_depth = 0.08;   // alpha laps to 0 below this depth
+uniform float foam_width = 0.17;      // foam collar width, metres
+uniform float foam_scale = 1.6;       // foam noise tile scale
+uniform float foam_strength = 0.9;    // foam brightness into the albedo
+uniform float caustic_depth = 0.4;    // caustic fade-out depth, metres
+uniform float caustic_strength = 0.55;
+uniform float caustic_scale = 1.2;
+uniform sampler2D caustic_foam_tex : repeat_enable, filter_linear_mipmap;
 
 // Decoupled moon reflection (water-rework 5.5): moon_direction/moon_glow are
 // pushed by SceneLook.apply_daylight from data/daylight.json (never derived
@@ -88,10 +110,19 @@ void fragment() {
 	float w1 = sin(fp.x * 1.7 + fp.y * 2.3 + TIME * 0.9 * anim);
 	float w2 = sin(fp.x * 0.6 - fp.y * 1.1 + TIME * 0.5 * anim);
 	float band = w1 * 0.35 + w2 * 0.65;
-	// Small deep-to-shallow blend (pattern_blend): the area's water colour is
-	// lerped into shallow_color by SceneLook, so a wide blend would wash the
-	// surface out.
-	vec3 base = mix(deep_color.rgb, shallow_color.rgb, clamp(0.5 + band * 0.5, 0.0, 1.0) * pattern_blend);
+	// Reverse-Z depth (5.1): raw scene depth (NO * 2.0 - 1.0 remap) straight
+	// into INV_PROJECTION_MATRIX gives the view-space position of whatever was
+	// drawn at this pixel; the gap to the water surface is the water depth.
+	float raw_depth = texture(depth_tex, SCREEN_UV).r;
+	vec4 view_pos = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw_depth, 1.0);
+	view_pos.xyz /= view_pos.w;
+	float water_depth = max((-view_pos.z) - (-VERTEX.z), 0.0);
+	// Depth gradient (5.1): shallow_color at the surface blending into
+	// deep_color over depth_range metres; the band pattern stays a small
+	// overlay (pattern_blend) so a wide blend cannot wash the surface out.
+	float depth_t = clamp(water_depth / max(depth_range, 0.001), 0.0, 1.0);
+	vec3 depth_col = mix(shallow_color.rgb, deep_color.rgb, depth_t);
+	vec3 base = mix(depth_col, shallow_color.rgb, clamp(0.5 + band * 0.5, 0.0, 1.0) * pattern_blend);
 
 	// The pond (flow_speed 0) is the deeper, stiller water: darker and calmer
 	// than the stream, the way the reference orders them. Both factors are
@@ -116,6 +147,25 @@ void fragment() {
 		n = normalize(n + perturb * wave_normal_strength);
 		wave_ripple = clamp(0.5 + perturb.x, 0.0, 1.0);
 	}
+
+	// Shoreline foam collar (5.4): a depth edge band modulated by the
+	// scrolling G channel of the caustic/foam tile, so collars read organic
+	// and lacy instead of a hard white outline. Streams get a wider
+	// foam_width (look.json) for the broken streaks.
+	float edge = 1.0 - smoothstep(0.0, max(foam_width, 0.001), water_depth);
+	float foam_n = texture(caustic_foam_tex, vec2(fp.x, fp.y) * foam_scale + vec2(TIME * 0.12, TIME * 0.05)).g;
+	float foam = clamp(edge * smoothstep(0.3, 0.7, foam_n) * foam_strength, 0.0, 1.0);
+	base = mix(base, vec3(0.88, 0.92, 0.94), foam);
+
+	// Shallow caustics (5.3): dual-scrolling R-channel taps of the same tile,
+	// masked by (1.0 - smoothstep(0.0, caustic_depth, water_depth)) and
+	// attenuated at night via daylight_mul.
+	float caustic_mask = 1.0 - smoothstep(0.0, max(caustic_depth, 0.001), water_depth);
+	vec2 cuv = vec2(fp.x, fp.y) * caustic_scale;
+	float c_a = texture(caustic_foam_tex, cuv + vec2(TIME * 0.21, TIME * 0.13)).r;
+	float c_b = texture(caustic_foam_tex, cuv * 1.65 - vec2(TIME * 0.17, TIME * 0.29) + vec2(0.41)).r;
+	float caustic = c_a * c_b * caustic_strength * caustic_mask * daylight_mul;
+	base += vec3(caustic * 0.85, caustic, caustic);
 
 	// Fresnel lift toward the sky at grazing angles, scaled down on still water.
 	float refl = reflect_strength * (1.0 - still * (1.0 - pond_reflect_scale));
@@ -154,6 +204,9 @@ void fragment() {
 	vec3 moon_emit = moon_color.rgb * moon_glow * (moon_disc + moon_col);
 
 	ALBEDO = base;
+	// Soft shoreline lap (5.4): below feather_depth the alpha feathers to 0
+	// so water laps softly into the banks instead of cutting a razor line.
+	ALPHA = smoothstep(0.0, max(feather_depth, 0.001), water_depth);
 	// Emission carries everything that must not be lit like paint: the sky
 	// reflection, the hot sparkle cells (the glow/DOF pass turns them into
 	// bokeh) and a broad warm sun sheen toward the sun direction.
