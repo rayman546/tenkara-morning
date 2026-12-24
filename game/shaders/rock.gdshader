@@ -38,7 +38,22 @@ uniform float cell_nudge : hint_range(0.0, 0.5) = 0.05;
 // lit plane. Cool grey-brown stone: the light multiplier is only slightly
 // warm, never cream.
 uniform float dark_tone = 0.5;
-uniform float light_tone = 1.5;
+// Lit-plane ceiling: lowered 1.5 -> 1.15 (2026-12-23 HD-2D atmosphere
+// research) so sunlit cascade cliffs stop clipping into hot white highlights;
+// dark_tone stays the cool grey-brown so crevices keep their depth.
+uniform float light_tone = 1.15;
+// Splash wetness (2026-12-23 research): rocks inside the water/cascade splash
+// zone darken their albedo up to *0.65 and drop roughness toward 0.35 (wet
+// stone). splash_wetness 0.0 (default) disables the effect, so rocks far from
+// water are untouched; water_surface_y -999.0 (default) is the second guard
+// (surface far below every rock).
+uniform float splash_wetness : hint_range(0.0, 1.0) = 0.0;
+// Splash-zone height above the water surface in metres: wetness is full at
+// the surface and fades to zero at this height (rocks below the surface stay
+// fully wet).
+uniform float splash_height_m = 0.65;
+// World y of the water surface; -999.0 (default) disables the effect.
+uniform float water_surface_y = -999.0;
 // 1-texel dark cracks on the cell borders: where worley F2-F1 is below this
 // width (in cell units; crack_width 0.17 cells ~ 1.2 texels at density 32 /
 // cell 0.22 m, so the dark line is never thinner than one texel).
@@ -292,8 +307,13 @@ void fragment() {
 	float wet = 1.0 - smoothstep(-0.42, -0.05, obj_y);
 	col *= 1.0 - wet_amount * wet;
 
-	ALBEDO = col * albedo_scale;
-	ROUGHNESS = roughness;
+	// Splash wetness: 0 above the splash band, full splash_wetness at (and
+	// below) the water surface. Albedo darkens up to *0.65 and roughness drops
+	// toward 0.35 (wet stone reads glossier); at the splash_wetness 0.0 default
+	// splash_f is 0 everywhere and dry rocks keep their dry look.
+	float splash_f = splash_wetness * (1.0 - clamp((world_pos.y - water_surface_y) / max(splash_height_m, 0.01), 0.0, 1.0));
+	ALBEDO = col * albedo_scale * mix(1.0, 0.65, splash_f);
+	ROUGHNESS = mix(roughness, 0.35, splash_f);
 	SPECULAR = 0.3;
 	METALLIC = 0.0;
 }

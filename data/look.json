@@ -152,7 +152,7 @@
 	"rock_cell_scale_m": 0.22,
 	"rock_cell_nudge": 0.05,
 	"rock_dark_tone": 0.5,
-	"rock_light_tone": 1.5,
+	"rock_light_tone": 1.15,
 	"rock_crack_amount": 0.7,
 	"rock_crack_width": 0.17,
 	"rock_band_lit": 0.45,
@@ -173,6 +173,9 @@
 		0.2
 	],
 	"rock_wet_amount": 0.4,
+	"rock_splash_wetness": 0.0,
+	"rock_splash_height_m": 0.65,
+	"rock_water_surface_y": -999.0,
 	"rock_top_lift": 0.75,
 	"rock_base_flat": -0.26,
 	"rock_base_compress": 0.45,

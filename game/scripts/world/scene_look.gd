@@ -1011,11 +1011,17 @@ static func rock_material() -> ShaderMaterial:
 	sm.set_shader_parameter("cell_scale_m", float(look.get("rock_cell_scale_m", 0.22)))
 	sm.set_shader_parameter("cell_nudge", float(look.get("rock_cell_nudge", 0.05)))
 	sm.set_shader_parameter("dark_tone", float(look.get("rock_dark_tone", 0.5)))
-	sm.set_shader_parameter("light_tone", float(look.get("rock_light_tone", 1.5)))
+	sm.set_shader_parameter("light_tone", float(look.get("rock_light_tone", 1.15)))
 	sm.set_shader_parameter("crack_amount", float(look.get("rock_crack_amount", 0.7)))
 	sm.set_shader_parameter("crack_width", float(look.get("rock_crack_width", 0.17)))
 	sm.set_shader_parameter("band_lit", float(look.get("rock_band_lit", 0.45)))
 	sm.set_shader_parameter("band_shadow", float(look.get("rock_band_shadow", -0.15)))
+	# Splash wetness (2026-12-23 research): disabled by default (splash_wetness
+	# 0.0 / water_surface_y -999.0), so dry rocks are untouched until an area
+	# pushes real values through look.json overrides.
+	sm.set_shader_parameter("splash_wetness", float(look.get("rock_splash_wetness", 0.0)))
+	sm.set_shader_parameter("splash_height_m", float(look.get("rock_splash_height_m", 0.65)))
+	sm.set_shader_parameter("water_surface_y", float(look.get("rock_water_surface_y", -999.0)))
 	sm.set_shader_parameter("moss_amount", float(look.get("rock_moss_amount", 0.8)))
 	sm.set_shader_parameter("moss_up", float(look.get("rock_moss_up", 0.45)))
 	sm.set_shader_parameter("moss_tint", _arr_color(look, "rock_moss_tint", [0.24, 0.33, 0.16]))
@@ -1049,7 +1055,7 @@ static func terrain_rock_material(kind: String) -> ShaderMaterial:
 	sm.set_shader_parameter("cell_scale_m", _kind_f(look, kind, "cell_scale_m", 0.22))
 	sm.set_shader_parameter("cell_nudge", _kind_f(look, kind, "cell_nudge", 0.05))
 	sm.set_shader_parameter("dark_tone", _kind_f(look, kind, "dark_tone", 0.5))
-	sm.set_shader_parameter("light_tone", _kind_f(look, kind, "light_tone", 1.5))
+	sm.set_shader_parameter("light_tone", _kind_f(look, kind, "light_tone", 1.15))
 	sm.set_shader_parameter("crack_amount", _kind_f(look, kind, "crack_amount", 0.7))
 	sm.set_shader_parameter("crack_width", _kind_f(look, kind, "crack_width", 0.17))
 	sm.set_shader_parameter("band_lit", _kind_f(look, kind, "band_lit", 0.45))
@@ -1070,6 +1076,10 @@ static func terrain_rock_material(kind: String) -> ShaderMaterial:
 	sm.set_shader_parameter("use_mesh_normal", true)
 	sm.set_shader_parameter("strata_stretch", _kind_f(look, kind, "strata_stretch", 1.0))
 	sm.set_shader_parameter("strata_y", _kind_f(look, kind, "strata_y", 0.0))
+	# Splash wetness (same keys as rock_material(), overridable per kind).
+	sm.set_shader_parameter("splash_wetness", _kind_f(look, kind, "splash_wetness", 0.0))
+	sm.set_shader_parameter("splash_height_m", _kind_f(look, kind, "splash_height_m", 0.65))
+	sm.set_shader_parameter("water_surface_y", _kind_f(look, kind, "water_surface_y", -999.0))
 	sm.set_shader_parameter("sun_direction", _sun_direction(look))
 	return sm
 
