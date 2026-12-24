@@ -5,9 +5,11 @@ extends RefCounted
 # and nothing joins the levels. The fix narrows those three rects to x -1.8..1.8
 # (the plunge pool stays), adds a "falls" array — one entry per drop joining two
 # touching rects at different levels — and AreaBase builds a Node3D "Fall_<id>"
-# per entry (a sheet from top to bottom level plus a foam strip on the lower
-# water). These tests read "falls" dynamically so they fail through assertion
-# lines today, not parse errors.
+# per entry: a curved crest lip ("Crest"), the inner falling sheet ("Sheet"),
+# a detached faster-scrolling outer veil ("Veil") and a two-layer plunge boil
+# collar ("FoamMound" + "FoamApron") on the lower water. These tests read
+# "falls" dynamically so they fail through assertion lines today, not parse
+# errors.
 
 const AREA_ID := "cascade_steps"
 const AREA_JSON := "res://data/areas/%s.json" % AREA_ID
@@ -289,3 +291,94 @@ func _nodes_named(node: Node, prefix: String) -> Array[String]:
 			out.append(str(c.name))
 		out.append_array(_nodes_named(c, prefix))
 	return out
+
+
+# 6) Every Fall_<id> node carries the crest lip ("Crest"), the detached outer
+# veil ("Veil") and the two-layer plunge collar ("FoamMound" + "FoamApron"),
+# each with a mesh. Fails today: the old builder only made Sheet + Foam.
+func test_fall_nodes_have_crest_veil_and_plunge_foam(t) -> void:
+	var data := _json_file(t, AREA_JSON)
+	if data.is_empty():
+		return
+	var falls := _falls_array(t, data)
+	if falls.is_empty():
+		return
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var scene := load(AREA_SCENE) as PackedScene
+	t.assert_true(scene != null, "%s must load" % AREA_SCENE)
+	if scene == null:
+		return
+	var area := scene.instantiate() as Node3D
+	t.assert_true(area != null, "%s must instantiate" % AREA_SCENE)
+	if area == null:
+		return
+	root.add_child(area)
+	for raw in falls:
+		if not (raw is Dictionary):
+			continue
+		var fall := raw as Dictionary
+		var id := str(fall.get("id", ""))
+		var node := area.get_node_or_null("Fall_" + id)
+		t.assert_true(node != null, "%s: the scene must build a Node3D 'Fall_%s'" % [AREA_ID, id])
+		if node == null:
+			continue
+		for part in ["Crest", "Veil", "FoamMound", "FoamApron"]:
+			var part_node := node.get_node_or_null(part)
+			t.assert_true(part_node != null,
+				"Fall_%s must carry a '%s' node (crest lip, outer veil, plunge mound + apron)" % [id, part])
+			if part_node != null:
+				t.assert_true(not _meshes_under(part_node).is_empty(),
+					"Fall_%s '%s' must carry a mesh" % [id, part])
+	area.free()
+
+
+# 7) The fall geometry stays clear of the walkable paths: every mesh stays
+# within the x0..x1 channel span (the banks either side stay walkable), the
+# collar sits downstream of the drop edge and is low-profile (<= 0.3 m above
+# the lower level, never a wall across the path).
+func test_fall_geometry_stays_clear_of_walkable_paths(t) -> void:
+	var data := _json_file(t, AREA_JSON)
+	if data.is_empty():
+		return
+	var falls := _falls_array(t, data)
+	if falls.is_empty():
+		return
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var scene := load(AREA_SCENE) as PackedScene
+	t.assert_true(scene != null, "%s must load" % AREA_SCENE)
+	if scene == null:
+		return
+	var area := scene.instantiate() as Node3D
+	if area == null:
+		return
+	root.add_child(area)
+	for raw in falls:
+		if not (raw is Dictionary):
+			continue
+		var fall := raw as Dictionary
+		var id := str(fall.get("id", ""))
+		var node := area.get_node_or_null("Fall_" + id)
+		t.assert_true(node != null, "%s: the scene must build a Node3D 'Fall_%s'" % [AREA_ID, id])
+		if node == null:
+			continue
+		var x0 := _num(fall, "x0")
+		var x1 := _num(fall, "x1")
+		var z := _num(fall, "z")
+		var bottom := _num(fall, "bottom")
+		# Everything stays within the channel span: the banks stay walkable.
+		var all := _union_aabb(_meshes_under(node))
+		t.assert_true(all.position.x >= x0 - BOUNDS_TOL and all.end.x <= x1 + BOUNDS_TOL,
+			"Fall_%s geometry must stay within the x %.2f..%.2f channel (got %.2f..%.2f)"
+				% [id, x0, x1, all.position.x, all.end.x])
+		# The collar sits downstream of the drop edge and stays low-profile.
+		for part_name in ["FoamMound", "FoamApron"]:
+			var part_node := node.get_node_or_null(part_name)
+			if part_node == null:
+				continue
+			var a := _union_aabb(_meshes_under(part_node))
+			t.assert_true(a.position.z >= z - BOUNDS_TOL,
+				"Fall_%s %s must sit downstream of the drop edge z %.2f (got z %.2f)" % [id, part_name, z, a.position.z])
+			t.assert_true(a.end.y <= bottom + 0.3,
+				"Fall_%s %s must stay low-profile (<= 0.3 m above the lower level %.2f, got top %.2f) so it never walls off a walkable path"
+					% [id, part_name, bottom, a.end.y])
+	area.free()

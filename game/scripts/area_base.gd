@@ -3883,20 +3883,31 @@ func _water_box_pos(min_x: float, max_x: float, level: float, min_z: float, max_
 	return Vector3((min_x + max_x) * 0.5, level - thick * 0.5, (min_z + max_z) * 0.5)
 
 
-## Cascade falls (Stairstep Falls playtest fix + falls-look rework):
-## one Node3D "Fall_<id>" per "falls" entry, each joining two touching water
-## rects at different levels. The node carries a falling sheet facing +z that
-## starts at the top level, curves forward FALL_BEND_M and lands at the bottom
-## level with a jittered (uneven) hem, plus an irregular foam patch about
-## FALL_FOAM_DEPTH_M deep with gaps on the lower water that hides the hem.
-## The sheet is painted pool-water teal (slightly lighter than the pools) with
-## ~30% broken white streaks of uneven width/length (never full-height bars,
-## seamless vertically so the scroll loops); the inline shader is a plain LIT
-## spatial shader (never unshaded, so night darkens the fall) that scrolls the
-## streaks down at FALL_SCROLL_SPEED m/s, adds a thin bright lip line at the
-## top and extra white density near the lip and the bottom. Textures are
-## generated at FALL_TEX_PPU px/m with nearest filter. Areas without "falls"
-## build nothing.
+## Cascade falls (Stairstep Falls playtest fix + falls-look rework + crest/veil/
+## plunge rework per the 2026-12-23 HD-2D atmosphere research): one Node3D
+## "Fall_<id>" per "falls" entry, each joining two touching water rects at
+## different levels. The node carries, in front-to-back order:
+##  - "Crest": a curved crest lip mesh (ArrayMesh) that rolls smoothly over
+##    the top edge onto the drop face (arc of FALL_CREST_R_M, bulging
+##    FALL_CREST_BULGE_M over the lip);
+##  - "Sheet": the inner core falling sheet facing +z that starts at the top
+##    level, curves forward FALL_BEND_M and lands at the bottom level with a
+##    jittered (uneven) hem;
+##  - "Veil": a slightly detached, faster-scrolling semi-transparent outer
+##    sheet FALL_VEIL_OFFSET_M in front of the core sheet for real parallax;
+##  - "FoamMound" + "FoamApron": a two-layer plunge boil collar (inner mound
+##    + wider soft apron) at the base of the drop where it hits the lower
+##    pool; low-profile (never a wall across a walkable path) and scaled by
+##    daylight_mul at night so the falls never glow like neon.
+## The sheets are painted pool-water teal (slightly lighter than the pools)
+## with ~30% broken white streaks of uneven width/length (never full-height
+## bars, seamless vertically so the scroll loops); the inline shader is a
+## plain LIT spatial shader (never unshaded, so night darkens the fall) that
+## scrolls the streaks down at FALL_SCROLL_SPEED m/s (the veil at
+## FALL_VEIL_SCROLL_MUL times that), adds a thin bright lip line at the top
+## and extra white density near the lip and the bottom. Textures are
+## generated at FALL_TEX_PPU px/m with nearest filter. Total added geometry
+## per fall stays under ~650 tris. Areas without "falls" build nothing.
 const FALL_BEND_M := 0.25
 const FALL_FOAM_DEPTH_M := 0.5
 const FALL_TEX_PPU := 64.0
@@ -3907,9 +3918,23 @@ const FALL_SCROLL_SPEED := 1.2
 ## Thin bright lip line at the top of the sheet (metres).
 const FALL_LIP_M := 0.06
 const FALL_ALPHA := 0.8
+## Curved crest lip: the arc rolls over the top edge on this radius, bulging
+## FALL_CREST_BULGE_M over the lip (kept under the 0.05 m test bounds).
+const FALL_CREST_R_M := 0.22
+const FALL_CREST_BULGE_M := 0.035
+## Outer veil: detached FALL_VEIL_OFFSET_M in front of the core sheet, scrolls
+## at FALL_VEIL_SCROLL_MUL times the core speed, semi-transparent.
+const FALL_VEIL_OFFSET_M := 0.07
+const FALL_VEIL_SCROLL_MUL := 1.6
+const FALL_VEIL_ALPHA := 0.55
+## Plunge boil collar (metres): inner mound height above the lower level and
+## the wider soft apron depth; both stay low-profile so the collar never
+## blocks a walkable path.
+const FALL_PLUNGE_MOUND_H := 0.16
+const FALL_PLUNGE_APRON_D := 0.75
 
 static var _fall_shader: Shader = null
-static var _foam_shader: Shader = null
+static var _collar_shader: Shader = null
 
 
 func _build_falls(data: Dictionary) -> void:
@@ -3937,14 +3962,25 @@ func _build_one_fall(fall: Dictionary) -> void:
 	var root := Node3D.new()
 	root.name = "Fall_" + id
 	add_child(root)
-	var mat := _fall_material(_streak_texture(x1 - x0, drop), drop)
-	# falls-colour: the sheet's emission follows the clock; _refresh_daylight
-	# re-drives daylight_mul every hour tick, this seeds the build-time value.
+	var streak := _streak_texture(x1 - x0, drop)
+	var mat := _fall_material(streak, drop)
+	# falls-colour: the sheet/veil/collar emission follows the clock;
+	# _refresh_daylight re-drives daylight_mul every hour tick, this seeds the
+	# build-time value.
+	_register_fall_mat(mat)
+	_add_fall_crest(root, x0, x1, z, top, mat)
+	_add_fall_sheet(root, x0, x1, z, top, bottom, mat)
+	_add_fall_veil(root, x0, x1, z, top, bottom, streak, drop)
+	_add_fall_plunge_foam(root, x0, x1, z, bottom, _foam_texture(x1 - x0))
+
+
+## Register a fall ShaderMaterial for the daylight drive: _refresh_daylight
+## sets "daylight_mul" on every registered material every hour tick; this
+## seeds the build-time value.
+func _register_fall_mat(mat: Material) -> void:
 	if mat is ShaderMaterial:
 		_fall_mats.append(mat as ShaderMaterial)
 		(mat as ShaderMaterial).set_shader_parameter("daylight_mul", _fall_daylight_mul())
-	_add_fall_sheet(root, x0, x1, z, top, bottom, mat)
-	_add_fall_foam(root, x0, x1, z, bottom, _foam_material(_foam_texture(x1 - x0)))
 
 
 ## The fall-sheet emission multiplier at the current clock hour (falls-colour
@@ -4006,43 +4042,134 @@ func _fall_curve_point(x: float, z: float, top: float, bottom: float, t: float) 
 	return Vector3(x, lerpf(top, bottom, t), z + off)
 
 
-## Irregular foam patch on the lower water, just downstream of where the
-## sheet lands: about FALL_FOAM_DEPTH_M deep (per-column depth varies
-## 0.34..0.5 m), built from 0.2 x 0.125 m cells with random cells skipped so
-## the patch has gaps and an uneven edge. Hugs the bottom water level.
-func _add_fall_foam(root: Node3D, x0: float, x1: float, z: float, bottom: float, mat: Material) -> void:
-	const cw := 0.2
-	const ch := 0.125
-	var y := bottom + 0.02
-	var z0 := z + FALL_BEND_M
-	var span := x1 - x0
+## Curved crest lip: an ArrayMesh strip that rolls smoothly over the top edge
+## onto the drop face. The arc starts flush with the upper water surface
+## FALL_CREST_R_M upstream of the edge, bulges FALL_CREST_BULGE_M over the
+## lip and lands on the drop face at the top level where the core sheet takes
+## over. Node name "Crest"; carries the same streak material as the sheet.
+func _add_fall_crest(root: Node3D, x0: float, x1: float, z: float, top: float, mat: Material) -> void:
+	const cols := 12
+	const segs := 3
 	var vs := PackedVector3Array()
 	var ns := PackedVector3Array()
 	var uvs := PackedVector2Array()
 	var ix := PackedInt32Array()
-	var x := x0
-	var i := 0
-	while x < x1 - 0.001:
-		var xw := minf(cw, x1 - x)
-		var depth := 0.34 + _fall_hash01(i * 193 + 5) * 0.16
-		var zz := z0
-		var j := 0
-		while zz < z0 + depth - 0.001:
-			var zh := minf(ch, z0 + depth - zz)
-			if _fall_hash01((i * 31 + j) * 733 + 11) > 0.22:
-				_wedge_face(vs, ns, uvs, ix,
-						[Vector3(x, y, zz), Vector3(x + xw, y, zz), Vector3(x + xw, y, zz + zh), Vector3(x, y, zz + zh)],
-						Vector3(0.0, 1.0, 0.0),
-						[Vector2((x - x0) / span, (zz - z0) / FALL_FOAM_DEPTH_M),
-							Vector2((x + xw - x0) / span, (zz - z0) / FALL_FOAM_DEPTH_M),
-							Vector2((x + xw - x0) / span, (zz + zh - z0) / FALL_FOAM_DEPTH_M),
-							Vector2((x - x0) / span, (zz + zh - z0) / FALL_FOAM_DEPTH_M)])
-			zz += ch
-			j += 1
-		x += xw
-		i += 1
+	for c in range(cols):
+		var ca := float(c) / float(cols)
+		var cb := float(c + 1) / float(cols)
+		var xa := lerpf(x0, x1, ca)
+		var xb := lerpf(x0, x1, cb)
+		for i in range(segs):
+			var t0 := float(i) / float(segs)
+			var t1 := float(i + 1) / float(segs)
+			_wedge_face(vs, ns, uvs, ix,
+					[_crest_point(xa, z, top, t0), _crest_point(xb, z, top, t0),
+						_crest_point(xb, z, top, t1), _crest_point(xa, z, top, t1)],
+					Vector3(0.0, 0.6, 0.8).normalized(),
+					[Vector2(ca, t0), Vector2(cb, t0), Vector2(cb, t1), Vector2(ca, t1)])
 	var mi := MeshInstance3D.new()
-	mi.name = "Foam"
+	mi.name = "Crest"
+	mi.mesh = _arrays_to_mesh(vs, ns, uvs, ix)
+	mi.material_override = mat
+	root.add_child(mi)
+
+
+## One point of the crest arc: t 0 = flush with the upper surface
+## (z - FALL_CREST_R_M), t 1 = on the drop face at the top level (z); the lip
+## bulges FALL_CREST_BULGE_M over the edge in between.
+func _crest_point(x: float, z: float, top: float, t: float) -> Vector3:
+	return Vector3(x, top + FALL_CREST_BULGE_M * sin(PI * t),
+			z - FALL_CREST_R_M + FALL_CREST_R_M * t)
+
+
+## Outer veil: the same falling curve as the core sheet but detached
+## FALL_VEIL_OFFSET_M in front of it, scrolling faster (parallax) and
+## semi-transparent. Node name "Veil"; own ShaderMaterial (faster scroll,
+## lower alpha) registered for the daylight drive. The veil never widens past
+## x0..x1 so the banks stay walkable.
+func _add_fall_veil(root: Node3D, x0: float, x1: float, z: float, top: float, bottom: float,
+		streak: Texture2D, drop_m: float) -> void:
+	const segs := 8
+	const cols := 12
+	var zv := z + FALL_VEIL_OFFSET_M
+	var vs := PackedVector3Array()
+	var ns := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var ix := PackedInt32Array()
+	for c in range(cols):
+		var ca := float(c) / float(cols)
+		var cb := float(c + 1) / float(cols)
+		var xa := lerpf(x0, x1, ca)
+		var xb := lerpf(x0, x1, cb)
+		for i in range(segs):
+			var t0 := float(i) / float(segs)
+			var t1 := float(i + 1) / float(segs)
+			var p00 := _fall_curve_point(xa, zv, top, bottom, t0)
+			var p10 := _fall_curve_point(xb, zv, top, bottom, t0)
+			var p01 := _fall_curve_point(xa, zv, top, bottom, t1)
+			var p11 := _fall_curve_point(xb, zv, top, bottom, t1)
+			if t1 >= 0.999:
+				p01.y += _fall_hem_jitter(xa)
+				p11.y += _fall_hem_jitter(xb)
+			_wedge_face(vs, ns, uvs, ix, [p00, p10, p11, p01], Vector3(0.0, 0.0, 1.0),
+					[Vector2(ca, t0), Vector2(cb, t0), Vector2(cb, t1), Vector2(ca, t1)])
+	var mat := _fall_material(streak, drop_m)
+	mat.set_shader_parameter("scroll_speed", FALL_SCROLL_SPEED * FALL_VEIL_SCROLL_MUL)
+	mat.set_shader_parameter("alpha", FALL_VEIL_ALPHA)
+	_register_fall_mat(mat)
+	var mi := MeshInstance3D.new()
+	mi.name = "Veil"
+	mi.mesh = _arrays_to_mesh(vs, ns, uvs, ix)
+	mi.material_override = mat
+	root.add_child(mi)
+
+
+## Two-layer plunge boil collar where the drop hits the lower pool: an inner
+## mound (a low dome over the landing point) plus a wider soft apron hugging
+## the water surface just downstream. Both layers stay within x0..x1 and are
+## low-profile (<= 0.2 m above the lower level), so the collar never blocks a
+## walkable path; their emission scales by daylight_mul so the foam dims to
+## night instead of glowing like neon. Nodes "FoamMound" and "FoamApron".
+func _add_fall_plunge_foam(root: Node3D, x0: float, x1: float, z: float, bottom: float,
+		foam: Texture2D) -> void:
+	var span := x1 - x0
+	var z0 := z + FALL_BEND_M
+	var mat := _collar_material(foam)
+	_register_fall_mat(mat)
+	# Inner mound: a dome over the landing point, 70% of the channel wide.
+	_add_foam_grid(root, "FoamMound", x0 + 0.15 * span, x1 - 0.15 * span, z0, 0.5,
+			bottom + 0.02, FALL_PLUNGE_MOUND_H, 8, 4, mat)
+	# Wider soft apron: flat, full channel width, downstream of the mound.
+	_add_foam_grid(root, "FoamApron", x0, x1, z0 - 0.1, FALL_PLUNGE_APRON_D,
+			bottom + 0.015, 0.0, 10, 4, mat)
+
+
+## One collar layer as a grid over [xa..xb] x [za..za+depth]. A zero height
+## builds a flat apron; a positive height domes the grid
+## (y = y0 + height * sin(PI*u) * sin(PI*v)). UV spans the layer so the
+## collar shader fades its edges.
+func _add_foam_grid(root: Node3D, node_name: String, xa: float, xb: float, za: float,
+		depth: float, y0: float, height: float, cols: int, rows: int, mat: Material) -> void:
+	var vs := PackedVector3Array()
+	var ns := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var ix := PackedInt32Array()
+	for c in range(cols):
+		var ca := float(c) / float(cols)
+		var cb := float(c + 1) / float(cols)
+		for r in range(rows):
+			var va := float(r) / float(rows)
+			var vb := float(r + 1) / float(rows)
+			var za_z := za + depth * va
+			var zb_z := za + depth * vb
+			var pa := Vector3(lerpf(xa, xb, ca), y0 + height * sin(PI * ca) * sin(PI * va), za_z)
+			var pb := Vector3(lerpf(xa, xb, cb), y0 + height * sin(PI * cb) * sin(PI * va), za_z)
+			var pc := Vector3(lerpf(xa, xb, cb), y0 + height * sin(PI * cb) * sin(PI * vb), zb_z)
+			var pd := Vector3(lerpf(xa, xb, ca), y0 + height * sin(PI * ca) * sin(PI * vb), zb_z)
+			_wedge_face(vs, ns, uvs, ix, [pa, pb, pc, pd], Vector3(0.0, 1.0, 0.0),
+					[Vector2(ca, va), Vector2(cb, va), Vector2(cb, vb), Vector2(ca, vb)])
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
 	mi.mesh = _arrays_to_mesh(vs, ns, uvs, ix)
 	mi.material_override = mat
 	root.add_child(mi)
@@ -4116,22 +4243,28 @@ void fragment() {
 	return sm
 
 
-## Foam inline shader: static chunky foam texture, alpha from the texture
-## (gaps show the water through), LIT like the sheet. Never edits an existing
-## shader file; the code lives here only.
-static func _foam_material(foam: Texture2D) -> ShaderMaterial:
-	if _foam_shader == null:
-		_foam_shader = Shader.new()
-		_foam_shader.code = """shader_type spatial;
+## Plunge collar inline shader: static chunky foam texture, alpha from the
+## texture faded at the UV edges (the apron reads as a soft collar), and an
+## emission scaled by daylight_mul so the foam dims to night instead of
+## glowing like neon (_refresh_daylight drives daylight_mul). LIT like the
+## sheet. Never edits an existing shader file; the code lives here only.
+static func _collar_material(foam: Texture2D) -> ShaderMaterial:
+	if _collar_shader == null:
+		_collar_shader = Shader.new()
+		_collar_shader.code = """shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D foam_tex : source_color, filter_nearest, repeat_enable;
+uniform float daylight_mul = 1.0;
 void fragment() {
 \tvec4 tex = texture(foam_tex, UV);
-\tALBEDO = tex.rgb;
-\tALPHA = tex.a * 0.9;
+\tfloat eu = smoothstep(0.0, 0.12, UV.x) * (1.0 - smoothstep(0.88, 1.0, UV.x));
+\tfloat ev = smoothstep(0.0, 0.15, UV.y) * (1.0 - smoothstep(0.85, 1.0, UV.y));
+\tALBEDO = tex.rgb * 0.9;
+\tEMISSION = vec3(0.9, 0.95, 0.97) * tex.a * 0.55 * daylight_mul;
+\tALPHA = tex.a * eu * ev * 0.9;
 }"""
 	var sm := ShaderMaterial.new()
-	sm.shader = _foam_shader
+	sm.shader = _collar_shader
 	sm.set_shader_parameter("foam_tex", foam)
 	return sm
 
