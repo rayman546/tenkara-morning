@@ -222,7 +222,10 @@ void fragment() {
 	vec3 md = normalize(moon_direction);
 	float mnd = max(dot(R, md), 0.0);
 	float moon_disc = smoothstep(moon_disc_cos, min(moon_disc_cos + moon_disc_softness, 0.99999), mnd);
-	float moon_col = pow(mnd, moon_column_exp) * moon_column_strength * (0.55 + 0.9 * wave_ripple);
+	// The column is damped INSIDE the disc core ((1.0 - moon_disc)) so the
+	// core emission stays <= max moon_color channel * moon_glow <= 1.15: the
+	// AgX pre-tonemap Glow threshold (1.0) never blooms into a milky halo.
+	float moon_col = pow(mnd, moon_column_exp) * moon_column_strength * (0.55 + 0.9 * wave_ripple) * (1.0 - moon_disc);
 	vec3 moon_emit = moon_color.rgb * moon_glow * (moon_disc + moon_col);
 
 	// Custom rippled SSR (5.6): view-space ray-march along reflect(view_dir,
@@ -318,11 +321,17 @@ void fragment() {
 	// Soft shoreline lap (5.4): below feather_depth the alpha feathers to 0
 	// so water laps softly into the banks instead of cutting a razor line.
 	ALPHA = smoothstep(0.0, max(feather_depth, 0.001), water_depth);
+	// Night gate (night-moon): both SUN terms fade out as moon_glow ramps up
+	// through the dusk window (18:30-19:30), so midnight water keeps a clean
+	// moon reflection instead of a uniform white speckle field eating it. The
+	// sky Fresnel lift (refl_col) is deliberately NOT gated — grazing-angle
+	// sky reflection stays through the night.
+	float sun_gate = clamp(1.0 - moon_glow, 0.0, 1.0);
 	// Emission carries everything that must not be lit like paint: the sky
 	// reflection, the hot sparkle cells (the glow/DOF pass turns them into
 	// bokeh) and a broad warm sun sheen toward the sun direction.
-	EMISSION = (refl_col + sun_color.rgb * sparkle * glitter_strength * sunward * 2.0) * daylight_mul;
-	EMISSION += sun_color.rgb * pow(max(dot(R, normalize(sun_direction)), 0.0), sun_band_exponent) * sun_band_strength * (0.6 + 0.4 * twinkle) * daylight_mul;
+	EMISSION = (refl_col + sun_color.rgb * sparkle * glitter_strength * sunward * 2.0 * sun_gate) * daylight_mul;
+	EMISSION += sun_color.rgb * pow(max(dot(R, normalize(sun_direction)), 0.0), sun_band_exponent) * sun_band_strength * (0.6 + 0.4 * twinkle) * daylight_mul * sun_gate;
 	// Moon: no daylight_mul here — the midnight floor must not eat the moon.
 	EMISSION += moon_emit;
 	// Custom rippled SSR (5.6) stays inside EMISSION, soft darkened by the

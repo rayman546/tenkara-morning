@@ -195,3 +195,71 @@ func test_06_sun_path_unchanged_and_moon_decoupled(t) -> void:
 			if not (c is float or c is int) or is_nan(float(c)) or is_inf(float(c)) or absf(float(c)) > 1.0:
 				finite = false
 		t.assert_true(finite, "moon_direction components must be finite numbers within [-1, 1] (got %s)" % str(md))
+
+
+# 7. The fixed moon direction must actually reflect into the low walking
+# camera's forward water view (night-moon-and-ssr): at a ~25-32 deg pitch
+# looking north (-Z), a flat horizontal plane reflects the camera ray (-V)
+# to vec3(0, sin(pitch), -cos(pitch)). moon_direction must sit inside that
+# forward cone (within 10 deg of every pitch in the range) and over the
+# north/-Z water the reed_marsh / circumference_pond walk views look at, so
+# the disc/column lands on the mid-pond water surface instead of behind it.
+func test_07_moon_direction_reflects_into_forward_water_view(t) -> void:
+	var parsed := _daylight_dict()
+	t.assert_true(not parsed.is_empty(), "data/daylight.json must parse")
+	if parsed.is_empty():
+		return
+	var md: Variant = parsed.get("moon_direction", null)
+	t.assert_true(md is Array and (md as Array).size() == 3,
+			"daylight.json must carry a 3-float moon_direction (got %s)" % str(md))
+	if not (md is Array and (md as Array).size() == 3):
+		return
+	var dir := Vector3(float((md as Array)[0]), float((md as Array)[1]), float((md as Array)[2])).normalized()
+	t.assert_true(dir.z < -0.5, "moon_direction must sit over the north/-Z water the walk view looks at (got %s)" % str(dir))
+	var elev := rad_to_deg(asin(clamp(dir.y, -1.0, 1.0)))
+	t.assert_true(elev >= 24.0 and elev <= 34.0,
+			"moon elevation must sit inside the walking-camera pitch band 25-32 deg (got %.1f)" % elev)
+	# Every pitch in the low-walking range reflects into the moon cone.
+	var min_dot := 1.0
+	for pitch_deg in [25.0, 28.0, 32.0]:
+		var p := deg_to_rad(pitch_deg)
+		var refl := Vector3(0.0, sin(p), -cos(p))  # reflect(-V) on a flat up-normal plane
+		var d := refl.dot(dir)
+		min_dot = minf(min_dot, d)
+		t.assert_true(d >= cos(deg_to_rad(10.0)),
+				"reflected walk-view direction at pitch %.0f deg must land within 10 deg of moon_direction (dot %.4f)" % [pitch_deg, d])
+	t.assert_true(min_dot >= cos(deg_to_rad(10.0)),
+				"the whole 25-32 deg walk pitch band must reflect onto the moon (worst dot %.4f)" % min_dot)
+
+
+# 8. The moon core stays inside the AgX pre-tonemap Glow cap (night-moon job):
+# peak core emission = max moon_color channel * max moon_glow keyframe value
+# <= 1.15, so Glow never blooms into a milky halo. (The shader damps the
+# shimmer column inside the disc core, see test_water_rework test 9.)
+func test_08_moon_core_emission_within_glow_cap(t) -> void:
+	var look_f := FileAccess.open("res://data/look.json", FileAccess.READ)
+	var parsed: Variant = JSON.parse_string(look_f.get_as_text()) if look_f != null else null
+	t.assert_true(parsed is Dictionary, "data/look.json must parse")
+	if not (parsed is Dictionary):
+		return
+	var mc: Variant = (parsed as Dictionary).get("water_moon_color", null)
+	t.assert_true(mc is Array and (mc as Array).size() == 3, "look.json must carry a 3-float water_moon_color")
+	if not (mc is Array and (mc as Array).size() == 3):
+		return
+	var max_ch := 0.0
+	for c in (mc as Array):
+		t.assert_true(c is float or c is int, "water_moon_color components must be numbers")
+		max_ch = maxf(max_ch, float(c))
+	var dl := _daylight_dict()
+	var mg: Variant = dl.get("moon_glow", null)
+	t.assert_true(mg is Dictionary, "daylight.json must carry the moon_glow curve")
+	if not (mg is Dictionary):
+		return
+	var max_glow := 0.0
+	for k in (mg as Dictionary).keys():
+		var v: Variant = (mg as Dictionary)[k]
+		if v is float or v is int:
+			max_glow = maxf(max_glow, float(v))
+	var core := max_ch * max_glow
+	t.assert_true(core <= 1.15,
+			"peak moon core emission (max moon_color channel %.3f * max moon_glow %.3f = %.3f) must stay <= 1.15" % [max_ch, max_glow, core])

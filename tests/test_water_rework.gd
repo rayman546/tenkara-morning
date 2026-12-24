@@ -338,3 +338,65 @@ func test_ssr_params_come_from_look_json(t) -> void:
 	# fishing_view_mix starts at 0.0 (walking view) on both presets.
 	t.assert_near(float(pond.get_shader_parameter("fishing_view_mix")), 0.0, EPS, "fishing_view_mix must start at 0.0 (walking view)")
 	t.assert_near(float(stream.get_shader_parameter("fishing_view_mix")), 0.0, EPS, "fishing_view_mix must start at 0.0 (walking view)")
+
+
+## The full source line containing character offset `idx`.
+func _line_of(code: String, idx: int) -> String:
+	var start := code.rfind("\n", idx) + 1
+	var end := code.find("\n", idx)
+	if end < 0:
+		end = code.length()
+	return code.substr(start, end - start)
+
+
+## 9. Night gate (night-moon-and-ssr): the sun sparkle term AND the sun_band
+## term are both multiplied by clamp(1.0 - moon_glow, 0.0, 1.0) so daytime
+## sun glitter smoothly clears out as moon_glow ramps up at dusk, while the
+## sky Fresnel lift stays unscaled. The moon column is damped inside the disc
+## core ((1.0 - moon_disc)) so the core emission never crosses the AgX
+## pre-tonemap Glow threshold into a milky halo.
+func test_sun_terms_are_gated_by_moon_glow(t) -> void:
+	t.assert_true(ResourceLoader.exists(WATER_SHADER_PATH), "%s must exist" % WATER_SHADER_PATH)
+	var sh := load(WATER_SHADER_PATH) as Shader
+	t.assert_true(sh != null, "water shader must load as a Shader resource")
+	if sh == null:
+		return
+	var code := sh.code
+	# The gate itself.
+	t.assert_true(
+		code.contains("sun_gate = clamp(1.0 - moon_glow, 0.0, 1.0)"),
+		"the shader must define sun_gate = clamp(1.0 - moon_glow, 0.0, 1.0)"
+	)
+	if not code.contains("sun_gate = clamp(1.0 - moon_glow, 0.0, 1.0)"):
+		return
+	# The sun sparkle line carries the gate ...
+	var sparkle_line := code.find("sparkle * glitter_strength")
+	t.assert_true(sparkle_line >= 0, "the sun sparkle emission line must exist")
+	if sparkle_line >= 0:
+		t.assert_true(
+			_line_of(code, sparkle_line).contains("sun_gate"),
+			"the sun sparkle term must be multiplied by sun_gate (1.0 - moon_glow)"
+		)
+	# ... and so does the sun_band line (match the EMISSION term, not the
+	# uniform declaration).
+	var band_line := code.find("* sun_band_strength *")
+	t.assert_true(band_line >= 0, "the sun_band emission line must exist")
+	if band_line >= 0:
+		t.assert_true(
+			_line_of(code, band_line).contains("sun_gate"),
+			"the sun_band term must be multiplied by sun_gate (1.0 - moon_glow)"
+		)
+	# The sky Fresnel lift is NOT gated (it stays through the night).
+	var refl_def := code.find("vec3 refl_col = sky_color.rgb * fres * refl")
+	t.assert_true(refl_def >= 0, "the sky Fresnel lift (refl_col) must stay defined")
+	if refl_def >= 0:
+		t.assert_true(
+			not _line_of(code, refl_def).contains("sun_gate") and not _line_of(code, refl_def).contains("moon_glow"),
+			"the sky Fresnel lift must not be gated by moon_glow/sun_gate"
+		)
+	# Moon column damped inside the disc core: disc + col <= 1.0 so the core
+	# emission stays <= max moon_color channel * moon_glow (AgX Glow cap).
+	t.assert_true(
+		code.contains("* (1.0 - moon_disc)"),
+		"the moon column must be damped by (1.0 - moon_disc) so the core emission stays inside the Glow cap"
+	)

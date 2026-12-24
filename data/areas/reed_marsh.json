@@ -43,6 +43,7 @@
   "waters": [
     {
       "id": "marsh",
+      "kind": "pond",
       "min_x": -13.5,
       "max_x": 13.5,
       "min_z": -11.0,
