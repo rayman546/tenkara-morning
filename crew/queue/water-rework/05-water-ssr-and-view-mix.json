@@ -1,0 +1,32 @@
+{
+  "id": "water-ssr",
+  "title": "Add custom rippled SSR and fishing_view_mix damping",
+  "size": "L",
+  "worker": "tomato",
+  "deps": [
+    "water-depth-foam"
+  ],
+  "owns": [
+    "game/shaders/water.gdshader",
+    "game/scripts/world/scene_look.gd",
+    "game/scripts/area_base.gd",
+    "data/look.json",
+    "tests/test_water_rework.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-23-water-rework-design.md",
+    "game/shaders/water.gdshader",
+    "game/scripts/world/scene_look.gd",
+    "game/scripts/area_base.gd",
+    "tests/test_two_view_camera.gd"
+  ],
+  "brief": "Read docs/design/2026-12-23-water-rework-design.md section 5.6. (1) In game/shaders/water.gdshader add hint_screen_texture (filter_linear_mipmap, repeat_disable) and custom view-space ray-marched SSR along reflect(view_dir, view_normal) using the existing hint_depth_texture: fixed capped budget (16-24 coarse steps + 2-4 binary refine steps), thickness tolerance, subtle dither/jitter, smooth screen-edge fadeout, wave-normal ripple perturbation (ssr_ripple_strength), soft darkened Octopath tint (ssr_tint / ssr_strength, higher on pond, lower/fragmented on stream), all blended inside EMISSION. Compare hit depths in view space (-pos.z) for reverse-Z safety. Gate the loop with uniform bool ssr_enabled = true so disabling skips ray-marching cleanly. (2) Add uniform float fishing_view_mix : hint_range(0.0, 1.0) = 0.0 that smoothly damps SSR strength (mix(1.0, 0.35, fishing_view_mix)) and peak foam brightness (mix(1.0, 0.72, fishing_view_mix)) in the ~50 deg overhead fishing view so dark fish shadows remain crisp. (3) In game/scripts/area_base.gd push fishing_view_mix (0.0 walking, 1.0 overhead fishing view, clamped 0..1) into SceneLook.water_mats when the two-view camera updates (no changes to fishing/camera logic). (4) Add water_ssr_* defaults to data/look.json and wire them in SceneLook.water_material(). (5) Extend tests/test_water_rework.gd covering ssr_enabled, fishing_view_mix range, pond vs stream SSR strength, and verify test_two_view_camera passes.",
+  "checks": [
+    "test:tests/test_water_rework.gd",
+    "test:tests/test_two_view_camera.gd",
+    "test:tests/test_look_water.gd",
+    "test:tests/test_shadow_visuals.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

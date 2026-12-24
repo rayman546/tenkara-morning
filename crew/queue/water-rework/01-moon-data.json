@@ -1,0 +1,27 @@
+{
+  "id": "moon-data",
+  "title": "Add decoupled moon_glow curve and moon_direction",
+  "size": "S",
+  "worker": "msi",
+  "deps": [],
+  "owns": [
+    "data/daylight.json",
+    "game/scripts/world/scene_look.gd",
+    "tests/test_moon_glow.gd",
+    "tests/test_moon_glow.gd.uid"
+  ],
+  "context": [
+    "docs/design/2026-12-23-water-rework-design.md",
+    "data/daylight.json",
+    "game/scripts/world/scene_look.gd",
+    "tests/test_sun_path.gd"
+  ],
+  "brief": "Read docs/design/2026-12-23-water-rework-design.md section 5.5. Work test-first. (1) In data/daylight.json add a 'moon_glow' hour-keyed curve (same shape as pool_light/lantern_glow: 0.0 daytime, ramping up 18.5->19.5, 1.0 full night 19.5-05.0, ramping down to 0.0 by 06.0) and a fixed 'moon_direction' 3-float array (normalized world vector, e.g. [-0.35, 0.42, -0.84]) completely independent of sun_path (do NOT modify sun_path or keyframes). (2) In game/scripts/world/scene_look.gd add static func moon_glow_at(hour: float) -> float using the same curve interpolation helper as lantern_glow_at/pool_light_at, and static func moon_direction() -> Vector3 returning the normalized vector from data/daylight.json (with fallback Vector3(-0.35, 0.42, -0.84).normalized()). (3) Write tests/test_moon_glow.gd verifying: daytime hours (8.0, 12.0, 17.0) == 0.0; dusk ramp between 18.5 and 19.5; night (20.5, 20.75, 23.9, 0.1, 3.0) == 1.0 (smooth across midnight wrap); dawn ramp to 0.0 at 6.0; moon_direction() is normalized and finite; sun_path is unchanged.",
+  "checks": [
+    "test:tests/test_moon_glow.gd",
+    "test:tests/test_sun_path.gd",
+    "test:tests/test_living_world_look.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

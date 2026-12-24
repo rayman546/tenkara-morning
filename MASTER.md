@@ -9,7 +9,6 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 ## 2026-12-23 14:4x (`stuck-fix` MERGED to local `main`, suite 831/0; NOT pushed; crew idle; orchestrator: Claude)
 - Heron notch cell repaired; `AreaGeo` lets a truly boxed-in angler step out in the pressed direction (never at ordinary walls); replayed Topher's exact spot with real keys: frozen on the old build, walks free on the new one.
 - `!v.is_finite()` flood solved: a refilled fish shadow under the pier got no water height and a NaN position; now hidden there (1029 errors -> 0).
-- Lesson: `crew run` stalls at start when the MSI is offline; use `--workers tomato`.
 - **Waiting on Topher:** push; camera (liked the swing at Heron's 50 deg) and stretch vs tilt; casts outside lanes; trophies; unreachable spots.
 
 ## 2026-12-23 12:1x (Topher playtest; main pushed `da24438`; orchestrator: Claude)

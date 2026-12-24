@@ -1,0 +1,26 @@
+{
+  "id": "water-proof-frames",
+  "title": "Capture proof frames on Heron Reach and stream2",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "water-ssr"
+  ],
+  "owns": [
+    "docs/art/look-notes/water-rework.md"
+  ],
+  "context": [
+    "docs/design/2026-12-23-water-rework-design.md",
+    "tools/two-view",
+    "tools/gshot"
+  ],
+  "brief": "Read docs/design/2026-12-23-water-rework-design.md section 6. Run tools/gshot and tools/two-view on reed_marsh (Heron Reach, calm pond + fish shadows) and stream2 (flowing stream) at 08:00, 17:00, and 00:00 in both the low walking view and the ~50 deg overhead fishing view. Also inspect one frame with ssr_enabled=false vs true at 08:00 and 00:00. Actually OPEN the rendered images and write honest, specific notes in docs/art/look-notes/water-rework.md covering: (1) pond vs stream motion/relief difference, (2) moon disc/column at 00:00 (check for blown-out milky halo under AgX), (3) rippled reflections of angler, reeds/plants, pier, lanterns, (4) fish shadow readability in overhead fishing view across all 3 hours, (5) wading leg interaction / reverse-Z artifacts, and (6) recommended data/look.json tweaks (if any) for the next job. Do NOT modify shaders or scripts in this job.",
+  "checks": [
+    "test -f docs/art/look-notes/water-rework.md",
+    "grep -qi 'heron\\|reed_marsh' docs/art/look-notes/water-rework.md",
+    "grep -qi 'stream2' docs/art/look-notes/water-rework.md"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

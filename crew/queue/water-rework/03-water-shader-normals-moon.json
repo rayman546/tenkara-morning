@@ -1,0 +1,34 @@
+{
+  "id": "water-normals-moon",
+  "title": "Add scrolling wave normals and decoupled moon reflection",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "moon-data",
+    "water-tiles"
+  ],
+  "owns": [
+    "game/shaders/water.gdshader",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "tests/test_water_rework.gd",
+    "tests/test_water_rework.gd.uid"
+  ],
+  "context": [
+    "docs/design/2026-12-23-water-rework-design.md",
+    "game/shaders/water.gdshader",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "tests/test_look_water.gd"
+  ],
+  "brief": "Read docs/design/2026-12-23-water-rework-design.md sections 5.1, 5.2, 5.3, 5.5. Work test-first. Keep render_mode cull_back OPAQUE in this job (transparency + depth comes next). (1) Upgrade game/shaders/water.gdshader: add optional sampler2D wave_normal_tex (seamless repeat_enable, filter_linear_mipmap), dual-scrolling normal perturbation differing by pond (still = 1.0, gentle isotropic ripples) vs stream (stretched downstream along +x at flow_speed, stronger relief); add decoupled moon_direction, moon_color, moon_glow, moon_disc_cos, moon_disc_softness, moon_column_strength, moon_column_exp uniforms. Render moon disc (crisp/rounder on pond, broken on stream) + horizontal shimmer column driven ONLY by moon_glow in EMISSION (never scaled by daylight_mul), capped around 0.75-1.15 core so AgX pre-tonemap Glow (glow_intensity 2.0) does not blow out into a milky blob. Keep all reflections/sky/sun/moon in EMISSION. (2) Add matching water_* keys to data/look.json and wire SceneLook.water_material() to set wave_normal_tex and pond/stream normal strengths, and SceneLook.apply_daylight(hour) to push moon_glow and moon_direction (from moon_glow_at/moon_direction) to all water_mats. (3) Write tests/test_water_rework.gd verifying pond vs stream material presets differ, moon_glow is decoupled from daylight_mul, shader compiles cleanly, and existing tests pass.",
+  "checks": [
+    "test:tests/test_water_rework.gd",
+    "test:tests/test_look_water.gd",
+    "test:tests/test_moon_glow.gd",
+    "test:tests/test_sun_path.gd",
+    "test:tests/test_scene_look.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

@@ -1,0 +1,27 @@
+{
+  "id": "water-tiles",
+  "title": "Generate seamless wave normal and caustic/foam tile textures",
+  "size": "S",
+  "worker": "tomato",
+  "deps": [],
+  "owns": [
+    "tools/make_water_tiles.py",
+    "tools/tests/test_make_water_tiles.py",
+    "game/assets/textures/water/wave_normal.png",
+    "game/assets/textures/water/wave_normal.png.import",
+    "game/assets/textures/water/caustic_foam.png",
+    "game/assets/textures/water/caustic_foam.png.import"
+  ],
+  "context": [
+    "docs/design/2026-12-23-water-rework-design.md",
+    "tools/terraced_pool/make_tiles.py"
+  ],
+  "brief": "Read docs/design/2026-12-23-water-rework-design.md section 5.3. Create tools/make_water_tiles.py (stdlib + numpy/Pillow, matching existing tools style) that deterministically generates two seamless tiling 256x256 PNG textures in game/assets/textures/water/: (1) wave_normal.png: tangent-space normal map (neutral flat = (128,128,255)) built from layered periodic/toroidal multi-octave waves so left/right and top/bottom edges wrap cleanly with zero seam; (2) caustic_foam.png: RGB tile where R = seamless cellular/Voronoi caustic web (bright lacy lines), G = seamless organic fBM foam breakup noise (for shoreline collars & stream streaks), B = soft low-frequency flow variation. Write tools/tests/test_make_water_tiles.py verifying both files exist, are 256x256 RGB, deterministic across runs, wave_normal has mean blue > 200 and unit-like normals, and edge-wrap deltas (row 0 vs row -1, col 0 vs col -1) are smooth (no seam jump).",
+  "checks": [
+    "python3 -m unittest tools/tests/test_make_water_tiles.py",
+    "test -f game/assets/textures/water/wave_normal.png",
+    "test -f game/assets/textures/water/caustic_foam.png"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

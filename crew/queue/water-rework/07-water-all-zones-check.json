@@ -1,0 +1,33 @@
+{
+  "id": "water-all-zones",
+  "title": "Check all remaining waters and apply data tuning",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "water-proof-frames"
+  ],
+  "owns": [
+    "data/look.json",
+    "docs/art/look-notes/water-rework.md"
+  ],
+  "context": [
+    "docs/design/2026-12-23-water-rework-design.md",
+    "docs/art/look-notes/water-rework.md",
+    "data/look.json",
+    "tools/terraced_pool/zone_gates.py"
+  ],
+  "brief": "Read docs/art/look-notes/water-rework.md. Apply only warranted data-level tuning in data/look.json (if recommended by the proof frames; keep moon emission <= 1.15 core and preserve existing test bounds). Capture and inspect circumference_pond, cascade_steps, and terraced_pool at 08:00, 17:00, and 00:00 (plus run tools/terraced_pool/zone_gates.py where applicable). Append a concise 'All Waters Verification' section to docs/art/look-notes/water-rework.md with exact findings, any remaining visual gaps, and primitive/frame observations. Ensure full relevant water/look/camera tests pass.",
+  "checks": [
+    "test:tests/test_water_rework.gd",
+    "test:tests/test_look_water.gd",
+    "test:tests/test_water_seams.gd",
+    "test:tests/test_stream2_water.gd",
+    "test:tests/test_moon_glow.gd",
+    "test:tests/test_sun_path.gd",
+    "test:tests/test_two_view_camera.gd",
+    "test:tests/test_shadow_visuals.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}

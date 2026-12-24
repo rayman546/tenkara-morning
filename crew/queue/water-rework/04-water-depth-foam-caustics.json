@@ -1,0 +1,31 @@
+{
+  "id": "water-depth-foam",
+  "title": "Add reverse-Z depth gradient, shoreline foam, and shallow caustics",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "water-normals-moon"
+  ],
+  "owns": [
+    "game/shaders/water.gdshader",
+    "game/scripts/world/scene_look.gd",
+    "data/look.json",
+    "tests/test_water_rework.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-23-water-rework-design.md",
+    "game/shaders/water.gdshader",
+    "game/scripts/world/scene_look.gd",
+    "tests/test_water_seams.gd",
+    "tests/test_look_water.gd"
+  ],
+  "brief": "Read docs/design/2026-12-23-water-rework-design.md sections 5.1, 5.2, 5.3, 5.4. (1) Switch game/shaders/water.gdshader to render_mode blend_mix, depth_draw_never, cull_back;. (2) Add hint_depth_texture with Godot 4.3+ reverse-Z view-space depth reconstruction (raw depth directly into INV_PROJECTION_MATRIX, NO * 2.0 - 1.0 remap): water_depth = max((-view_pos.z) - (-VERTEX.z), 0.0). (3) Blend shallow_color -> deep_color over depth_range (1.2-1.8 m), feather ALPHA smoothly at water_depth < 0.08 m so water laps softly into banks. (4) Add sampler2D caustic_foam_tex (game/assets/textures/water/caustic_foam.png, seamless): use G channel for broken organic lacy shoreline/object foam collar (foam_width ~0.12-0.22 m pond, slightly wider broken streaks on stream), and R channel for dual-scrolling shallow caustics masked by (1.0 - smoothstep(0.0, caustic_depth, water_depth)) and attenuated at night via daylight_mul. (5) Wire caustic_foam_tex and tunables from data/look.json via SceneLook.water_material(). (6) Extend tests/test_water_rework.gd to assert shader uniforms/params exist and test_water_seams + test_look_water pass.",
+  "checks": [
+    "test:tests/test_water_rework.gd",
+    "test:tests/test_water_seams.gd",
+    "test:tests/test_look_water.gd",
+    "test:tests/test_stream2_water.gd"
+  ],
+  "review": false,
+  "max_attempts": 2
+}
