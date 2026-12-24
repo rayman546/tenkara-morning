@@ -55,6 +55,15 @@ static var _window_glow_frames: Array = []
 ## sorted [{hour, value}], the 0..1 dusk-to-dawn multiplier for the area
 ## trail lanterns. Empty when missing.
 static var _lantern_glow_frames: Array = []
+## data/daylight.json "moon_glow" keyframes (water-rework 5.5):
+## sorted [{hour, value}], the 0..1 moonlight multiplier. Empty when missing.
+static var _moon_glow_frames: Array = []
+## data/daylight.json "moon_direction": normalized world direction of the
+## moon reflection, DECOUPLED from sun_path. ZERO when missing/unparseable
+## (moon_direction() then returns its fallback).
+static var _moon_direction: Vector3 = Vector3.ZERO
+
+const MOON_DIRECTION_FALLBACK := Vector3(-0.35, 0.42, -0.84)
 
 
 func _init() -> void:
@@ -430,6 +439,8 @@ static func _load_daylight_frames() -> Array:
 	_pool_light_frames = _parse_pool_light(parsed, "pool_light")
 	_window_glow_frames = _parse_pool_light(parsed, "window_glow")
 	_lantern_glow_frames = _parse_pool_light(parsed, "lantern_glow")
+	_moon_glow_frames = _parse_pool_light(parsed, "moon_glow")
+	_moon_direction = _parse_moon_direction(parsed)
 	return out
 
 
@@ -535,6 +546,63 @@ static func lantern_glow_at(hour: float) -> float:
 			h += 24.0
 	var t := clampf((h - ha) / maxf(0.0001, hb - ha), 0.0, 1.0)
 	return lerpf(float(a["value"]), float(b["value"]), t)
+
+
+## The moonlight multiplier at `hour`: the same loader and blend scheme as
+## lantern_glow_at over the data/daylight.json "moon_glow" keyframes
+## (docs/design/2026-12-23-water-rework-design.md 5.5): 0 through the day,
+## ramping up 18.5 -> 19.5, 1 through the night 19.5 - 05.0, ramping down to
+## 0 by 06.0. Fallback 0.0 when data/daylight.json has no "moon_glow" key
+## (no moonlight, the water keeps its pre-water-rework look).
+static func moon_glow_at(hour: float) -> float:
+	if _moon_glow_frames.is_empty():
+		_load_daylight_frames()
+	if _moon_glow_frames.is_empty():
+		return 0.0
+	var frames := _moon_glow_frames
+	var h := fposmod(hour, 24.0)
+	var a: Dictionary = frames[frames.size() - 1]
+	var b: Dictionary = frames[0]
+	for i in frames.size():
+		if float(frames[i]["hour"]) <= h:
+			a = frames[i]
+			b = frames[(i + 1) % frames.size()]
+	var ha := float(a["hour"])
+	var hb := float(b["hour"])
+	if hb <= ha:
+		hb += 24.0
+		if h < ha:
+			h += 24.0
+	var t := clampf((h - ha) / maxf(0.0001, hb - ha), 0.0, 1.0)
+	return lerpf(float(a["value"]), float(b["value"]), t)
+
+
+## The fixed moon direction (normalized world vector) from
+## data/daylight.json "moon_direction". DECOUPLED from sun_path
+## (docs/design/2026-12-23-water-rework-design.md 5.5): never derive it from
+## the sun. Fallback (-0.35, 0.42, -0.84).normalized() when missing.
+static func moon_direction() -> Vector3:
+	if _moon_direction == Vector3.ZERO:
+		_load_daylight_frames()
+	if _moon_direction == Vector3.ZERO:
+		return MOON_DIRECTION_FALLBACK.normalized()
+	return _moon_direction.normalized()
+
+
+## Parse data/daylight.json "moon_direction": a 3-number array -> normalized
+## Vector3, or Vector3.ZERO when missing/malformed (callers fall back).
+static func _parse_moon_direction(parsed: Dictionary) -> Vector3:
+	var md: Variant = parsed.get("moon_direction", null)
+	if not (md is Array) or (md as Array).size() != 3:
+		return Vector3.ZERO
+	var arr := md as Array
+	for c in arr:
+		if not (c is float or c is int):
+			return Vector3.ZERO
+	var v := Vector3(float(arr[0]), float(arr[1]), float(arr[2]))
+	if not v.is_finite() or v.length_squared() <= 0.0:
+		return Vector3.ZERO
+	return v.normalized()
 
 
 ## Parse the "sun_path" keyframes (docs/design/2026-12-16-sun-path.md): {hour:
@@ -678,9 +746,17 @@ func apply_daylight(hour: float) -> void:
 	# midnight dims the sky reflection/glitter to a faint moonlit shimmer.
 	if not water_mats.is_empty():
 		var wmul := water_daylight_mul(hour)
+		# Moon is DECOUPLED from daylight_mul (water-rework 5.5): moon_glow
+		# follows its own daylight.json curve and moon_direction is the fixed
+		# world direction, so midnight water keeps a clean moon reflection
+		# even when daylight_mul sits at its ~0.08 floor.
+		var mg := moon_glow_at(hour)
+		var mdir := moon_direction()
 		for wm in water_mats:
 			if wm != null:
 				wm.set_shader_parameter("daylight_mul", wmul)
+				wm.set_shader_parameter("moon_glow", mg)
+				wm.set_shader_parameter("moon_direction", mdir)
 	if env == null or sun == null:
 		return
 	var d := daylight_blend(hour)
@@ -790,6 +866,77 @@ static func water_material(color: Color, kind: String) -> ShaderMaterial:
 		"flow_speed",
 		0.0 if kind == "pond" else float(look.get("water_flow_speed", 0.3))
 	)
+	# Wave-normal tile (water-rework 5.2/5.3): optional seamless normal map,
+	# dual-scrolling. Strength 0 (or a missing tile) keeps the flat normal.
+	# Streams stretch the taps downstream along +x (x_stretch < 1) with
+	# stronger relief; ponds drift them gently and isotropically.
+	var is_pond := kind == "pond"
+	var wave_tex_path := "res://game/assets/textures/water/wave_normal.png"
+	if ResourceLoader.exists(wave_tex_path):
+		var wave_tex: Variant = load(wave_tex_path)
+		if wave_tex is Texture2D:
+			sm.set_shader_parameter("wave_normal_tex", wave_tex)
+	sm.set_shader_parameter(
+		"wave_normal_strength",
+		float(look.get("water_wave_normal_strength_pond" if is_pond else "water_wave_normal_strength_stream", 0.0))
+	)
+	sm.set_shader_parameter("wave_normal_scale", float(look.get("water_wave_normal_scale", 3.0)))
+	sm.set_shader_parameter("wave_normal_speed", float(look.get("water_wave_normal_speed", 1.0)))
+	sm.set_shader_parameter(
+		"wave_normal_x_stretch",
+		1.0 if is_pond else float(look.get("water_wave_normal_x_stretch", 0.4))
+	)
+	# Depth gradient, shoreline foam and shallow caustics (water-rework
+	# 5.1/5.3/5.4): the caustic/foam tile (G = foam collar, R = caustics) is
+	# bound when present; depth_range/feather_depth/foam_width/caustic_* come
+	# from data/look.json, foam_width per kind (streams get the wider broken
+	# streaks).
+	var cf_tex_path := "res://game/assets/textures/water/caustic_foam.png"
+	if ResourceLoader.exists(cf_tex_path):
+		var cf_tex: Variant = load(cf_tex_path)
+		if cf_tex is Texture2D:
+			sm.set_shader_parameter("caustic_foam_tex", cf_tex)
+	sm.set_shader_parameter("depth_range", float(look.get("water_depth_range", 1.5)))
+	sm.set_shader_parameter("feather_depth", float(look.get("water_feather_depth", 0.08)))
+	sm.set_shader_parameter(
+		"foam_width",
+		float(look.get("water_foam_width_pond" if is_pond else "water_foam_width_stream", 0.17))
+	)
+	sm.set_shader_parameter("foam_scale", float(look.get("water_foam_scale", 1.6)))
+	sm.set_shader_parameter("foam_strength", float(look.get("water_foam_strength", 0.9)))
+	sm.set_shader_parameter("caustic_depth", float(look.get("water_caustic_depth", 0.4)))
+	sm.set_shader_parameter("caustic_strength", float(look.get("water_caustic_strength", 0.55)))
+	sm.set_shader_parameter("caustic_scale", float(look.get("water_caustic_scale", 1.2)))
+	# Moon (water-rework 5.5): colour/disc/column tunables per kind; the
+	# clock-driven moon_glow and the fixed moon_direction are pushed by
+	# apply_daylight() into every registered water material.
+	sm.set_shader_parameter("moon_color", _arr_color(look, "water_moon_color", [0.72, 0.84, 1.0]))
+	sm.set_shader_parameter("moon_direction", moon_direction())
+	sm.set_shader_parameter("moon_glow", 0.0)
+	sm.set_shader_parameter(
+		"moon_disc_cos",
+		float(look.get("water_moon_disc_cos_pond" if is_pond else "water_moon_disc_cos_stream", 0.995))
+	)
+	sm.set_shader_parameter(
+		"moon_disc_softness",
+		float(look.get("water_moon_disc_softness_pond" if is_pond else "water_moon_disc_softness_stream", 0.004))
+	)
+	sm.set_shader_parameter("moon_column_strength", float(look.get("water_moon_column_strength", 0.0)))
+	sm.set_shader_parameter("moon_column_exp", float(look.get("water_moon_column_exp", 24.0)))
+	# Custom rippled SSR (water-rework 5.6): strength per kind (calm pond keeps
+	# steadier, stronger reflections; the stream is lower/more fragmented),
+	# soft darkened Octopath tint and ripple perturbation. ssr_enabled is the
+	# quality toggle; fishing_view_mix starts at 0.0 (walking view) and
+	# area_base pushes it live from the two-view camera blend.
+	sm.set_shader_parameter("ssr_enabled", bool(look.get("water_ssr_enabled", true)))
+	sm.set_shader_parameter(
+		"ssr_strength",
+		float(look.get("water_ssr_strength_pond" if is_pond else "water_ssr_strength_stream", 0.45))
+	)
+	var ssr_tint: Color = _arr_color(look, "water_ssr_tint", [0.62, 0.70, 0.76])
+	sm.set_shader_parameter("ssr_tint", Vector3(ssr_tint.r, ssr_tint.g, ssr_tint.b))
+	sm.set_shader_parameter("ssr_ripple_strength", float(look.get("water_ssr_ripple_strength", 0.45)))
+	sm.set_shader_parameter("fishing_view_mix", 0.0)
 	return sm
 
 
