@@ -38,7 +38,22 @@ uniform float cell_nudge : hint_range(0.0, 0.5) = 0.05;
 // lit plane. Cool grey-brown stone: the light multiplier is only slightly
 // warm, never cream.
 uniform float dark_tone = 0.5;
-uniform float light_tone = 1.5;
+// Lit-plane ceiling: lowered 1.5 -> 1.15 (2026-12-23 HD-2D atmosphere
+// research) so sunlit cascade cliffs stop clipping into hot white highlights;
+// dark_tone stays the cool grey-brown so crevices keep their depth.
+uniform float light_tone = 1.15;
+// Splash wetness (2026-12-23 research): rocks inside the water/cascade splash
+// zone darken their albedo up to *0.65 and drop roughness toward 0.35 (wet
+// stone). splash_wetness 0.0 (default) disables the effect, so rocks far from
+// water are untouched; water_surface_y -999.0 (default) is the second guard
+// (surface far below every rock).
+uniform float splash_wetness : hint_range(0.0, 1.0) = 0.0;
+// Splash-zone height above the water surface in metres: wetness is full at
+// the surface and fades to zero at this height (rocks below the surface stay
+// fully wet).
+uniform float splash_height_m = 0.65;
+// World y of the water surface; -999.0 (default) disables the effect.
+uniform float water_surface_y = -999.0;
 // 1-texel dark cracks on the cell borders: where worley F2-F1 is below this
 // width (in cell units; crack_width 0.17 cells ~ 1.2 texels at density 32 /
 // cell 0.22 m, so the dark line is never thinner than one texel).
@@ -74,6 +89,11 @@ uniform bool use_mesh_normal = false;
 // defaults reproduce the old round-cell pattern exactly.
 uniform float strata_stretch = 1.0;
 uniform float strata_y = 0.0;
+// World-space soft canopy dapple (2026-12-23 HD-2D atmosphere research):
+// two octaves of world-XZ value noise light/shade the rock like canopy
+// gaps; pure math, zero extra shadow maps. 0.0 (default) disables it;
+// outdoor proof zones run 0.14-0.20 via data/look.json rock_dapple_strength.
+uniform float dapple_strength : hint_range(0.0, 0.5) = 0.0;
 
 // Vertex lumps: noise features across the unit sphere and displacement
 // amplitude (object space). The builder uses a radius-0.5 sphere mesh, so
@@ -292,8 +312,22 @@ void fragment() {
 	float wet = 1.0 - smoothstep(-0.42, -0.05, obj_y);
 	col *= 1.0 - wet_amount * wet;
 
-	ALBEDO = col * albedo_scale;
-	ROUGHNESS = roughness;
+	// Soft canopy dapple (the same world-XZ field as the ground shader, both
+	// sampling the RAW texel centre without patch_offset so ground and rocks
+	// share one canopy phase): dapple_strength 0 leaves col untouched.
+	if (dapple_strength > 0.0) {
+		vec2 dp = wc * 0.30;
+		float dn = 0.62 * vnoise2(dp) + 0.38 * vnoise2(dp * 2.3 + vec2(17.3, 5.1));
+		col *= 1.0 + dapple_strength * (smoothstep(0.38, 0.72, dn) - 0.5) * 2.0;
+	}
+
+	// Splash wetness: 0 above the splash band, full splash_wetness at (and
+	// below) the water surface. Albedo darkens up to *0.65 and roughness drops
+	// toward 0.35 (wet stone reads glossier); at the splash_wetness 0.0 default
+	// splash_f is 0 everywhere and dry rocks keep their dry look.
+	float splash_f = splash_wetness * (1.0 - clamp((world_pos.y - water_surface_y) / max(splash_height_m, 0.01), 0.0, 1.0));
+	ALBEDO = col * albedo_scale * mix(1.0, 0.65, splash_f);
+	ROUGHNESS = mix(roughness, 0.35, splash_f);
 	SPECULAR = 0.3;
 	METALLIC = 0.0;
 }

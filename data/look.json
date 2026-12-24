@@ -100,7 +100,7 @@
 		0.76
 	],
 	"water_ssr_ripple_strength": 0.45,
-	"volumetric_fog_density": 0.0008,
+	"volumetric_fog_density": 0.0,
 	"volumetric_fog_albedo": [
 		0.85,
 		0.88,
@@ -119,6 +119,37 @@
 	"mist_height_falloff": 0.8,
 	"mist_margin_m": 2.0,
 	"mist_below_m": 0.5,
+	"god_ray_areas": [
+		"cascade_steps",
+		"terraced_pool",
+		"reed_marsh"
+	],
+	"god_ray_intensity": 0.55,
+	"god_ray_color": [
+		1.0,
+		0.94,
+		0.84
+	],
+	"fog_pocket_areas": [
+		"cascade_steps",
+		"reed_marsh"
+	],
+	"fog_pocket_density": 0.05,
+	"fog_pocket_color": [
+		0.85,
+		0.88,
+		0.92
+	],
+	"fog_pocket_height_m": 0.55,
+	"fog_pocket_edge_fade": 0.6,
+	"fog_pocket_height_falloff": 0.8,
+	"ground_dapple_strength": 0.16,
+	"rock_dapple_strength": 0.16,
+	"dapple_areas": [
+		"cascade_steps",
+		"terraced_pool",
+		"reed_marsh"
+	],
 	"ground_texel_density": 32.0,
 	"ground_stroke_lean": [
 		0.72,
@@ -152,7 +183,7 @@
 	"rock_cell_scale_m": 0.22,
 	"rock_cell_nudge": 0.05,
 	"rock_dark_tone": 0.5,
-	"rock_light_tone": 1.5,
+	"rock_light_tone": 1.15,
 	"rock_crack_amount": 0.7,
 	"rock_crack_width": 0.17,
 	"rock_band_lit": 0.45,
@@ -173,6 +204,9 @@
 		0.2
 	],
 	"rock_wet_amount": 0.4,
+	"rock_splash_wetness": 0.0,
+	"rock_splash_height_m": 0.65,
+	"rock_water_surface_y": -999.0,
 	"rock_top_lift": 0.75,
 	"rock_base_flat": -0.26,
 	"rock_base_compress": 0.45,
