@@ -66,6 +66,22 @@
 	"water_glitter_aspect": 2.5,
 	"water_roughness_stream": 0.25,
 	"water_roughness_pond": 0.22,
+	"water_wave_normal_strength_pond": 1.0,
+	"water_wave_normal_strength_stream": 2.2,
+	"water_wave_normal_scale": 3.0,
+	"water_wave_normal_speed": 1.0,
+	"water_wave_normal_x_stretch": 0.4,
+	"water_moon_color": [
+		0.72,
+		0.84,
+		1.0
+	],
+	"water_moon_disc_cos_pond": 0.995,
+	"water_moon_disc_cos_stream": 0.985,
+	"water_moon_disc_softness_pond": 0.004,
+	"water_moon_disc_softness_stream": 0.06,
+	"water_moon_column_strength": 0.3,
+	"water_moon_column_exp": 24.0,
 	"volumetric_fog_density": 0.0008,
 	"volumetric_fog_albedo": [
 		0.85,
