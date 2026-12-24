@@ -101,7 +101,7 @@ scene-geometry attribution, see caveat above (pass 9):
 | reed_marsh | flora 1,085; trees 156; terrain 127 | flora 235,355; terrain 194,209; trees 75,712 |
 | cascade_steps | flora 191; trees 120; terrain 103 | terrain 129,716; trees 58,240; props 42,498 |
 | stream2 | trees 24; props 20; flora 9 | props 30,588; trees 11,648; other 8,448 |
-| circumference_pond | props 20; flora 18; water 5 | water 86,690; props 51,769; flora 2,352 |
+| circumference_pond | props 20; flora 18; water 5 | water 86,690; props 51,769; other 8,448 |
 | town | props 140; flora 15; terrain 7 | props 408,536; terrain 118,078; flora 1,960 |
 
 ## Gate flags
@@ -132,8 +132,7 @@ scene-geometry attribution, see caveat above (pass 9):
 - Rev 2 → rev 3 (cloud-review fixes, pass 9): (a) the metric is relabeled "frame period
   (CPU+GPU sync, ms)" and the "GPU drain" claim removed (no native GPU timestamps in Godot 4);
   (b) MultiMesh `visible_instance_count < 0` is now treated as `instance_count` (never multiplied
-  by -1) and zero-visible MultiMeshes are skipped in the draw-call proxy (circumference_pond
-  water proxy 8 → 5); (c) the category ancestor walk stops before the scene root — the root
+  by -1) and zero-visible MultiMeshes are skipped in the draw-call proxy (note: current game scenes hold no MultiMeshInstance3D nodes, so this fix was not exercised by pass 9; circumference_pond water proxy 8 → 5 came from stopping the root-category walk before `CircumferencePond`, moving 3 unnamed surfaces to `other`); (c) the category ancestor walk stops before the scene root — the root
   names `ReedMarsh` / `CircumferencePond` previously swallowed their whole subtrees: reed_marsh
   flora 243,933 → 235,355 ("other" 0 → 8,578) and circumference_pond water 95,138 → 86,690
   ("other" 0 → 8,448); per-zone tris totals are unchanged (660,192 / 573,140 / 303,643 /
