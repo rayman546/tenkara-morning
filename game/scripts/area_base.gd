@@ -376,6 +376,14 @@ func _process(delta: float) -> void:
 	var view_s: float = 0.0
 	if not _cam_fishing.is_empty():
 		view_s = _view_smoothstep(_view_blend_raw)
+		# Fishing-view water damping (water-rework 5.6): push fishing_view_mix
+		# (0.0 walking .. 1.0 overhead fishing view, clamped 0..1) into every
+		# registered water material so SSR strength and peak foam brightness
+		# scale down for crisp fish shadows. No fishing/camera logic changes.
+		var fvm := clampf(view_s, 0.0, 1.0)
+		for wm in _look.water_mats:
+			if wm != null:
+				wm.set_shader_parameter("fishing_view_mix", fvm)
 		var fish_pitch_deg := float(_cam_fishing.get("pitch_deg", 50.0))
 		var fish_dist := float(_cam_fishing.get("distance_m", 12.0))
 		var fish_fov := float(_cam_fishing.get("fov", _cam_base_fov))
