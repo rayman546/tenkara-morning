@@ -6,6 +6,12 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-25 01:0x (`zone-ecology` MERGED; every water now has its own fish; orchestrator: Claude)
+- **Built (4 jobs + 2 fix-ups; code and data all APPROVE by `cloud`, the simulation report accepted by the orchestrator after wording fixes):** Heron Reach, Stairstep Falls and Cloudstep Pool have their own `ecology_id`, stock and hatches (they used to drain the pond's stock); five new species with Topher's art (38 total); trophies Lake Biwa Giant Catfish (Heron Reach, 20:00-24:00) and Kunimasu (Cloudstep Pool, spring 05:00-08:00). Spec `docs/design/2026-12-25-zone-ecology.md`.
+- **NPC facts:** a new test holds the live NPCs to true fish and insects for every water; no script change was needed.
+- **Found by `tools/bite_sim.gd` (`docs/design/2026-12-25-zone-bite-sim.md`):** trophies bite far too often in their window: catfish about 50% of bites, Kunimasu 36%, koi 21%, Old Cedar Char 18%. Old rule (fixed weight 1.0), not new code. Topher decides how rare.
+- **Waiting on Topher:** trophy rarity; new Gogi art (Stairstep Falls has no trophy until then); names for the zones' borrowed fishing spots; Heron Reach's black hillside.
+
 ## 2026-12-24 23:4x (`small-fixes-1224` MERGED, suite 903/0; zone ecology is next; orchestrator: Claude)
 - **Built (3/3; two APPROVE by `cloud`, the frame note accepted by the orchestrator after wording fixes):** Cloudstep Pool's "orange marker glow" was the `to_town` signpost standing between camera and angler, now moved to x 3.2; walking into Heron Reach now arrives on the dry west bank instead of in water on the far side; `god_ray_intensity` 0.55 -> 0.25; Heron Reach has an `edge_apron`.
 - **Still open:** Heron Reach's north-east hillside is a near-black slab at 08:00, worst seen from the east edge. Faint apron seam on its south edge. Cloudstep's sign arrow points right while its exit is to the south (no south-pointing model).

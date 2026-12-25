@@ -1,6 +1,6 @@
 # Zone bite sim: measured shares vs the zone-ecology plan
 
-Status: measured 2026-12-25 by `tools/bite_sim.gd` (headless, `godot --headless --path . -s tools/bite_sim.gd`). Every number below is the real output of `Fishing._pick_natural_species`, not an estimate. Raw log: `.crew-scratch/bitesim.log` (one JSON line per area+season).
+Status: measured 2026-12-25 by `tools/bite_sim.gd` (headless, `godot --headless --path . -s tools/bite_sim.gd`). Every number below is the real output of `Fishing._pick_natural_species`, not an estimate. It prints one JSON line per area and season.
 
 ## Method
 
@@ -96,9 +96,9 @@ No trophy row: the area data carries no `trophy` record (Gogi waits for art), so
 
 ## Findings (measured)
 
-1. **Species never picked:** none. Every `species_stock` species of every area was picked at least once in both seasons. Kunimasu is absent in autumn only because its window is spring-only (by design, not a gap).
+1. **Species never picked:** no stocked species is missing; every `species_stock` species was picked in both seasons. Two trophies read 0% in a season they are closed in: Kunimasu in autumn, Old Cedar Char in spring.
 2. **Above 40%:** none. The highest single share in the whole run is Kajika Sculpin at 25.57% (cascade_steps, spring); runner-up Medaka at 21.32% (reed_marsh, spring). No stock species dominates its water.
-3. **Fish that do not belong to the water:** none. Every pick in every run was either that area's own `species_stock` or that area's own trophy. No cross-water species leaked in, and the empty-candidate fallback (Iwana Char) never fired spuriously — Iwana Char appears only as legitimate stock in stream2 and terraced_pool.
+3. **Fish that do not belong to the water:** none. Every pick in every run was either that area's own `species_stock` or that area's own trophy. No cross-water species leaked in, and the empty-candidate fallback (Iwana Char) never fired spuriously — Iwana Char appears only where it is stocked: stream2, cascade_steps and terraced_pool.
 4. **Trophy bite rate inside its window** (trophy picks / in-window picks; trophy candidates carry weight 1.0 at every in-window pick):
    - Old Cedar Char (stream2, autumn 05:00–08:00, so only the 5.5 h point): 213 / 1,200 = **17.75%**.
    - Golden Pond Koi (circumference_pond, spring+autumn 05:00–20:00; points 5.5/9/13/18): spring 1,045 / 4,800 = **21.77%**, autumn 1,022 / 4,800 = **21.29%**.
@@ -106,3 +106,7 @@ No trophy row: the area data carries no `trophy` record (Gogi waits for art), so
    - Kunimasu (terraced_pool, spring 05:00–08:00, so only the 5.5 h point): 437 / 1,200 = **36.42%**; zero picks in autumn, window closed.
    - Gogi (cascade_steps): not measured — no trophy record in the area data yet.
 5. Plan comparison (zone-ecology table, spring stock order): measured spring shares generally track the starting-stock order — the biggest-stock species lead in cascade_steps (Kajika 0.60 stock → 25.57% top share) and reed_marsh (Medaka 0.60 → 21.32% top share) — while circumference_pond's trophy koi leads outright at 17.42% because trophy weight (1.0) is independent of stock. One exception: in terraced_pool the top measured spring share is Iwana Char (0.50 stock, 19.28%), edging out highest-stock Wakasagi (0.60 stock, 19.02%) — time-of-day/season weights reorder near-equal stocks (reed_marsh shows the same at the tail: Eel 0.18 stock bites less than Snakehead 0.15, 1.13% vs 2.92%). Nothing in the measured distribution contradicts the plan's starting stock; the only plan item without a measurement is Gogi (no trophy data yet).
+
+## Orchestrator note: trophies bite far too often
+
+A trophy joins the draw with a fixed weight of 1.0 (`fishing.gd`, `_pick_natural_species`), while a normal fish weighs stock x season x time, usually well under 0.6. So a trophy in its window is the most likely single bite: the catfish takes about half of all night bites. The Golden Pond Koi has always had this problem at about 21%. The rule predates the new zones. How rare a trophy should be is Topher's call.
