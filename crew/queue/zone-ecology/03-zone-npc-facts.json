@@ -1,0 +1,28 @@
+{
+  "id": "zone-npc-facts",
+  "title": "Make the NPCs' fish facts true for the new zones",
+  "size": "M",
+  "deps": [
+    "zone-new-fish"
+  ],
+  "owns": [
+    "game/scripts/npc/factsheet.gd",
+    "game/scripts/npc/npc_client.gd",
+    "tests/test_zone_npc_facts.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-25-zone-ecology.md",
+    "tests/test_npc_facts_v2.gd",
+    "game/scripts/npc/factsheet.gd",
+    "tests/npc/build_truth_suite.gd"
+  ],
+  "brief": "The three new zones no longer share ecology_id 'pond'. game/scripts/npc/factsheet.gd (about line 75, is_pond) and npc_client.gd (about lines 255 and 294-307) decide things by the words 'pond' and 'stream' and by ecology_id. An NPC may only state true facts.\n\n1. tests/test_zone_npc_facts.gd, written first. For the live NPCs in spring and autumn assert: Circumference Pond facts list only fish stocked there; Cedar Brook facts list only fish stocked there; any fact naming Heron Reach, Stairstep Falls or Cloudstep Pool names only fish and insects that live there; no fact places a zone's trophy in another water; the most-valuable-fish answer is true for the current data.\n2. If all pass without a code change, change no script and say so. If something fails, make the smallest fix in the two owned scripts.\n3. Do not add new prose, personas or topics: wording belongs to Topher. If an NPC knows nothing about a zone, that is allowed; list such gaps in your summary.",
+  "checks": [
+    "mkdir -p .crew-scratch; TEST_ONLY=test_zone_npc_facts.gd,test_npc_facts_v2.gd tools/run-tests > .crew-scratch/znpc.log 2>&1; grep -qE '^[0-9]+ passed, 0 failed' .crew-scratch/znpc.log && ! grep -q 'SCRIPT ERROR' .crew-scratch/znpc.log",
+    "suite"
+  ],
+  "worker": "tomato",
+  "vision": false,
+  "review": true,
+  "max_attempts": 3
+}

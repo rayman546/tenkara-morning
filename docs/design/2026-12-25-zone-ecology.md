@@ -1,6 +1,6 @@
 # Zone ecology: separate fishing for the three new zones (DRAFT, awaiting Topher)
 
-Status: **draft, nothing queued.** Fish picks discussed with Topher 2026-12-24. Every number is a starting value to tune in play. Sizes of the new fish are game values, not museum labels.
+Status: **building (crew `zone-ecology`); lists open to Topher's edits.** Five of the six new sprites are installed. **Gogi waits for new art** (the first sprite was a near copy of the Iwana), so Stairstep Falls ships without a trophy until then. Fish picks discussed with Topher 2026-12-24. Every number is a starting value to tune in play. Sizes of the new fish are game values, not museum labels.
 
 ## The problem
 

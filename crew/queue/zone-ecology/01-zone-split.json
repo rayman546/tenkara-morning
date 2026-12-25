@@ -1,0 +1,31 @@
+{
+  "id": "zone-split",
+  "title": "Give the three new zones their own fish stock and hatches",
+  "size": "M",
+  "deps": [],
+  "owns": [
+    "data/areas/cascade_steps.json",
+    "data/areas/reed_marsh.json",
+    "data/areas/terraced_pool.json",
+    "data/hatches.json",
+    "tests/test_zone_ecology.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-25-zone-ecology.md",
+    "game/scripts/world/ecology.gd",
+    "game/scripts/world/hatch.gd",
+    "game/scripts/data_loader.gd",
+    "tests/test_ecology_alias.gd",
+    "tests/test_living_world_stock.gd"
+  ],
+  "brief": "docs/design/2026-12-25-zone-ecology.md is the spec. cascade_steps, reed_marsh and terraced_pool all use ecology_id 'pond', so they share the pond's live stock. This job separates them using EXISTING species only. The spec's rows marked (new) and all trophies belong to the next job: leave them out.\n\n1. Test first, tests/test_zone_ecology.gd, seen failing. Copy helper and state-restore patterns from tests/test_living_world_stock.gd. Cover: DataLoader.ecology_id(zone) == zone id for all three; species_stock per zone equals the spec table for existing species; Ecology keep/release in one zone leaves circumference_pond, stream2 and the other zones unchanged; every zone has at least one active insect in each of the spec's morning and afternoon windows, in spring and autumn; a saved ecology state that has only 'stream' and 'pond' loads without error and the zones start at their own starting stock.\n2. In each zone json set ecology_id to the zone's own id and species_stock to the spec table (existing species). Set species_caps to {}; caps now only carry a trophy and the zones have none yet.\n3. data/hatches.json: add entries for the three zone ids per the spec table, morning 6.0-12.0 and afternoon 14.0-20.0 in spring, 5.5-11.5 and 13.0-19.0 in autumn. Leave stream and pond entries alone.\n4. Keep each json file's existing formatting: small diffs, no reformatting.\n\nIf any script assumes only 'stream' and 'pond' exist and breaks, stop with a NEEDS line naming file and line. If an existing test pins the old shared ecology, NEEDS line too.",
+  "checks": [
+    "python3 -c \"import json; [(_ for _ in ()).throw(AssertionError(z)) for z in ('cascade_steps','reed_marsh','terraced_pool') if json.load(open(f'data/areas/{z}.json'))['ecology_id']!=z]\"",
+    "mkdir -p .crew-scratch; TEST_ONLY=test_zone_ecology.gd tools/run-tests > .crew-scratch/zeco.log 2>&1; grep -qE '^[0-9]+ passed, 0 failed' .crew-scratch/zeco.log && ! grep -q 'SCRIPT ERROR' .crew-scratch/zeco.log",
+    "suite"
+  ],
+  "worker": "tomato",
+  "vision": false,
+  "review": true,
+  "max_attempts": 3
+}

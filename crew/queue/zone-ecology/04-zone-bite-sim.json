@@ -1,0 +1,26 @@
+{
+  "id": "zone-bite-sim",
+  "title": "Simulate bites in every water and compare with the plan",
+  "size": "S",
+  "deps": [
+    "zone-new-fish"
+  ],
+  "owns": [
+    "tools/bite_sim.gd",
+    "docs/design/2026-12-25-zone-bite-sim.md"
+  ],
+  "context": [
+    "docs/design/2026-12-25-zone-ecology.md",
+    "game/scripts/fishing/fishing.gd",
+    "tests/test_fish_roster_32.gd"
+  ],
+  "brief": "Write tools/bite_sim.gd (headless SceneTree script, run with godot --headless --path . -s tools/bite_sim.gd). For stream2, circumference_pond, cascade_steps, reed_marsh and terraced_pool, in spring and autumn, days 3, 8 and 13, at hours 5.5, 9, 13, 18 and 22, clear weather and starting stock, call the game's real Fishing._pick_natural_species 400 times per point with a fixed seed. current_area_data must match the area being tested. Print one JSON line per area and season with each species' share, and exit 0. Finish in under a minute.\n\nWrite docs/design/2026-12-25-zone-bite-sim.md from the real output: one table per area with spring and autumn share per species, then plain findings: any species never picked, any above 40 percent, any fish that does not belong to that water, and how often each trophy bites inside its window. Report numbers as measured. Change no game data or script.",
+  "checks": [
+    "timeout 170 godot --headless --path . -s tools/bite_sim.gd > .crew-scratch/bitesim.log 2>&1; grep -q reed_marsh .crew-scratch/bitesim.log && ! grep -q 'SCRIPT ERROR' .crew-scratch/bitesim.log",
+    "test -s docs/design/2026-12-25-zone-bite-sim.md && grep -qi trophy docs/design/2026-12-25-zone-bite-sim.md"
+  ],
+  "worker": "tomato",
+  "vision": false,
+  "review": true,
+  "max_attempts": 3
+}
