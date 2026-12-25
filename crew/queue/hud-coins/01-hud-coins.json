@@ -1,0 +1,27 @@
+{
+  "id": "hud-coins",
+  "title": "Keep the coin counter visible when hatch names are long",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [],
+  "owns": [
+    "game/ui/fishing_hud.gd",
+    "game/ui/fishing_hud.tscn",
+    "tests/test_hud_topbar_scale.gd",
+    "docs/art/look-notes/hud-coins.md"
+  ],
+  "context": [
+    "tests/test_ui_fit.gd",
+    "tests/scenarios/reed_marsh_0800.json",
+    "tests/scenarios/cascade_steps_0800.json"
+  ],
+  "brief": "Bug: in fishing_hud.tscn TopLeftPanel ends at a fixed offset (-532) and TopRightPanel starts at a fixed -520 but grows LEFT when WorldLabel (the hatch names) is long. At Heron Reach and Stairstep Falls at 08:00 it covers CoinIcon and CoinLabel. tests/test_hud_topbar_scale.gd misses it because it only makes StatusLabel long.\n\n1. Test first. Extend tests/test_hud_topbar_scale.gd: at 1600x900, 1280x720, 1024x576 and 800x600, set WorldLabel to 'Blue-Winged Olive, Golden Stonefly Nymph' (a real string from Stairstep Falls) together with the long status and a 5-digit coin count. The panels must not overlap, CoinIcon and CoinLabel must be fully inside TopLeftPanel, and TopRightPanel must stay inside the window. Keep the existing cases. Run it and see it fail before the fix.\n2. Fix it so the coins always win. TopRightPanel takes the width its content needs when there is room, and the full hatch names show at 1600x900 and 1280x720 if they fit beside the coins. TopLeftPanel ends 12 px before it. StatusLabel already shortens with an ellipsis; when even that is not enough, WorldLabel shortens with an ellipsis too. The season, time, weather, clock and creel items never shrink or disappear.\n3. The layout must update when the hatch text, the coins or the window size changes, and must not run every frame when nothing changed. refresh() caches its inputs: follow that pattern.\n4. Keep every node name and path: other tests and scripts look them up. Do not touch the theme, project.godot or any other panel.\n5. Render reed_marsh_0800 and cascade_steps_0800 at the default 1600x900 and once each with GSHOT_SIZE=1280x720. Open all four. The coin icon and number must be readable in each. Write docs/art/look-notes/hud-coins.md: cause, fix, what you saw.",
+  "checks": [
+    "test:test_hud_topbar_scale.gd,test_ui_fit.gd,test_art2_ui.gd,test_art3_fixups.gd,test_b5_1_fixes.gd,test_weather_fx_wiring.gd,test_rodtip_hud_hint.gd,test_living_world_economy.gd",
+    "mkdir -p .crew-scratch/hud; GSHOT_FAST=1 GSHOT_TIMEOUT=300 tools/gshot tests/scenarios/reed_marsh_0800.json .crew-scratch/hud > .crew-scratch/hud1.log 2>&1 && GSHOT_FAST=1 GSHOT_TIMEOUT=300 tools/gshot tests/scenarios/cascade_steps_0800.json .crew-scratch/hud > .crew-scratch/hud2.log 2>&1",
+    "test -s docs/art/look-notes/hud-coins.md"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
