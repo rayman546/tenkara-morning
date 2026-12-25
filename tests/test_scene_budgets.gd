@@ -1,9 +1,10 @@
 extends RefCounted
-# Failing tests for milestone m20-tri-cap-1m (pillar 3 A diorama at dawn):
-# Topher raised the per-scene triangle cap from 250,000 to 1,000,000 while keeping
-# the <= 450 draw-call budget. These tests fail cleanly while docs/archive/ENVIRONMENT.md still
-# says '250k triangles' and tests/test_town_buildings.gd still carries
-# TRI_BUDGET := 250000.
+# Tests for the revised budgets in DESIGN.md "Look & camera canon"
+# ('Budgets (1440p60 on RX 6700 XT)', Topher 2026-12-24): hard gates GPU <= 12 ms,
+# <= 450 draw calls, 1 shadowed sun + <= 2 local shadowed lights; soft geometry guides
+# 'unique scene triangles <= 1,000,000' and '<= 3,000,000' rendered primitives.
+# The old flat '250k triangles' cap is gone, and tests/test_town_buildings.gd still
+# carries TRI_BUDGET := 1000000 for the town scene check.
 #
 # AXES: n/a (docs + triangle counts only).
 
@@ -59,16 +60,24 @@ func _triangles_of(mi: MeshInstance3D) -> int:
 	return tris
 
 
-# 1) The docs and the town-buildings test agree on the new cap: DESIGN.md carries
-# '<= 1,000,000 triangles' and '<= 450 draw calls' with no '250k triangles' left, and
-# tests/test_town_buildings.gd declares TRI_BUDGET := 1000000 with no 250000 anywhere.
-func test_budget_docs_and_constants_set_to_one_million(t) -> void:
+# 1) The docs and the town-buildings test agree with the revised budgets: DESIGN.md carries
+# the hard gates ('GPU <= 12 ms', '<= 450 draw calls', '1 shadowed sun + <= 2 local shadowed
+# lights') and the soft guides ('unique scene triangles <= 1,000,000', '<= 3,000,000' rendered
+# primitives) with no '250k triangles' left, and tests/test_town_buildings.gd declares
+# TRI_BUDGET := 1000000 with no 250000 anywhere.
+func test_budget_docs_match_design_revised_budgets(t) -> void:
 	var env_text := _read_file_text(t, "res://DESIGN.md")
 	if env_text != "":
-		t.assert_true(env_text.contains("<= 1,000,000 triangles"),
-			"DESIGN.md must state the new cap '<= 1,000,000 triangles'")
+		t.assert_true(env_text.contains("GPU <= 12 ms"),
+			"DESIGN.md must state the hard gate 'GPU <= 12 ms'")
 		t.assert_true(env_text.contains("<= 450 draw calls"),
-			"DESIGN.md must keep the draw-call budget '<= 450 draw calls'")
+			"DESIGN.md must keep the hard gate '<= 450 draw calls'")
+		t.assert_true(env_text.contains("1 shadowed sun + <= 2 local shadowed lights"),
+			"DESIGN.md must state the light gate '1 shadowed sun + <= 2 local shadowed lights'")
+		t.assert_true(env_text.contains("unique scene triangles <= 1,000,000"),
+			"DESIGN.md must keep the soft guide 'unique scene triangles <= 1,000,000'")
+		t.assert_true(env_text.contains("<= 3,000,000"),
+			"DESIGN.md must keep the soft guide '<= 3,000,000' rendered primitives")
 		t.assert_true(not env_text.contains("250k triangles"),
 			"DESIGN.md must no longer mention the old '250k triangles' cap")
 
