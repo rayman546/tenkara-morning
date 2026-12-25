@@ -1,0 +1,26 @@
+{
+  "id": "budget-doc-test",
+  "title": "Update the budget doc test to the revised DESIGN.md budgets",
+  "size": "S",
+  "worker": "tomato",
+  "vision": false,
+  "deps": [],
+  "owns": [
+    "tests/test_scene_budgets.gd"
+  ],
+  "context": [
+    "DESIGN.md",
+    "tests/test_scene_budgets.gd",
+    "tests/test_town_buildings.gd"
+  ],
+  "brief": "tests/test_scene_budgets.gd::test_budget_docs_and_constants_set_to_one_million fails because it demands the retired phrase '<= 1,000,000 triangles' in DESIGN.md. Topher revised the budget on 2026-12-24 (the '**Budgets (1440p60 on RX 6700 XT)' bullet in DESIGN.md under 'Look & camera canon'). DESIGN.md is right and the test is stale: change only the test. Assert the revised wording in that bullet: hard gates 'GPU <= 12 ms', '<= 450 draw calls', '1 shadowed sun + <= 2 local shadowed lights'; soft guides 'unique scene triangles <= 1,000,000' and the 3,000,000 rendered-primitive figure. Keep the check that the old '250k triangles' cap is gone, and keep the tests/test_town_buildings.gd TRI_BUDGET checks. Rename the test method to say what it now checks and refresh the stale header comment. Do not touch test_town_scene_total_triangles_under_one_million or loosen any other assertion.",
+  "checks": [
+    "mkdir -p .crew-scratch; TEST_ONLY=test_scene_budgets.gd godot --headless --path . -s tests/run_tests.gd > .crew-scratch/budgets.log 2>&1; grep -qE '^[0-9]+ passed, 0 failed' .crew-scratch/budgets.log && ! grep -q 'SCRIPT ERROR' .crew-scratch/budgets.log",
+    "grep -q 'GPU <= 12 ms' tests/test_scene_budgets.gd",
+    "grep -q '3,000,000' tests/test_scene_budgets.gd",
+    "grep -q '<= 450 draw calls' tests/test_scene_budgets.gd",
+    "grep -q 'func test_town_scene_total_triangles_under_one_million' tests/test_scene_budgets.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

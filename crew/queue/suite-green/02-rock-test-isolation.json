@@ -1,0 +1,26 @@
+{
+  "id": "rock-test-isolation",
+  "title": "Stop the rock shader test reading a previous test's area look",
+  "size": "S",
+  "worker": "tomato",
+  "vision": false,
+  "deps": [
+    "budget-doc-test"
+  ],
+  "owns": [
+    "tests/test_rock_shader.gd"
+  ],
+  "context": [
+    "tests/test_rock_shader.gd",
+    "game/scripts/world/scene_look.gd",
+    "tests/test_look_area.gd"
+  ],
+  "brief": "tests/test_rock_shader.gd::test_light_tone_ceiling_is_low_and_wired passes alone but fails after tests/test_reed_marsh.gd: 'expected ~1.15, got 2.2'. Cause: SceneLook._area_look is static, SceneLook.load_look() overlays it on data/look.json, and an earlier test leaves Heron Reach's look (rock_light_tone 2.2 in data/areas/reed_marsh.json) in place. The game is right; the test must isolate itself. In tests/test_rock_shader.gd, clear the overrides through the public SceneLook.set_area_look({}) before any test method that calls SceneLook.rock_material(), so the global look.json values are what gets compared. Restore the previous overrides afterwards on every return path, so this file does not leak into later tests either. Also add one test that sets an override (rock_light_tone 2.2) and asserts rock_material() picks it up, because per-area overrides are intended behaviour, then restores. Do not change any expected value, tolerance or game file. Reproduce first: TEST_ONLY=test_reed_marsh.gd,test_rock_shader.gd godot --headless --path . -s tests/run_tests.gd",
+  "checks": [
+    "mkdir -p .crew-scratch; TEST_ONLY=test_reed_marsh.gd,test_rock_shader.gd godot --headless --path . -s tests/run_tests.gd > .crew-scratch/rockpair.log 2>&1; grep -qE '^[0-9]+ passed, 0 failed' .crew-scratch/rockpair.log && ! grep -q 'SCRIPT ERROR' .crew-scratch/rockpair.log",
+    "mkdir -p .crew-scratch; TEST_ONLY=test_rock_shader.gd godot --headless --path . -s tests/run_tests.gd > .crew-scratch/rockalone.log 2>&1; grep -qE '^[0-9]+ passed, 0 failed' .crew-scratch/rockalone.log && ! grep -q 'SCRIPT ERROR' .crew-scratch/rockalone.log",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

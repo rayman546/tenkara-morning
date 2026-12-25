@@ -1,0 +1,28 @@
+{
+  "id": "gpu-timestamps",
+  "title": "Measure real GPU milliseconds in tools/perf-probe and judge the 12 ms gate on them",
+  "size": "M",
+  "worker": "tomato",
+  "vision": false,
+  "deps": [],
+  "owns": [
+    "tools/perf-probe",
+    "tools/perf_probe.gd",
+    "docs/art/look-notes/zone-perf-audit.md"
+  ],
+  "context": [
+    "tools/perf_probe.gd",
+    "tools/perf-probe",
+    "docs/art/look-notes/zone-perf-audit.md",
+    "DESIGN.md"
+  ],
+  "brief": "tools/perf_probe.gd claims Godot 4 exposes no GPU timestamps to GDScript. That is false: RenderingServer.viewport_set_measure_render_time(viewport_rid, true), viewport_get_measured_render_time_gpu(viewport_rid) and viewport_get_measured_render_time_cpu(viewport_rid) exist in 4.7.2 and return milliseconds. The DESIGN.md hard gate is GPU <= 12 ms, but the probe judges it on CPU+GPU frame period.\n\n1. Enable measurement on root.get_viewport_rid() before warm-up. If the loaded scene contains visible SubViewports, enable them too and add their GPU time (there are none today; say so in the notes).\n2. Per sample read GPU ms and CPU render ms. Results lag by a frame or more, so read only after warm-up and ignore zeros; if every GPU sample is 0, print an ERROR line and exit non-zero instead of reporting 0 as a pass.\n3. Add numeric keys gpu_ms_avg, gpu_ms_p95, cpu_render_ms_avg, cpu_render_ms_p95 to PROBE_JSON, the PERF line and the markdown table. Keep frame_ms_avg / frame_ms_p95 and their meaning.\n4. The HARD 12 ms gate uses gpu_ms_p95. A slow frame period is printed as an information flag, not a hard gate.\n5. Remove every 'no native GPU timestamps' claim from both tool files.\n6. Run tools/perf-probe for all six zones three times. Do not run it while another Godot is open. Add a dated section at the top of docs/art/look-notes/zone-perf-audit.md with the GPU table for every run, headroom against 12 ms, and which zone is tightest. Mark the older frame-period numbers as superseded for the GPU gate; do not delete them. Report spikes as seen; do not drop runs. State that the language model shares this GPU and whether it was idle.\n\nNo changes to game files.",
+  "checks": [
+    "! grep -niE 'no native GPU timestamp' tools/perf_probe.gd tools/perf-probe",
+    "mkdir -p .crew-scratch; tools/perf-probe town,terraced_pool > .crew-scratch/gpu-check.log 2>&1; python3 -c \"import json; r=[json.loads(l.split(' ',1)[1]) for l in open('.crew-scratch/gpu-check.log') if l.startswith('PROBE_JSON ')]; assert len(r)==2, r; assert all(0 < x['gpu_ms_avg'] <= x['gpu_ms_p95'] * 1.5 and x['frame_ms_avg'] > 0 for x in r), r\"",
+    "grep -q 'viewport_get_measured_render_time_gpu' tools/perf_probe.gd",
+    "grep -qi 'gpu_ms\\|GPU ms' docs/art/look-notes/zone-perf-audit.md"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
