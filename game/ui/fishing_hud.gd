@@ -62,9 +62,9 @@ var _creel_cache_cap: int = -1
 var _hatch_cache_area: String = ""
 var _hatch_cache_season: String = ""
 var _hatch_cache_minute: int = -1
-# Cached inputs for the top-bar relayout (hud-coins): window width plus every
-# label text that feeds the panel widths. refresh() runs every frame, so the
-# layout only re-runs when one of these changed.
+# Cached inputs for the top-bar relayout (hud-coins): viewport width plus
+# every label text that feeds the panel widths. refresh() runs every frame, so
+# the layout only re-runs when one of these changed.
 var _topbar_cache_ready: bool = false
 var _topbar_cache_w: int = -1
 var _topbar_cache_status: String = ""
@@ -200,10 +200,13 @@ const TOPBAR_GAP: float = 12.0
 func relayout_topbar() -> void:
 	if get_tree() == null:
 		return
-	var win := get_tree().root as Window
-	if win == null:
+	var vp := get_viewport()
+	if vp == null:
 		return
-	_relayout_topbar(win.size.x)
+	# The controls live in the VIEWPORT, which is narrower than the window
+	# whenever content scaling is on (gshot forces 1600x900 content in a
+	# smaller window); measuring the window over-allocates the top bar.
+	_relayout_topbar(int(vp.get_visible_rect().size.x))
 
 func _relayout_topbar(win_w: int) -> void:
 	if _top_left_panel == null or _top_right_panel == null or _status_label == null \
@@ -442,11 +445,11 @@ func refresh() -> void:
 		if _catch_price_label != null and get_tree().root.has_node("Economy"):
 			_catch_price_label.text = "Sells for %d coins." % int(get_tree().root.get_node("Economy").sell_price(c))
 
-	# Top-bar layout (hud-coins): re-run only when the window width or one of
+	# Top-bar layout (hud-coins): re-run only when the viewport width or one of
 	# the cached label inputs changed - refresh() runs every frame from
 	# _process(), so the comparison below is what keeps it off the hot path.
-	var win_w: int = int((get_tree().root as Window).size.x)
-	if _topbar_cache_ready and _topbar_cache_w == win_w \
+	var vp_w: int = int(get_viewport().get_visible_rect().size.x)
+	if _topbar_cache_ready and _topbar_cache_w == vp_w \
 			and _topbar_cache_status == (_status_label.text if _status_label != null else "") \
 			and _topbar_cache_world == (_world_label.text if _world_label != null else "") \
 			and _topbar_cache_coin == (_coin_label.text if _coin_label != null else "") \
@@ -454,8 +457,8 @@ func refresh() -> void:
 			and _topbar_cache_creel == (_creel_label.text if _creel_label != null else ""):
 		pass
 	else:
-		_relayout_topbar(win_w)
-		_cache_topbar_inputs(win_w)
+		_relayout_topbar(vp_w)
+		_cache_topbar_inputs(vp_w)
 
 
 ## The tension arc follows the angler (frame review 2026-12-16): project a
