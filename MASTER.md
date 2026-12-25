@@ -6,6 +6,10 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-25 17:5x (`hud-coins` MERGED, suite 929/0; `hud-width` running; orchestrator: Claude)
+- **Coin counter no longer hidden by long hatch names.** The right strip takes only the width its text needs and the left strip ends 12 px before it. Status text shortens first, then hatch names. Coins, clock, weather and creel never shrink. Note: `docs/art/look-notes/hud-coins.md`.
+- **Known, being fixed in `hud-width`:** the layout measures the window, not the viewport. Same width in play today (no stretch mode set), different under content scaling.
+
 ## 2026-12-25 17:1x (`honest-tools` MERGED, suite 927/0; HUD coin fix is next; orchestrator: Claude)
 - **`tools/gshot` now saves exactly 1600x900**, whatever size the hidden window gets. `GSHOT_SIZE=WxH` overrides it; a wrong-sized frame exits 3 instead of being saved. 1600x900 is what `look_compare.py`, the zone gates and the golden frames already expected. Note: `docs/art/look-notes/gshot-size.md`.
 - **`tools/bite_sim.gd` rolls separate dice at every point** (optional base seed after `--`), sampling 05:30, 13:00 and 20:00. Trophies measure 2.91 to 3.31% in their windows; no stock species is above 40% or missing.
