@@ -6,6 +6,13 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-24 18:5x (`suite-green` MERGED & PUSHED to `main`, suite 901/0; orchestrator: Claude)
+- **Found on takeover:** the last full-suite count on record was 831/0, five milestones ago. It was really 898/2. Neither was a game bug: `test_scene_budgets` still demanded the retired 1M-triangle wording, and `test_rock_shader` read Heron Reach's look left behind by `test_reed_marsh` (`SceneLook._area_look` is static).
+- **Built (2/2, attempt 1, both APPROVE by `cloud`):** budget test follows the revised DESIGN gates; rock test clears and restores the area look, plus a new test that per-area overrides reach `rock_material()`.
+- **Lesson:** targeted tests cannot see order leaks. Run the FULL suite, in one serial run, on every merge.
+- **Crew tool:** `adc8ab0` (local, `~/Projects/crew`) blocks recursive `grep` that crawls `.godot/`.
+- **Running next:** `perf-gpu-time`. Godot 4.7.2 does expose GPU timers (`viewport_get_measured_render_time_gpu`); the probe said otherwise, so the 12 ms gate was judged on CPU+GPU frame period.
+
 ## 2026-12-24 17:2x (`atmosphere-falls` MERGED & PUSHED to `main`; orchestrator: Antigravity)
 - **Built (5/5 jobs, ALL `review: APPROVE` by `cloud`):** `rock.gdshader` `light_tone` lowered `1.5 -> 1.15` + optional `splash_wetness` band; zero-texture additive `fake_god_rays.gdshader` (double-alpha bug + inverted `ray_contrast` caught & fixed by `cloud` in `god-rays-kit-fix`); `cascade_steps` curved waterfall crest lip + two-sheet parallax + plunge boil foam (walkable lanes untouched); localized `FogVolume` plunge/reed mist (`volumetric_fog_density: 0.0` global, `volumetric_fog_enabled` on only when a pocket exists); unified world-space canopy dapple phase in `ground.gdshader` + `rock.gdshader`; cached look in `god_ray_intensity()` (per-frame disk I/O caught & fixed by `cloud` in `local-mist-and-dapple-fix`).
 - **Checks:** `godot --headless --path . --import` run; `test_rock_shader`, `test_god_rays`, `test_atmosphere_kit`, `test_cascade_falls` verified green on main. Look notes: `docs/art/look-notes/atmosphere-falls.md` (18 frames opened).
