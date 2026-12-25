@@ -1,0 +1,30 @@
+{
+  "id": "heron-shade",
+  "title": "Lift the black hillside at Heron Reach out of the void",
+  "size": "M",
+  "vision": true,
+  "deps": [
+    "spot-names"
+  ],
+  "owns": [
+    "data/areas/reed_marsh.json",
+    "tests/test_reed_marsh.gd",
+    "tests/scenarios/reed_marsh_east.json",
+    "docs/art/look-notes/heron-shade.md"
+  ],
+  "context": [
+    "tests/scenarios/reed_marsh_0800.json",
+    "tests/scenarios/reed_marsh_night.json",
+    "game/scripts/world/scene_look.gd",
+    "docs/art/look-notes/small-fixes-1224.md"
+  ],
+  "brief": "At Heron Reach (reed_marsh) at 08:00 the shaded north-east hillside and its trees render as a solid near-black slab. From the east edge it covers half the screen. Likely cause: look.ambient_energy is 0.06 (cascade_steps 0.22, terraced_pool 0.15, circumference_pond 0.52), so anything out of the sun gets almost no light. ground_dark_tone 0.006 may add to it. Prove the cause before you settle on a fix.\n\n1. New scenario tests/scenarios/reed_marsh_east.json: a copy of reed_marsh_0800.json that, before the shot, evals get_tree().current_scene.get('_angler').set_position(Vector3(12.0, 0.55, 6.5)) and waits 1.5 s; shot name reed_marsh_east.\n2. Render the before frames with tools/gshot: east 08:00, reed_marsh_0800, reed_marsh_1700, reed_marsh_night. Open every image.\n3. Change ONE value at a time and re-render the east frame: first ambient_energy (try 0.12, 0.18, 0.25), then ground_dark_tone only if the ground is still black. Measure mean luminance (0-255) on the slab crop, x 0.62-0.95, y 0.50-0.85 of the frame, plus the share of pixels under 20. Keep the table for the note.\n4. Pick the SMALLEST change where the slab reads as shaded grass, bark and leaves. It must still look like shade: this is a moody marsh, not a car park. Sunlit grass and stone must not wash out, and night must stay night. Leave sun, fog, water, tonemap, trees and shaders alone, and change no other area.\n5. tests/test_reed_marsh.gd: add an assertion that pins a sensible floor for the value(s) you changed.\n6. docs/art/look-notes/heron-shade.md: cause, table, before/after description of all four frames, and what is still ugly. Report honestly if it is not fixed. If the data values cannot fix it, stop with a NEEDS line that says what would.",
+  "checks": [
+    "python3 -c \"import json; json.load(open('tests/scenarios/reed_marsh_east.json')); l=json.load(open('data/areas/reed_marsh.json'))['look']; assert 0.06 < l['ambient_energy'] <= 0.4 or l['ground_dark_tone'] > 0.006, l\"",
+    "test -s docs/art/look-notes/heron-shade.md",
+    "mkdir -p .crew-scratch; TEST_ONLY=test_reed_marsh.gd,test_scene_look.gd,test_zone_wiring.gd,test_zone_spot_names.gd tools/run-tests > .crew-scratch/shade.log 2>&1; grep -qE '^[0-9]+ passed, 0 failed' .crew-scratch/shade.log && ! grep -q 'SCRIPT ERROR' .crew-scratch/shade.log"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "worker": "tomato"
+}

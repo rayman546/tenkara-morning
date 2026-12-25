@@ -1,6 +1,6 @@
 # Zone ecology: separate fishing for the three new zones (DRAFT, awaiting Topher)
 
-Status: **building (crew `zone-ecology`); lists open to Topher's edits.** Five of the six new sprites are installed. **Gogi waits for new art** (the first sprite was a near copy of the Iwana), so Stairstep Falls ships without a trophy until then. Fish picks discussed with Topher 2026-12-24. Every number is a starting value to tune in play. Sizes of the new fish are game values, not museum labels.
+Status: **building (crew `zone-ecology`); lists open to Topher's edits.** All six new sprites are installed. **The Gogi sprite is a stand-in** (it is a near copy of the Iwana); Topher will redraw it later under the same file name. Fish picks discussed with Topher 2026-12-24. Every number is a starting value to tune in play. Sizes of the new fish are game values, not museum labels.
 
 ## The problem
 
@@ -45,6 +45,8 @@ The current rule is one season-and-hour window per water. It cannot cross midnig
 | `fish_biwa_catfish_trophy_t4` | 4 | 70-118 | spring + autumn, 20:00-24:00 | the big old thing in the reeds |
 | `fish_kunimasu_trophy_t4` | 4 | 24-36 | spring, 05:00-08:00 | thought extinct, found again |
 
+**Bite rate (Topher approved, 2026-12-25):** an active trophy takes about **3% of picks** (`trophy_bite_share` in `data/tuning.json`), the same for every trophy. It is its own roll before the normal weighted draw, so neither the number of species nor the stock level changes it. The old fixed weight of 1.0 gave 18 to 50%, and overfishing a water made its trophy more likely. No pity timer and no cooldown: those are ideas from the 2026-12-25 research doc, not decisions.
+
 Prices need no new rule. A trophy sells one tier up (Gogi 140 base, the other two 320), scaled against its own species' maximum size, so a small Gogi is not cheap.
 
 ## Hatches
@@ -69,5 +71,20 @@ A zone with its own `ecology_id` and no hatch entries hatches nothing, so these 
 
 1. The fish lists above.
 2. The trophy windows above.
-3. **Spot names.** The zones also borrowed the pond's fishing spots, so Stairstep Falls has a "Marsh Edge" and a "Willow Deep". New names are Topher's.
+3. ~~Spot names.~~ Topher handed these to the orchestrator on 2026-12-25; see the table below.
 4. Each zone's notebook line for its trophy. Player-facing prose is Topher's.
+
+## Fishing spot names
+
+Display names only. The lane ids stay as they are, because `preferred_lanes` and the tests use them.
+
+| lane id | Heron Reach | Stairstep Falls | Cloudstep Pool |
+|---|---|---|---|
+| `riffle_run` | Inlet Run | Plunge Line | Snowmelt Run |
+| `marsh_edge` | Reed Wall | First Step | West Ledge |
+| `island_drop` | Cattail Drop | Top Step | Bridge Drop |
+| `willow_deep` | Old Deep | Falls Pool | Cloud Deep |
+| `pier_drop` | Pier Shade | Second Step | South Shelf |
+| `idle_shallows` | Sunning Flats | Tailout | East Shallows |
+
+Circumference Pond and Cedar Brook keep their names.

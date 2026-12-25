@@ -1,0 +1,30 @@
+{
+  "id": "gogi",
+  "title": "Add the Gogi as the Stairstep Falls trophy",
+  "deps": [
+    "trophy-roll"
+  ],
+  "owns": [
+    "data/species.json",
+    "data/areas/cascade_steps.json",
+    "tests/test_zone_ecology.gd",
+    "tests/test_fish_roster_32.gd",
+    "tests/test_living_world_stock.gd",
+    "tests/test_zone_npc_facts.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-25-zone-ecology.md",
+    "data/areas/terraced_pool.json"
+  ],
+  "brief": "docs/design/2026-12-25-zone-ecology.md is the spec. The sprite game/assets/fish/fish_gogi_trophy_t3.png is installed (a stand-in; never edit a PNG).\n\n1. tests/test_zone_ecology.gd first, seen failing: add fish_gogi_trophy_t3 to TROPHY_SPECIES and to ZONE_CAPS for cascade_steps at 5.0, and replace the assertion that cascade_steps has no trophy with its window: active in spring at 17.0 and 19.0, not at 16.0 or 21.0, not in autumn.\n2. data/species.json: append the Gogi in the exact shape of fish_kunimasu_trophy_t4. Name \"Gogi\", tier 3, 16.0 to 28.0 cm, trophy true, area_id cascade_steps, seasons [\"spring\"], active_hours [17.0, 20.0], preferred_flies [\"kebari\", \"dry\"].\n3. data/areas/cascade_steps.json: species_caps {\"fish_gogi_trophy_t3\": 5.0} and a trophy block shaped like terraced_pool's: spring, 17.0 to 20.0. Never put it in species_stock. The file is one long line: keep it that way, change only those keys.\n4. Only where they pin it: species count 38 -> 39 (and message) in tests/test_fish_roster_32.gd, the id in TROPHY_IDS of tests/test_living_world_stock.gd, and any \"Stairstep Falls has no trophy\" expectation in tests/test_zone_npc_facts.gd. Loosen nothing.\n\nNo swim animation in this job.",
+  "checks": [
+    "python3 -c \"import json; s=json.load(open('data/species.json'))['species']; assert len(s)==39; a=json.load(open('data/areas/cascade_steps.json')); assert a['trophy']['species_id']=='fish_gogi_trophy_t3' and 'fish_gogi_trophy_t3' not in a['species_stock']\"",
+    "test $(wc -l < data/areas/cascade_steps.json) -le 1",
+    "mkdir -p .crew-scratch; TEST_ONLY=test_zone_ecology.gd,test_fish_roster_32.gd,test_living_world_stock.gd,test_zone_npc_facts.gd,test_trophy_price.gd tools/run-tests > .crew-scratch/gogi.log 2>&1; grep -qE '^[0-9]+ passed, 0 failed' .crew-scratch/gogi.log && ! grep -q 'SCRIPT ERROR' .crew-scratch/gogi.log",
+    "mkdir -p .crew-scratch; tools/run-tests > .crew-scratch/full.log 2>&1; grep -qE '^[0-9]+ passed, 0 failed' .crew-scratch/full.log && ! grep -q 'SCRIPT ERROR' .crew-scratch/full.log"
+  ],
+  "size": "S",
+  "review": true,
+  "max_attempts": 3,
+  "worker": "tomato"
+}

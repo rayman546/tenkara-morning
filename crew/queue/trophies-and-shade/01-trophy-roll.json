@@ -1,0 +1,25 @@
+{
+  "id": "trophy-roll",
+  "title": "Give trophies their own 3 percent roll",
+  "deps": [],
+  "owns": [
+    "game/scripts/fishing/fishing.gd",
+    "data/tuning.json",
+    "tests/test_trophy_bite_share.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-25-zone-ecology.md",
+    "tools/bite_sim.gd",
+    "tests/test_living_world_stock.gd"
+  ],
+  "brief": "_pick_natural_species in game/scripts/fishing/fishing.gd adds an active trophy to the weighted draw with a fixed weight of 1.0. Normal fish weigh far less, so trophies take 18 to 50 percent of picks, and overfishing makes them MORE likely.\n\n1. Test first, new tests/test_trophy_bite_share.gd, seen failing. Use tools/bite_sim.gd as the model for setting Game area, Clock, Weather and Fishing.set_seed. At least 4000 seeded picks per case, and restore every autoload you touch (area, clock, weather, stock, tuning) at the end, because tests share one process. Cases: (a) the catfish at reed_marsh, spring, 22:00, and the koi at circumference_pond, spring, 13:00, each land between 0.02 and 0.04; (b) with the reed_marsh stock pushed very low the catfish share is still between 0.02 and 0.04; (c) outside its window a trophy is never picked; (d) trophy_bite_share 0.0 gives none and 1.0 gives only the trophy.\n2. data/tuning.json: add \"trophy_bite_share\": 0.03 near matched_fly_window_mul.\n3. fishing.gd: remove the 1.0 weight. Before the normal draw, if the area has an active trophy (same caps + species trophy flag + Game.is_trophy_active rule as today), roll _rng once against trophy_bite_share, clamped 0 to 1, and return the trophy on a hit. If several trophies are active choose one evenly. Do not roll when none is active, so seeded sequences elsewhere stay the same. The normal weighted draw is otherwise unchanged. Update the stale comment.\n\nNo pity timer, no cooldown, no fly bonus. If another test breaks because its seeded sequence moved, do not edit it: write a NEEDS line.",
+  "checks": [
+    "python3 -c \"import json; assert json.load(open('data/tuning.json'))['trophy_bite_share']==0.03\"",
+    "mkdir -p .crew-scratch; TEST_ONLY=test_trophy_bite_share.gd,test_living_world_stock.gd,test_shadow_bite.gd,test_zone_ecology.gd,test_fish_roster_32.gd,test_fish_shiner_33.gd,test_art1_fish.gd tools/run-tests > .crew-scratch/roll.log 2>&1; grep -qE '^[0-9]+ passed, 0 failed' .crew-scratch/roll.log && ! grep -q 'SCRIPT ERROR' .crew-scratch/roll.log",
+    "mkdir -p .crew-scratch; tools/run-tests > .crew-scratch/full.log 2>&1; grep -qE '^[0-9]+ passed, 0 failed' .crew-scratch/full.log && ! grep -q 'SCRIPT ERROR' .crew-scratch/full.log"
+  ],
+  "size": "S",
+  "review": true,
+  "max_attempts": 3,
+  "worker": "tomato"
+}

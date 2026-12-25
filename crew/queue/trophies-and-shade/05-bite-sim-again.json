@@ -1,0 +1,24 @@
+{
+  "id": "bite-sim-again",
+  "title": "Measure the new trophy rate in every water",
+  "deps": [
+    "gogi"
+  ],
+  "owns": [
+    "tools/bite_sim.gd",
+    "docs/design/2026-12-25-zone-bite-sim.md"
+  ],
+  "context": [
+    "docs/design/2026-12-25-zone-ecology.md"
+  ],
+  "brief": "Trophies now have their own roll (trophy_bite_share in data/tuning.json) and Stairstep Falls has the Gogi. Measure again.\n\n1. tools/bite_sim.gd: keep the current output. Add per area and season the trophy's in-window picks, in-window total and rate, and make sure the hours include one inside every trophy window (Gogi is spring 17:00-20:00, so 18.0 counts). Use enough picks inside windows that a 3 percent rate is measured to about half a percentage point (4000 or more).\n2. docs/design/2026-12-25-zone-bite-sim.md: put a new section at the top, \"After the trophy roll\", with a table: trophy, water, old rate, new measured rate. Then the new stock shares only where a species went above 40 percent or to zero. Mark the older sections as measured before the change; do not rewrite them. State real output only, and do not cite .crew-scratch files.",
+  "checks": [
+    "godot --headless --path . -s tools/bite_sim.gd > .crew-scratch/sim.log 2>&1",
+    "grep -qi gogi docs/design/2026-12-25-zone-bite-sim.md",
+    "grep -q 'After the trophy roll' docs/design/2026-12-25-zone-bite-sim.md"
+  ],
+  "size": "S",
+  "review": true,
+  "max_attempts": 3,
+  "worker": "tomato"
+}

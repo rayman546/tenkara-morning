@@ -1,0 +1,26 @@
+{
+  "id": "spot-names",
+  "title": "Give the three new zones their own fishing spot names",
+  "deps": [
+    "gogi"
+  ],
+  "owns": [
+    "data/areas/reed_marsh.json",
+    "data/areas/cascade_steps.json",
+    "data/areas/terraced_pool.json",
+    "tests/test_zone_spot_names.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-25-zone-ecology.md",
+    "game/scripts/game.gd"
+  ],
+  "brief": "The three new zones copied the pond's fishing spot names. docs/design/2026-12-25-zone-ecology.md, section \"Fishing spot names\", has the new ones.\n\n1. New tests/test_zone_spot_names.gd, seen failing: all 18 names per lane id exactly as in the table, no name shared between the three zones or with circumference_pond, and Game.lane_display_name returns the new name for one lane per zone (restore the loaded area afterwards).\n2. Change only the \"name\" value of each lane in the three area files. Lane ids, points and everything else stay. cascade_steps.json and terraced_pool.json are single-line files: keep them so.",
+  "checks": [
+    "python3 -c \"import json; n=[l['name'] for z in ('reed_marsh','cascade_steps','terraced_pool') for l in json.load(open('data/areas/%s.json'%z))['lanes']]; assert len(n)==18==len(set(n)), n; assert 'Marsh Edge' not in n\"",
+    "mkdir -p .crew-scratch; TEST_ONLY=test_zone_spot_names.gd,test_reed_marsh_lanes.gd,test_cascade_steps_lanes.gd,test_terraced_pool_lanes.gd,test_zone_npc_facts.gd,test_npc_facts_v2.gd,test_fact_sheet_full.gd tools/run-tests > .crew-scratch/names.log 2>&1; grep -qE '^[0-9]+ passed, 0 failed' .crew-scratch/names.log && ! grep -q 'SCRIPT ERROR' .crew-scratch/names.log"
+  ],
+  "size": "S",
+  "review": true,
+  "max_attempts": 3,
+  "worker": "tomato"
+}
