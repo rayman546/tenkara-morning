@@ -8,10 +8,18 @@ extends SceneTree
 #     only (printed as a flag, not a hard gate): CPU submission + sync wait combined.
 #   - gpu ms avg / p95: real GPU render time via
 #     RenderingServer.viewport_set_measure_render_time / viewport_get_measured_render_time_gpu
-#     on root.get_viewport_rid(), enabled before warm-up; visible SubViewports (none in the
-#     current scenes) would also be enabled and their GPU time summed. The HARD 12 ms gate
-#     (DESIGN.md) is judged on gpu_ms_p95. Samples lag a frame or more: read only after
-#     warm-up, zeros ignored; if every GPU sample is 0, print ERROR and exit non-zero.
+#     on root.get_viewport_rid(), enabled before warm-up; every SubViewport whose
+#     render_target_update_mode != SubViewport.UPDATE_DISABLED (none in the current scenes)
+#     would also be enabled and their GPU time summed. Note: SubViewport is not a CanvasItem
+#     or Node3D and has no is_visible_in_tree(); the update-mode flag is its on/off switch.
+#     The HARD 12 ms gate (DESIGN.md) is judged on gpu_ms_p95. Samples lag a frame or more:
+#     read only after warm-up, zeros ignored; if every GPU sample is 0, print ERROR and exit
+#     non-zero.
+#   - render size: the PERF_SIZE render target ('WxH', default 2560x1440) is forced on the
+#     root viewport in _initialize() BEFORE any scene loads (content_scale_mode VIEWPORT,
+#     aspect IGNORE, size = target), independent of the window size. After warm-up and again
+#     after sampling, root.get_texture().get_size() is compared to the target; on mismatch an
+#     ERROR line names both sizes, the zone is not reported, and the probe exits non-zero.
 #   - RENDER_TOTAL_DRAW_CALLS_IN_FRAME / RENDER_TOTAL_PRIMITIVES_IN_FRAME /
 #     RENDER_TOTAL_OBJECTS_IN_FRAME (Performance monitors, read after the forced sync).
 #   - shadow-casting light count, split into shadowed suns (DirectionalLight3D) and
@@ -29,6 +37,7 @@ extends SceneTree
 # Prints one "PERF <area> ..." line + one "PROBE_JSON {...}" line per zone, then a
 # markdown table and gate flags (hard: 12 ms GPU p95, 450 draw calls, 1 sun + 2 local shadow
 # lights; soft: 1M unique tris, 3M rendered prims; informational: frame period p95). Env: PERF_AREAS (csv),
+# PERF_SIZE (render target 'WxH', default 2560x1440; forced via content scale, window-independent),
 # PERF_WARMUP (60, orchestrator-approved; cold-start exclusion: shader compiles + GPU clock
 # ramp), PERF_SAMPLES
 # (30), PERF_TIMEOUT_S (420). Always quits on every path (watchdog + explicit quit).
@@ -41,6 +50,7 @@ const SOFT_UNIQUE_TRIS := 1000000
 const SOFT_RENDERED_PRIMS := 3000000
 
 var _areas: Array[String] = []
+var _size := Vector2i(2560, 1440)
 var _warmup := 60
 var _samples := 30
 var _timeout_s := 420.0
@@ -48,10 +58,20 @@ var _elapsed := 0.0
 var _done := false
 var _results: Array[Dictionary] = []
 var _measure_rids: Array[RID] = []
-var _gpu_zero_error := false
+var _fatal_error := false
 
 
 func _initialize() -> void:
+	var env_size := OS.get_environment("PERF_SIZE")
+	if env_size != "":
+		var parts := env_size.to_lower().split("x")
+		if parts.size() == 2:
+			_size = Vector2i(int(parts[0]), int(parts[1]))
+	# Force the render target independent of the window, BEFORE any scene loads
+	# (proven: root.get_texture().get_size() then reports exactly the target).
+	root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
+	root.content_scale_size = _size
 	var env_areas := OS.get_environment("PERF_AREAS")
 	if env_areas != "":
 		for part in env_areas.split(","):
@@ -81,7 +101,7 @@ func _run() -> void:
 		await _probe_area(area_id)
 	_print_report()
 	_done = true
-	if _gpu_zero_error:
+	if _fatal_error:
 		quit(1)
 	else:
 		quit(0)
@@ -108,20 +128,31 @@ func _probe_area(area_id: String) -> void:
 	# Settle: autoloads, scene _ready, NPC/prop spawns, first frames.
 	for _i in 8:
 		await process_frame
-	# Enable GPU/CPU render-time measurement BEFORE warm-up: root viewport plus any
-	# visible SubViewport in the scene (summed into the totals). Current game scenes
-	# contain no SubViewports, so only the root RID is measured today.
+	# Enable GPU/CPU render-time measurement BEFORE warm-up: root viewport plus every
+	# SubViewport with render_target_update_mode != UPDATE_DISABLED (summed into the
+	# totals). SubViewport is not a CanvasItem or Node3D and has no is_visible_in_tree();
+	# the update-mode flag is the on/off switch. Current game scenes contain no
+	# SubViewports, so only the root RID is measured today.
 	_measure_rids.assign([root.get_viewport_rid()])
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	for sv in scene.find_children("*", "SubViewport", true, false):
 		var svp := sv as SubViewport
-		if svp != null and svp.is_visible_in_tree():
+		if svp != null and svp.render_target_update_mode != SubViewport.UPDATE_DISABLED:
 			RenderingServer.viewport_set_measure_render_time(svp.get_viewport_rid(), true)
 			_measure_rids.append(svp.get_viewport_rid())
 	# Warm up: shader compiles, occlusion state, GPU caches.
 	for _i in _warmup:
 		await process_frame
 	RenderingServer.force_sync()  # discard the warm-up backlog so sample 1 is clean
+	# Render-size guard: the forced content scale must have taken effect after warm-up.
+	var size_warm := Vector2i(int(root.get_texture().get_size().x), int(root.get_texture().get_size().y))
+	if size_warm != _size:
+		printerr("ERROR %s: render target is %dx%d, expected %dx%d (PERF_SIZE) after warm-up; "
+				+ "refusing to report a pass" % [area_id, size_warm.x, size_warm.y, _size.x, _size.y])
+		_fatal_error = true
+		root.remove_child(scene)
+		scene.queue_free()
+		return
 	var t_prev := Time.get_ticks_usec()
 	var ms_samples: Array[float] = []
 	var gpu_samples: Array[float] = []
@@ -155,13 +186,22 @@ func _probe_area(area_id: String) -> void:
 		var ob: int = Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)
 		objects += ob
 		objects_max = maxi(objects_max, ob)
+	# Render-size guard again after sampling (the window manager may resize mid-run).
+	var size_final := Vector2i(int(root.get_texture().get_size().x), int(root.get_texture().get_size().y))
+	if size_final != _size:
+		printerr("ERROR %s: render target is %dx%d, expected %dx%d (PERF_SIZE) after sampling; "
+				+ "refusing to report a pass" % [area_id, size_final.x, size_final.y, _size.x, _size.y])
+		_fatal_error = true
+		root.remove_child(scene)
+		scene.queue_free()
+		return
 	var p95 := _p95(ms_samples)
 	var gpu_p95 := _p95(gpu_samples)
 	var cpu_p95 := _p95(cpu_samples)
 	if gpu_samples.is_empty():
 		printerr("ERROR %s: every GPU time sample was 0 - viewport render-time measurement "
 				+ "unavailable; refusing to report a pass" % area_id)
-		_gpu_zero_error = true
+		_fatal_error = true
 		root.remove_child(scene)
 		scene.queue_free()
 		return
@@ -174,6 +214,8 @@ func _probe_area(area_id: String) -> void:
 		await process_frame
 	var res := {
 		"area": area_id,
+		"render_w": size_final.x,
+		"render_h": size_final.y,
 		"gpu_ms_avg": _r2(_avg(gpu_samples)),
 		"gpu_ms_p95": _r2(gpu_p95),
 		"cpu_render_ms_avg": _r2(_avg(cpu_samples)),
@@ -193,8 +235,8 @@ func _probe_area(area_id: String) -> void:
 		"tris_total": _sum_dict(tris),
 	}
 	_results.append(res)
-	print("PERF %s gpu_ms_avg=%.2f gpu_ms_p95=%.2f cpu_render_ms_avg=%.2f cpu_render_ms_p95=%.2f frame_ms_avg=%.2f frame_ms_p95=%.2f draw_avg=%d draw_max=%d prims_avg=%d prims_max=%d objects_avg=%d shadow_sun=%d shadow_local=%d tris_total=%d"
-			% [area_id, res["gpu_ms_avg"], res["gpu_ms_p95"], res["cpu_render_ms_avg"], res["cpu_render_ms_p95"],
+	print("PERF %s render=%dx%d gpu_ms_avg=%.2f gpu_ms_p95=%.2f cpu_render_ms_avg=%.2f cpu_render_ms_p95=%.2f frame_ms_avg=%.2f frame_ms_p95=%.2f draw_avg=%d draw_max=%d prims_avg=%d prims_max=%d objects_avg=%d shadow_sun=%d shadow_local=%d tris_total=%d"
+			% [area_id, res["render_w"], res["render_h"], res["gpu_ms_avg"], res["gpu_ms_p95"], res["cpu_render_ms_avg"], res["cpu_render_ms_p95"],
 					res["frame_ms_avg"], res["frame_ms_p95"],
 					res["draw_calls_avg"], res["draw_calls_max"], res["prims_avg"], res["prims_max"],
 					res["objects_avg"], res["shadow_sun"], res["shadow_local"], res["tris_total"]])
@@ -359,21 +401,23 @@ func _r2(v: float) -> float:
 
 func _print_report() -> void:
 	print("")
-	print("NOTE: gpu_ms = viewport_get_measured_render_time_gpu (root viewport + visible "
-			+ "SubViewports, summed; the current scenes hold no SubViewports). The HARD 12 ms "
+	print("NOTE: gpu_ms = viewport_get_measured_render_time_gpu (root viewport + every "
+			+ "SubViewport with render_target_update_mode != UPDATE_DISABLED, summed; the "
+			+ "current scenes hold no SubViewports). The HARD 12 ms "
 			+ "gate is judged on gpu_ms_p95. Frame period (force_sync-bracketed, CPU+GPU sync) "
 			+ "is informational only.")
 	print("")
-	print("| zone | GPU ms avg | p95 | CPU render ms avg | p95 | frame period CPU+GPU sync (ms) avg | p95 | draw calls avg/max | rendered prims avg/max | objects avg/max | shadow sun/local | unique tris |")
-	print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+	print("| zone | render | GPU ms avg | p95 | CPU render ms avg | p95 | frame period CPU+GPU sync (ms) avg | p95 | draw calls avg/max | rendered prims avg/max | objects avg/max | shadow sun/local | unique tris |")
+	print("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
 	for res in _results:
 		var tris: Dictionary = res["tris"]
 		var parts: Array[String] = []
 		for k in tris:
 			parts.append(str(k) + "=" + str(int(tris[k])))
 		var cat_txt := " ".join(parts)
-		print("| %s | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %d/%d | %d/%d | %d/%d | %d/%d | %d (%s) |" % [
-				res["area"], res["gpu_ms_avg"], res["gpu_ms_p95"],
+		print("| %s | %dx%d | %.2f | %.2f | %.2f | %.2f | %.2f | %.2f | %d/%d | %d/%d | %d/%d | %d/%d | %d (%s) |" % [
+				res["area"], res["render_w"], res["render_h"],
+				res["gpu_ms_avg"], res["gpu_ms_p95"],
 				res["cpu_render_ms_avg"], res["cpu_render_ms_p95"],
 				res["frame_ms_avg"], res["frame_ms_p95"],
 				res["draw_calls_avg"], res["draw_calls_max"], res["prims_avg"], res["prims_max"],

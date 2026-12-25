@@ -1,5 +1,43 @@
 # zone-perf-audit — per-zone frame period (CPU+GPU sync, ms) / draw calls / prims (perf-probe, 2026-12-24, rev 3)
 
+## Rev 6 — the render target really is 2560x1440 now (true-1440p job): the Rev 1–5 "passes" are void
+
+**The root render target of the old probe was never 2560x1440 on this desktop: it measured
+936x501** while Hyprland reported a 2560x1440 window. Rev 1 to Rev 5 did not record their render
+size, so every "at 2560x1440" claim in those sections — and their "within all gates" 12 ms
+conclusions — are **void**: the numbers were measured at 936x501, not at 2560x1440. The old tables
+below are kept as history only.
+
+Fix: `tools/perf_probe.gd` now forces the render target independent of the window before any scene
+loads (`root.content_scale_mode = VIEWPORT`, `content_scale_aspect = IGNORE`,
+`content_scale_size =` target; target from env `PERF_SIZE` 'WxH', default 2560x1440), reads
+`root.get_texture().get_size()` after warm-up and again after sampling, and on mismatch prints an
+ERROR line naming both sizes, does not report that zone, and exits non-zero. `render_w`/`render_h`
+(measured size) are in PROBE_JSON, `render=WxH` in the PERF line, and a render size column in the
+markdown table. SubViewport measurement now uses `render_target_update_mode != UPDATE_DISABLED`
+(SubViewport is not a CanvasItem/Node3D and has no `is_visible_in_tree()`).
+
+Three full six-zone runs at the default size (logs `.crew-scratch/rev6-run1..3.log`, scratch).
+**Measured render size: 2560x1440 in every zone-run** (verified by the probe itself). GPU ms
+avg/p95 per run:
+
+| zone | render | run 1 gpu avg/p95 | run 2 gpu avg/p95 | run 3 gpu avg/p95 | exceeds 12 ms? |
+|---|---|---|---|---|---|
+| terraced_pool | 2560x1440 | 33.19 / 33.40 | 32.69 / 33.06 | 33.34 / 33.97 | **yes, all 3 runs** |
+| reed_marsh | 2560x1440 | 34.06 / 35.35 | 33.93 / 35.03 | 34.56 / 35.49 | **yes, all 3 runs** |
+| cascade_steps | 2560x1440 | 31.07 / 32.25 | 30.89 / 31.15 | 30.80 / 31.13 | **yes, all 3 runs** |
+| stream2 | 2560x1440 | 25.72 / 26.00 | 25.73 / 26.04 | 25.57 / 25.66 | **yes, all 3 runs** |
+| circumference_pond | 2560x1440 | 27.81 / 28.17 | 27.76 / 27.90 | 27.69 / 27.74 | **yes, all 3 runs** |
+| town | 2560x1440 | 26.56 / 26.65 | 26.57 / 26.63 | 26.66 / 26.85 | **yes, all 3 runs** |
+
+**All six zones exceed the 12 ms GPU gate in all three runs** (every zone-run printed `GATE <zone>:
+HARD gpu_ms_p95 > 12`; p95 range 25.66–35.49 ms). That is the honest result at the real 2560x1440
+render target — the game, the gate, the warm-up and the size were NOT tuned to make it pass.
+
+**GPU sharing state:** the language model was loaded on the same GPU with nearly all VRAM in use
+during these runs, so a run with the model server stopped is still needed before drawing any
+final conclusion about the 12 ms gate.
+
 ## Rev 5 — real GPU milliseconds (gpu-timestamps job, 2026-12-24): the 12 ms gate is now judged on GPU ms p95
 
 `tools/perf_probe.gd` now enables `RenderingServer.viewport_set_measure_render_time()` on
@@ -37,8 +75,10 @@ is tiny everywhere (<= 1.44 ms p95): at 1440p the frame is GPU-bound, as DESIGN 
 rev-4 verification) are superseded **for the GPU gate** — they measured wall time between
 `force_sync()` sample points, not GPU time; keep them as history/informational only. Note the
 real GPU ms here run higher than the old frame-period numbers (e.g. town ~10.4 vs 7.2–8.5 ms;
-terraced ~8.4 vs ~4.0): the frame-period metric understated GPU cost, which is exactly why the
-gate moves to the measured value.
+terraced ~8.4 vs ~4.0). **Rev 6 correction:** the frame-period metric does NOT understate GPU
+cost — the old probe and the new probe give the same frame period on the same build (terraced_pool
+about 8.5 ms avg with both). The cause of the lower morning numbers (passes 1–9 / Rev 1–4) is not
+established; Rev 6 shows those runs rendered at 936x501, not 2560x1440.
 
 **GPU sharing state:** the local language-model server (`strata-qwen4swift-256k-vision`, :8083,
 VRAM-resident) shares this GPU and was running throughout all three runs; no other inference
