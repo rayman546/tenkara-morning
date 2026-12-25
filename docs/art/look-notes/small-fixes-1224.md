@@ -65,3 +65,8 @@ Frames in `shots/small-fixes-1224/`:
 - reed_marsh_0800: the dark tree band across the top is a hard, near-black mass against the lit wall.
 - Saved PNGs are 936×501, not the 1280×720 window size — noting in case golden-frame tooling expects the
   window resolution.
+
+## Orchestrator edge check (08:00, angler placed at the map edges)
+
+- **East edge [12.0, 6.5]:** grass now continues past the terrain edge. The dark corner is bigger than it looks from spawn: the raised ground and trees on the north-east side sit in full shadow and read as one near-black slab across the right half of the frame. **Not fixed.**
+- **South edge [3.0, 12.5]:** closed. A faint horizontal seam shows where the terrain meets the apron.

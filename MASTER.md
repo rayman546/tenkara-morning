@@ -6,6 +6,12 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-24 23:4x (`small-fixes-1224` MERGED, suite 903/0; zone ecology is next; orchestrator: Claude)
+- **Built (3/3; two APPROVE by `cloud`, the frame note accepted by the orchestrator after wording fixes):** Cloudstep Pool's "orange marker glow" was the `to_town` signpost standing between camera and angler, now moved to x 3.2; walking into Heron Reach now arrives on the dry west bank instead of in water on the far side; `god_ray_intensity` 0.55 -> 0.25; Heron Reach has an `edge_apron`.
+- **Still open:** Heron Reach's north-east hillside is a near-black slab at 08:00, worst seen from the east edge. Faint apron seam on its south edge. Cloudstep's sign arrow points right while its exit is to the south (no south-pointing model).
+- **`tools/gshot` frames come out 936x501**, not 1280x720: same window trap as the old perf probe. Not fixed.
+- **Topher:** performance work waits until later in development. Next is separate fishing for Heron Reach, Stairstep Falls and Cloudstep Pool; Topher makes the new fish art.
+
 ## 2026-12-24 21:1x (`perf-gpu-time` MERGED; the 12 ms gate FAILS in every zone at real 1440p; orchestrator: Claude)
 - **Built (2/2, attempt 1, both APPROVE by `cloud`):** `tools/perf-probe` reads real GPU timers, forces its render size (`PERF_SIZE`, default 2560x1440), and refuses to report a zone rendered at any other size.
 - **The old probe asked for 2560x1440 and never checked. The one time it was checked, it rendered 936x501.** Every earlier 12 ms pass is void, including "huge headroom" in the 10:0x entry below.
