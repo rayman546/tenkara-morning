@@ -124,7 +124,7 @@
 		"terraced_pool",
 		"reed_marsh"
 	],
-	"god_ray_intensity": 0.55,
+	"god_ray_intensity": 0.25,
 	"god_ray_color": [
 		1.0,
 		0.94,
