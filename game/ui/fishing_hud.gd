@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+@onready var _top_left_panel: PanelContainer = $TopLeftPanel
+@onready var _top_right_panel: PanelContainer = $TopRightPanel
 @onready var _status_label: Label = $TopLeftPanel/HBox/StatusLabel
 @onready var _coin_label: Label = $TopLeftPanel/HBox/CoinLabel
 @onready var _season_icon: TextureRect = $TopRightPanel/HBox/SeasonIcon
@@ -60,6 +62,16 @@ var _creel_cache_cap: int = -1
 var _hatch_cache_area: String = ""
 var _hatch_cache_season: String = ""
 var _hatch_cache_minute: int = -1
+# Cached inputs for the top-bar relayout (hud-coins): window width plus every
+# label text that feeds the panel widths. refresh() runs every frame, so the
+# layout only re-runs when one of these changed.
+var _topbar_cache_ready: bool = false
+var _topbar_cache_w: int = -1
+var _topbar_cache_status: String = ""
+var _topbar_cache_world: String = ""
+var _topbar_cache_coin: String = ""
+var _topbar_cache_time: String = ""
+var _topbar_cache_creel: String = ""
 ## Sentinel, not "": a caught fish with an empty species_id must still
 ## re-run set_species() so the previous fish's texture is not kept visible.
 var _catch_species_cache: String = "__unset__"
@@ -173,6 +185,79 @@ func get_hatch_text() -> String:
 	var names: Array = h.active_display_names(area_id, season_id, hr)
 	return ", ".join(names) if not names.is_empty() else "none"
 
+
+## hud-coins: the top-bar relayout. TopRightPanel takes the width its content
+## needs (full hatch name included) when there is room; TopLeftPanel ends
+## TOPBAR_GAP px before it. StatusLabel ellipsizes first (clip_text in the
+## scene); when that is not enough, WorldLabel ellipsizes too (clip_text +
+## TRIM_ELLIPSIS + shrink flags in the scene). The season/time/weather/clock
+## and creel items keep their minimum sizes and never disappear. Called from
+## refresh() whenever a cached input changes, and directly by tests via
+## relayout_topbar().
+const TOPBAR_MARGIN: float = 12.0
+const TOPBAR_GAP: float = 12.0
+
+func relayout_topbar() -> void:
+	if get_tree() == null:
+		return
+	var win := get_tree().root as Window
+	if win == null:
+		return
+	_relayout_topbar(win.size.x)
+
+func _relayout_topbar(win_w: int) -> void:
+	if _top_left_panel == null or _top_right_panel == null or _status_label == null \
+			or _world_label == null or _coin_label == null:
+		return
+	var r_hbox := _top_right_panel.get_node("HBox") as HBoxContainer
+	var l_hbox := _top_left_panel.get_node("HBox") as HBoxContainer
+	if r_hbox == null or l_hbox == null:
+		return
+	var r_fixed := 0.0
+	for child in r_hbox.get_children():
+		if child == _world_label:
+			continue
+		r_fixed += (child as Control).get_combined_minimum_size().x
+	var l_fixed := 0.0
+	for child in l_hbox.get_children():
+		if child == _status_label:
+			continue
+		l_fixed += (child as Control).get_combined_minimum_size().x
+	var r_full: float = _panel_h_margin(_top_right_panel) + r_fixed + _label_text_width(_world_label) \
+			+ float(r_hbox.get_child_count() - 1) * r_hbox.get_theme_constant("separation")
+	var l_floor: float = _panel_h_margin(_top_left_panel) + l_fixed \
+			+ _status_label.get_combined_minimum_size().x \
+			+ float(l_hbox.get_child_count() - 1) * l_hbox.get_theme_constant("separation")
+	var avail: float = float(win_w) - 2.0 * TOPBAR_MARGIN - TOPBAR_GAP
+	# The right panel takes only the width its content needs while room exists;
+	# TopLeftPanel keeps the rest, so StatusLabel ellipsises before WorldLabel
+	# (clip_text) ever has to give up width. Only when the left panel's own
+	# floor does not fit does WorldLabel shrink, so the coins always win.
+	var rw: float = minf(r_full, maxf(avail - l_floor, 0.0))
+	_top_right_panel.offset_left = -(TOPBAR_MARGIN + rw)
+	_top_left_panel.offset_right = -(TOPBAR_MARGIN + TOPBAR_GAP + rw)
+
+func _panel_h_margin(panel: PanelContainer) -> float:
+	var sb: StyleBox = panel.get_theme_stylebox("panel")
+	if sb == null:
+		return 0.0
+	return sb.get_margin(SIDE_LEFT) + sb.get_margin(SIDE_RIGHT)
+
+func _label_text_width(label: Label) -> float:
+	var font: Font = label.get_theme_font("font")
+	if font == null:
+		return 0.0
+	return font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, \
+			label.get_theme_font_size("font_size")).x
+
+func _cache_topbar_inputs(win_w: int) -> void:
+	_topbar_cache_ready = true
+	_topbar_cache_w = win_w
+	_topbar_cache_status = _status_label.text if _status_label != null else ""
+	_topbar_cache_world = _world_label.text if _world_label != null else ""
+	_topbar_cache_coin = _coin_label.text if _coin_label != null else ""
+	_topbar_cache_time = _time_label.text if _time_label != null else ""
+	_topbar_cache_creel = _creel_label.text if _creel_label != null else ""
 
 func refresh() -> void:
 	if not get_tree().root.has_node("Fishing"):
@@ -356,6 +441,21 @@ func refresh() -> void:
 		# Travel-journal note: what the counter would pay, no floating numbers.
 		if _catch_price_label != null and get_tree().root.has_node("Economy"):
 			_catch_price_label.text = "Sells for %d coins." % int(get_tree().root.get_node("Economy").sell_price(c))
+
+	# Top-bar layout (hud-coins): re-run only when the window width or one of
+	# the cached label inputs changed - refresh() runs every frame from
+	# _process(), so the comparison below is what keeps it off the hot path.
+	var win_w: int = int((get_tree().root as Window).size.x)
+	if _topbar_cache_ready and _topbar_cache_w == win_w \
+			and _topbar_cache_status == (_status_label.text if _status_label != null else "") \
+			and _topbar_cache_world == (_world_label.text if _world_label != null else "") \
+			and _topbar_cache_coin == (_coin_label.text if _coin_label != null else "") \
+			and _topbar_cache_time == (_time_label.text if _time_label != null else "") \
+			and _topbar_cache_creel == (_creel_label.text if _creel_label != null else ""):
+		pass
+	else:
+		_relayout_topbar(win_w)
+		_cache_topbar_inputs(win_w)
 
 
 ## The tension arc follows the angler (frame review 2026-12-16): project a
