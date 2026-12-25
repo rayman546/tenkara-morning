@@ -3,7 +3,9 @@
 #   Loads each area scene at 08:00 clear, 2560x1440, vsync off (unbounded fps), warms up
 #   PERF_WARMUP (60, orchestrator-approved; cold-start exclusion) frames, samples
 #   PERF_SAMPLES (30): frame period
-#   (CPU+GPU sync, ms) avg/p95 (force_sync()-bracketed; no native GPU timestamps in Godot 4),
+#   (CPU+GPU sync, ms) avg/p95 (force_sync()-bracketed; informational only),
+#   GPU ms avg/p95 via viewport_get_measured_render_time_gpu (the HARD 12 ms gate)
+#   and CPU render ms avg/p95,
 #   draw calls, rendered prims, objects, shadow sun/local lights,
 #   unique tris by category.
 #   Default areas: terraced_pool,reed_marsh,cascade_steps,stream2,circumference_pond,town.
