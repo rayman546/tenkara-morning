@@ -1,0 +1,30 @@
+{
+  "id": "true-1440p",
+  "title": "Make tools/perf-probe really render 2560x1440 and correct the void passes",
+  "size": "M",
+  "worker": "tomato",
+  "vision": false,
+  "deps": [
+    "gpu-timestamps"
+  ],
+  "owns": [
+    "tools/perf-probe",
+    "tools/perf_probe.gd",
+    "docs/art/look-notes/zone-perf-audit.md"
+  ],
+  "context": [
+    "tools/perf_probe.gd",
+    "tools/perf-probe",
+    "docs/art/look-notes/zone-perf-audit.md"
+  ],
+  "brief": "tools/perf-probe claims to measure 2560x1440 but does not. On this desktop the root render target was measured at 936x501 while Hyprland reported a 2560x1440 window, so every earlier 'at 2560x1440' number is unproven and the 12 ms passes are void. Fix the tool, then the report.\n\n1. In tools/perf_probe.gd, before any scene loads, force the render target independent of the window: root.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT, root.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE, root.content_scale_size = target. Target comes from env PERF_SIZE ('WxH'), default 2560x1440. This was proven to work: root.get_texture().get_size() then reports exactly the target.\n2. After warm-up and again after sampling, read root.get_texture().get_size(). If it is not the target, print an ERROR line naming both sizes, do not report that zone as a pass, and exit non-zero (same path style as the all-zero GPU error).\n3. Add render_w and render_h (ints, the measured size) to PROBE_JSON, 'render=WxH' to the PERF line, and a render size column to the markdown table.\n4. Bug: SubViewport is not a CanvasItem or Node3D and has no is_visible_in_tree(), so that call would crash on the first scene with a SubViewport. Measure every SubViewport whose render_target_update_mode is not SubViewport.UPDATE_DISABLED instead, and correct the comments.\n5. Document PERF_SIZE in both tool headers.\n6. Run tools/perf-probe for all six zones three times at the default size. A run takes about 15 s. No other Godot open. Zones WILL exceed 12 ms: about 27 to 38 ms was measured. That is the honest result. Do not tune the game, the gate, the warm-up or the size to make it pass.\n7. docs/art/look-notes/zone-perf-audit.md: add a 'Rev 6' section at the top with the GPU table of all three runs, the measured render size, and which zones exceed 12 ms. State that all earlier passes (Rev 1 to Rev 5) did not record their render size, that the size measured on this desktop was 936x501, and that their 12 ms conclusions are void. State that the language model was loaded on the same GPU with nearly all VRAM in use, so a run with it stopped is still needed. In Rev 5, remove the claim that the frame-period metric 'understated GPU cost': the old probe and the new probe give the same frame period on the same build (terraced_pool about 8.5 ms avg with both). Say the cause of the lower morning numbers is not established. Do not delete old tables.\n\nNo changes to game files, DESIGN.md or MASTER.md.",
+  "checks": [
+    "mkdir -p .crew-scratch; tools/perf-probe town,stream2 > .crew-scratch/size-check.log 2>&1; python3 -c \"import json; r=[json.loads(l.split(' ',1)[1]) for l in open('.crew-scratch/size-check.log') if l.startswith('PROBE_JSON ')]; assert len(r)==2, r; assert all((x['render_w'],x['render_h'])==(2560,1440) and x['gpu_ms_avg']>0 for x in r), r\"",
+    "PERF_SIZE=1280x720 tools/perf-probe stream2 > .crew-scratch/size-720.log 2>&1; grep -q 'render=1280x720' .crew-scratch/size-720.log",
+    "! grep -n 'svp.is_visible_in_tree' tools/perf_probe.gd",
+    "! grep -n 'understated GPU cost' docs/art/look-notes/zone-perf-audit.md",
+    "grep -q 'Rev 6' docs/art/look-notes/zone-perf-audit.md && grep -q '936x501' docs/art/look-notes/zone-perf-audit.md"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
