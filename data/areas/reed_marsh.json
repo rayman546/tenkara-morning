@@ -5050,7 +5050,7 @@
       "quality": 0.6
     }
   ],
-  "species_caps": {},
+  "species_caps": {"fish_biwa_catfish_trophy_t4": 5.0},
   "species_stock": {
     "fish_medaka_t1": 0.6,
     "fish_crucian_t1": 0.6,
@@ -5059,8 +5059,10 @@
     "fish_tench_t3": 0.25,
     "fish_namazu_t3": 0.25,
     "fish_unagi_t3": 0.18,
-    "fish_snakehead_t4": 0.15
+    "fish_snakehead_t4": 0.15,
+    "fish_gengorobuna_t2": 0.4
   },
+  "trophy": {"species_id": "fish_biwa_catfish_trophy_t4", "seasons": ["spring", "autumn"], "start_hour": 20.0, "end_hour": 24.0},
   "exits": [
     {"id": "to_circumference_pond", "min_x": -12.9, "max_x": -10.4, "min_z": 4.75, "max_z": 7.25, "outward_dir": [-1.0, 0.0], "target_scene": "res://game/scenes/circumference_pond.tscn", "target_spawn": [9.0, 0.3, -3.0], "open": true}
   ],
