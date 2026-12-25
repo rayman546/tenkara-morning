@@ -1,0 +1,34 @@
+{
+  "id": "heron-shade-fix",
+  "title": "Fix-up: Heron Reach gets day shade light and keeps its dark night",
+  "size": "M",
+  "worker": "tomato",
+  "owns": [
+    "game/scripts/world/scene_look.gd",
+    "data/areas/reed_marsh.json",
+    "tests/test_reed_marsh.gd",
+    "tests/test_night_ambient.gd",
+    "tests/scenarios/reed_marsh_east.json",
+    "docs/art/look-notes/heron-shade.md"
+  ],
+  "context": [
+    "data/daylight.json",
+    "tests/test_night_lighting.gd",
+    "tests/scenarios/reed_marsh_0800.json",
+    "tests/scenarios/reed_marsh_night.json"
+  ],
+  "brief": "Your saved work is good: the cause is proven and the sweep is right. Keep the scenario and the note's evidence. The orchestrator looked at your frames: ambient_energy 0.7 is the right daytime look, and night must stay as it is now. No shader change is needed. GRANTED: game/scripts/world/scene_look.gd.\n\n1. Test first, new tests/test_night_ambient.gd, seen failing: with look keys ambient_energy 0.7 and ambient_energy_night 0.06, the ambient energy after apply_daylight is 0.7 x the daylight keyframe multiplier at 12:00, 0.06 x it at 22:00 and 02:00, and strictly between those two bases at 19:00. An area WITHOUT the new key gives exactly the same ambient as today at 02:00, 08:00, 12:00, 19:00 and 22:00. Restore anything global you touch.\n2. scene_look.gd, apply_daylight only: the base ambient is ambient_energy, or, when the look has the optional key ambient_energy_night, lerpf(ambient_energy, ambient_energy_night, moon_glow_at(hour)). moon_glow is 0 by day and 1 at night with ramps at dusk and dawn. Multiply by the keyframe ambient energy as today. Do not put a default in data/look.json: absent means unchanged. Document the key in a short comment.\n3. data/areas/reed_marsh.json look: ambient_energy 0.7, ambient_energy_night 0.06. Leave ground_dark_tone at 0.006.\n4. tests/test_reed_marsh.gd: pin ambient_energy >= 0.5 and ambient_energy_night <= 0.1.\n5. Re-render reed_marsh_east, reed_marsh_0800, reed_marsh_1700, reed_marsh_night into shots/heron-shade/fixed/ and open each. Night must match the old night frame: state the mean absolute pixel difference on the area above y 0.85 and below y 0.12. Also render a 19:00 frame from a throwaway scenario in .crew-scratch and say whether dusk looks natural.\n6. Rewrite docs/art/look-notes/heron-shade.md so it states the final result. Keep the cause and the sweep table, drop the retraction, the NEEDS line and the claim that it is not fixed.\n\nChange no other area.",
+  "checks": [
+    "python3 -c \"import json; l=json.load(open('data/areas/reed_marsh.json'))['look']; assert l['ambient_energy']==0.7 and l['ambient_energy_night']==0.06 and l['ground_dark_tone']==0.006; assert 'ambient_energy_night' not in json.load(open('data/look.json'))\"",
+    "! grep -qE 'NEEDS:|NOT FIXED' docs/art/look-notes/heron-shade.md",
+    "mkdir -p .crew-scratch; TEST_ONLY=test_night_ambient.gd,test_reed_marsh.gd,test_scene_look.gd,test_night_lighting.gd,test_night_pool_light.gd,test_zone_spot_names.gd tools/run-tests > .crew-scratch/shade.log 2>&1; grep -qE '^[0-9]+ passed, 0 failed' .crew-scratch/shade.log && ! grep -q 'SCRIPT ERROR' .crew-scratch/shade.log",
+    "mkdir -p .crew-scratch; tools/run-tests > .crew-scratch/full.log 2>&1; grep -qE '^[0-9]+ passed, 0 failed' .crew-scratch/full.log && ! grep -q 'SCRIPT ERROR' .crew-scratch/full.log"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "spot-names"
+  ],
+  "vision": true,
+  "base_branch": "crew/trophies-and-shade/heron-shade"
+}
