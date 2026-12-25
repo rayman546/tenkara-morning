@@ -4,9 +4,12 @@ extends SceneTree
 # For every water x season x day x hour point: clear weather, starting stock
 # (Ecology.reset()), fixed RNG seed, Fishing._pick_natural_species called 400
 # times with Game.current_area_data set to the area under test. Prints one
-# JSON line per area+season with each species' share, then exits 0.
+# JSON line per area+season with each species' share, plus the trophy's
+# in-window picks / total / rate, then exits 0.
+# 1400 picks x 3 days = 4200 picks inside the sparsest trophy window (one
+# hour x 3 days), enough to measure a 3% rate to about half a percentage point.
 
-const PICKS_PER_POINT := 400
+const PICKS_PER_POINT := 1400
 const FIXED_SEED := 20261225
 const AREAS := ["stream2", "circumference_pond", "cascade_steps", "reed_marsh", "terraced_pool"]
 const SEASONS := ["spring", "autumn"]
@@ -23,8 +26,8 @@ func _initialize() -> void:
 
 func _process(delta: float) -> bool:
 	_elapsed += delta
-	if not _done and _elapsed >= 120.0:
-		printerr("BITE SIM TIMEOUT after 120s")
+	if not _done and _elapsed >= 480.0:
+		printerr("BITE SIM TIMEOUT after 480s")
 		_done = true
 		quit(2)
 		return true
@@ -47,6 +50,21 @@ func _run() -> void:
 		quit(1)
 		return
 	wx.call("set_override", "clear")
+	# Every trophy window must contain at least one simulated hour, else its
+	# in-window rate would be measured on zero picks.
+	for area_id in AREAS:
+		var t: Dictionary = DataLoader.load_area(area_id).get("trophy", {})
+		if t.is_empty():
+			continue
+		var covered := false
+		for hour in HOURS:
+			if float(t.get("start_hour", 0.0)) <= hour and hour <= float(t.get("end_hour", 24.0)):
+				covered = true
+		if not covered:
+			printerr("BITE SIM no simulated hour inside trophy window of %s" % area_id)
+			_done = true
+			quit(1)
+			return
 	for area_id in AREAS:
 		for season in SEASONS:
 			_simulate_area_season(g, fsh, clk, eco, area_id, season)
@@ -73,10 +91,34 @@ func _simulate_area_season(g: Node, fsh: Node, clk: Node, eco: Node, area_id: St
 	var shares: Dictionary = {}
 	for sp_id in counts:
 		shares[sp_id] = round(float(counts[sp_id]) / float(total) * 10000.0) / 10000.0
-	print(JSON.stringify({
+	var out: Dictionary = {
 		"area": area_id,
 		"season": season,
 		"picks": total,
 		"counts": counts,
 		"shares": shares,
-	}))
+	}
+	var trophy: Dictionary = g.get("current_area_data").get("trophy", {})
+	if not trophy.is_empty():
+		var in_window_hours := 0
+		for hour in HOURS:
+			if float(trophy.get("start_hour", 0.0)) <= hour and hour <= float(trophy.get("end_hour", 24.0)):
+				in_window_hours += 1
+		var in_window_total := in_window_hours * DAYS.size() * PICKS_PER_POINT
+		var season_open := false
+		if trophy.has("seasons"):
+			season_open = (trophy["seasons"] as Array).has(season)
+		else:
+			season_open = str(trophy.get("season_id", "")) == season
+		var trophy_picks := int(counts.get(str(trophy.get("species_id", "")), 0))
+		var rate: Variant = null
+		if season_open and in_window_total > 0:
+			rate = round(float(trophy_picks) / float(in_window_total) * 10000.0) / 100.0
+		out["trophy"] = {
+			"species_id": str(trophy.get("species_id", "")),
+			"season_open": season_open,
+			"in_window_picks": trophy_picks,
+			"in_window_total": in_window_total,
+			"rate_pct": rate,
+		}
+	print(JSON.stringify(out))
