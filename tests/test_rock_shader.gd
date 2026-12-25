@@ -47,11 +47,32 @@ func _uniform_default(code: String, name: String) -> float:
 	return float(m.get_string(1))
 
 
+## test_reed_marsh (and any other area test) may leave a per-area look
+## override in SceneLook._area_look (static); load_look() overlays it on
+## data/look.json, so rock_material() would read e.g. Heron Reach's
+## rock_light_tone 2.2 instead of the global ~1.15. Capture the current
+## overrides, run `body` with them cleared through the public
+## SceneLook.set_area_look({}), and restore them on every path — including
+## early returns inside `body` — so this file neither reads a previous
+## test's leak nor leaks its own overrides into later tests.
+func _with_clean_area_look(body: Callable) -> void:
+	var prev: Dictionary = SceneLook._area_look.duplicate(true)
+	SceneLook.set_area_look({})
+	body.call()
+	SceneLook.set_area_look(prev)
+
+
 ## 1) The lit-plane ceiling is lowered: look.json rock_light_tone and the
 ## shader default are both <= 1.2 (was 1.5, which clipped hot on sunlit
 ## cascade cliffs), dark_tone stays in the cool grey-brown band so crevices
 ## keep depth, and SceneLook.rock_material() wires the same value through.
+## Isolated from any earlier test's area look overrides (see
+## _with_clean_area_look).
 func test_light_tone_ceiling_is_low_and_wired(t) -> void:
+	_with_clean_area_look(func() -> void: _light_tone_ceiling_checks(t))
+
+
+func _light_tone_ceiling_checks(t) -> void:
 	var code := _shader_code(t)
 	if code.is_empty():
 		return
@@ -100,8 +121,13 @@ func test_shader_compiles_clean_with_zero_errors(t) -> void:
 ## 3) The splash-wetness uniforms exist with dry defaults, and at those
 ## defaults a rock is untouched: splash_wetness 0.0 gates the whole effect and
 ## water_surface_y -999.0 sits far below every rock, so the albedo stays at
-## *albedo_scale and the roughness at the dry value.
+## *albedo_scale and the roughness at the dry value. Isolated from any
+## earlier test's area look overrides (see _with_clean_area_look).
 func test_splash_defaults_leave_dry_rocks_untouched(t) -> void:
+	_with_clean_area_look(func() -> void: _splash_defaults_checks(t))
+
+
+func _splash_defaults_checks(t) -> void:
 	var code := _shader_code(t)
 	if code.is_empty():
 		return
@@ -128,3 +154,17 @@ func test_splash_defaults_leave_dry_rocks_untouched(t) -> void:
 	t.assert_near(float(sm.get_shader_parameter("splash_wetness")), 0.0, 0.0001, "splash_wetness must default to 0.0 (dry rocks untouched)")
 	t.assert_near(float(sm.get_shader_parameter("water_surface_y")), -999.0, 0.0001, "water_surface_y must default to -999.0 (effect disabled)")
 	t.assert_near(float(sm.get_shader_parameter("splash_height_m")), 0.65, 0.0001, "splash_height_m must default to 0.65")
+
+
+## 4) Per-area overrides are intended behaviour: an area's "look" dictionary
+## replaces keys of data/look.json (Heron Reach rides it with rock_light_tone
+## 2.2), so rock_material() must pick the override up — then the previous
+## overrides are restored so this test leaks nothing.
+func test_area_look_override_reaches_rock_material(t) -> void:
+	var prev: Dictionary = SceneLook._area_look.duplicate(true)
+	SceneLook.set_area_look({"rock_light_tone": 2.2})
+	var sm := SceneLook.rock_material()
+	t.assert_true(sm != null and sm.shader != null, "SceneLook.rock_material() must return a ShaderMaterial")
+	if sm != null and sm.shader != null:
+		t.assert_near(float(sm.get_shader_parameter("light_tone")), 2.2, 0.0001, "rock_material() must pick up a per-area rock_light_tone override")
+	SceneLook.set_area_look(prev)
