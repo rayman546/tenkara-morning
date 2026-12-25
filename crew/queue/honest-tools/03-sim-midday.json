@@ -1,0 +1,24 @@
+{
+  "id": "sim-midday",
+  "title": "Put midday back into the bite simulation",
+  "size": "S",
+  "worker": "tomato",
+  "vision": false,
+  "deps": [
+    "sim-seeds"
+  ],
+  "owns": [
+    "tools/bite_sim.gd",
+    "docs/design/2026-12-25-zone-bite-sim.md"
+  ],
+  "context": [
+    "data/species.json"
+  ],
+  "brief": "sim-seeds cut HOURS in tools/bite_sim.gd from five to [5.5, 20.0]. Those two cover every trophy window, but nothing between 05:30 and 20:00 is sampled any more, so the claim that no stock species sits above 40% or at zero no longer covers the daytime.\n\n1. Set HOURS to [5.5, 13.0, 20.0] and correct the comment above it. Keep the per-point seeds, PICKS_PER_POINT and everything else as they are.\n2. Run it once with the default base seed. In docs/design/2026-12-25-zone-bite-sim.md update only the section 'After the trophy roll': the sampled hours, every table row, the highest single share, and whether any stock species is above 40% or at zero in any area-season. Copy the numbers from the run, never from this brief. If a species does break either limit, say so plainly with its numbers and change no game data.\n3. The sentence about the earlier four-run measurement (3.00%) stays.",
+  "checks": [
+    "mkdir -p .crew-scratch; godot --headless --path . -s tools/bite_sim.gd > .crew-scratch/s1.log 2>&1 && python3 -c \"import json; r=[json.loads(l)['trophy'] for l in open('.crew-scratch/s1.log') if l.startswith('{') and 'trophy' in json.loads(l)]; v=[t['rate_pct'] for t in r if t['season_open']]; assert len(v)>=7 and len(set(v))>=4 and all(1.8<x<4.2 for x in v), v\"",
+    "grep -q '13.0' tools/bite_sim.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}

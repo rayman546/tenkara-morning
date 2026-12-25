@@ -1,0 +1,33 @@
+{
+  "id": "gshot-size-fix",
+  "title": "Make gshot default to 1600x900, the size every checker expects",
+  "size": "S",
+  "worker": "tomato",
+  "owns": [
+    "tools/gshot",
+    "tools/gshot_driver.gd",
+    "tools/tests/test_gshot_size.py",
+    "docs/art/look-notes/gshot-size.md"
+  ],
+  "context": [
+    "tests/golden/look/README.md",
+    "tools/look_compare.py",
+    "tests/scenarios/reed_marsh_0800.json",
+    "tests/scenarios/cascade_steps_0800.json"
+  ],
+  "brief": "Your work on this branch is right: forced content scale, validated size, GSHOT_SIZE override, exit 3. Keep all of it. The orchestrator's brief had the wrong default. look_compare.py, model-shot, tests/golden/look, terraced_pool/zone_gates.py, proof_checks.py, water_hue_check.py and night_check.py all expect 1600x900, and so did gshot before the window started being resized. So the default becomes 1600x900 and none of those files need changing. The reviewer's three points about them are overruled: do not edit them, do not regenerate goldens, no NEEDS lines.\n\n1. Change the default from 1280x720 to 1600x900 in tools/gshot, tools/gshot_driver.gd (including the initial _shot_size and the comments) and tools/tests/test_gshot_size.py. GSHOT_SIZE=WxH still overrides it.\n2. Render tests/scenarios/reed_marsh_0800.json and tests/scenarios/cascade_steps_0800.json at the new default, plus one GSHOT_SIZE=1280x720 run. Open them all. Framing must match the earlier frames and the UI must be laid out sensibly at 1600x900.\n3. Render the four golden scenarios into a scratch folder as tests/golden/look/README.md says and run tools/frame-diff against tests/golden/look. The size error must be gone. Real picture differences are expected, because the water and light changed since December 11: report the numbers in the note, do not update the goldens and do not treat it as a failure.\n4. Rewrite docs/art/look-notes/gshot-size.md to match: default 1600x900 and why, the measured sizes, what you saw, the consumers list with 'no change needed at the default', the golden numbers. Remove the NEEDS lines. Say plainly which text is about the earlier 1280x720 attempt, or drop it. Use the real date, 2026-12-25.",
+  "checks": [
+    "mkdir -p .crew-scratch/sz; rm -f .crew-scratch/sz/*.png; GSHOT_FAST=1 GSHOT_TIMEOUT=300 tools/gshot tests/scenarios/reed_marsh_0800.json .crew-scratch/sz > .crew-scratch/sz.log 2>&1; python3 -c \"import struct; b=open('.crew-scratch/sz/reed_marsh_0800.png','rb').read(24); assert struct.unpack('>II',b[16:24])==(1600,900), struct.unpack('>II',b[16:24])\"",
+    "python3 tools/tests/test_gshot_size.py",
+    "python3 tools/tests/test_gshot_isolation.py",
+    "! grep -n NEEDS docs/art/look-notes/gshot-size.md",
+    "git diff --quiet HEAD -- project.godot"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "sim-seeds"
+  ],
+  "vision": true,
+  "base_branch": "crew/honest-tools/gshot-size"
+}
