@@ -1,5 +1,28 @@
 # Zone bite sim: measured shares vs the zone-ecology plan
 
+## After the trophy roll
+
+Trophies now get their own roll (`trophy_bite_share: 0.03` in `data/tuning.json`), and Stairstep
+Falls carries the Gogi. Re-measured with `tools/bite_sim.gd` (1400 picks per point, fixed seed;
+same method as below). Every trophy window contains at least one simulated hour (Gogi spring
+17:00–20:00 is covered by the 18.0 h point), and the sparsest window gets 4,200 in-window picks
+(one hour x 3 days), enough to measure a 3% rate to about half a percentage point.
+
+| Trophy | Water | Old rate (in window) | New measured rate (in window) |
+|---|---|---:|---:|
+| Old Cedar Char | stream2 (Cedar Brook) | 17.75% (autumn) | 3.50% (147 / 4,200, autumn; spring window closed, no roll) |
+| Golden Pond Koi | circumference_pond | 21.77% spring / 21.29% autumn | 3.50% (588 / 16,800) in both seasons |
+| Gogi | cascade_steps (Stairstep Falls) | not measured — no trophy record yet | 3.50% (147 / 4,200, spring; autumn window closed, no roll) |
+| Lake Biwa Giant Catfish | reed_marsh (Heron Reach) | 50.00% spring / 44.75% autumn | 3.50% (147 / 4,200) in both seasons |
+| Kunimasu | terraced_pool (Cloudstep Pool) | 36.42% spring | 3.50% (147 / 4,200, spring; autumn window closed, no roll) |
+
+New stock shares: no species went above 40% or to zero in any area-season, so no share table is
+listed here. The highest single share in the run is Kajika Sculpin at 27.75% (cascade_steps,
+spring); the old closed-window zeros (Kunimasu autumn, Old Cedar Char spring) are still zero picks
+because the trophy window is closed in that season, not because the roll changed.
+
+Everything below was measured before the trophy roll change; kept as-is for reference.
+
 Status: measured 2026-12-25 by `tools/bite_sim.gd` (headless, `godot --headless --path . -s tools/bite_sim.gd`). Every number below is the real output of `Fishing._pick_natural_species`, not an estimate. It prints one JSON line per area and season.
 
 ## Method
