@@ -1,15 +1,61 @@
 # zone-perf-audit — per-zone frame period (CPU+GPU sync, ms) / draw calls / prims (perf-probe, 2026-12-24, rev 3)
 
+## Rev 5 — real GPU milliseconds (gpu-timestamps job, 2026-12-24): the 12 ms gate is now judged on GPU ms p95
+
+`tools/perf_probe.gd` now enables `RenderingServer.viewport_set_measure_render_time()` on
+`root.get_viewport_rid()` before warm-up and reads
+`viewport_get_measured_render_time_gpu()` / `viewport_get_measured_render_time_cpu()` per sample
+(read only after warm-up; zeros ignored, since results lag a frame or more; if every GPU sample
+were 0 the probe would print an ERROR line and exit non-zero rather than pass on 0). Visible
+`SubViewport`s would also be enabled and summed — **the current game scenes contain none**, so
+only the root viewport is measured today. The **HARD 12 ms gate (DESIGN.md "Budgets") is judged
+on `gpu_ms_p95`**; the old frame-period (CPU+GPU sync) numbers are kept as an informational flag
+only. New keys: `gpu_ms_avg`, `gpu_ms_p95`, `cpu_render_ms_avg`, `cpu_render_ms_p95` in
+PROBE_JSON, the PERF line and the table. The false "Godot 4 exposes no native GPU timestamps"
+claim was removed from both tool files.
+
+Three full six-zone runs (2560x1440, warm-up 60, 30 samples; logs
+`.crew-scratch/gpu-audit-run1..3.log`, scratch). GPU ms avg/p95 per run:
+
+| zone | run 1 gpu avg/p95 | run 2 gpu avg/p95 | run 3 gpu avg/p95 | cpu render p95 (r1/r2/r3) | frame period p95 r1/r2/r3 (info) | headroom vs 12 ms (12 − max p95) |
+|---|---|---|---|---|---|---:|
+| terraced_pool | 8.27 / 8.41 | 8.30 / 8.42 | 8.37 / 8.47 | 1.23 / 1.08 / 1.39 | 8.55 / 8.53 / 8.59 | 3.53 ms |
+| reed_marsh | 8.13 / 8.25 | 8.15 / 8.28 | 8.20 / 8.32 | 1.10 / 1.44 / 1.11 | 8.41 / 8.47 / 8.54 | 3.68 ms |
+| cascade_steps | 7.81 / 7.92 | 7.81 / 7.93 | 7.83 / 7.94 | 0.64 / 0.54 / 0.64 | 7.97 / 8.00 / 8.10 | 4.06 ms |
+| stream2 | 5.66 / 5.78 | 5.68 / 5.83 | 5.69 / 5.87 | 0.40 / 0.40 / 0.52 | 5.86 / 5.84 / 5.91 | 6.13 ms |
+| circumference_pond | 7.08 / 7.21 | 7.13 / 7.25 | 7.10 / 7.22 | 0.50 / 0.48 / 0.28 | 7.32 / 7.35 / 7.28 | 4.75 ms |
+| town | 10.28 / 10.40 | 10.32 / 10.42 | 10.35 / 10.46 | 0.50 / 0.51 / 0.50 | 10.45 / 10.52 / 10.55 | **1.54 ms** |
+
+Every zone printed `GATE <zone>: within all gates` in all three runs (max p95 10.46 ms < 12 ms;
+draw calls max 243 < 450; 1 shadowed sun + 0 local everywhere). **No spikes in these 18
+zone-runs** — nothing dropped. **Tightest zone: town** (gpu p95 10.40–10.46 ms, only ~1.54 ms /
+~12.8% of the 12 ms gate unused, ~87% used), then terraced_pool and reed_marsh at ~8.4 ms p95
+(~3.6 ms headroom). stream2 is the loosest (5.78–5.87 ms p95, ~6.1 ms headroom). CPU render time
+is tiny everywhere (<= 1.44 ms p95): at 1440p the frame is GPU-bound, as DESIGN assumes.
+
+**Superseded:** the frame-period (CPU+GPU sync) p95 numbers in the sections below (passes 1–9,
+rev-4 verification) are superseded **for the GPU gate** — they measured wall time between
+`force_sync()` sample points, not GPU time; keep them as history/informational only. Note the
+real GPU ms here run higher than the old frame-period numbers (e.g. town ~10.4 vs 7.2–8.5 ms;
+terraced ~8.4 vs ~4.0): the frame-period metric understated GPU cost, which is exactly why the
+gate moves to the measured value.
+
+**GPU sharing state:** the local language-model server (`strata-qwen4swift-256k-vision`, :8083,
+VRAM-resident) shares this GPU and was running throughout all three runs; no other inference
+load was issued during them (the probe runs were the only GPU work besides this session), i.e.
+it was effectively idle apart from its resident VRAM. If town's ~1.5 ms headroom becomes a
+problem, re-measure with the model server stopped before concluding anything.
+
 `tools/perf-probe` (script `tools/perf_probe.gd`) loads each area scene in the real windowed
 Forward+ renderer at 2560x1440 (RX 6700 XT, Ryzen 5 3600, Tomato), clock frozen at 08:00
 (`Clock.hour = 8.0`, `Clock.paused`), weather forced `clear` (`Weather.set_override`), vsync
 off. Per zone: **60 warm-up frames — orchestrator-approved** (cold-start exclusion: shader
 compiles + GPU clock ramp; default `PERF_WARMUP=60`), then 30 sampled frames (`PERF_SAMPLES=30`).
 Reported per zone: **frame period (CPU+GPU sync, ms)** avg/p95 — wall time between consecutive
-`RenderingServer.force_sync()` sample points. **Note:** Godot 4 exposes no native GPU timestamp
-query from GDScript, so this is NOT a measurement of pure GPU time and is not claimed to "drain
-the GPU"; it is the frame period under a forced command-queue sync (CPU work + sync wait
-combined). Also `RENDER_TOTAL_DRAW_CALLS_IN_FRAME` avg/max, `RENDER_TOTAL_PRIMITIVES_IN_FRAME`
+`RenderingServer.force_sync()` sample points. This is the frame period under a forced command-queue sync (CPU work + sync
+wait combined), not pure GPU time. *(Superseded: the old claim that "Godot 4 exposes no native
+GPU timestamp query from GDScript" was false — see Rev 5 above; GPU time is now measured with
+`viewport_get_measured_render_time_gpu()` and the 12 ms gate is judged on it.)* Also `RENDER_TOTAL_DRAW_CALLS_IN_FRAME` avg/max, `RENDER_TOTAL_PRIMITIVES_IN_FRAME`
 avg/max (incl. shadow cascades), `RENDER_TOTAL_OBJECTS_IN_FRAME` avg/max, shadowed sun and
 shadowed local light counts (separate; rev 3 fix: checked with `is_visible_in_tree()`, not the
 raw `visible` flag), and unique scene triangles summed over visible `MeshInstance3D` /
