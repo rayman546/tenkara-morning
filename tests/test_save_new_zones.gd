@@ -115,14 +115,30 @@ func _zone_roundtrip(t, area_id: String) -> void:
 		var stocks: Variant = (eco_blob as Dictionary).get("stocks", null)
 		t.assert_true(stocks is Dictionary, "ecology blob carries a stocks dict")
 		if stocks is Dictionary:
-			var found := false
+			# (a) the zone's own ecology carries the released level; (b) every
+			# OTHER ecology in the blob stays at its pre-Save.write level (the
+			# live state in eco_backup), so a release in one zone cannot leak
+			# into another zone's stock.
+			var own_eco := str(DataLoader.ecology_id(area_id))
+			var own: Variant = (stocks as Dictionary).get(own_eco, null)
+			t.assert_true(own is Dictionary and (own as Dictionary).has(sp),
+					"saved ecology stocks must carry %s under ecology %s" % [sp, own_eco])
+			if own is Dictionary and (own as Dictionary).has(sp):
+				t.assert_near(float((own as Dictionary)[sp]), mutated, 0.0001,
+						"saved ecology stock %s[%s] matches the released level" % [own_eco, sp])
+			var backup_stocks: Dictionary = eco_backup.get("stocks", {})
 			for eco_id in (stocks as Dictionary).keys():
+				if str(eco_id) == own_eco:
+					continue
 				var st: Variant = (stocks as Dictionary)[eco_id]
 				if st is Dictionary and (st as Dictionary).has(sp):
-					t.assert_near(float((st as Dictionary)[sp]), mutated, 0.0001,
-							"saved ecology stock %s[%s] matches the released level" % [str(eco_id), sp])
-					found = true
-			t.assert_true(found, "saved ecology stocks must carry %s" % sp)
+					var backup: Variant = backup_stocks.get(eco_id, null)
+					t.assert_true(backup is Dictionary and (backup as Dictionary).has(sp),
+							"ecology %s carrying %s was live before Save.write" % [str(eco_id), sp])
+					if backup is Dictionary and (backup as Dictionary).has(sp):
+						t.assert_near(float((st as Dictionary)[sp]),
+								float((backup as Dictionary)[sp]), 0.0001,
+								"other ecology %s[%s] is unchanged by the %s release" % [str(eco_id), sp, area_id])
 
 	# Apply the reloaded state and check the stock comes back live.
 	gnode.call("apply_state", loaded)

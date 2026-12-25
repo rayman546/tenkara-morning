@@ -1,6 +1,6 @@
 {
   "id": "reed_marsh",
-  "ecology_id": "pond",
+  "ecology_id": "reed_marsh",
   "name": "Heron Reach",
   "fish_shadows": true,
   "spawn": [
@@ -5050,29 +5050,16 @@
       "quality": 0.6
     }
   ],
-  "species_caps": {
-    "fish_minnow_t1": 16.0,
-    "fish_crucian_t1": 14.0,
-    "fish_bluegill_t2": 12.0,
-    "fish_carp_t3": 14.0,
-    "fish_koi_trophy_t4": 5.0
-  },
+  "species_caps": {},
   "species_stock": {
-    "fish_minnow_t1": 0.7,
-    "fish_crucian_t1": 0.6,
-    "fish_bluegill_t2": 0.55,
-    "fish_carp_t3": 0.35,
-    "fish_wakasagi_t1": 0.5,
     "fish_medaka_t1": 0.6,
-    "fish_bitterling_t1": 0.45,
-    "fish_pumpkinseed_t2": 0.4,
-    "fish_tench_t3": 0.25,
+    "fish_crucian_t1": 0.6,
+    "fish_dojo_t1": 0.5,
     "fish_largemouth_bass_t3": 0.3,
+    "fish_tench_t3": 0.25,
+    "fish_namazu_t3": 0.25,
     "fish_unagi_t3": 0.18,
-    "fish_grass_carp_t4": 0.1,
-    "fish_snakehead_t4": 0.1,
-    "fish_sea_bass_t4": 0.1,
-    "fish_shiner_t1": 0.5
+    "fish_snakehead_t4": 0.15
   },
   "exits": [
     {"id": "to_circumference_pond", "min_x": -12.9, "max_x": -10.4, "min_z": 4.75, "max_z": 7.25, "outward_dir": [-1.0, 0.0], "target_scene": "res://game/scenes/circumference_pond.tscn", "target_spawn": [9.0, 0.3, -3.0], "open": true}

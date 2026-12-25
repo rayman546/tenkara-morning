@@ -55,6 +55,90 @@
 			"start_hour": 13.0,
 			"end_hour": 19.0,
 			"insects": ["damselfly", "caddis"]
+		},
+		{
+			"area_id": "cascade_steps",
+			"season_id": "spring",
+			"start_hour": 6.0,
+			"end_hour": 12.0,
+			"insects": ["bwo", "stonefly"]
+		},
+		{
+			"area_id": "cascade_steps",
+			"season_id": "spring",
+			"start_hour": 14.0,
+			"end_hour": 20.0,
+			"insects": ["caddis", "stonefly"]
+		},
+		{
+			"area_id": "cascade_steps",
+			"season_id": "autumn",
+			"start_hour": 5.5,
+			"end_hour": 11.5,
+			"insects": ["bwo", "stonefly"]
+		},
+		{
+			"area_id": "cascade_steps",
+			"season_id": "autumn",
+			"start_hour": 13.0,
+			"end_hour": 19.0,
+			"insects": ["caddis", "midge"]
+		},
+		{
+			"area_id": "reed_marsh",
+			"season_id": "spring",
+			"start_hour": 6.0,
+			"end_hour": 12.0,
+			"insects": ["damselfly", "midge"]
+		},
+		{
+			"area_id": "reed_marsh",
+			"season_id": "spring",
+			"start_hour": 14.0,
+			"end_hour": 20.0,
+			"insects": ["damselfly", "caddis"]
+		},
+		{
+			"area_id": "reed_marsh",
+			"season_id": "autumn",
+			"start_hour": 5.5,
+			"end_hour": 11.5,
+			"insects": ["midge", "mayfly"]
+		},
+		{
+			"area_id": "reed_marsh",
+			"season_id": "autumn",
+			"start_hour": 13.0,
+			"end_hour": 19.0,
+			"insects": ["caddis", "midge"]
+		},
+		{
+			"area_id": "terraced_pool",
+			"season_id": "spring",
+			"start_hour": 6.0,
+			"end_hour": 12.0,
+			"insects": ["midge", "mayfly"]
+		},
+		{
+			"area_id": "terraced_pool",
+			"season_id": "spring",
+			"start_hour": 14.0,
+			"end_hour": 20.0,
+			"insects": ["caddis", "mayfly"]
+		},
+		{
+			"area_id": "terraced_pool",
+			"season_id": "autumn",
+			"start_hour": 5.5,
+			"end_hour": 11.5,
+			"insects": ["midge", "bwo"]
+		},
+		{
+			"area_id": "terraced_pool",
+			"season_id": "autumn",
+			"start_hour": 13.0,
+			"end_hour": 19.0,
+			"insects": ["caddis", "midge"]
 		}
 	]
 }
