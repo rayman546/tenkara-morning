@@ -1,5 +1,7 @@
 extends Node
 # gshot driver (autoload). Reads: -- <scenario.json> <outdir>. Does nothing when no scenario is passed (normal play).
+# Shots are saved at GSHOT_SIZE (default 1280x720), forced on the root content scale before any scene loads;
+# a shot whose viewport is not that size fails with ERROR + exit 3 (never saved silently). Gshot runs only.
 # Scenario steps: {"wait":s} {"key":"Space","hold":s} {"action":"name","hold":s} {"shot":"name"} {"eval":"Game.method()"} {"scene":"res://x.tscn"}
 #   {"model":"/abs/or/res/path.glb", "at":[[dx,dz], [dx,dz,rot_y_deg,scale], ...], "material":"rock"|"ground"|"gltf"}
 #     loads a .glb at RUNTIME into the current area, one copy per "at" entry, placed relative to the angler's
@@ -7,10 +9,31 @@ extends Node
 #     mesh (SceneLook.rock_material / ground_material), "gltf" (default) keeps the file's materials.
 #     Used by tools/model-shot to see a Blender model in the real scene, light and camera.
 var outdir := ""
+var _shot_size := Vector2i(1280, 720)
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() < 2: return
 	outdir = args[1]
+	# Force the render target to the shot size BEFORE any scene loads, whatever size the
+	# window ends up with (the perf_probe.gd trap: a hidden Hyprland window is given another
+	# size and the viewport follows it, so shots came out 936x501 instead of 1280x720).
+	# content_scale VIEWPORT + aspect IGNORE makes the root texture report the target exactly
+	# and lays the UI out at that size; the window size is irrelevant. GSHOT_SIZE=WxH overrides.
+	var env_size := OS.get_environment("GSHOT_SIZE")
+	if env_size == "":
+		env_size = "1280x720"
+	var parts := env_size.to_lower().split("x")
+	if parts.size() != 2:
+		return _fail("bad GSHOT_SIZE '%s', expected WxH" % env_size)
+	var w := int(parts[0])
+	var h := int(parts[1])
+	if w <= 0 or h <= 0:
+		return _fail("bad GSHOT_SIZE '%s', expected WxH" % env_size)
+	_shot_size = Vector2i(w, h)
+	var win := get_tree().root
+	win.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
+	win.content_scale_size = _shot_size
 	_run.call_deferred(args[0])
 
 func _fail(msg: String, code := 3) -> void:
@@ -37,6 +60,10 @@ func _run(path: String) -> void:
 		elif step.has("shot"):
 			await RenderingServer.frame_post_draw
 			var img := get_viewport().get_texture().get_image()
+			# Render-size guard (perf_probe.gd): never save a wrong-sized frame silently.
+			var got := Vector2i(img.get_size())
+			if got != _shot_size:
+				return _fail("shot %s: viewport is %dx%d, expected %dx%d (GSHOT_SIZE)" % [step["shot"], got.x, got.y, _shot_size.x, _shot_size.y])
 			DirAccess.make_dir_recursive_absolute(outdir)
 			var p := outdir.path_join(str(step["shot"]) + ".png")
 			if img.save_png(p) != OK: return _fail("cannot save " + p)
