@@ -45,7 +45,7 @@ The current rule is one season-and-hour window per water. It cannot cross midnig
 | `fish_biwa_catfish_trophy_t4` | 4 | 70-118 | spring + autumn, 20:00-24:00 | the big old thing in the reeds |
 | `fish_kunimasu_trophy_t4` | 4 | 24-36 | spring, 05:00-08:00 | thought extinct, found again |
 
-If price follows size, Gogi would sell for pocket change. It needs its own price.
+Prices need no new rule. A trophy sells one tier up (Gogi 140 base, the other two 320), scaled against its own species' maximum size, so a small Gogi is not cheap.
 
 ## Hatches
 
@@ -68,6 +68,6 @@ A zone with its own `ecology_id` and no hatch entries hatches nothing, so these 
 ## Topher decides
 
 1. The fish lists above.
-2. Gogi's price, and whether a rare fish should pay extra for release.
+2. The trophy windows above.
 3. **Spot names.** The zones also borrowed the pond's fishing spots, so Stairstep Falls has a "Marsh Edge" and a "Willow Deep". New names are Topher's.
 4. Each zone's notebook line for its trophy. Player-facing prose is Topher's.
