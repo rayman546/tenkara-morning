@@ -1707,6 +1707,27 @@
 				"nymph"
 			],
 			"sprite": "res://game/assets/fish/fish_kunimasu_trophy_t4.png"
+		},
+		{
+			"id": "fish_gogi_trophy_t3",
+			"name": "Gogi",
+			"tier": 3,
+			"min_cm": 16.0,
+			"max_cm": 28.0,
+			"trophy": true,
+			"area_id": "cascade_steps",
+			"seasons": [
+				"spring"
+			],
+			"active_hours": [
+				17.0,
+				20.0
+			],
+			"preferred_flies": [
+				"kebari",
+				"dry"
+			],
+			"sprite": "res://game/assets/fish/fish_gogi_trophy_t3.png"
 		}
 	]
 }

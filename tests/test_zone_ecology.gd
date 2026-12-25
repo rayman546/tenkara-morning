@@ -4,7 +4,7 @@ extends RefCounted
 # species_caps and hatches instead of borrowing the pond's. Test-first: red
 # until the zone data lands. Helper and save-restore patterns follow
 # tests/test_living_world_stock.gd. Covers the existing species plus the five
-# zone-new species and trophies with installed art (Gogi waits for art).
+# zone-new species and the trophies with installed art (Gogi included).
 
 const AREAS_DIR := "res://data/areas"
 const ZONES := ["cascade_steps", "reed_marsh", "terraced_pool"]
@@ -40,7 +40,7 @@ const ZONE_STOCK := {
 	},
 }
 # The five zone-new species and trophies with installed art (spec tables
-# "New species" and "Trophies"). Gogi is not here: it has no art yet.
+# "New species" and "Trophies"). Gogi is a trophy: it sits in TROPHY_SPECIES.
 const NEW_SPECIES := {
 	"fish_gengorobuna_t2": {
 		"name": "Gengorobuna", "tier": 2, "min_cm": 20.0, "max_cm": 45.0,
@@ -80,10 +80,16 @@ const TROPHY_SPECIES := {
 		"start_hour": 5.0, "end_hour": 8.0,
 		"flies": ["kebari", "nymph"],
 	},
+	"fish_gogi_trophy_t3": {
+		"name": "Gogi", "tier": 3, "min_cm": 16.0, "max_cm": 28.0,
+		"area_id": "cascade_steps", "seasons": ["spring"],
+		"start_hour": 17.0, "end_hour": 20.0,
+		"flies": ["kebari", "dry"],
+	},
 }
-# species_caps per zone: only the trophy, at 5.0 (cascade_steps has none).
+# species_caps per zone: only the trophy, at 5.0.
 const ZONE_CAPS := {
-	"cascade_steps": {},
+	"cascade_steps": {"fish_gogi_trophy_t3": 5.0},
 	"reed_marsh": {"fish_biwa_catfish_trophy_t4": 5.0},
 	"terraced_pool": {"fish_kunimasu_trophy_t4": 5.0},
 }
@@ -153,7 +159,7 @@ func test_zone_ecology_id_is_zone_id(t) -> void:
 
 
 # species_stock equals the spec table exactly; species_caps carries only the
-# zone's trophy at 5.0 (cascade_steps has none until Gogi has art).
+# zone's trophy at 5.0.
 func test_zone_species_stock_matches_spec(t) -> void:
 	for zone in ZONES:
 		var d := _read_area_json(zone)
@@ -486,8 +492,7 @@ func test_zone_new_species_stocked_in_own_zone_only(t) -> void:
 
 
 # Each trophy is active inside its own window and not outside it, through
-# Game.is_trophy_active; trophies are never in any species_stock; cascade_steps
-# has no trophy at all (Gogi has no art yet).
+# Game.is_trophy_active; trophies are never in any species_stock.
 func test_zone_trophy_active_only_inside_window(t) -> void:
 	var g := _autoload("Game")
 	t.assert_true(g != null and g.has_method("is_trophy_active"), "Game.is_trophy_active must exist")
@@ -513,13 +518,17 @@ func test_zone_trophy_active_only_inside_window(t) -> void:
 			"kunimasu trophy must not be active at 9.0")
 	t.assert_true(not g.call("is_trophy_active", "terraced_pool", "autumn", 6.0),
 			"kunimasu trophy must not be active in autumn")
-	# cascade_steps carries no trophy.
-	t.assert_true(not _read_area_json("cascade_steps").has("trophy"),
-			"cascade_steps must carry no trophy (Gogi has no art yet)")
-	for season in ["spring", "autumn"]:
-		for hour in [6.0, 12.0, 21.0]:
-			t.assert_true(not g.call("is_trophy_active", "cascade_steps", season, hour),
-					"cascade_steps trophy must be inactive (%s %s)" % [season, str(hour)])
+	# Gogi, cascade_steps: spring, 17.0-20.0.
+	t.assert_true(g.call("is_trophy_active", "cascade_steps", "spring", 17.0),
+			"gogi trophy must be active in spring at window start 17.0")
+	t.assert_true(g.call("is_trophy_active", "cascade_steps", "spring", 19.0),
+			"gogi trophy must be active in spring at 19.0")
+	t.assert_true(not g.call("is_trophy_active", "cascade_steps", "spring", 16.0),
+			"gogi trophy must not be active in spring at 16.0")
+	t.assert_true(not g.call("is_trophy_active", "cascade_steps", "spring", 21.0),
+			"gogi trophy must not be active in spring at 21.0")
+	t.assert_true(not g.call("is_trophy_active", "cascade_steps", "autumn", 18.0),
+			"gogi trophy must not be active in autumn")
 	# Trophies never sit in any species_stock.
 	var stocks := _all_area_stocks()
 	for sp_id in TROPHY_SPECIES.keys():
