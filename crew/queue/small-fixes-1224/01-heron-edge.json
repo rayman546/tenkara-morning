@@ -1,0 +1,25 @@
+{
+  "id": "heron-edge",
+  "title": "Give Heron Reach the edge apron the other two zones already have",
+  "size": "M",
+  "vision": true,
+  "deps": [],
+  "owns": [
+    "data/areas/reed_marsh.json",
+    "tests/test_edge_apron.gd"
+  ],
+  "context": [
+    "data/areas/terraced_pool.json",
+    "game/scripts/area_base.gd",
+    "tests/scenarios/reed_marsh_0800.json"
+  ],
+  "brief": "data/areas/reed_marsh.json (Heron Reach) has no edge_apron, so the ground stops at the terrain edge. terraced_pool and cascade_steps already use the opt-in field.\n\n1. Test first: in tests/test_edge_apron.gd add reed_marsh to the zone data test, the walk-bounds test (bounds stay min_x -13, max_x 13, min_z -9.5, max_z 14) and a scene apron test using _check_scene_aprons. See it fail.\n2. Add \"edge_apron\": {\"metres\": 12.0, \"sides\": [\"w\", \"e\", \"s\"], \"tile\": \"tp_grass_top.png\"} to reed_marsh.json. The terrain spans x -16..16, z -14..14.\n3. The apron continues the edge height outward. If the terrain edge on the west or east side is below water level 0.0, the 'marsh' water rect (now x -13.5..13.5) must reach the outer apron edge (-28..28) on that side, as terraced_pool's 'pool' does, or a dry trench shows. If the edge is above water, leave the rect alone. State the measured edge heights in your summary. Keep every existing water, wade and lane test green.\n4. Render tests/scenarios/reed_marsh_0800.json with tools/gshot before and after, open both images, and say whether the ground edge is closed and whether the north-east corner is still near-black. Report that corner honestly; do not change lights, trees or shaders for it.\n\nChange no other area.",
+  "checks": [
+    "python3 -c \"import json; a=json.load(open('data/areas/reed_marsh.json'))['edge_apron']; assert a['metres']==12.0 and sorted(a['sides'])==['e','s','w'], a\"",
+    "grep -q 'reed_marsh' tests/test_edge_apron.gd",
+    "mkdir -p .crew-scratch; TEST_ONLY=test_edge_apron.gd,test_reed_marsh.gd,test_zone_wiring.gd,test_area_exits.gd tools/run-tests > .crew-scratch/apron.log 2>&1; grep -qE '^[0-9]+ passed, 0 failed' .crew-scratch/apron.log && ! grep -q 'SCRIPT ERROR' .crew-scratch/apron.log"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "worker": "tomato"
+}

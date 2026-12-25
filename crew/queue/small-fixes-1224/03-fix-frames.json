@@ -1,0 +1,25 @@
+{
+  "id": "fix-frames",
+  "title": "Frame check of the small fixes in all three zones",
+  "size": "S",
+  "vision": true,
+  "deps": [
+    "heron-edge",
+    "spawn-sign-rays"
+  ],
+  "owns": [
+    "docs/art/look-notes/small-fixes-1224.md"
+  ],
+  "context": [
+    "tests/scenarios/terraced_pool_0800.json",
+    "tools/gshot"
+  ],
+  "brief": "Render tests/scenarios/{terraced_pool,cascade_steps,reed_marsh}_{0800,1700}.json with tools/gshot into ./shots/small-fixes-1224/. Open every image. Write docs/art/look-notes/small-fixes-1224.md: for each frame, its real pixel size and what you see. Answer plainly: is the angler visible at Cloudstep Pool; can the falls be read through the rays at Stairstep Falls; is the ground edge closed at Heron Reach and is its north-east corner still near-black at 08:00. Report flaws, do not fix them. Do not commit PNGs. Change no game code or data.",
+  "checks": [
+    "test -s docs/art/look-notes/small-fixes-1224.md",
+    "grep -qi 'cloudstep' docs/art/look-notes/small-fixes-1224.md && grep -qi 'stairstep' docs/art/look-notes/small-fixes-1224.md && grep -qi 'heron' docs/art/look-notes/small-fixes-1224.md"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "worker": "tomato"
+}

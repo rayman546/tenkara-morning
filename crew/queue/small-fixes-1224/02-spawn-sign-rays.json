@@ -1,0 +1,26 @@
+{
+  "id": "spawn-sign-rays",
+  "title": "Unblock the Cloudstep view, fix the Heron arrival point, soften the god rays",
+  "size": "M",
+  "vision": true,
+  "deps": [],
+  "owns": [
+    "data/areas/terraced_pool.json",
+    "data/areas/circumference_pond.json",
+    "data/look.json",
+    "tests/test_area_exits.gd"
+  ],
+  "context": [
+    "tests/test_zone_wiring.gd",
+    "tests/scenarios/terraced_pool_0800.json",
+    "tests/scenarios/cascade_steps_0800.json"
+  ],
+  "brief": "Three data fixes. Data and one test only, no scripts.\n\n1. Cloudstep Pool: the 'bright orange cross' in the 08:00 frame is the to_town signpost at [0.0, 0.55, 7.5]. It stands 1.5 m in front of the spawn [0.0, 0.55, 6.0], straight between camera and angler, blurred by depth of field. In data/areas/terraced_pool.json move that signpost to about [3.2, 0.55, 6.6] so it no longer covers the angler. Keep it on dry ground, reachable, clear of props, with E still usable there. Change neither the spawn, the exit box nor the sign's target.\n2. Heron Reach arrival: walking east out of circumference_pond uses the 'to_heron_reach' entry in exits[], whose target_spawn [9.0, 0.3, -3.0] lands in water on the FAR side of the marsh. The signpost with the same id already uses the right place, [-5.0, 0.55, 5.5], dry and near the west edge. Set the exits[] target_spawn to [-5.0, 0.55, 5.5].\n3. God rays: data/look.json god_ray_intensity 0.55 -> 0.25. At 0.55 the rays wash out the middle of Stairstep Falls at 08:00.\n4. In tests/test_area_exits.gd add a test, seen failing before the fix: circumference_pond's to_heron_reach exit target_spawn stands on dry ground in reed_marsh (AreaGeo, as in test_zone_wiring.gd) and is in the west half (x < 0).\n5. Render tests/scenarios/terraced_pool_0800.json and cascade_steps_0800.json with tools/gshot before and after and open all images. Say whether the angler is visible at Cloudstep and whether the falls read through the rays. If rays vanish entirely at 0.25, say so; do not exceed 0.30.",
+  "checks": [
+    "python3 -c \"import json; e=[x for x in json.load(open('data/areas/circumference_pond.json'))['exits'] if x['id']=='to_heron_reach'][0]; assert e['target_spawn']==[-5.0,0.55,5.5], e; s=[x for x in json.load(open('data/areas/terraced_pool.json'))['signposts'] if x['id']=='to_town'][0]; assert abs(s['pos'][0])>=2.0, s; g=json.load(open('data/look.json'))['god_ray_intensity']; assert 0.2<=g<=0.30, g\"",
+    "mkdir -p .crew-scratch; TEST_ONLY=test_area_exits.gd,test_zone_wiring.gd,test_edge_guard.gd,test_atmosphere_kit.gd,test_god_rays.gd,test_circumference_pond.gd tools/run-tests > .crew-scratch/exits.log 2>&1; grep -qE '^[0-9]+ passed, 0 failed' .crew-scratch/exits.log && ! grep -q 'SCRIPT ERROR' .crew-scratch/exits.log"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "worker": "tomato"
+}
