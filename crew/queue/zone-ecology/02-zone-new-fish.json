@@ -3,7 +3,8 @@
   "title": "Add five new species and the Heron and Cloudstep trophies",
   "size": "M",
   "deps": [
-    "zone-split"
+    "zone-split",
+    "zone-split-fix"
   ],
   "owns": [
     "data/species.json",
