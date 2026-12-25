@@ -152,8 +152,11 @@ stretch_mode = 3
 
 [node name="WorldLabel" type="Label" parent="TopRightPanel/HBox"]
 layout_mode = 2
+size_flags_horizontal = 3
 text = "none"
 vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="RiseBanner" type="PanelContainer" parent="."]
 visible = false
