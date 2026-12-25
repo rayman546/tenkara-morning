@@ -1,0 +1,20 @@
+{
+  "id": "sim-seeds",
+  "title": "Give the bite simulation independent dice at every point",
+  "size": "S",
+  "deps": [],
+  "owns": [
+    "tools/bite_sim.gd",
+    "docs/design/2026-12-25-zone-bite-sim.md"
+  ],
+  "context": [
+    "data/tuning.json"
+  ],
+  "brief": "tools/bite_sim.gd calls set_seed(FIXED_SEED) at every area, season, day and hour point, so every point replays the same random numbers. All five trophies came out at exactly 3.50 percent for that reason.\n\n1. Derive the seed per point from FIXED_SEED plus area, season, day and hour with hash([...]), so points are independent and a re-run gives the same result.\n2. Keep the runtime under about two minutes: check the present time first. Lower PICKS_PER_POINT if you must, but keep at least 4000 in-window picks per trophy and season.\n3. Run it twice: output must be identical. Run it a third time with a different FIXED_SEED passed as a user argument (after --), which you add as an optional override.\n4. docs/design/2026-12-25-zone-bite-sim.md, section \"After the trophy roll\" only: replace the crew's 3.50 percent table and the orchestrator correction with one table of the new rates, plus one sentence that says the first measurement repeated one sample. Keep the 218,400-pick total of 3.00 percent as the reference value. State real output only. Leave the older sections alone.",
+  "checks": [
+    "mkdir -p .crew-scratch; godot --headless --path . -s tools/bite_sim.gd > .crew-scratch/s1.log 2>&1 && python3 -c \"import json; r=[json.loads(l)['trophy'] for l in open('.crew-scratch/s1.log') if l.startswith('{') and 'trophy' in json.loads(l)]; v=[t['rate_pct'] for t in r if t['season_open']]; assert len(v)>=7 and len(set(v))>=4 and all(1.8<x<4.2 for x in v), v\""
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "worker": "tomato"
+}

@@ -233,7 +233,7 @@ Aiming never costs anything → lock aim → hold to false-cast 12↔2 → relea
   reed marsh, willow basin, inlet riffle; ecology_id "pond"; replaces Mirror Pond), which continues
   east to **Heron Reach** (`reed_marsh`; still water). S (Coast Road) stays closed; NE/SE/SW/NW
   reserved for future areas. Zone ids unchanged; the display names are placeholders until Topher
-  renames them; ecology borrowed from the pond for now.
+  renames them; each has its own fish, hatches, trophy and spot names (`docs/design/2026-12-25-zone-ecology.md`).
 - Each water area has one exit back to town (`to_town`), reachable on foot from its spawn.
 - **Retired (deleted):** original lower `stream` and `hub` trading post. Do not re-add.
 - **Shelved (kept in repo):** Mirror Pond (`pond`) for a later rework. `SHELVED = ["pond"]` in

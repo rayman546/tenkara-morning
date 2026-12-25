@@ -1,0 +1,29 @@
+{
+  "id": "gshot-size",
+  "title": "Make gshot save frames at the size it asks for",
+  "size": "M",
+  "vision": true,
+  "deps": [
+    "sim-seeds"
+  ],
+  "owns": [
+    "tools/gshot",
+    "tools/gshot_driver.gd",
+    "tools/tests/test_gshot_size.py",
+    "docs/art/look-notes/gshot-size.md"
+  ],
+  "context": [
+    "tools/perf-probe",
+    "tools/perf_probe.gd",
+    "tests/scenarios/reed_marsh_0800.json"
+  ],
+  "brief": "tools/gshot asks Godot for 1280x720 but every PNG comes out 936x501: the hidden Hyprland window is given another size and the viewport follows it. tools/perf_probe.gd had the same trap and now forces and validates its render size: read how it does it.\n\n1. tools/gshot_driver.gd runs the scenario and saves the shots (img.save_png near line 42). tools/two-view, frame-diff, edge-frames, zone-play and terraced_pool/zone_gates.py call gshot or read its frames.\n2. Save every shot at exactly 1280x720 by default, whatever size the window is given, with the UI laid out for that size. An optional GSHOT_SIZE=WxH overrides it. If the saved image is not the requested size, print an ERROR line and exit 3: never save a wrong-sized frame silently.\n3. This must only affect gshot runs. Normal play, save isolation, --autoplay and the hidden-window rule stay as they are. Do not touch project.godot.\n4. Find everything that reads gshot PNGs and assumes a size or fixed pixel positions (grep tools/ and tests/). List it in the note. Fix only what is in your owns list; for the rest, NEEDS line.\n5. Render tests/scenarios/reed_marsh_0800.json and one other zone's 0800 scenario before and after. Open all four. The framing must match; only sharpness may differ. Write docs/art/look-notes/gshot-size.md with the sizes, what you saw and the list from step 4.\n6. If a headless test is sensible (parsing GSHOT_SIZE), add tools/tests/test_gshot_size.py in the style of tools/tests/test_gshot_isolation.py; otherwise leave it out and say why.",
+  "checks": [
+    "mkdir -p .crew-scratch/sz; GSHOT_FAST=1 GSHOT_TIMEOUT=300 tools/gshot tests/scenarios/reed_marsh_0800.json .crew-scratch/sz > .crew-scratch/sz.log 2>&1; python3 -c \"import struct; b=open('.crew-scratch/sz/reed_marsh_0800.png','rb').read(24); assert struct.unpack('>II',b[16:24])==(1280,720), struct.unpack('>II',b[16:24])\"",
+    "test -s docs/art/look-notes/gshot-size.md",
+    "git diff --quiet HEAD -- project.godot"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "worker": "tomato"
+}
