@@ -18,6 +18,10 @@ const LONG_STATUS := "Drifting · South Riffle of the Willowbend Pool · Sakasa 
 # grew into the coin counter; the coins must always win.
 const LONG_HATCH := "Blue-Winged Olive, Golden Stonefly Nymph"
 const LONG_COINS := "99999"
+# hud-width fixture: four real insect names make the right panel's full content
+# width (~877 px) wider than the 800 px content-scale viewport, so measuring
+# against the 1600 px WINDOW mis-allocates it and it leaves the viewport.
+const LONG_HATCH_WIDE := "Blue-Winged Olive, Golden Stonefly Nymph, Tan Caddis, Stream Midge"
 
 
 func _root() -> SceneTree:
@@ -217,6 +221,76 @@ func test_topbar_relayout_follows_refresh_inputs(t) -> void:
 	win.size = old_size
 	game.current_area_id = old_area
 	clock.hour = old_hour
+
+
+# hud-width job: the top bar must be measured against the VIEWPORT's visible
+# rect, not the WINDOW. tools/gshot_driver.gd forces a content size inside a
+# larger window (content scale VIEWPORT + aspect IGNORE); a window wider than
+# the viewport made fishing_hud.gd think it had room it did not have and the
+# coins got covered again. RED on current code (window width), GREEN once
+# relayout_topbar()/refresh() read get_viewport().get_visible_rect().size.x.
+func _restore_win_scale(win: Window, old_size: Vector2i, old_mode: Window.ContentScaleMode,
+		old_aspect: Window.ContentScaleAspect, old_content_size: Vector2i) -> void:
+	win.content_scale_mode = old_mode
+	win.content_scale_aspect = old_aspect
+	win.content_scale_size = old_content_size
+	win.size = old_size
+
+
+func test_hud_topbar_uses_viewport_width_not_window(t) -> void:
+	var st := _root()
+	if st == null or st.root == null:
+		t.assert_true(false, "SceneTree root missing")
+		return
+	var win: Window = st.root as Window
+	var old_size: Vector2i = win.size
+	var old_mode: Window.ContentScaleMode = win.content_scale_mode
+	var old_aspect: Window.ContentScaleAspect = win.content_scale_aspect
+	var old_content_size: Vector2i = win.content_scale_size
+	win.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+	win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_IGNORE
+	win.content_scale_size = Vector2i(800, 600)
+	win.size = Vector2i(1601, 901)
+	win.size = Vector2i(1600, 900)
+	var hud_scene: PackedScene = load("res://game/ui/fishing_hud.tscn") as PackedScene
+	t.assert_true(hud_scene != null, "fishing_hud.tscn must load")
+	if hud_scene == null:
+		_restore_win_scale(win, old_size, old_mode, old_aspect, old_content_size)
+		return
+	var hud: CanvasLayer = hud_scene.instantiate() as CanvasLayer
+	st.root.add_child(hud)
+	var tl: PanelContainer = hud.get_node("TopLeftPanel") as PanelContainer
+	var tr: PanelContainer = hud.get_node("TopRightPanel") as PanelContainer
+	var status: Label = hud.get_node("TopLeftPanel/HBox/StatusLabel") as Label
+	var world: Label = hud.get_node("TopRightPanel/HBox/WorldLabel") as Label
+	var coin_label: Label = hud.get_node("TopLeftPanel/HBox/CoinLabel") as Label
+	t.assert_true(status != null and world != null and coin_label != null,
+			"StatusLabel/WorldLabel/CoinLabel must exist")
+	if status == null or world == null or coin_label == null:
+		_restore_win_scale(win, old_size, old_mode, old_aspect, old_content_size)
+		hud.queue_free()
+		return
+	status.text = LONG_STATUS
+	world.text = LONG_HATCH_WIDE
+	coin_label.text = LONG_COINS
+	hud.call("relayout_topbar")
+	tl.propagate_notification(Container.NOTIFICATION_SORT_CHILDREN)
+	tr.propagate_notification(Container.NOTIFICATION_SORT_CHILDREN)
+	var tl_rect: Rect2 = tl.get_global_rect()
+	var tr_rect: Rect2 = tr.get_global_rect()
+	var vp_rect: Rect2 = (win as Node).get_viewport().get_visible_rect()
+	t.assert_true(tl_rect.end.x <= tr_rect.position.x,
+			("TopLeftPanel (right edge %.1f) must not overlap TopRightPanel (left edge %.1f) " +
+			"when the window (1600x900) is wider than the content-scale viewport (800x600)")
+			% [tl_rect.end.x, tr_rect.position.x])
+	t.assert_true(tl_rect.encloses(coin_label.get_global_rect()),
+			("CoinLabel rect %s must stay fully inside TopLeftPanel rect %s with a 1600x900 " +
+			"window and an 800x600 viewport") % [str(coin_label.get_global_rect()), str(tl_rect)])
+	t.assert_true(vp_rect.encloses(tr_rect),
+			("TopRightPanel rect %s must stay fully inside the visible rect %s with a 1600x900 " +
+			"window and an 800x600 viewport") % [str(tr_rect), str(vp_rect)])
+	_restore_win_scale(win, old_size, old_mode, old_aspect, old_content_size)
+	hud.queue_free()
 
 
 func test_hud_topbar_coins_win_with_long_hatch(t) -> void:

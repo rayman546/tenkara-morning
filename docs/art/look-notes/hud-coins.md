@@ -40,6 +40,12 @@ only made `StatusLabel` long, and `StatusLabel` already ellipsises
   disappear. `refresh()` calls it only when a cached input changed (window
   width, status/world/coin/time/creel label texts), following the same
   caching pattern as the rest of `refresh()` — no per-frame layout work.
+- **hud-width:** `relayout_topbar()` and `refresh()`'s width cache now measure the HUD's
+  viewport (`get_viewport().get_visible_rect().size.x`), not the root window width: with
+  content scaling on (gshot forces 1600x900 content in a smaller window) the window is
+  wider than the viewport, and measuring the window made the code think it had room it did
+  not — the coins were covered again. New case in `tests/test_hud_topbar_scale.gd`
+  (1600x900 window, 800x600 content scale) was red before the fix, green after.
 - `tests/test_hud_topbar_scale.gd`: new case at 1600x900, 1280x720,
   1024x576 and 800x600 with the real Stairstep Falls hatch string, the long
   status and a 5-digit coin count: panels must not overlap, `CoinIcon` and
