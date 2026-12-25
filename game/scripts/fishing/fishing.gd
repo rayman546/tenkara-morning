@@ -794,17 +794,24 @@ func _pick_natural_species(area_id: String) -> String:
 		candidates.append(sp_id)
 		weights.append(w)
 		total_w += w
-	# Trophies stay out of species_stock and join as candidates only inside
-	# their trophy window (their own rule set until the trophy design pass).
-	for k in caps.keys():
-		var tr_id := str(k)
-		if not bool(_species_by_id.get(tr_id, {}).get("trophy", false)):
-			continue
-		if get_tree() != null and get_tree().root.has_node("Game"):
-			if get_tree().root.get_node("Game").is_trophy_active(area_id, season_id, hour):
-				candidates.append(tr_id)
-				weights.append(1.0)
-				total_w += 1.0
+	# Trophies stay out of species_stock: an active trophy (caps entry + species
+	# trophy flag + Game.is_trophy_active window) gets its own fixed
+	# trophy_bite_share roll before the normal weighted draw, independent of the
+	# number of candidates and of the stock level (docs/design/2026-12-25-zone-
+	# ecology.md "Trophies"). Several active trophies share a hit evenly; no roll
+	# happens when none is active, so seeded sequences elsewhere stay the same.
+	var trophy_share := clampf(float(_tuning().get("trophy_bite_share", 0.0)), 0.0, 1.0)
+	if trophy_share > 0.0:
+		var active_trophies: Array[String] = []
+		for k in caps.keys():
+			var tr_id := str(k)
+			if not bool(_species_by_id.get(tr_id, {}).get("trophy", false)):
+				continue
+			if get_tree() != null and get_tree().root.has_node("Game"):
+				if get_tree().root.get_node("Game").is_trophy_active(area_id, season_id, hour):
+					active_trophies.append(tr_id)
+		if not active_trophies.is_empty() and _rng.randf() < trophy_share:
+			return active_trophies[_rng.randi_range(0, active_trophies.size() - 1)]
 	if candidates.is_empty() or total_w <= 0.0:
 		return "fish_iwana_t1"
 	var roll := _rng.randf_range(0.0, total_w)

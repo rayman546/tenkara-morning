@@ -310,3 +310,28 @@ func test_islands(t) -> void:
 			cattails += 1
 	t.assert_true(cattails >= CATTAILS_MIN,
 		"%s: at least %d props must use %s to build the islands (got %d)" % [AREA_ID, CATTAILS_MIN, CATTAIL_MODEL, cattails])
+
+
+# 8) heron-shade-fix: the day ambient must be high enough for the shaded NE
+# hillside to read (>= 0.5) while the night ambient key keeps night dark
+# (<= 0.1); ground_dark_tone stays at its inert-for-terrain 0.006.
+func test_ambient_energy_keys(t) -> void:
+	var data := _json_file(t, AREA_JSON)
+	if data.is_empty():
+		return
+	var look: Variant = data.get("look", null)
+	t.assert_true(look is Dictionary, "%s: 'look' must be an object" % AREA_ID)
+	if not (look is Dictionary):
+		return
+	var ae: Variant = (look as Dictionary).get("ambient_energy", null)
+	t.assert_true(ae is float or ae is int,
+		"%s: look.ambient_energy must be a number (got %s)" % [AREA_ID, str(ae)])
+	if ae is float or ae is int:
+		t.assert_true(float(ae) >= 0.5,
+			"%s: look.ambient_energy must be >= 0.5 so the shaded hillside reads (got %s)" % [AREA_ID, str(ae)])
+	var an: Variant = (look as Dictionary).get("ambient_energy_night", null)
+	t.assert_true(an is float or an is int,
+		"%s: look.ambient_energy_night must be a number (got %s)" % [AREA_ID, str(an)])
+	if an is float or an is int:
+		t.assert_true(float(an) <= 0.1,
+			"%s: look.ambient_energy_night must be <= 0.1 to keep night dark (got %s)" % [AREA_ID, str(an)])
