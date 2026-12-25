@@ -1,0 +1,23 @@
+{
+  "id": "hud-width",
+  "title": "Measure the HUD top bar against the viewport, not the window",
+  "size": "S",
+  "worker": "tomato",
+  "vision": false,
+  "deps": [],
+  "owns": [
+    "game/ui/fishing_hud.gd",
+    "tests/test_hud_topbar_scale.gd",
+    "docs/art/look-notes/hud-coins.md"
+  ],
+  "context": [
+    "tools/gshot_driver.gd"
+  ],
+  "brief": "fishing_hud.gd sizes the top bar from get_tree().root.size.x, the WINDOW width. Controls are laid out in the VIEWPORT, whose width differs whenever content scaling is on (tools/gshot_driver.gd forces a 1600x900 content size in a smaller window; a stretch setting would do the same in play). With a window wider than the viewport the code thinks it has room it does not have and the coins get covered again.\n\n1. Test first: in tests/test_hud_topbar_scale.gd add a case that sets the root window to 1600x900 with content_scale_mode VIEWPORT, content_scale_aspect IGNORE and content_scale_size 800x600, then the long status, long hatch and 5-digit coins. The panels must not overlap, the coins must be inside TopLeftPanel and TopRightPanel inside the visible rect. Save the three content_scale values and the window size first and restore them on every exit path. See it fail.\n2. Use the visible rect width of the HUD's viewport (get_viewport().get_visible_rect().size.x) in relayout_topbar() and in refresh()'s cache comparison. Change nothing else in the layout.\n3. Add two or three lines to docs/art/look-notes/hud-coins.md saying so.",
+  "checks": [
+    "test:test_hud_topbar_scale.gd,test_ui_fit.gd,test_art3_fixups.gd,test_weather_fx_wiring.gd",
+    "! grep -n 'root as Window).size.x' game/ui/fishing_hud.gd"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
