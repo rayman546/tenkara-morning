@@ -10,6 +10,7 @@
 	"angler_move_speed": 3.2,
 	"strike_window_seconds": 0.6,
 	"matched_fly_window_mul": 1.5,
+	"trophy_bite_share": 0.03,
 	"fight_min_seconds": 10.0,
 	"fight_max_seconds": 25.0,
 	"fight_mouse_steer_mode": "relative",
