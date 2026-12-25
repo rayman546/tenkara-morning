@@ -3,7 +3,8 @@
   "title": "Simulate bites in every water and compare with the plan",
   "size": "S",
   "deps": [
-    "zone-new-fish"
+    "zone-new-fish",
+    "zone-new-fish-fix"
   ],
   "owns": [
     "tools/bite_sim.gd",

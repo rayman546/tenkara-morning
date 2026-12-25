@@ -3,7 +3,8 @@
   "title": "Make the NPCs' fish facts true for the new zones",
   "size": "M",
   "deps": [
-    "zone-new-fish"
+    "zone-new-fish",
+    "zone-new-fish-fix"
   ],
   "owns": [
     "game/scripts/npc/factsheet.gd",

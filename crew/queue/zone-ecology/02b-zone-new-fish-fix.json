@@ -1,0 +1,35 @@
+{
+  "id": "zone-new-fish-fix",
+  "title": "Fix-up: Add five new species and the Heron and Cloudstep trophies",
+  "size": "S",
+  "worker": "tomato",
+  "owns": [
+    "data/species.json",
+    "data/areas/reed_marsh.json",
+    "data/areas/terraced_pool.json",
+    "tests/test_zone_ecology.gd",
+    "tests/test_fish_roster_32.gd",
+    "tests/test_fish_shiner_33.gd",
+    "tests/test_living_world_stock.gd"
+  ],
+  "context": [
+    "docs/design/2026-12-25-zone-ecology.md",
+    "tests/test_fish_roster_32.gd",
+    "game/scripts/game.gd",
+    "game/scripts/world/economy.gd",
+    "tests/test_living_world_stock.gd"
+  ],
+  "brief": "Your saved work is good: keep it. One thing is left.\n\nGRANTED: you now own tests/test_living_world_stock.gd for ONE change: add fish_biwa_catfish_trophy_t4 and fish_kunimasu_trophy_t4 to its TROPHY_IDS const. Change nothing else in that file. Then run the full suite.\n\nThe original brief, already done in the saved work:\ndocs/design/2026-12-25-zone-ecology.md is the spec. Sprites are already installed in game/assets/fish/: fish_gengorobuna_t2, fish_himemasu_t2, fish_brook_trout_t2, fish_biwa_catfish_trophy_t4, fish_kunimasu_trophy_t4 (160x80). Never edit a PNG. Gogi is NOT in this job: it has no art yet.\n\n1. Extend tests/test_zone_ecology.gd first, seen failing: the five species exist with the spec's tier, sizes, bite tables, flies and a sprite that loads; the three regular ones are in the right zone's species_stock and in no other water; each trophy is active inside its window and not outside it, through Game.is_trophy_active, and is never in species_stock; cascade_steps has no trophy.\n2. data/species.json: append the five, same shape as neighbouring entries. Regular fish copy the shape of fish_crucian_t1 with the spec's bite table, active_hours [0.0, 24.0], seasons spring and autumn. Trophies copy the shape of fish_koi_trophy_t4 (no bite table) with the spec's window as seasons and active_hours. Names: Gengorobuna, Himemasu (Kokanee), Brook Trout, Lake Biwa Giant Catfish, Kunimasu. area_id is the zone id. Trophy flies: nymph and subsurface for the catfish, kebari and nymph for the Kunimasu.\n3. reed_marsh.json and terraced_pool.json: add the new fish to species_stock, the trophy to species_caps at 5.0, and a trophy block shaped like circumference_pond.json's. The catfish window is 20.0 to 24.0, the Kunimasu's is spring 5.0 to 8.0.\n4. tests/test_fish_roster_32.gd (and the shiner test if it pins it): change ONLY the species count 33 -> 38 and its message. Loosen nothing else.\n\nSmall diffs, no json reformatting. No swim animations in this job: if a test demands one, NEEDS line.",
+  "checks": [
+    "python3 -c \"import json; s=json.load(open('data/species.json'))['species']; assert len(s)==38 and len({x['id'] for x in s})==38; assert not any('gogi' in x['id'] for x in s)\"",
+    "mkdir -p .crew-scratch; TEST_ONLY=test_zone_ecology.gd,test_fish_roster_32.gd,test_fish_shiner_33.gd tools/run-tests > .crew-scratch/znew.log 2>&1; grep -qE '^[0-9]+ passed, 0 failed' .crew-scratch/znew.log && ! grep -q 'SCRIPT ERROR' .crew-scratch/znew.log",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "zone-split",
+    "zone-split-fix"
+  ],
+  "base_branch": "crew/zone-ecology/zone-new-fish"
+}
