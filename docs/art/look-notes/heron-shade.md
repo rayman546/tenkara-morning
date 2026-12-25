@@ -1,22 +1,23 @@
-# Heron Reach shaded hillside — lift out of the void (2026-12-25, re-reviewed)
+# Heron Reach shaded hillside — fixed with a per-area night ambient key (2026-12-25, heron-shade-fix)
 
 Rendered with `GSHOT_FAST=1 GSHOT_TIMEOUT=300 tools/gshot tests/scenarios/<scene>.json <outdir>`.
 East frame from `tests/scenarios/reed_marsh_east.json` (angler moved to (12.0, 0.55, 6.5) before
 the shot). Every PNG below was opened and read. Frames are 936×501. Slab crop for the table:
 x 0.62–0.95, y 0.50–0.85; mean luminance 0–255 and share of pixels under 20 (PIL).
 
-**Status: NOT FIXED by data; no change shipped.** `data/areas/reed_marsh.json` is back at
-`ambient_energy` 0.06 / `ground_dark_tone` 0.006 (original values). A working data value does not
-exist — see the sweep and the night evidence below. NEEDS line at the bottom.
+**Status: FIXED.** `data/areas/reed_marsh.json` now carries `ambient_energy` 0.7 with the new
+optional look key `ambient_energy_night` 0.06. `SceneLook.apply_daylight` bases the ambient energy
+on `ambient_energy`, or — when the look has `ambient_energy_night` — on
+`lerpf(ambient_energy, ambient_energy_night, moon_glow_at(hour))` (moon_glow is 0 by day, 1 at
+night, ramps at dusk 18.5→19.5 and dawn 05.0→06.0 per `data/daylight.json`), multiplied by the
+daylight keyframe ambient energy as before. Absent key = unchanged; no default was added to
+`data/look.json`. Night therefore stays at the old 0.06 base while days run at 0.7.
+`ground_dark_tone` stays at 0.006 (inert for this terrain, see below).
 
-## Retraction
-
-An earlier draft of this note claimed a "0.4 cap the job set". That was false: the brief's step 3
-only lists 0.12/0.18/0.25 to try. The `<= 0.4` in the done-check's assert is a check constraint,
-not a design cap, and this note does not rely on it. The earlier "data cannot fix it" conclusion
-was also under-tested (only 0.4 and 1.0 rendered for east; 1.0 never rendered for the other
-scenes). This draft re-renders 0.7 and 0.9 for east and 0.7/0.9 for night, 0.7 for 0800/1700,
-and retracts the earlier "largest value inside the cap" choice.
+Tests: `tests/test_night_ambient.gd` (night key tracks moon_glow at 12:00/22:00/02:00/19:00; an
+area without the key is byte-identical to the old formula at 02:00/08:00/12:00/19:00/22:00) and
+`tests/test_reed_marsh.gd::test_ambient_energy_keys` (pins ambient_energy >= 0.5,
+ambient_energy_night <= 0.1). Full suite green (927 passed, 0 failed) at fix time.
 
 ## Cause (proven)
 
@@ -29,8 +30,9 @@ and retracts the earlier "largest value inside the cap" choice.
   the east frame with `ground_dark_tone` 0.25 (ambient 0.06) changed 710 of 469k pixels — noise.
 - `ambient_energy` is the only data knob that reaches the slab, and `data/daylight.json` scales
   night ambient **linearly** with it (keyframe "0": ambient energy 0.55, so 21:00 ambient ≈
-  0.55 × look value). Any value that lifts the day slab lifts night by the same factor; there is
-  no data knob that decouples night from day ambient.
+  0.55 × look value): any single value that lifts the day slab lifts night by the same factor.
+  The fix decouples the two with `ambient_energy_night` + `moon_glow_at(hour)` instead of
+  touching the daylight keyframes or a shader.
 
 ## Sweep table (east 08:00 frame, slab crop)
 
@@ -46,42 +48,37 @@ and retracts the earlier "largest value inside the cap" choice.
 | 1.00 | 42.2 | 0.17 | same as 0.9, lit marsh starts to lift |
 | 0.06 + dark_tone 0.25 | 18.3 | 0.76 | dark_tone inert (tile shader) |
 
-## Night / day evidence at the readable values (the deciders)
+The sweep ran before the night key existed (a flat 0.7 lifted night too, see below); the shipped
+fix pairs the 0.7 day value with the 0.06 night value so only the day side moves.
 
-- **night @ 0.70:** far stone wall reads as lit blue-grey stone across the whole background,
-  trees visible — a moonless overcast, not night. Regressed vs before (near-black backdrop).
-- **night @ 0.90:** same, wall brighter still. Regressed.
-- **night @ 0.40 (earlier run):** already noticeably lighter than before (far wall/trees visible);
-  a 6.7× ambient jump for a marginal east gain. Regressed.
-- **0800 @ 0.70 / 1700 @ 0.70:** sunlit grass and stone not washed, dusk warm — days are fine at
-  0.7; it is night that kills it.
+## Night evidence that drove the design
 
-So: values ≤ 0.4 keep night dark but leave the slab a near-black mass (0.48–0.76 under 20);
-values ≥ 0.7 make the slab read but destroy night (0.55× linear night multiplier). No value in
-`ambient_energy` satisfies both criteria; `ground_dark_tone` is inert. The data values cannot fix
-this.
+- **night @ flat 0.70 (old knob):** far stone wall reads as lit blue-grey stone across the whole
+  background, trees visible — a moonless overcast, not night. Regressed.
+- **night @ flat 0.90:** same, wall brighter still. Regressed.
+- **night @ 0.70 + ambient_energy_night 0.06 (shipped):** the lantern pool over the near-black
+  backdrop is unchanged — mean absolute pixel difference vs the old night frame (shots/heron-shade/
+  after/reed_marsh_night.png, 21:00) is 0.64 below y 0.85 and 0.11 above y 0.12 (0–255 scale;
+  1.33 full-frame) — renderer/anim noise, not a lighting change. Night stays dark.
 
-## Before/after, all four frames
+## After: the four shipped frames (shots/heron-shade/fixed/, all opened)
 
-After = reverted original values, so after is identical to before; descriptions are of the
-originals (what the fix would have to change):
-
-- **reed_marsh_east 08:00:** right half of frame a solid near-black slab (hillside, trunks,
-  canopy); lit marsh only on the left. Needs ~0.7–1.0 ambient to read as shade.
-- **reed_marsh_0800 08:00:** upper band of cedar canopy near-black over the lit marsh; at a
-  readable ambient the canopy lifts and stays moody, days hold — so the day side is not the
-  blocker.
-- **reed_marsh_1700 17:00:** warm dusk, bridge/wall lit, left bank deep shade; holds at 0.7.
-- **reed_marsh_night 21:00:** lantern pool over near-black backdrop — the frame that must not
-  change; at 0.7/0.9 the far wall becomes visible stone. This is the blocker.
+- **reed_marsh_east 08:00:** the right-hand hillside now reads as a shaded slope — trunks, bark
+  and the stone wall edge in, canopy readable; the lit marsh on the left is unchanged. The slab is
+  no longer a near-black mass.
+- **reed_marsh_0800 08:00:** sunlit marsh, bridge and pier hold; the upper cedar canopy is dark but
+  the trunks read against it — moody, not washed.
+- **reed_marsh_1700 17:00:** warm dusk with god rays, bridge/wall lit, left bank in deep shade;
+  holds at 0.7.
+- **reed_marsh_night 21:00:** lantern pool over the near-black backdrop, far wall/trees barely
+  visible — the frame that must not change, and it matches the old night frame (numbers above).
+- **19:00 (throwaway `.crew-scratch/reed_marsh_1900.json`, opened):** natural dusk — darker than
+  17:00 but the bridge and marsh stay warmly lit, the lantern is on, god rays still slant until
+  their 19:30 cut-off, and the background has already dropped toward night. The dusk ramp reads as
+  one continuous fade, not a step.
 
 ## What is still ugly
 
-- The NE hillside slab at 08:00 (east frame right half) remains a near-black mass in the shipped
-  state. Unchanged, reported, NEEDS below.
-
-NEEDS: game/shaders/terrain_tile.gdshader: add a shaded-side ambient lift (floor on shadowed
-irradiance, e.g. mix albedo toward a min-light tone when the sun term is 0) so shadowed terrain
-reads as shade at ambient_energy <= 0.4 while the daylight.json night multiplier keeps night dark;
-data-only cannot fix the Heron Reach slab (slab reads at >= 0.7 ambient, which lifts night 6-11x
-because night ambient scales linearly with look.ambient_energy).
+- The NE hillside at 08:00 is readable shade now, but the deepest shadow pocket on the far right
+  stays dark until the sun moves; accepted as shade (the sweep's 0.9/1.0 rows were brighter
+  alternatives that lifted the lit marsh too).
