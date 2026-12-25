@@ -300,9 +300,9 @@ func _stock_ids(area_file: String) -> Dictionary:
 # Every new species record carries the exact roster fields, legacy fields and
 # a loadable 160x80 sprite.
 func test_data_species_records_exact(t) -> void:
-	# Exactly 33 species, every id unique: the 12 existing + the 20 new ones + Pond Shiner (doc 2026-12-16).
+	# Exactly 38 species, every id unique: the 12 existing + the 20 new ones + Pond Shiner (doc 2026-12-16) + the five zone-new species (doc 2026-12-25).
 	var all_list: Array = (_read_json(SPECIES_PATH) as Dictionary).get("species", [])
-	t.assert_true(all_list.size() == 33, "species.json must contain exactly 33 species, got %d" % all_list.size())
+	t.assert_true(all_list.size() == 38, "species.json must contain exactly 38 species, got %d" % all_list.size())
 	var seen_ids := {}
 	for raw in all_list:
 		if typeof(raw) != TYPE_DICTIONARY:
