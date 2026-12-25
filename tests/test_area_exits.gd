@@ -38,6 +38,46 @@ const EXPECTED_OPEN_COUNTS: Dictionary = {
 const SPAWN_CLEAR_M := 2.5
 const DIR_EPS := 0.001
 
+# circumference_pond's 'to_heron_reach' exit must land the angler on dry ground
+# in the WEST half of reed_marsh (as the to_heron_reach signpost already does);
+# the old [9.0, 0.3, -3.0] target dropped into the marsh water on the far side.
+func test_heron_reach_exit_lands_on_dry_west_ground(t) -> void:
+	var pond := _load_area_json(t, "circumference_pond")
+	if pond.is_empty():
+		return
+	var exit: Dictionary = {}
+	for e: Dictionary in _open_exits(pond):
+		if str(e.get("id", "")) == "to_heron_reach":
+			exit = e
+	t.assert_true(not exit.is_empty(),
+		"circumference_pond must carry an open exit 'to_heron_reach'")
+	if exit.is_empty():
+		return
+	var marsh := _load_area_json(t, "reed_marsh")
+	if marsh.is_empty():
+		return
+	var spawn: Variant = exit.get("target_spawn", null)
+	t.assert_true(spawn is Array and (spawn as Array).size() == 3,
+		"circumference_pond exit 'to_heron_reach' target_spawn must be an [x, y, z] array")
+	if not (spawn is Array) or (spawn as Array).size() != 3:
+		return
+	var px := float((spawn as Array)[0])
+	var pz := float((spawn as Array)[2])
+	t.assert_true(px < 0.0,
+		"circumference_pond exit 'to_heron_reach' target_spawn (%.2f, %.2f) must stand in the west half of reed_marsh (x < 0)"
+			% [px, pz])
+	var geo := AreaGeo.for_area(marsh)
+	var gy := geo.ground_y(px, pz)
+	t.assert_true(is_finite(gy),
+		"circumference_pond exit 'to_heron_reach' target_spawn (%.2f, %.2f) must stand on finite ground in reed_marsh"
+			% [px, pz])
+	if not is_finite(gy):
+		return
+	var depth := geo.depth(px, pz)
+	t.assert_true(depth <= 0.0,
+		"circumference_pond exit 'to_heron_reach' target_spawn (%.2f, %.2f) must stand on DRY ground in reed_marsh (got depth %.3f)"
+			% [px, pz, depth])
+
 
 func test_every_area_has_nonempty_exits(t) -> void:
 	for area_id: String in AREA_IDS:

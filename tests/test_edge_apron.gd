@@ -17,6 +17,7 @@ extends RefCounted
 
 const TERRACED_POOL := "terraced_pool"
 const CASCADE_STEPS := "cascade_steps"
+const REED_MARSH := "reed_marsh"
 const STREAM2 := "stream2"
 const AREA_JSON := "res://data/areas/%s.json"
 const AREA_SCENE := "res://game/scenes/%s.tscn"
@@ -232,7 +233,7 @@ func _pick_samples(t, geo: AreaGeo, edge: Dictionary, side: String) -> Array:
 # ---- tests -----------------------------------------------------------------
 
 func test_apron_field_in_zone_data(t) -> void:
-	for id in [TERRACED_POOL, CASCADE_STEPS]:
+	for id in [TERRACED_POOL, CASCADE_STEPS, REED_MARSH]:
 		var data := _zone_data(t, id)
 		if data.is_empty():
 			continue
@@ -273,6 +274,7 @@ func test_walk_bounds_unchanged(t) -> void:
 	var expected := {
 		TERRACED_POOL: {"min_x": -12.0, "max_x": 12.0, "min_z": -9.0, "max_z": 8.0},
 		CASCADE_STEPS: {"min_x": -9.0, "max_x": 9.0, "min_z": -12.8, "max_z": 8.6},
+		REED_MARSH: {"min_x": -13.0, "max_x": 13.0, "min_z": -9.5, "max_z": 14.0},
 	}
 	for id in expected.keys():
 		var data := _zone_data(t, id)
@@ -288,6 +290,10 @@ func test_terraced_pool_scene_aprons(t) -> void:
 
 func test_cascade_steps_scene_aprons(t) -> void:
 	_check_scene_aprons(t, CASCADE_STEPS)
+
+
+func test_reed_marsh_scene_aprons(t) -> void:
+	_check_scene_aprons(t, REED_MARSH)
 
 
 func _check_scene_aprons(t, id: String) -> void:
