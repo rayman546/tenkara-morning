@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests for tools/gshot shot sizing (job gshot-size).
 
-Rule: every gshot shot is saved at exactly GSHOT_SIZE (default 1280x720), whatever
+Rule: every gshot shot is saved at exactly GSHOT_SIZE (default 1600x900), whatever
 size the hidden Hyprland window is given. tools/gshot_driver.gd forces the root
 content scale to that size before any scene loads (the perf_probe.gd pattern:
 content_scale_mode VIEWPORT + aspect IGNORE + size = target) and exits 3 with an
@@ -66,10 +66,10 @@ class GshotSizeTest(unittest.TestCase):
         self.assertTrue(self.log.is_file(), "fake godot never ran / log missing")
         return self.log.read_text(encoding="utf-8")
 
-    def test_default_window_resolution_is_1280x720(self):
+    def test_default_window_resolution_is_1600x900(self):
         r = self.run_gshot(str(self.scenario), str(self.tmp / "shots"))
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertRegex(self.argv_seen(), r"--resolution 1280x720\b")
+        self.assertRegex(self.argv_seen(), r"--resolution 1600x900\b")
 
     def test_gshot_size_overrides_window_resolution(self):
         env = dict(self.env, GSHOT_SIZE="640x360")
@@ -77,7 +77,7 @@ class GshotSizeTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         seen = self.argv_seen()
         self.assertRegex(seen, r"--resolution 640x360\b")
-        self.assertNotRegex(seen, r"--resolution 1280x720\b")
+        self.assertNotRegex(seen, r"--resolution 1600x900\b")
 
     def test_uppercase_gshot_size_accepted(self):
         env = dict(self.env, GSHOT_SIZE="640X360")
@@ -88,7 +88,7 @@ class GshotSizeTest(unittest.TestCase):
     def test_invalid_gshot_size_rejected_before_godot_launches(self):
         # An invalid GSHOT_SIZE must not reach Godot (--resolution would exit 1 with no
         # ERROR line): gshot itself rejects it with ERROR + exit 3. Empty/unset keeps the
-        # 1280x720 default.
+        # 1600x900 default.
         for bad in ("bad", "0x720", "1280x", "1280x720x1"):
             env = dict(self.env, GSHOT_SIZE=bad)
             r = self.run_gshot(str(self.scenario), str(self.tmp / "shots"), env=env)
@@ -120,9 +120,9 @@ class GshotSizeTest(unittest.TestCase):
 
     def test_driver_forces_content_scale_and_validates_shot_size(self):
         src = DRIVER.read_text(encoding="utf-8")
-        # GSHOT_SIZE is parsed with a 1280x720 default ...
+        # GSHOT_SIZE is parsed with a 1600x900 default ...
         self.assertRegex(src, r'GSHOT_SIZE')
-        self.assertIn('"1280x720"', src)
+        self.assertIn('"1600x900"', src)
         # ... and forced on the root content scale before scenes load (perf_probe pattern).
         self.assertIn("Window.CONTENT_SCALE_MODE_VIEWPORT", src)
         self.assertIn("Window.CONTENT_SCALE_ASPECT_IGNORE", src)

@@ -5,7 +5,7 @@
 # Speed: the hidden Hyprland window gets no frame callbacks, so vsync would pin Godot at ~1 fps. gshot always passes --disable-vsync.
 #   default: real time, capped at 60 fps.   GSHOT_FAST=1: --fixed-fps 60 uncapped, game time runs many times faster than wall time (long bot runs).
 #   GSHOT_GODOT_FLAGS="...": extra Godot flags.
-# Size: every shot is saved at GSHOT_SIZE (default 1280x720) whatever size the hidden window is given:
+# Size: every shot is saved at GSHOT_SIZE (default 1600x900) whatever size the hidden window is given:
 #   tools/gshot_driver.gd forces the root content scale to that size and exits 3 if a shot would not match.
 #   The window hint (--resolution) follows GSHOT_SIZE too. An invalid GSHOT_SIZE (not WxH, non-positive)
 #   is rejected here with an ERROR line + exit 3, never passed through to Godot.
@@ -35,9 +35,9 @@ cleanup(){ [ -n "$GPID" ] && kill -9 "$GPID" 2>/dev/null; sleep 0.3
   rm -f "$LOG"; }
 trap cleanup EXIT
 if [ "${GSHOT_FAST:-0}" = "1" ]; then SPEED="--disable-vsync --fixed-fps 60"; else SPEED="--disable-vsync --max-fps 60"; fi
-SIZE="${GSHOT_SIZE:-1280x720}"
+SIZE="${GSHOT_SIZE:-1600x900}"
 if [[ "$SIZE" =~ ^([0-9]+)[xX]([0-9]+)$ ]] && [ "${BASH_REMATCH[1]}" -gt 0 ] && [ "${BASH_REMATCH[2]}" -gt 0 ]; then :; else
-  echo "ERROR: GSHOT_SIZE '$SIZE' must be WxH with positive numbers (e.g. 1280x720)" >&2; exit 3
+  echo "ERROR: GSHOT_SIZE '$SIZE' must be WxH with positive numbers (e.g. 1600x900)" >&2; exit 3
 fi
 godot --path "$ROOT" --resolution "$SIZE" $SPEED ${GSHOT_GODOT_FLAGS:-} -- "$SC" "$OUT" >"$LOG" 2>&1 &
 GPID=$!
