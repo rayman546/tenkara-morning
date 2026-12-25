@@ -874,7 +874,15 @@ func apply_daylight(hour: float) -> void:
 		sun.light_color = _base_sun_color * (d["sun_color"] as Color)
 		sun.light_energy = float(_look.get("sun_energy", 2.0)) * float(d["sun_energy"])
 		env.ambient_light_color = _base_amb_color * (d["ambient_color"] as Color)
-		env.ambient_light_energy = float(_look.get("ambient_energy", 0.8)) * float(d["ambient_energy"])
+		# Base ambient energy: look "ambient_energy", or — when the look carries
+		# the optional per-area key "ambient_energy_night" — lerpf toward the
+		# night value with moon_glow_at(hour) (0 by day, 1 at night, ramps at
+		# dusk and dawn), so an area can lift its day ambient without lifting
+		# its night (heron-shade-fix). No default: absent key = unchanged.
+		var base_amb := float(_look.get("ambient_energy", 0.8))
+		if _look.has("ambient_energy_night"):
+			base_amb = lerpf(base_amb, float(_look.get("ambient_energy_night")), moon_glow_at(hour))
+		env.ambient_light_energy = base_amb * float(d["ambient_energy"])
 	_capture_weather_base()
 
 
