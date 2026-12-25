@@ -19,7 +19,7 @@ Frames in `shots/small-fixes-1224/`:
 ## What I see per frame
 
 - **tp_0800.png (Cloudstep Pool 08:00):** stone-terraced pond with a wooden footbridge centre-frame,
-  god rays from upper right, grass/reed band at the bottom. The angler (orange vest, red cap) stands
+  god rays from upper right, grass/reed band at the bottom. The angler (tan wide-brim hat, olive-brown vest, orange-tan trousers) stands
   clearly visible on the near bank in front of the bridge, full body in frame. **The angler IS visible
   at Cloudstep Pool.**
 - **tp_1700.png (Cloudstep Pool 17:00):** same layout in dusk light, warm rim light on the bridge and
@@ -34,8 +34,8 @@ Frames in `shots/small-fixes-1224/`:
 - **reed_marsh_0800.png (Heron Reach 08:00):** reed beds, stone islands, wooden bridge centre; the angler
   stands clearly visible on the near bank in front of the bridge (same spot as Cloudstep). The ground
   edge is closed: grass tufts and reeds run to the bottom, left and right frame edges with no void gap.
-  The north-east (upper-right) corner IS still near-black at 08:00: it is dark tree canopy (measured mean
-  luminance ~13, ~80% of pixels <20), not a void — the lit stone wall, reed islands and ray light sit
+  The north-east (upper-right) corner IS still near-black at 08:00: dark canopy clumps over a near-black background (measured mean
+  luminance ~13, ~80% of pixels <20), which can still read as a hole; the lit stone wall, reed islands and ray light sit
   below the corner, not in it.
 - **reed_marsh_1700.png (Heron Reach 17:00):** dusk; ground edge still closed at bottom/left (dark grass
   to the frame edge, no void). The north-east corner is also dark canopy at the very corner, with the
@@ -52,13 +52,13 @@ Frames in `shots/small-fixes-1224/`:
 - **Is the ground edge closed at Heron Reach?** Yes — at both hours the ground plane closes against the
   frame edges (grass/reeds to the bottom and sides); no void gap seen.
 - **Is Heron Reach's north-east corner still near-black at 08:00?** Yes — the upper-right corner itself
-  is near-black at 08:00 (and at 17:00). It is dark tree canopy, not a void; the lit stone wall and ray
+  is near-black at 08:00 (and at 17:00). It shows dark canopy but can read as a hole; the lit stone wall and ray
   light sit below the corner in both frames.
 
 ## Flaws (reported, not fixed)
 
 - Heron Reach north-east corner is near-black dark canopy at both hours (mean luminance ~13 at 08:00,
-  ~80% of pixels <20); it is tree shade, not a void, but it still reads as a dead corner against the lit
+  ~80% of pixels <20); it still reads as a dead corner against the lit
   wall below.
 - 17:00 frames are overall very dark (reed_marsh_1700 loses most of the left half to shade; the near-black
   upper-left of reed_marsh_1700 reads as a void-like patch even though it is canopy).
