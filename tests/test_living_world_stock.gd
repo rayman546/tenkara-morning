@@ -7,7 +7,7 @@ extends RefCounted
 # script error. No await anywhere.
 
 const AREAS_DIR := "res://data/areas"
-const TROPHY_IDS := ["fish_char_trophy_t3", "fish_koi_trophy_t4"]
+const TROPHY_IDS := ["fish_char_trophy_t3", "fish_koi_trophy_t4", "fish_biwa_catfish_trophy_t4", "fish_kunimasu_trophy_t4"]
 # Approved starting stock (roster doc, tol 0.001). Trophies keep the
 # trophy-window rule and stay out of species_stock.
 const STREAM_STOCK := {
