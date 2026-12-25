@@ -1,15 +1,101 @@
 # zone-perf-audit — per-zone frame period (CPU+GPU sync, ms) / draw calls / prims (perf-probe, 2026-12-24, rev 3)
 
+## Rev 6 — the render target really is 2560x1440 now (true-1440p job): the Rev 1–5 "passes" are void
+
+**The root render target of the old probe was never 2560x1440 on this desktop: it measured
+936x501** while Hyprland reported a 2560x1440 window. Rev 1 to Rev 5 did not record their render
+size, so every "at 2560x1440" claim in those sections — and their "within all gates" 12 ms
+conclusions — are **void**: the numbers were measured at 936x501, not at 2560x1440. The old tables
+below are kept as history only.
+
+Fix: `tools/perf_probe.gd` now forces the render target independent of the window before any scene
+loads (`root.content_scale_mode = VIEWPORT`, `content_scale_aspect = IGNORE`,
+`content_scale_size =` target; target from env `PERF_SIZE` 'WxH', default 2560x1440), reads
+`root.get_texture().get_size()` after warm-up and again after sampling, and on mismatch prints an
+ERROR line naming both sizes, does not report that zone, and exits non-zero. `render_w`/`render_h`
+(measured size) are in PROBE_JSON, `render=WxH` in the PERF line, and a render size column in the
+markdown table. SubViewport measurement now uses `render_target_update_mode != UPDATE_DISABLED`
+(SubViewport is not a CanvasItem/Node3D and has no `is_visible_in_tree()`).
+
+Three full six-zone runs at the default size (logs `.crew-scratch/rev6-run1..3.log`, scratch).
+**Measured render size: 2560x1440 in every zone-run** (verified by the probe itself). GPU ms
+avg/p95 per run:
+
+| zone | render | run 1 gpu avg/p95 | run 2 gpu avg/p95 | run 3 gpu avg/p95 | exceeds 12 ms? |
+|---|---|---|---|---|---|
+| terraced_pool | 2560x1440 | 33.19 / 33.40 | 32.69 / 33.06 | 33.34 / 33.97 | **yes, all 3 runs** |
+| reed_marsh | 2560x1440 | 34.06 / 35.35 | 33.93 / 35.03 | 34.56 / 35.49 | **yes, all 3 runs** |
+| cascade_steps | 2560x1440 | 31.07 / 32.25 | 30.89 / 31.15 | 30.80 / 31.13 | **yes, all 3 runs** |
+| stream2 | 2560x1440 | 25.72 / 26.00 | 25.73 / 26.04 | 25.57 / 25.66 | **yes, all 3 runs** |
+| circumference_pond | 2560x1440 | 27.81 / 28.17 | 27.76 / 27.90 | 27.69 / 27.74 | **yes, all 3 runs** |
+| town | 2560x1440 | 26.56 / 26.65 | 26.57 / 26.63 | 26.66 / 26.85 | **yes, all 3 runs** |
+
+**All six zones exceed the 12 ms GPU gate in all three runs** (every zone-run printed `GATE <zone>:
+HARD gpu_ms_p95 > 12`; p95 range 25.66–35.49 ms). That is the honest result at the real 2560x1440
+render target — the game, the gate, the warm-up and the size were NOT tuned to make it pass.
+
+**GPU sharing state:** the language model was loaded on the same GPU with nearly all VRAM in use
+during these runs, so a run with the model server stopped is still needed before drawing any
+final conclusion about the 12 ms gate.
+
+## Rev 5 — real GPU milliseconds (gpu-timestamps job, 2026-12-24): the 12 ms gate is now judged on GPU ms p95
+
+`tools/perf_probe.gd` now enables `RenderingServer.viewport_set_measure_render_time()` on
+`root.get_viewport_rid()` before warm-up and reads
+`viewport_get_measured_render_time_gpu()` / `viewport_get_measured_render_time_cpu()` per sample
+(read only after warm-up; zeros ignored, since results lag a frame or more; if every GPU sample
+were 0 the probe would print an ERROR line and exit non-zero rather than pass on 0). Visible
+`SubViewport`s would also be enabled and summed — **the current game scenes contain none**, so
+only the root viewport is measured today. The **HARD 12 ms gate (DESIGN.md "Budgets") is judged
+on `gpu_ms_p95`**; the old frame-period (CPU+GPU sync) numbers are kept as an informational flag
+only. New keys: `gpu_ms_avg`, `gpu_ms_p95`, `cpu_render_ms_avg`, `cpu_render_ms_p95` in
+PROBE_JSON, the PERF line and the table. The false "Godot 4 exposes no native GPU timestamps"
+claim was removed from both tool files.
+
+Three full six-zone runs (2560x1440, warm-up 60, 30 samples; logs
+`.crew-scratch/gpu-audit-run1..3.log`, scratch). GPU ms avg/p95 per run:
+
+| zone | run 1 gpu avg/p95 | run 2 gpu avg/p95 | run 3 gpu avg/p95 | cpu render p95 (r1/r2/r3) | frame period p95 r1/r2/r3 (info) | headroom vs 12 ms (12 − max p95) |
+|---|---|---|---|---|---|---:|
+| terraced_pool | 8.27 / 8.41 | 8.30 / 8.42 | 8.37 / 8.47 | 1.23 / 1.08 / 1.39 | 8.55 / 8.53 / 8.59 | 3.53 ms |
+| reed_marsh | 8.13 / 8.25 | 8.15 / 8.28 | 8.20 / 8.32 | 1.10 / 1.44 / 1.11 | 8.41 / 8.47 / 8.54 | 3.68 ms |
+| cascade_steps | 7.81 / 7.92 | 7.81 / 7.93 | 7.83 / 7.94 | 0.64 / 0.54 / 0.64 | 7.97 / 8.00 / 8.10 | 4.06 ms |
+| stream2 | 5.66 / 5.78 | 5.68 / 5.83 | 5.69 / 5.87 | 0.40 / 0.40 / 0.52 | 5.86 / 5.84 / 5.91 | 6.13 ms |
+| circumference_pond | 7.08 / 7.21 | 7.13 / 7.25 | 7.10 / 7.22 | 0.50 / 0.48 / 0.28 | 7.32 / 7.35 / 7.28 | 4.75 ms |
+| town | 10.28 / 10.40 | 10.32 / 10.42 | 10.35 / 10.46 | 0.50 / 0.51 / 0.50 | 10.45 / 10.52 / 10.55 | **1.54 ms** |
+
+Every zone printed `GATE <zone>: within all gates` in all three runs (max p95 10.46 ms < 12 ms;
+draw calls max 243 < 450; 1 shadowed sun + 0 local everywhere). **No spikes in these 18
+zone-runs** — nothing dropped. **Tightest zone: town** (gpu p95 10.40–10.46 ms, only ~1.54 ms /
+~12.8% of the 12 ms gate unused, ~87% used), then terraced_pool and reed_marsh at ~8.4 ms p95
+(~3.6 ms headroom). stream2 is the loosest (5.78–5.87 ms p95, ~6.1 ms headroom). CPU render time
+is tiny everywhere (<= 1.44 ms p95): at 1440p the frame is GPU-bound, as DESIGN assumes.
+
+**Superseded:** the frame-period (CPU+GPU sync) p95 numbers in the sections below (passes 1–9,
+rev-4 verification) are superseded **for the GPU gate** — they measured wall time between
+`force_sync()` sample points, not GPU time; keep them as history/informational only. Note the
+real GPU ms here run higher than the old frame-period numbers (e.g. town ~10.4 vs 7.2–8.5 ms;
+terraced ~8.4 vs ~4.0). **Rev 6 correction:** the frame-period metric does NOT understate GPU
+cost — the old probe and the new probe give the same frame period on the same build (terraced_pool
+about 8.5 ms avg with both). The cause of the lower morning numbers (passes 1–9 / Rev 1–4) is not
+established; Rev 6 shows those runs rendered at 936x501, not 2560x1440.
+
+**GPU sharing state:** the local language-model server (`strata-qwen4swift-256k-vision`, :8083,
+VRAM-resident) shares this GPU and was running throughout all three runs; no other inference
+load was issued during them (the probe runs were the only GPU work besides this session), i.e.
+it was effectively idle apart from its resident VRAM. If town's ~1.5 ms headroom becomes a
+problem, re-measure with the model server stopped before concluding anything.
+
 `tools/perf-probe` (script `tools/perf_probe.gd`) loads each area scene in the real windowed
 Forward+ renderer at 2560x1440 (RX 6700 XT, Ryzen 5 3600, Tomato), clock frozen at 08:00
 (`Clock.hour = 8.0`, `Clock.paused`), weather forced `clear` (`Weather.set_override`), vsync
 off. Per zone: **60 warm-up frames — orchestrator-approved** (cold-start exclusion: shader
 compiles + GPU clock ramp; default `PERF_WARMUP=60`), then 30 sampled frames (`PERF_SAMPLES=30`).
 Reported per zone: **frame period (CPU+GPU sync, ms)** avg/p95 — wall time between consecutive
-`RenderingServer.force_sync()` sample points. **Note:** Godot 4 exposes no native GPU timestamp
-query from GDScript, so this is NOT a measurement of pure GPU time and is not claimed to "drain
-the GPU"; it is the frame period under a forced command-queue sync (CPU work + sync wait
-combined). Also `RENDER_TOTAL_DRAW_CALLS_IN_FRAME` avg/max, `RENDER_TOTAL_PRIMITIVES_IN_FRAME`
+`RenderingServer.force_sync()` sample points. This is the frame period under a forced command-queue sync (CPU work + sync
+wait combined), not pure GPU time. *(Superseded: the old claim that "Godot 4 exposes no native
+GPU timestamp query from GDScript" was false — see Rev 5 above; GPU time is now measured with
+`viewport_get_measured_render_time_gpu()` and the 12 ms gate is judged on it.)* Also `RENDER_TOTAL_DRAW_CALLS_IN_FRAME` avg/max, `RENDER_TOTAL_PRIMITIVES_IN_FRAME`
 avg/max (incl. shadow cascades), `RENDER_TOTAL_OBJECTS_IN_FRAME` avg/max, shadowed sun and
 shadowed local light counts (separate; rev 3 fix: checked with `is_visible_in_tree()`, not the
 raw `visible` flag), and unique scene triangles summed over visible `MeshInstance3D` /
