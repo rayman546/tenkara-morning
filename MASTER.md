@@ -6,6 +6,14 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-24 21:1x (`perf-gpu-time` MERGED; the 12 ms gate FAILS in every zone at real 1440p; orchestrator: Claude)
+- **Built (2/2, attempt 1, both APPROVE by `cloud`):** `tools/perf-probe` reads real GPU timers, forces its render size (`PERF_SIZE`, default 2560x1440), and refuses to report a zone rendered at any other size.
+- **The old probe asked for 2560x1440 and never checked. The one time it was checked, it rendered 936x501.** Every earlier 12 ms pass is void, including "huge headroom" in the 10:0x entry below.
+- **Real 2560x1440, GPU p95, worst of 3 runs:** reed_marsh 35.49 ms, terraced_pool 33.97, cascade_steps 32.25, circumference_pond 28.17, town 26.85, stream2 26.04. Draw calls and shadow lights still pass.
+- **Not a regression:** the 10:41 build, the `edge-transitions` build and `main` measure within about 0.7 ms of each other with the same probe.
+- **Caveat:** Qwen4 was idle but held nearly all VRAM. `launch.sh` stops it for play, so a run without it is still owed.
+- **Waiting on Topher:** the target resolution, and an OK to stop Qwen4 for that run. The AA shootout waits for frame time to spend.
+
 ## 2026-12-24 18:5x (`suite-green` MERGED & PUSHED to `main`, suite 901/0; orchestrator: Claude)
 - **Found on takeover:** the last full-suite count on record was 831/0, five milestones ago. It was really 898/2. Neither was a game bug: `test_scene_budgets` still demanded the retired 1M-triangle wording, and `test_rock_shader` read Heron Reach's look left behind by `test_reed_marsh` (`SceneLook._area_look` is static).
 - **Built (2/2, attempt 1, both APPROVE by `cloud`):** budget test follows the revised DESIGN gates; rock test clears and restores the area look, plus a new test that per-area overrides reach `rock_material()`.
@@ -25,7 +33,7 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 
 ## 2026-12-24 10:0x (`zone-perf-audit` MERGED & PUSHED to `main`; overnight wrap-up; orchestrator: Antigravity)
 - **Built (`perf-probe`, `perf-probe-fix`, `batch-drawcalls` — cloud review enabled & APPROVE on `batch-drawcalls`):** `tools/perf-probe` + `tools/perf_probe.gd` measuring 2560x1440 Forward+ frame period (CPU+GPU sync ms), draw calls, rendered prims, objects, shadow-light counts, and unique scene tris across all 6 zones; `tests/test_zone_perf_config.gd` regression test; full report `docs/art/look-notes/zone-perf-audit.md` (two prose lines from `cloud`'s `perf-probe-fix` review corrected on merge).
-- **Measured headroom at 2560x1440 (RX 6700 XT, 60-frame warmup, pass 9):** EVERY zone clears both hard gates with huge headroom (`DESIGN.md` revised): `terraced_pool` 239 draw calls / 660k unique tris / 2.16M rendered prims; `reed_marsh` 222 / 573k / 1.99M; `cascade_steps` 197 / 304k / 1.17M; `stream2` 180 / 57k / 0.20M; `circumference_pond` 111 / 149k / 0.60M; `town` 151 / 529k / 0.89M; 1 shadowed sun + 0 local shadowed lights everywhere. No geometry stripping or flora batching needed yet.
+- **[VOID for the 12 ms gate, see 21:1x: render size was never checked]** Measured headroom at 2560x1440 (RX 6700 XT, 60-frame warmup, pass 9): EVERY zone clears both hard gates with huge headroom (`DESIGN.md` revised): `terraced_pool` 239 draw calls / 660k unique tris / 2.16M rendered prims; `reed_marsh` 222 / 573k / 1.99M; `cascade_steps` 197 / 304k / 1.17M; `stream2` 180 / 57k / 0.20M; `circumference_pond` 111 / 149k / 0.60M; `town` 151 / 529k / 0.89M; 1 shadowed sun + 0 local shadowed lights everywhere. No geometry stripping or flora batching needed yet.
 - **Crew tooling fixes shipped in `~/Projects/crew`:** `80b0006` (fail fast on SSH errors with stderr; force crew-only `--thinking high`), `8a6b61b` (match model ID in `server_modalities()` fixing false OpenRouter no-vision warning — `cloud` and `tomato` both report `['text', 'image']`).
 - **Pre-staged & lint-clean (`0 errors`, `review: true` on every job), NOT yet run:** `crew/queue/edge-transitions/` (4 jobs: `TransitionManager` with `MAX_IN_FLIGHT=2`, `exits[]` schema, 3-state walk-off guard, rendered smoke) and `crew/queue/atmosphere-falls/` (5 jobs: rock highlight/wetness, additive god rays, curved waterfall crests + two-sheet parallax + boil foam, localized `FogVolume` + dapple, proof frames).
 - **Waiting on Topher:** Moonlight playtest notes on `water-rework` / `water-rework-r2`; go-ahead to launch `edge-transitions` and `atmosphere-falls`; earlier open decisions (camera pitch, casts outside lanes, trophies, unreachable pockets).

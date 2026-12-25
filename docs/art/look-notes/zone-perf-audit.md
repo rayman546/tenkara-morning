@@ -2,11 +2,10 @@
 
 ## Rev 6 — the render target really is 2560x1440 now (true-1440p job): the Rev 1–5 "passes" are void
 
-**The root render target of the old probe was never 2560x1440 on this desktop: it measured
-936x501** while Hyprland reported a 2560x1440 window. Rev 1 to Rev 5 did not record their render
+**The old probe did not guarantee 2560x1440. The one time its render target was checked, it was
+936x501**, while Hyprland reported a 2560x1440 window. Rev 1 to Rev 5 did not record their render
 size, so every "at 2560x1440" claim in those sections — and their "within all gates" 12 ms
-conclusions — are **void**: the numbers were measured at 936x501, not at 2560x1440. The old tables
-below are kept as history only.
+conclusions — are **void**. Their real size is unknown. The old tables below are kept as history only.
 
 Fix: `tools/perf_probe.gd` now forces the render target independent of the window before any scene
 loads (`root.content_scale_mode = VIEWPORT`, `content_scale_aspect = IGNORE`,
@@ -78,7 +77,7 @@ real GPU ms here run higher than the old frame-period numbers (e.g. town ~10.4 v
 terraced ~8.4 vs ~4.0). **Rev 6 correction:** the frame-period metric does NOT understate GPU
 cost — the old probe and the new probe give the same frame period on the same build (terraced_pool
 about 8.5 ms avg with both). The cause of the lower morning numbers (passes 1–9 / Rev 1–4) is not
-established; Rev 6 shows those runs rendered at 936x501, not 2560x1440.
+established; those runs never recorded their render size.
 
 **GPU sharing state:** the local language-model server (`strata-qwen4swift-256k-vision`, :8083,
 VRAM-resident) shares this GPU and was running throughout all three runs; no other inference
