@@ -6,9 +6,10 @@ Trophies now get their own roll (`trophy_bite_share: 0.03` in `data/tuning.json`
 Falls carries the Gogi. Re-measured with `tools/bite_sim.gd` (1400 picks per point; the RNG seed is
 now derived per point as `hash([base seed, area, season, day, hour])`, so every point draws an
 independent sequence and a re-run with the same base seed replays identically; an optional base-seed
-override goes after `--`). Sampled at hours 5.5 and 20.0, which between them sit inside every
-trophy window (inclusive ends: Gogi spring 17:00–20:00 is covered by the 20.0 h point), and the
-sparsest window gets 4,200 in-window picks
+override goes after `--`). Sampled at hours 5.5, 13.0 and 20.0: 5.5 and 20.0 sit inside every
+trophy window (inclusive ends: Gogi spring 17:00–20:00 is covered by the 20.0 h point) while 13.0
+adds midday coverage inside circumference_pond's 05:00–20:00 window, so no part of the open day is
+unsampled. The sparsest window gets 4,200 in-window picks
 (one hour x 3 days), enough to measure a 3% rate to about half a percentage point.
 
 The first measurement repeated one sample: the tool re-seeded the same `FIXED_SEED` at every point,
@@ -18,8 +19,8 @@ rates, one run of the per-point-seeded tool (base seed 20261225; closed windows 
 | Trophy | Water | Season | In-window picks | Rate |
 |---|---|---|---:|---:|
 | Old Cedar Char | stream2 (Cedar Brook) | autumn | 127 / 4,200 | 3.02% |
-| Golden Pond Koi | circumference_pond | spring | 243 / 8,400 | 2.89% |
-| Golden Pond Koi | circumference_pond | autumn | 241 / 8,400 | 2.87% |
+| Golden Pond Koi | circumference_pond | spring | 379 / 12,600 | 3.01% |
+| Golden Pond Koi | circumference_pond | autumn | 367 / 12,600 | 2.91% |
 | Gogi | cascade_steps (Stairstep Falls) | spring | 139 / 4,200 | 3.31% |
 | Lake Biwa Giant Catfish | reed_marsh (Heron Reach) | spring | 124 / 4,200 | 2.95% |
 | Lake Biwa Giant Catfish | reed_marsh (Heron Reach) | autumn | 133 / 4,200 | 3.17% |
@@ -30,9 +31,9 @@ trophy window is closed in that season, not because the roll changed. The earlie
 measurement (218,400 in-window picks, 6,544 trophy picks, 3.00% overall) is kept as the reference
 value for the tuned rate.
 
-New stock shares: no species went above 40% or to zero in any area-season, so no share table is
-listed here. The highest single share in the run is Kajika Sculpin at 26.37% (cascade_steps,
-spring).
+New stock shares: no species went above 40% or to zero in any area-season (checked across the 5.5,
+13.0 and 20.0 h points), so no share table is listed here. The highest single share in the run is
+Kajika Sculpin at 25.82% (cascade_steps, spring).
 
 Everything below was measured before the trophy roll change; kept as-is for reference.
 

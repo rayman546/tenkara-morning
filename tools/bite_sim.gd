@@ -18,11 +18,12 @@ const FIXED_SEED := 20261225
 const AREAS := ["stream2", "circumference_pond", "cascade_steps", "reed_marsh", "terraced_pool"]
 const SEASONS := ["spring", "autumn"]
 const DAYS := [3, 8, 13]
-# Two hours cover every trophy window (inclusive ends): 5.5 sits inside the
-# 05:00-08:00 windows, 20.0 inside 17:00-20:00 and 20:00-24:00. Fewer points
-# keep the whole run near two minutes while the sparsest window still gets
-# 1 hour x 3 days x 1400 = 4200 in-window picks (floor: 4000).
-const HOURS := [5.5, 20.0]
+# Three hours cover every trophy window (inclusive ends): 5.5 sits inside the
+# 05:00-08:00 windows, 20.0 inside 17:00-20:00 and 20:00-24:00, and 13.0
+# samples midday (inside circumference_pond's 05:00-20:00 window). The
+# sparsest window still gets 1 hour x 3 days x 1400 = 4200 in-window picks
+# (floor: 4000).
+const HOURS := [5.5, 13.0, 20.0]
 
 var _elapsed: float = 0.0
 var _done: bool = false
