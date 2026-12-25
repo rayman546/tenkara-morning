@@ -21,6 +21,17 @@ listed here. The highest single share in the run is Kajika Sculpin at 27.75% (ca
 spring); the old closed-window zeros (Kunimasu autumn, Old Cedar Char spring) are still zero picks
 because the trophy window is closed in that season, not because the roll changed.
 
+**Orchestrator correction.** The identical 3.50% in every row is one sample of 1,400 rolls counted again and again: the tool re-seeds with the same number at every point, so its precision claim above is wrong. Measured again with a different seed per point (four runs, 218,400 in-window picks):
+
+| Trophy | Picks | In-window rate |
+|---|---:|---:|
+| Old Cedar Char | 470 / 16,800 | 2.80% |
+| Golden Pond Koi | 4,044 / 134,400 | 3.01% |
+| Gogi | 533 / 16,800 | 3.17% |
+| Lake Biwa Giant Catfish | 975 / 33,600 | 2.90% |
+| Kunimasu | 522 / 16,800 | 3.11% |
+| All | 6,544 / 218,400 | 3.00% |
+
 Everything below was measured before the trophy roll change; kept as-is for reference.
 
 Status: measured 2026-12-25 by `tools/bite_sim.gd` (headless, `godot --headless --path . -s tools/bite_sim.gd`). Every number below is the real output of `Fishing._pick_natural_species`, not an estimate. It prints one JSON line per area and season.

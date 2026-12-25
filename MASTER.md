@@ -6,6 +6,13 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-25 16:0x (`trophies-and-shade` MERGED; rarer trophies, Gogi, spot names, Heron's hillside; orchestrator: Claude)
+- **Trophy rarity (Topher approved about 3%):** an active trophy has its own roll, `trophy_bite_share` 0.03 in `data/tuning.json`, before the normal draw. Stock and species count no longer change it. Measured 3.00% over 218,400 in-window picks. No pity timer or cooldown: the 2026-12-25 research doc suggests both plus 6 to 8% for short windows; Topher decides after a playtest.
+- **Gogi:** Stairstep Falls trophy, spring 17:00-20:00. **Stand-in sprite** (near copy of the Iwana); Topher redraws it later under the same file name. 39 species.
+- **Spot names:** the three new zones have their own (table in `docs/design/2026-12-25-zone-ecology.md`). Lane ids unchanged.
+- **Heron Reach hillside FIXED:** the cause was `ambient_energy` 0.06. It is now 0.7 by day, with a new optional look key `ambient_energy_night` (0.06) that follows `moon_glow`, so night looks as before. Areas without the key are unchanged. Note: `docs/art/look-notes/heron-shade.md`.
+- **Known:** `tools/bite_sim.gd` re-seeds every point with the same number, so its trophy rates are one repeated sample. Fix queued next.
+
 ## 2026-12-25 01:0x (`zone-ecology` MERGED; every water now has its own fish; orchestrator: Claude)
 - **Built (4 jobs + 2 fix-ups; code and data all APPROVE by `cloud`, the simulation report accepted by the orchestrator after wording fixes):** Heron Reach, Stairstep Falls and Cloudstep Pool have their own `ecology_id`, stock and hatches (they used to drain the pond's stock); five new species with Topher's art (38 total); trophies Lake Biwa Giant Catfish (Heron Reach, 20:00-24:00) and Kunimasu (Cloudstep Pool, spring 05:00-08:00). Spec `docs/design/2026-12-25-zone-ecology.md`.
 - **NPC facts:** a new test holds the live NPCs to true fish and insects for every water; no script change was needed.
