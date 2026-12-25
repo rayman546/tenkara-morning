@@ -14,6 +14,15 @@
     "min_z": -9.5,
     "max_z": 14.0
   },
+  "edge_apron": {
+    "metres": 12.0,
+    "sides": [
+      "w",
+      "e",
+      "s"
+    ],
+    "tile": "tp_grass_top.png"
+  },
   "terrain": {
     "model": "res://game/assets/models/reed_marsh_terrain.glb",
     "height": "res://data/areas/reed_marsh_height.json",
