@@ -3,11 +3,11 @@
 ## What changed
 
 `tools/gshot`, `tools/gshot_driver.gd` and `tools/tests/test_gshot_size.py` now default
-every gshot shot to **1600x900** (the 2026-12-24 attempt defaulted to 1280x720 — wrong:
+every gshot shot to **1600x900** (the first attempt defaulted to 1280x720 — wrong:
 every consumer of gshot PNGs expects 1600x900, and gshot itself was 1600x900 before the
 hidden window started being resized). `GSHOT_SIZE=WxH` still overrides the default.
 
-The mechanism from the 2026-12-24 attempt is kept unchanged: `gshot_driver.gd` forces the
+The mechanism from the first attempt is kept unchanged: `gshot_driver.gd` forces the
 root content scale (`content_scale_mode` VIEWPORT, `content_scale_aspect` IGNORE,
 `content_scale_size` = target, initial `_shot_size` 1600x900) in `_ready()` BEFORE any
 scene loads, so frames are exactly the target whatever size the hidden Hyprland window is
@@ -20,9 +20,9 @@ content scale forces the render target.
 
 ## The earlier 1280x720 attempt (superseded)
 
-Everything below labelled *1280x720 attempt* is about the 2026-12-24 job only: its
+Everything below labelled *1280x720 attempt* is about the first job only: its
 1280x720 default size row, its frames, and its asks of consumers outside that job. Those asks are withdrawn — at the 1600x900 default no consumer needs any change
-(see below). The 2026-12-24 note text is not restated here except where it explains
+(see below). The first note's text is not restated here except where it explains
 history.
 
 ## Sizes (measured)
@@ -30,7 +30,7 @@ history.
 | run | size |
 |---|---|
 | before (936x501 trap, December) | reed_marsh_0800.png 936x501, cascade_steps_0800.png 936x501 |
-| 1280x720 attempt default (2026-12-24) | 1280x720 |
+| 1280x720 attempt default (superseded) | 1280x720 |
 | this job, default | reed_marsh_0800.png 1600x900, cascade_steps_0800.png 1600x900 |
 | this job, `GSHOT_SIZE=1280x720` | reed_marsh_0800.png 1280x720 (override still works end-to-end) |
 | golden render | golden_pond_idle.png 1600x900 |
@@ -73,8 +73,11 @@ then `tools/frame-diff tests/golden/look <scratch>`:
 
 - **No size line for any golden — the size error is gone.**
 - `golden_pond_idle.png`: mean 41.063 (tolerance max 0.25), changed px 1057200 (max
-  1500). A real picture change since the goldens (water/light rework after
-  2026-12-11/13); expected, reported, not treated as a failure. Goldens NOT updated.
+  1500). Orchestrator, after opening both frames: this is more than the water and light
+  rework. The new frame's clock reads 05:00 against the golden's 06:30, and its water
+  draws as a checkerboard. The scene is `pond.tscn`, the shelved Mirror Pond, which no
+  exit leads to, so it says nothing about the zones in play. Goldens NOT updated: all
+  four are obsolete and need replacing with frames of live zones.
 - `golden_stream_idle/drift`, `golden_hub_idle`: reported `missing` — their scenarios
   reference retired scenes (`game/scenes/stream.tscn`, `hub.tscn` no longer exist), so
   they could not be rendered at any size. Pre-existing staleness of the README/scenarios,
