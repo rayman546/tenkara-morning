@@ -1,0 +1,24 @@
+{
+  "id": "zone-ambience",
+  "title": "Give the three silent zones an ambience bed",
+  "size": "S",
+  "deps": [
+    "camera-lock"
+  ],
+  "owns": [
+    "game/scripts/audio/sfx.gd",
+    "tests/test_sfx.gd"
+  ],
+  "context": [
+    "research/audio.md"
+  ],
+  "brief": "sfx.gd AMBIENCE has no entry for reed_marsh, cascade_steps or terraced_pool, so those zones are silent.\n\n1. Test first: in tests/test_sfx.gd add a test that drives Sfx.set_ambience (the call sfx.gd itself makes with Game.current_area_id) for every area that has a file game/scenes/<id>.tscn among stream2, town, circumference_pond, reed_marsh, cascade_steps, terraced_pool, and asserts a looping stream is chosen. See it fail.\n2. Add reed_marsh -> amb_pond, cascade_steps -> amb_stream, terraced_pool -> amb_stream. These are placeholders. No new sound files, no buses, no crossfade, nothing else.",
+  "checks": [
+    "test:test_sfx.gd",
+    "grep -q 'reed_marsh' tests/test_sfx.gd",
+    "grep -E '^const AMBIENCE' game/scripts/audio/sfx.gd | grep reed_marsh | grep cascade_steps | grep -q terraced_pool"
+  ],
+  "worker": "tomato",
+  "review": true,
+  "max_attempts": 3
+}

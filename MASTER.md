@@ -13,6 +13,11 @@ Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/r
 - No playtest for now.
 - **Research read:** 12-26 visual regression (4 golden frames are dead; replace with live zones; FLIP optional) and 12-27 audio (verified in repo: Heron Reach, Stairstep Falls and Cloudstep Pool have no ambience).
 
+## 2026-12-27 (`heron-lock` approved; orchestrator: Claude)
+- **Approved:** camera lock at 45 deg tilt, ambience for the three silent zones, midnight level fix, Heron Reach working from both views. Queue `crew/queue/heron-lock/`.
+- **Topher: make it work, polish later.** Areas are not final; no finish passes until the meat and bones of the project is built.
+- **Music: generate with the Fantasi app on Tomato, between crew runs** (it needs the GPU). Ambience beds above are placeholders.
+
 ## 2026-12-25 17:5x (`hud-coins` + `hud-width` MERGED, suite 930/0; crew idle, queue empty; orchestrator: Claude)
 - **Coin counter no longer hidden by long hatch names.** The right strip takes only the width its text needs and the left strip ends 12 px before it. Status text shortens first, then hatch names. Coins, clock, weather and creel never shrink. Note: `docs/art/look-notes/hud-coins.md`.
 - **`hud-width` (follow-up):** the layout measures the viewport, not the window, so content scaling cannot hide the coins again.

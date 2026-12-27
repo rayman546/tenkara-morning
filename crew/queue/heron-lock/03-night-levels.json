@@ -1,0 +1,28 @@
+{
+  "id": "night-levels",
+  "title": "Stop midnight looking brighter than 9 PM",
+  "size": "M",
+  "vision": true,
+  "deps": [
+    "camera-lock"
+  ],
+  "owns": [
+    "data/daylight.json",
+    "tests/test_night_ambient.gd",
+    "tests/test_night_lighting.gd",
+    "docs/art/look-notes/night-levels.md"
+  ],
+  "context": [
+    "docs/art/look-notes/atmosphere-falls.md",
+    "tools/two-view"
+  ],
+  "brief": "00:00 frames are noticeably brighter than 21:00 ones. Likely causes, both in data/daylight.json: keyframes \"0\" and \"21.5\" have sun energy 0.12 while 20.5/20.75 have 0.06; and sun_path puts the moon higher near 2.0 than at 20.75. Measure first (the second check is the measurement: mean luminance of the walking frame at 00:00 must be 0.75x to 1.03x the 21:00 one), then change the fewest numbers in data/daylight.json that achieve it. Try keyframe sun energy first. No shader, scene or look.json changes; daytime keys (5.0 to 18) stay as they are.\n\nUpdate only assertions that pin the old numbers. Render 21:00 and 00:00 frames for reed_marsh and circumference_pond into shots/night-levels/, open them, and record the luminance numbers before and after plus what you see in docs/art/look-notes/night-levels.md. Night must stay readable: angler and water edge visible.",
+  "checks": [
+    "test:test_night_ambient.gd,test_night_lighting.gd,test_moon_glow.gd",
+    "rm -rf .crew-scratch/night && mkdir -p .crew-scratch/night && tools/two-view reed_marsh -5 5.5 .crew-scratch/night/h21 --hour 21 >/dev/null 2>&1 && tools/two-view reed_marsh -5 5.5 .crew-scratch/night/h00 --hour 0 >/dev/null 2>&1 && python3 -I -c \"from PIL import Image,ImageStat; m=lambda h: ImageStat.Stat(Image.open('.crew-scratch/night/'+h+'/reed_marsh_walk.png').convert('L')).mean[0]; a,b=m('h21'),m('h00'); print(a,b); assert b<=a*1.03 and b>=a*0.75\"",
+    "exists:docs/art/look-notes/night-levels.md"
+  ],
+  "worker": "tomato",
+  "review": true,
+  "max_attempts": 3
+}

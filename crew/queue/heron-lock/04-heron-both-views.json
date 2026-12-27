@@ -1,0 +1,31 @@
+{
+  "id": "heron-both-views",
+  "title": "Heron Reach works from both camera views",
+  "size": "L",
+  "vision": true,
+  "deps": [
+    "camera-lock",
+    "zone-ambience",
+    "night-levels"
+  ],
+  "owns": [
+    "data/areas/reed_marsh.json",
+    "tests/test_reed_marsh.gd",
+    "tests/test_edge_apron.gd",
+    "docs/art/look-notes/heron-lock-scenery.md"
+  ],
+  "context": [
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md#art-rules-both-views-all-fishable-waters",
+    "docs/art/look-notes/heron-lock-camera.md",
+    "tools/two-view"
+  ],
+  "brief": "Heron Reach must WORK from the walking view, mid-swing and the 45 degree fishing view. It is not being polished: the whole area gets reworked later. Data changes only (data/areas/reed_marsh.json): move, remove, rescale or add existing models and cards, apron settings.\n\nRender first: tools/two-view reed_marsh <x> <z> shots/heron-both-views/before/<name> at bank (-5,5.5), pier (-5,0) and two more spots on the east and south banks. Fix only these, in order:\n1. Void or floating edges visible in any frame.\n2. Anything covering the angler or the water being fished in mid or fishing frames (foreground blobs, railing, trees, signpost).\n3. The faint seam on the south apron.\n4. An upright card that plainly reads as a line from above, next to the water: swap for an existing clump model or remove it.\nDo not move lanes, spawn, exits, water rects or walk bounds, and do not change lights, look keys or shaders. Re-render into shots/heron-both-views/after/, open every frame, and write docs/art/look-notes/heron-lock-scenery.md with a section per problem: fixed, or not fixable in data (say what code or model it needs). Do not claim a frame you did not open.",
+  "checks": [
+    "suite",
+    "contains:docs/art/look-notes/heron-lock-scenery.md:seam",
+    "! git diff --quiet HEAD -- data/areas/reed_marsh.json || ! git diff --quiet $(git merge-base HEAD main) HEAD -- data/areas/reed_marsh.json"
+  ],
+  "worker": "tomato",
+  "review": true,
+  "max_attempts": 3
+}

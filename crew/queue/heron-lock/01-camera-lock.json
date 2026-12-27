@@ -1,0 +1,29 @@
+{
+  "id": "camera-lock",
+  "title": "Lock Heron Reach fishing view at 45 degrees with the tilted angler",
+  "size": "M",
+  "vision": true,
+  "deps": [],
+  "owns": [
+    "data/areas/reed_marsh.json",
+    "data/tuning.json",
+    "tests/test_two_view_camera.gd",
+    "tests/test_sprite_view_pitch.gd",
+    "docs/art/look-notes/heron-lock-camera.md"
+  ],
+  "context": [
+    "game/scripts/area_base.gd",
+    "tools/two-view",
+    "docs/design/2026-12-22-two-view-camera-fish-shadows.md",
+    "docs/art/look-notes/two-view-pitch.md"
+  ],
+  "brief": "Topher picked the fishing view: 45 degrees, sprite mode tilt.\n\n1. Test first: in tests/test_two_view_camera.gd add a test that reed_marsh.json camera.fishing.pitch_deg is 45 and Game.tuning fishing_sprite_mode is \"tilt\", and that the live angler on reed_marsh is tilted (not stretched) in the fishing view. See it fail.\n2. data/areas/reed_marsh.json: camera.fishing.pitch_deg 50.0 -> 45.0. Leave distance_m and fov.\n3. data/tuning.json: add \"fishing_sprite_mode\": \"tilt\".\n4. Update older assertions that relied on the stretch default or on 50 degrees: set the mode explicitly in tests that are about stretch. Do not delete coverage and do not change game code.\n5. Render: tools/two-view reed_marsh -5 5.5 shots/camera-lock/bank and tools/two-view reed_marsh -5 0 shots/camera-lock/pier. Open all six PNGs. In docs/art/look-notes/heron-lock-camera.md say for each what you see: angler clipping into scenery or water line, anything covering water or angler, void. Report only; do not fix scenery.",
+  "checks": [
+    "python3 -c \"import json; assert json.load(open('data/areas/reed_marsh.json'))['camera']['fishing']['pitch_deg']==45.0; assert json.load(open('data/tuning.json'))['fishing_sprite_mode']=='tilt'\"",
+    "test:test_two_view_camera.gd,test_sprite_view_pitch.gd,test_reed_marsh.gd",
+    "exists:docs/art/look-notes/heron-lock-camera.md"
+  ],
+  "worker": "tomato",
+  "review": true,
+  "max_attempts": 3
+}
