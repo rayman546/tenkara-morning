@@ -6,6 +6,13 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-27 (Topher: camera pitch is 45 deg; orchestrator: Claude)
+- **Camera pick: fishing view 45 deg.** Sprite mode taken as **tilt** (the recommendation he was given; he named only the angle, confirm with him). Not built yet. Unblocks the Heron Reach scenery pass.
+- **Qwen4 on Tomato upgraded** (Topher: significantly faster). No crew run on it yet.
+- **Swim strips for the six new fish:** collab session with Topher once the crew is running.
+- No playtest for now.
+- **Research read:** 12-26 visual regression (4 golden frames are dead; replace with live zones; FLIP optional) and 12-27 audio (verified in repo: Heron Reach, Stairstep Falls and Cloudstep Pool have no ambience).
+
 ## 2026-12-25 17:5x (`hud-coins` + `hud-width` MERGED, suite 930/0; crew idle, queue empty; orchestrator: Claude)
 - **Coin counter no longer hidden by long hatch names.** The right strip takes only the width its text needs and the left strip ends 12 px before it. Status text shortens first, then hatch names. Coins, clock, weather and creel never shrink. Note: `docs/art/look-notes/hud-coins.md`.
 - **`hud-width` (follow-up):** the layout measures the viewport, not the window, so content scaling cannot hide the coins again.
