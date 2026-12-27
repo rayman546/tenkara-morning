@@ -1,13 +1,14 @@
 extends RefCounted
 # Failing test: two-view camera (docs/design/2026-12-22-two-view-camera-fish-shadows.md).
-# Reed Marsh (Heron Reach) gains camera.fishing = {pitch_deg: 50, distance_m: 12, fov: 32};
+# Reed Marsh (Heron Reach) gains camera.fishing = {pitch_deg: 45, distance_m: 12, fov: 32};
 # AreaBase blends walk -> overhead fishing view when Fishing leaves IDLE, holds while IDLE
 # and the angler has not moved, releases on move or aim cancel, exposes
-# set_view_override(''|'walk'|'fishing'|'mid') + view_blend() -> 0..1, stretches the
-# angler sprite per frame via set_view_pitch(pitch, 'fishing_sprite_mode' default 'stretch'),
-# and hides the foreground strip past blend 0.5. Areas without camera.fishing (stream2)
-# behave exactly as today. Red until the camera build lands; new APIs are reached
-# dynamically (has_method + call) so failures are assertion lines, not parse errors.
+# set_view_override(''|'walk'|'fishing'|'mid') + view_blend() -> 0..1, corrects the
+# angler sprite per frame via set_view_pitch(pitch, 'fishing_sprite_mode' default 'stretch';
+# the locked game setting is 'tilt'), and hides the foreground strip past blend 0.5. Areas
+# without camera.fishing (stream2) behave exactly as today. Red until the camera build lands;
+# new APIs are reached dynamically (has_method + call) so failures are assertion lines, not
+# parse errors.
 
 
 const REED_MARSH_SCENE := "res://game/scenes/reed_marsh.tscn"
@@ -68,7 +69,7 @@ func _engage(f: Node, area: Node3D, aim: Vector3) -> void:
 	f.call("lock_aim", _angler_of(area).global_position, aim)
 
 
-# The area data carries the fixed fishing view: pitch 50 deg, 12 m, fov 32.
+# The area data carries the locked fishing view: pitch 45 deg, 12 m, fov 32.
 func test_reed_marsh_has_fishing_camera_data(t) -> void:
 	var d := DataLoader.load_area("reed_marsh")
 	var cam: Dictionary = d.get("camera", {})
@@ -79,7 +80,7 @@ func test_reed_marsh_has_fishing_camera_data(t) -> void:
 	t.assert_true(fsh.has("pitch_deg") and fsh.has("distance_m") and fsh.has("fov"),
 			"camera.fishing must carry pitch_deg, distance_m and fov")
 	if fsh.has("pitch_deg"):
-		t.assert_near(float(fsh.get("pitch_deg")), 50.0, 0.001, "fishing pitch_deg must be 50")
+		t.assert_near(float(fsh.get("pitch_deg")), 45.0, 0.001, "fishing pitch_deg must be 45")
 	if fsh.has("distance_m"):
 		t.assert_near(float(fsh.get("distance_m")), 12.0, 0.001, "fishing distance_m must be 12")
 	if fsh.has("fov"):
@@ -128,17 +129,21 @@ func test_walk_view_unchanged_in_idle(t) -> void:
 
 
 # Leaving IDLE engages the fishing view: blend reaches 1 within the 0.7 s smoothstep,
-# camera pitch is 50 deg within 1, sprite stretched for the overhead pitch, foreground
-# strip hidden past blend 0.5.
-func test_fishing_start_blends_to_overhead_pitch_50(t) -> void:
+# camera pitch is 45 deg within 1, sprite stretched for the overhead pitch (stretch mode set
+# explicitly — the game default is now 'tilt'), foreground strip hidden past blend 0.5.
+func test_fishing_start_blends_to_overhead_pitch_45(t) -> void:
 	var g := _game()
 	var f := _fishing()
 	t.assert_true(g != null and f != null, "Game/Fishing autoload missing")
 	if g == null or f == null:
 		return
+	var tuning: Dictionary = g.get("tuning")
+	var old_mode := str(tuning.get("fishing_sprite_mode", "stretch"))
+	tuning["fishing_sprite_mode"] = "stretch"
 	g.call("load_area", "reed_marsh")
 	var area := _spawn_area(REED_MARSH_SCENE)
 	if area == null or not area.has_method("view_blend"):
+		tuning["fishing_sprite_mode"] = old_mode
 		t.assert_true(false, "reed_marsh area with view_blend() must exist")
 		if area != null:
 			area.free()
@@ -152,22 +157,24 @@ func test_fishing_start_blends_to_overhead_pitch_50(t) -> void:
 	var cam := _camera_of(area)
 	t.assert_true(cam != null, "area must have a camera")
 	if cam == null:
+		tuning["fishing_sprite_mode"] = old_mode
 		area.free()
 		return
-	t.assert_near(_pitch_deg(cam), 50.0, 1.0, "fishing camera pitch must be 50 deg within 1 deg")
+	t.assert_near(_pitch_deg(cam), 45.0, 1.0, "fishing camera pitch must be 45 deg within 1 deg")
 	# Sprite overhead correction: set_view_pitch(pitch, 'stretch') stretches scale.y by
-	# cos(13.3)/cos(pitch) ~ 1.51 at 50 deg (fishing_sprite_mode defaults to 'stretch').
+	# cos(13.3)/cos(pitch) ~ 1.38 at 45 deg; mode pinned to 'stretch' for this test only.
 	var angler := _angler_of(area)
 	var sprite: Node = angler.get_node_or_null("SpriteLayers/Body") if angler != null else null
 	t.assert_true(sprite != null, "angler must have a SpriteLayers/Body sprite")
 	if sprite != null:
-		var want_stretch := cos(deg_to_rad(WALK_PITCH_DEG)) / cos(deg_to_rad(50.0))
+		var want_stretch := cos(deg_to_rad(WALK_PITCH_DEG)) / cos(deg_to_rad(45.0))
 		t.assert_near(float((sprite as Sprite3D).scale.y), want_stretch, 0.15,
-				"sprite must be stretched for the 50 deg view ('stretch' mode)")
+				"sprite must be stretched for the 45 deg view ('stretch' mode)")
 	var fg := _foreground_of(area)
 	if fg != null:
 		t.assert_true(not bool(fg.get("visible")),
 				"foreground strip must hide once blend > 0.5")
+	tuning["fishing_sprite_mode"] = old_mode
 	area.free()
 
 
@@ -252,7 +259,7 @@ func test_view_override_values(t) -> void:
 	t.assert_near(float(area.call("view_blend")), 1.0, 0.001, "'fishing' override snaps to blend 1")
 	var cam := _camera_of(area)
 	if cam != null:
-		t.assert_near(_pitch_deg(cam), 50.0, 1.0, "'fishing' override must sit at the 50 deg view")
+		t.assert_near(_pitch_deg(cam), 45.0, 1.0, "'fishing' override must sit at the 45 deg view")
 	area.call("set_view_override", "mid")
 	_settle(area, 2)
 	t.assert_near(float(area.call("view_blend")), 0.5, 0.05, "'mid' override snaps to blend 0.5")
@@ -463,4 +470,60 @@ func test_fishing_view_disables_near_dof_blur(t) -> void:
 	t.assert_near(float(area.call("view_blend")), 1.0, 0.01, "setup: blend must reach 1")
 	t.assert_true(attr.dof_blur_near_distance <= floor_m + 0.001,
 			"fishing view must turn the near DOF blur off (near edge at the floor), got %s" % str(attr.dof_blur_near_distance))
+	area.free()
+
+
+# The locked camera: reed_marsh camera.fishing.pitch_deg is 45, Game.tuning
+# fishing_sprite_mode is "tilt", and the live angler in the reed_marsh fishing view is TILTED
+# (scale stays 1, the top leans away from the camera), not stretched.
+func test_reed_marsh_locked_45deg_tilt_fishing_view(t) -> void:
+	var d := DataLoader.load_area("reed_marsh")
+	var fsh: Dictionary = (d.get("camera", {}) as Dictionary).get("fishing", {})
+	t.assert_near(float(fsh.get("pitch_deg", 0.0)), 45.0, 0.001,
+			"reed_marsh camera.fishing.pitch_deg must be 45")
+	t.assert_near(float(fsh.get("distance_m", 0.0)), 12.0, 0.001,
+			"locked view keeps distance_m 12")
+	t.assert_near(float(fsh.get("fov", 0.0)), 32.0, 0.001,
+			"locked view keeps fov 32")
+	var g := _game()
+	t.assert_true(g != null, "Game autoload missing")
+	if g == null:
+		return
+	t.assert_eq(str((g.get("tuning") as Dictionary).get("fishing_sprite_mode", "")), "tilt",
+			"Game.tuning fishing_sprite_mode must be 'tilt'")
+	var f := _fishing()
+	if f == null:
+		t.assert_true(false, "Fishing autoload missing")
+		return
+	g.call("load_area", "reed_marsh")
+	var area := _spawn_area(REED_MARSH_SCENE)
+	if area == null or not area.has_method("view_blend"):
+		t.assert_true(false, "reed_marsh area with view_blend() must exist")
+		if area != null:
+			area.free()
+		return
+	_settle(area)
+	_engage(f, area, REED_AIM)
+	_settle(area)
+	t.assert_near(float(area.call("view_blend")), 1.0, 0.01, "setup: blend must reach 1")
+	var cam := _camera_of(area)
+	if cam == null:
+		area.free()
+		return
+	t.assert_near(_pitch_deg(cam), 45.0, 1.0, "live fishing camera pitch must be 45 deg within 1 deg")
+	var angler := _angler_of(area)
+	var sprite: Node = angler.get_node_or_null("SpriteLayers/Body") if angler != null else null
+	t.assert_true(sprite != null, "angler must have a SpriteLayers/Body sprite")
+	if sprite == null:
+		area.free()
+		return
+	var s := sprite as CharacterSprite
+	t.assert_near(float(s.scale.y), 1.0, 0.02, "tilt mode must keep the sprite unstretched (scale.y 1)")
+	# Tilt: the sprite leans its top away from the camera — the local +Y basis axis points to
+	# -z (camera side is +z) by sin(45 - 13.3) ~ 0.53, and the drawn hand goes with it.
+	t.assert_true(s.basis.y.z < -0.05,
+			"tilted angler must lean away from the camera, basis.y.z got %s" % str(s.basis.y.z))
+	var hand := s.hand_position()
+	t.assert_true(hand.z - s.global_position.z < -0.05,
+			"tilted angler hand must lean behind the sprite origin (-z), got rel %s" % str(hand - s.global_position))
 	area.free()

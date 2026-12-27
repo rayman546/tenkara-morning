@@ -91,6 +91,7 @@
 	"cam_base_offset_y": 6.4,
 	"cam_base_offset_z": 9.2,
 	"cam_fov": 32.0,
+	"fishing_sprite_mode": "tilt",
 	"aim_cam_offset_y": 0.8,
 	"aim_cam_offset_z": 1.5,
 	"wade_speed_mul": 0.75,
