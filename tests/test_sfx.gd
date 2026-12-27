@@ -15,6 +15,21 @@ func test_ambience_loops(t) -> void:
 		var s := load("res://game/assets/audio/%s.wav" % n) as AudioStreamWAV
 		t.assert_true(s != null and s.loop_mode == AudioStreamWAV.LOOP_FORWARD, n + " does not loop")
 
+func test_ambience_covers_every_area_scene(t) -> void:
+	var sfx := _sfx()
+	t.assert_true(sfx != null, "Sfx autoload missing")
+	if sfx == null: return
+	for area in ["stream2", "town", "circumference_pond", "reed_marsh", "cascade_steps", "terraced_pool"]:
+		if not ResourceLoader.exists("res://game/scenes/%s.tscn" % area):
+			continue
+		sfx.set_ambience("")   # reset so the call below always applies
+		var amb: AudioStreamPlayer = sfx.get("_amb")
+		if amb != null: amb.stream = null
+		sfx.set_ambience(area)
+		var stream: AudioStream = amb.stream if amb != null else null
+		var looping: bool = stream is AudioStreamWAV and (stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD
+		t.assert_true(looping, area + " has no looping ambience bed")
+
 func test_fishing_signals_play_sounds(t) -> void:
 	var sfx := _sfx()
 	t.assert_true(sfx != null, "Sfx autoload missing")
