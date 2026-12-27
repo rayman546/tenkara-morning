@@ -7,8 +7,9 @@ extends RefCounted
 #      environment ambient energy stays in [0.11, 0.14] (r2 retune: old ~0.077
 #      crushed, r1 ~0.158 late-afternoon bright, r2 target ~0.125) and stays
 #      strictly below the midday ambient energy;
-#   3) live stream2 at hour 0.0: the moonlit sun energy is in [0.25, 0.38]
-#      (old ~0.128 crushed, r1 ~0.561 bright, r2 target ~0.306) and stays
+#   3) live stream2 at hour 0.0: the moonlit sun energy is in [0.07, 0.12]
+#      (night-levels retune: daylight.json keyframe "0" sun energy 0.12 ->
+#      0.036 so 00:00 no longer outshines 21:00; target ~0.092) and stays
 #      strictly below the midday sun energy.
 # Synchronous only (no `await`); missing pieces surface as FAIL lines, never
 # SCRIPT ERROR. Clock and Game state are saved and restored on every path;
@@ -240,9 +241,9 @@ func test_02_stream2_dusk_pools_off_readable_ambient(t) -> void:
 	_restore_clock_state(st)
 
 
-# 3) Live stream2 at hour 0.0: the moonlit sun lands in [0.25, 0.38] (r2 retune:
-# old ~0.128 crushed the shaded angler to black, r1 ~0.561 too bright, r2 target
-# ~0.306) and is strictly below the midday sun energy (still night).
+# 3) Live stream2 at hour 0.0: the moonlit sun lands in [0.07, 0.12] (night-levels
+# retune: keyframe "0" sun energy 0.12 -> 0.036 so midnight no longer reads brighter
+# than 21:00; target ~0.092) and is strictly below the midday sun energy (still night).
 func test_03_stream2_midnight_readable_moonlight(t) -> void:
 	var st := _save_clock_state()
 	var g_st := _save_game_state()
@@ -258,8 +259,8 @@ func test_03_stream2_midnight_readable_moonlight(t) -> void:
 	var noon := _capture_at_hour(t, STREAM2_SCENE, 12.0)
 	if not midnight.is_empty() and not noon.is_empty():
 		var ms := float(midnight.get("sun_energy", -1.0))
-		t.assert_true(ms >= 0.25 and ms <= 0.38,
-				"stream2 sun (moonlight) energy at hour 0.0 must be in [0.25, 0.38] (r2: crushed ~0.128 / r1 bright ~0.561, target ~0.306; got %s)" % str(ms))
+		t.assert_true(ms >= 0.07 and ms <= 0.12,
+				"stream2 sun (moonlight) energy at hour 0.0 must be in [0.07, 0.12] (night-levels: keyframe 0 sun 0.12 -> 0.036, target ~0.092; got %s)" % str(ms))
 		var ns := float(noon.get("sun_energy", -1.0))
 		t.assert_true(ms >= 0.0 and ns >= 0.0 and ms < ns,
 				"midnight sun energy must be strictly below midday (%s vs %s)" % [str(ms), str(ns)])
