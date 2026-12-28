@@ -6,6 +6,13 @@ Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anch
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-27 evening (`heron-lock` MERGED, suite 932/0; apron seam parked; orchestrator: Claude)
+- **Merged:** Heron Reach fishing view 45 deg with tilted angler; placeholder ambience for Heron Reach, Stairstep Falls, Cloudstep Pool; midnight moon sun energy down (all areas; Heron 00:00 now within 3% of 21:00); six fern clumps moved out from between camera and angler. Notes: `docs/art/look-notes/heron-lock-*.md`, `night-levels.md`.
+- **Rejected by orchestrator:** swapping the west signpost for a fern; moving the trail lantern 2 m.
+- **Parked for polish (`apron-seam`, job file still queued, do not run blind):** dark band across the mid/fishing views from (0, 13). Ruled out: apron/terrain gap (a weld did not change it), apron or terrain casting. It disappears with sun shadows off (crew's probes; unverified by orchestrator). Unused weld patch: `tenkara-reference/handoff/2026-12-27-apron-weld-attempt.patch`.
+- **Also for polish:** soft foreground blur blobs in the pier fishing view.
+- **Waiting on Topher:** confirm tilt (vs stretch) on the frames in `tenkara-reference/review/2026-12-27-heron-lock/`.
+
 ## 2026-12-27 (Topher: camera pitch is 45 deg; orchestrator: Claude)
 - **Camera pick: fishing view 45 deg.** Sprite mode taken as **tilt** (the recommendation he was given; he named only the angle, confirm with him). Not built yet. Unblocks the Heron Reach scenery pass.
 - **Qwen4 on Tomato upgraded** (Topher: significantly faster). No crew run on it yet.
