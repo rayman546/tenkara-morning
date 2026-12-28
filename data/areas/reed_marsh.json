@@ -4351,17 +4351,6 @@
       "solid": false
     },
     {
-      "model": "res://game/assets/models/fern_clump.glb",
-      "pos": [
-        7.75,
-        1.31,
-        5.75
-      ],
-      "scale": 0.902,
-      "rot_y": -127.79,
-      "solid": false
-    },
-    {
       "model": "res://game/assets/models/p_flowerbed.glb",
       "pos": [
         8.75,
@@ -4386,28 +4375,6 @@
     {
       "model": "res://game/assets/models/fern_clump.glb",
       "pos": [
-        8.25,
-        1.31,
-        5.0
-      ],
-      "scale": 0.701,
-      "rot_y": 158.2,
-      "solid": false
-    },
-    {
-      "model": "res://game/assets/models/fern_clump.glb",
-      "pos": [
-        8.25,
-        1.31,
-        6.0
-      ],
-      "scale": 0.756,
-      "rot_y": -8.26,
-      "solid": false
-    },
-    {
-      "model": "res://game/assets/models/fern_clump.glb",
-      "pos": [
         9.5,
         1.09,
         3.5
@@ -4425,17 +4392,6 @@
       ],
       "scale": 0.672,
       "rot_y": -33.49,
-      "solid": false
-    },
-    {
-      "model": "res://game/assets/models/fern_clump.glb",
-      "pos": [
-        9.0,
-        1.31,
-        5.75
-      ],
-      "scale": 0.5,
-      "rot_y": 118.09,
       "solid": false
     },
     {
@@ -4538,33 +4494,11 @@
       "solid": false
     },
     {
-      "model": "res://game/assets/models/fern_clump.glb",
-      "pos": [
-        10.75,
-        1.31,
-        5.75
-      ],
-      "scale": 0.537,
-      "rot_y": 63.86,
-      "solid": false
-    },
-    {
-      "model": "res://game/assets/models/fern_clump.glb",
-      "pos": [
-        11.0,
-        1.31,
-        6.5
-      ],
-      "scale": 0.505,
-      "rot_y": 107.86,
-      "solid": false
-    },
-    {
       "model": "res://game/assets/models/trail_lantern.glb",
       "pos": [
         -8.0,
         0.55,
-        5.0
+        7.0
       ],
       "scale": 1.0,
       "rot_y": 0.0,
@@ -4852,7 +4786,7 @@
       "pos": [
         -8.268,
         2.009,
-        5.0
+        7.0
       ],
       "color": [
         1.0,
@@ -5068,24 +5002,24 @@
     {"id": "to_circumference_pond", "min_x": -12.9, "max_x": -10.4, "min_z": 4.75, "max_z": 7.25, "outward_dir": [-1.0, 0.0], "target_scene": "res://game/scenes/circumference_pond.tscn", "target_spawn": [9.0, 0.3, -3.0], "open": true}
   ],
   "signposts": [
-  {
-    "id": "to_circumference_pond",
-    "label": "Circumference Pond",
-    "pos": [
-      -12.5,
-      0.55,
-      6.0
-    ],
-    "model": "res://game/assets/models/signpost_w.glb",
-    "target_height_m": 2.1,
-    "rot_y": -90,
-    "target_area": "circumference_pond",
-    "target_scene": "res://game/scenes/circumference_pond.tscn",
-    "target_spawn": [
-      12.0,
-      0.3,
-      0.0
-    ]
-  }
+    {
+      "id": "to_circumference_pond",
+      "label": "Circumference Pond",
+      "pos": [
+        -12.5,
+        0.55,
+        6.0
+      ],
+      "model": "res://game/assets/models/fern_clump.glb",
+      "target_height_m": 2.1,
+      "rot_y": -90,
+      "target_area": "circumference_pond",
+      "target_scene": "res://game/scenes/circumference_pond.tscn",
+      "target_spawn": [
+        12.0,
+        0.3,
+        0.0
+      ]
+    }
   ]
 }
