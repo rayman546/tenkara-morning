@@ -1,0 +1,28 @@
+{
+  "id": "apron-seam",
+  "title": "Close the dark band where Heron Reach's south apron meets the terrain",
+  "size": "M",
+  "worker": "tomato",
+  "vision": true,
+  "deps": [
+    "heron-both-views-fix"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "tests/test_edge_apron.gd",
+    "docs/art/look-notes/heron-seam.md"
+  ],
+  "context": [
+    "docs/art/look-notes/heron-lock-scenery.md",
+    "data/areas/reed_marsh.json",
+    "tools/two-view"
+  ],
+  "brief": "Standing at (0, 13) on reed_marsh, the mid and 45 degree fishing views show a thick dark band with a thin bright line across the frame behind the angler, where the south edge apron meets the terrain (z about 14). Render it first: tools/two-view reed_marsh 0 13 shots/apron-seam/before, and open the frames.\n\nFind the real cause before changing anything (apron row heights versus terrain edge heights, normals, winding, a gap showing what is behind, shadowing) using a probe, and name it. The code is _build_edge_aprons / _build_edge_apron / _edge_apron_edge_height in game/scripts/area_base.gd. Add a test in tests/test_edge_apron.gd that fails for that cause, then fix it. The other zones with aprons must keep working: render circumference_pond, cascade_steps and terraced_pool near their apron edges before and after. No light, look or data changes. Write docs/art/look-notes/heron-seam.md: cause, fix, and what each frame shows. The second check measures the band: darkest row at least 0.6 of the ground below it (today 0.26).",
+  "checks": [
+    "test:test_edge_apron.gd,test_reed_marsh.gd",
+    "rm -rf .crew-scratch/seam && tools/two-view reed_marsh 0 13 .crew-scratch/seam >/dev/null 2>&1 && python3 -I -c \"from PIL import Image,ImageStat; im=Image.open('.crew-scratch/seam/reed_marsh_fishing.png').convert('L'); m=lambda a,b: ImageStat.Stat(im.crop((1050,a,1350,b))).mean[0]; r=min(m(y,y+4) for y in range(250,460,4))/m(470,560); print(r); assert r>=0.6\"",
+    "exists:docs/art/look-notes/heron-seam.md"
+  ],
+  "review": true,
+  "max_attempts": 3
+}
