@@ -1,0 +1,23 @@
+{
+ "id": "pet-screen-tests",
+ "title": "Pet store tests pass after the layout change",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "game/ui/pet_panel.gd",
+  "game/ui/pet_panel.tscn",
+  "tests/test_pet_store.gd"
+ ],
+ "context": [
+  "game/ui/pet_panel.gd",
+  "tests/test_pet_store.gd"
+ ],
+ "brief": "tests/test_pet_store.gd has 3 failures since the pet panel layout pass wrapped KeeperLine and MessageLabel in ScrollContainers: test_pet_empty_rename, test_pet_mouse_selection, test_pet_pick_feedback. Find whether the tests look up the old node paths or the panel stopped writing its messages, and fix whichever is wrong. Keep the new layout (fits 800x600). Do not weaken what the tests assert. Do not write scratch files into the worktree.",
+ "checks": [
+  "test:test_pet_store.gd",
+  "test:test_ui_fit.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
