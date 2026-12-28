@@ -21,6 +21,7 @@ grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="PauseBox"]
 layout_mode = 2
+theme_override_constants/separation = 0
 
 [node name="TitleLabel" type="Label" parent="PauseBox/VBox"]
 layout_mode = 2
