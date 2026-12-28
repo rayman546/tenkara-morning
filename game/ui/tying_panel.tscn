@@ -33,15 +33,16 @@ size_flags_horizontal = 3
 theme_type_variation = &"DarkLabel"
 text = "Tying Bench"
 
-[node name="InsectsLabel" type="Label" parent="TyingBox/VBox/Header"]
-layout_mode = 2
-theme_type_variation = &"DarkLabel"
-text = "Insects: none in the net"
-
 [node name="CloseButton" type="Button" parent="TyingBox/VBox/Header"]
 layout_mode = 2
 focus_mode = 0
 text = "Close"
+
+[node name="InsectsLabel" type="Label" parent="TyingBox/VBox"]
+layout_mode = 2
+theme_type_variation = &"DarkLabel"
+autowrap_mode = 3
+text = "Insects: none in the net"
 
 [node name="RecipeScroll" type="ScrollContainer" parent="TyingBox/VBox"]
 layout_mode = 2

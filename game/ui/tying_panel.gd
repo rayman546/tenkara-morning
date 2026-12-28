@@ -14,7 +14,7 @@ const FlyTying := preload("res://game/scripts/features/fly_tying.gd")
 const _SECTION := "insects"
 
 @onready var _panel: PanelContainer = $TyingBox
-@onready var _insects_label: Label = $TyingBox/VBox/Header/InsectsLabel
+@onready var _insects_label: Label = $TyingBox/VBox/InsectsLabel
 @onready var _recipe_list: VBoxContainer = $TyingBox/VBox/RecipeScroll/RecipeList
 @onready var _msg_label: Label = $TyingBox/VBox/MessageLabel
 
@@ -93,6 +93,10 @@ func _load_names() -> void:
 func _set_msg(text: String) -> void:
 	if _msg_label != null:
 		_msg_label.text = text
+		# Autowrap labels keep a stale minimum-size cache until the engine is
+		# asked to re-measure (tests/test_ui_fit.gd header); without this the
+		# wrapped row sorts at its old 1-px cache and the panel collapses.
+		_msg_label.update_minimum_size()
 
 
 ## One fly row: tie it through fly_tying over the live section. An owned fly is
@@ -186,6 +190,8 @@ func refresh() -> void:
 			for id in inv.keys():
 				parts.append("%s ×%d" % [str(_insect_names.get(str(id), str(id))), int(inv[id])])
 			_insects_label.text = "Insects: " + " · ".join(parts)
+		if _insects_label != null:
+			_insects_label.update_minimum_size()
 	if _recipe_list == null:
 		return
 	for ch in _recipe_list.get_children():

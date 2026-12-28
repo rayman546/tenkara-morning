@@ -1,0 +1,11 @@
+{
+  "scene": "res://game/scenes/area_base.tscn",
+  "steps": [
+    { "wait": 1.0 },
+    { "eval": "Game.apply_state({\"money\": 240, \"features\": {\"insects\": {\"insects\": {\"bwo\": 3, \"caddis\": 2, \"midge\": 4, \"stonefly\": 1, \"damselfly\": 2}}}})" },
+    { "eval": "AreaBase._open_business({\"id\": \"tying_bench\", \"panel\": \"res://game/ui/tying_panel.tscn\"})" },
+    { "eval": "AreaBase.get_node(\"BusinessPanel_tying_bench/TyingBox/VBox/MessageLabel\").set(\"text\", \"Not enough insects for Placeholder Fly. The bench is quiet today — the net only holds what the drift offered, and a fly needs more than one pattern's worth before the thread will take it; come back when the hatch thickens and the counts climb.\")" },
+    { "wait": 0.5 },
+    { "shot": "tying" }
+  ]
+}
