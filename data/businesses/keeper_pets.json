@@ -1,0 +1,7 @@
+{
+	"id": "pet_store",
+	"title": "Haru's Pet Store",
+	"keeper": "keeper_pets",
+	"area_id": "town",
+	"panel": "res://game/ui/pet_panel.tscn"
+}
