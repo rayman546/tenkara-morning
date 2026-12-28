@@ -34,6 +34,16 @@ func items() -> Array:
 	return _fish.duplicate(true)
 
 
+## Remove the fish at index (positional, not value-matched); false when the
+## index is out of range and nothing changes.
+func remove_at(index: int) -> bool:
+	if index < 0 or index >= _fish.size():
+		return false
+	_fish.remove_at(index)
+	last_message = ""
+	return true
+
+
 func clear() -> void:
 	_fish.clear()
 	last_message = ""

@@ -1,0 +1,25 @@
+{
+	"id": "keeper_museum",
+	"name": "Dr. Kuroda",
+	"character_sprite": "keeper_museum",
+	"area_id": "town",
+	"shop_role": "museum",
+	"voice": "af_sky",
+	"spawn": [-14.92, 0.347, -18.25],
+	"facing": [0.6, 0.8],
+	"persona": "the precise keeper of the Cedar Town museum, delighted by any specimen an angler brings; measures every donated fish twice and never forgets a record.",
+	"greetings": [
+		"Welcome to the museum. Show me whatever you caught — I measure everything.",
+		"A specimen, however small, earns a place on the shelf."
+	],
+	"suggested_questions": [
+		"What have you donated so far?",
+		"Which was your biggest fish?",
+		"How do you measure a specimen?",
+		"Why donate a fish at all?"
+	],
+	"personal_facts": [
+		"Dr. Kuroda keeps the museum ledger by species and records the single longest donated fish of each.",
+		"Dr. Kuroda pays for every accepted specimen from the museum's tier price list, no haggling."
+	]
+}
