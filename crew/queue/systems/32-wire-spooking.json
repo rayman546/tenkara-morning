@@ -6,7 +6,8 @@
   "deps": [
     "wire-takes",
     "spooking",
-    "wire-takes-fix"
+    "wire-takes-fix",
+    "wire-takes-fix-fix"
   ],
   "owns": [
     "game/scripts/fishing/fishing.gd",

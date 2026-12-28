@@ -1,0 +1,29 @@
+{
+ "id": "wire-takes-fix-fix",
+ "title": "Fix-up: Fix-up: Species bite styles in fishing",
+ "size": "L",
+ "worker": "tomato",
+ "owns": [
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/fishing/bite.gd",
+  "tests/test_wire_takes.gd",
+  "tests/test_fishing_loop.gd"
+ ],
+ "context": [
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/fishing/bite.gd",
+  "DESIGN.md"
+ ],
+ "brief": "The work is done and green except one stale test, which you now own. tests/test_fishing_loop.gd::test_late_strike_misses strikes 0.75 s after trigger_rise for fish_iwana_t1 and expects a miss, but iwana now has a 1.2 s species window (intended). Make the test advance past the species window (read it from BiteStyles.window_for, plus a margin) and keep its assertions that a late strike misses and shows why. Change nothing else unless the full suite shows another failure caused by this work. Run the full suite.",
+ "checks": [
+  "test:test_wire_takes.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 4,
+ "deps": [
+  "wire-catch-records",
+  "bite-styles",
+  "false-takes"
+ ]
+}
