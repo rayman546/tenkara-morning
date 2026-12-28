@@ -1,0 +1,27 @@
+{
+ "id": "keeper-facts-fix",
+ "title": "Fix-up: Keepers never invent things",
+ "size": "M",
+ "worker": "any",
+ "owns": [
+  "game/scripts/npc/factsheet.gd",
+  "tests/test_keeper_facts.gd"
+ ],
+ "context": [
+  "game/scripts/npc/factsheet.gd",
+  "DESIGN.md"
+ ],
+ "brief": "The reviewer asked for these changes:\n- `_tag_stock` lists price-0 starter gear as shop stock (\u201c3.3m Bamboo Tenkara (0 coins)\u201d, free line/tippet/fly), but the real shop catalog (`Economy.shop_catalog`) only sells `price > 0`; filter out zero-price items so keeper facts and `shop_items` match what the shop actually sells, and add a test for it.\n- `_build_keeper_sheet` ignores its `question_kind` argument (hard-returns `\"free\"`) and takes an unused `npc_id`; pass `question_kind` through and remove the dead parameter.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nFor each keeper in data/businesses, FactSheet gives facts only from data: who they are, what their shop sells with prices. No other keeper's facts leak in. Existing NPC sheets must not change.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.\n\nA reviewer requires these changes to the partial work:\n- `_tag_stock` lists price-0 starter gear as shop stock (\u201c3.3m Bamboo Tenkara (0 coins)\u201d, free line/tippet/fly), but the real shop catalog (`Economy.shop_catalog`) only sells `price > 0`; filter out zero-price items so keeper facts and `shop_items` match what the shop actually sells, and add a test for it.\n- `_build_keeper_sheet` ignores its `question_kind` argument (hard-returns `\"free\"`) and takes an unused `npc_id`; pass `question_kind` through and remove the dead parameter.\nDo not write log or scratch files into the worktree.",
+ "checks": [
+  "test:test_keeper_facts.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "shop-rod",
+  "shop-line",
+  "shop-fly"
+ ],
+ "base_branch": "crew/systems/keeper-facts"
+}
