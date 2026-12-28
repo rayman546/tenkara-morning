@@ -4,8 +4,18 @@ extends Node
 # no player-facing string may say "Mirror Pond" (docs/design/2026-12-16-weather-core.md).
 const FISHING_AREAS: Array[String] = ["stream2", "circumference_pond"]
 const ECONOMY_SCRIPT: Script = preload("res://game/scripts/world/economy.gd")
+const _BUSINESS_SCRIPT: Script = preload("res://game/scripts/features/businesses.gd")
 ## Segment names of a day's forecast (dawn / day / evening).
 const WEATHER_SEGMENT_NAMES: Array[String] = ["this morning", "this afternoon", "tonight"]
+
+## One Businesses data helper instance (preload, no autoload, no class_name).
+var _biz_helper: RefCounted = null
+
+
+func _businesses() -> RefCounted:
+	if _biz_helper == null:
+		_biz_helper = _BUSINESS_SCRIPT.new()
+	return _biz_helper
 
 
 func load_npc(npc_id: String) -> Dictionary:
@@ -297,6 +307,12 @@ func weather_sentence_for(forecast: Array, day_label: String = "today") -> Strin
 func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 	var npc := load_npc(npc_id)
 	var shop_role := str(npc.get("shop_role", ""))
+	# Keeper branch: a business record runs this NPC and it is not one of the
+	# two legacy shop roles — the sheet stays data-only (who they are + what
+	# their shop sells with prices), never the full angler fact dump.
+	var biz: Dictionary = _businesses().for_keeper(npc_id)
+	if not biz.is_empty() and shop_role != "tackle" and shop_role != "fish_market":
+		return _build_keeper_sheet(npc, npc_id, biz)
 	var area_id: String = str(npc.get("area_id", "stream2"))
 	var area_data := DataLoader.load_area(area_id)
 	var area_name := str(area_data.get("name", area_id))
@@ -695,6 +711,171 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 		"greetings": greetings,
 		"suggested_questions": suggested_questions,
 		"personal_facts": personal_facts,
+		"facts": facts,
+	}
+
+
+# The item types a business sells, and the registry rows of one type.
+func _sells_tags(biz: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var raw: Variant = biz.get("sells", [])
+	if raw is Array:
+		for s in raw as Array:
+			var tag := str(s)
+			if tag != "" and not out.has(tag):
+				out.append(tag)
+	return out
+
+
+func _registry_items_of_type(tag: String) -> Array:
+	var root := get_tree().root if get_tree() != null else null
+	if root == null or not root.has_node("Registry"):
+		return []
+	return (root.get_node("Registry") as Node).items_of_type(tag)
+
+
+## Priced stock rows ({type, name, price, tier}) for one sells tag: registry
+## items for item types, the recipe board for "recipe", the outfit racks for a
+## slot tag. Empty when the tag holds nothing. These are the only stock source,
+## so the fact line and shop_items never disagree.
+func _tag_stock(tag: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if tag == "recipe":
+		for raw in (DataLoader.load_json("res://data/recipes.json") as Dictionary).get("recipes", []):
+			var r := raw as Dictionary
+			out.append({"type": tag, "name": str(r.get("name", str(r.get("id", "")))), "price": int(r.get("price", 0)), "tier": 0})
+	elif tag in ["hat", "vest", "shirt", "pants"]:
+		for raw in (DataLoader.load_json("res://data/outfits.json") as Dictionary).get("pieces", []):
+			var p := raw as Dictionary
+			if str(p.get("slot", "")) != tag:
+				continue
+			out.append({"type": tag, "name": str(p.get("id", "")), "price": int(p.get("price", 0)), "tier": 0})
+	else:
+		for raw in _registry_items_of_type(tag):
+			var it := raw as Dictionary
+			out.append({"type": tag, "name": str(it.get("name", str(it.get("id", "")))), "price": int(it.get("price", 0)), "tier": int(it.get("tier", 0))})
+	return out
+
+
+## The pet shop's priced stock: pets sold for coins. Museum-unlocked pets are
+## not shop stock (the museum grants them), so they stay out of the priced list.
+func _pet_stock() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for raw in (DataLoader.load_json("res://data/pets.json") as Dictionary).get("pets", []):
+		var p := raw as Dictionary
+		if str(p.get("unlock", "")) != "":
+			continue
+		out.append({"type": "pet", "name": str(p.get("name", str(p.get("id", "")))), "price": int(p.get("price", 0)), "tier": 0})
+	return out
+
+
+## The pet shop is the one business whose stock lives in data/pets.json rather
+## than a sells tag; naming it here keeps the sheet honest without editing data.
+func _is_pet_shop(biz: Dictionary) -> bool:
+	return str(biz.get("id", "")) == "pet_store"
+
+
+## One priced fact line per sells tag, from the same stock rows the sheet
+## exposes. Empty when the tag holds nothing.
+func _sell_tag_line(tag: String) -> String:
+	var rows := _tag_stock(tag)
+	if rows.is_empty():
+		return ""
+	var parts: Array[String] = []
+	for row in rows:
+		var tier := int(row.get("tier", 0))
+		if tier > 0:
+			parts.append("%s (Tier %d, %d coins)" % [str(row.get("name", "")), tier, int(row.get("price", 0))])
+		else:
+			parts.append("%s (%d coins)" % [str(row.get("name", "")), int(row.get("price", 0))])
+	var prefix := ""
+	if tag == "recipe":
+		prefix = "Recipes on my board: "
+	elif tag in ["hat", "vest", "shirt", "pants"]:
+		prefix = tag.capitalize() + "s on my racks: "
+	else:
+		prefix = tag.capitalize() + "s on my shelves: "
+	return prefix + "; ".join(parts) + "."
+
+
+## Pet-shop facts: priced pets, plus the honest line for museum-unlocked pets.
+func _pet_shop_facts() -> Array[String]:
+	var out: Array[String] = []
+	var rows := _pet_stock()
+	if not rows.is_empty():
+		var parts: Array[String] = []
+		for row in rows:
+			parts.append("%s (%d coins)" % [str(row.get("name", "")), int(row.get("price", 0))])
+		out.append("Pets on my shelves: " + "; ".join(parts) + ".")
+	var wild: Array[String] = []
+	for raw in (DataLoader.load_json("res://data/pets.json") as Dictionary).get("pets", []):
+		var p := raw as Dictionary
+		if str(p.get("unlock", "")) != "":
+			wild.append(str(p.get("name", str(p.get("id", "")))))
+	if not wild.is_empty():
+		out.append("Museum-unlocked pets are granted by the museum, not sold here: " + ", ".join(wild) + ".")
+	return out
+
+
+func _keeper_shop_facts(biz: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for tag in _sells_tags(biz):
+		var line := _sell_tag_line(tag)
+		if line != "":
+			out.append(line)
+	if _is_pet_shop(biz):
+		for line in _pet_shop_facts():
+			out.append(line)
+	return out
+
+
+# Keeper sheet (docs/design NPC truth rule): facts only from this NPC's own
+# data and their business record — identity, shop title, priced sells, own
+# directions and personal facts. No weather/area/hatch/journal facts and no
+# relationships (those name other keepers), so nothing leaks between shops.
+func _build_keeper_sheet(npc: Dictionary, npc_id: String, biz: Dictionary) -> Dictionary:
+	var area_id := str(npc.get("area_id", "town"))
+	var area_data := DataLoader.load_area(area_id)
+	var facts: Array[String] = []
+	var title := str(biz.get("title", ""))
+	if title != "":
+		facts.append("My shop: " + title + ".")
+	for line in _keeper_shop_facts(biz):
+		facts.append(line)
+	var shop_dir := str(npc.get("shop_directions", ""))
+	if shop_dir != "":
+		facts.append("Shop directions: " + shop_dir)
+	for p in npc.get("personal_facts", []):
+		facts.append(str(p))
+	var shop_items: Array = []
+	for tag in _sells_tags(biz):
+		for row in _tag_stock(tag):
+			shop_items.append(row)
+	if _is_pet_shop(biz):
+		for row in _pet_stock():
+			shop_items.append(row)
+	return {
+		"npc": npc,
+		"area_id": area_id,
+		"area_name": str(area_data.get("name", area_id)),
+		"season_id": "spring",
+		"hour": 6.5,
+		"question_kind": "free",
+		"insects": [],
+		"insect_names": [],
+		"matching_flies": [],
+		"biggest": {},
+		"biggest_any": {},
+		"latest_catch": {},
+		"total_caught": 0,
+		"areas": [],
+		"hatches": [],
+		"shop_items": shop_items,
+		"tier_prices": [],
+		"most_valuable_fish": {},
+		"greetings": npc.get("greetings", []),
+		"suggested_questions": npc.get("suggested_questions", []),
+		"personal_facts": npc.get("personal_facts", []),
 		"facts": facts,
 	}
 
