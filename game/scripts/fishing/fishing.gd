@@ -6,6 +6,7 @@ const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
 const CatchRecords := preload("res://game/scripts/features/catch_records.gd")
 const BiteStyles := preload("res://game/scripts/features/bite_styles.gd")
 const FalseTakes := preload("res://game/scripts/features/false_takes.gd")
+const Spooking := preload("res://game/scripts/features/spooking.gd")
 
 signal rise(fish_id: String, lane_id: String)
 signal hooked(fish_id: String)
@@ -43,6 +44,12 @@ var _last_cast_result: Dictionary = {}
 var _sasoi_times: Array[float] = []
 var _false_take: bool = false
 var _auto_strike_timer: float = -1.0
+var _spook_notice_lane: String = ""
+var _spook_notice_text: String = ""
+var _spook_clock_seen_s: float = 0.0
+var _spook_max_falloff_m: float = -1.0
+var _spook_lanes_key: String = "__unset__"
+var _spook_lanes_cache: Array = []
 var _geo: AreaGeo
 var _geo_key := ""
 # Fish shadows (docs/design/2026-12-22-two-view-camera-fish-shadows.md): active only where the
@@ -58,6 +65,264 @@ var fight_log_force: bool = false
 
 func set_seed(seed_val: int) -> void:
 	_rng.seed = seed_val
+
+
+## Spooking (R7): per-save wariness store — FeatureStore section "spook",
+## serialized by Game.serialize_state() under "features" and restored with it.
+## Entries keep a _clock_s-based updated_s; a save from a longer session would
+## otherwise sit in the future of a fresh clock and freeze (dt clamped at 0),
+## so future timestamps are clamped to now: a loaded spook recovers from the
+## load instead of staying stuck until the session clock catches up.
+func spook_state() -> Dictionary:
+	_note_spook_clock()
+	return FeatureStore.section("spook")
+
+
+## Clock watch: sanitize when the clock jumps backwards (a same-process load)
+## AND whenever a spook timestamp lies in the future of the session clock — a
+## genuinely fresh process starts both clocks at 0 and never sees the
+## backwards jump, so a restored future timestamp is caught by the scan
+## instead (the spook store holds at most a handful of lanes).
+func _note_spook_clock() -> void:
+	if _clock_s < _spook_clock_seen_s or _spook_clock_is_ahead():
+		_sanitize_spook_clock()
+	_spook_clock_seen_s = _clock_s
+
+
+## True when any spook entry's updated_s lies in the future of the session
+## clock: the signature of a save restored into a process whose clock only
+## just started (a backwards-jump check alone misses that load).
+func _spook_clock_is_ahead() -> bool:
+	var lanes_v: Variant = (FeatureStore.section("spook") as Dictionary).get("spook", null)
+	if typeof(lanes_v) != TYPE_DICTIONARY:
+		return false
+	var lanes := lanes_v as Dictionary
+	for k in lanes.keys():
+		if float((lanes[k] as Dictionary).get("updated_s", 0.0)) > _clock_s:
+			return true
+	return false
+
+
+## The one sanitize pass: clamp spook timestamps that lie in the future of the
+## session clock, so a loaded spook recovers ~11 s from the load instead of
+## staying frozen until the clock catches up.
+func _sanitize_spook_clock() -> void:
+	var state := FeatureStore.section("spook")
+	var lanes_v: Variant = state.get("spook", null)
+	if typeof(lanes_v) != TYPE_DICTIONARY:
+		return
+	var lanes := lanes_v as Dictionary
+	for k in lanes.keys():
+		var e: Dictionary = lanes[k]
+		if float(e.get("updated_s", 0.0)) > _clock_s:
+			e["updated_s"] = _clock_s
+
+
+## Combined lane spook factor for bite scheduling: cast-tracker wariness (splash,
+## sasoi spam, hook slip) times the R7 run/wade wariness from data/spook.json.
+func _lane_bite_spook_mul(lane_id: String) -> float:
+	return cast_tracker.spook_multiplier(lane_id, _clock_s) * Spooking.multiplier(spook_state(), lane_id, _clock_s)
+
+
+## Running or wading near a lane spooks it (sources and falloffs in
+## data/spook.json, ~11 s recovery). The reason for the relevant lane (the
+## fished one when spooked, otherwise the most recent spooked lane) rides
+## last_escape_message, which the HUD notice panel shows while IDLE and the
+## area subtitle layer shows during CASTING/DRIFTING (the NoticePanel itself is
+## IDLE-only). A FRESH spook on the fished lane also stretches any pending bite
+## timer so the penalty applies to the wait already running; stretching only on
+## a fresh spook keeps the timer from compounding every physics frame while the
+## wariness is replenished and clamped to 1.0.
+func spook_from_motion(angler_pos: Vector3, running: bool, wading: bool) -> void:
+	var source := ""
+	if wading:
+		source = "wade"
+	elif running:
+		source = "run"
+	if source == "":
+		return
+	var xz := Vector2(angler_pos.x, angler_pos.z)
+	var lanes_store := spook_state()
+	var max_fall := _spook_max_falloff()
+	var stretch_lid := ""
+	if _can_stretch_pending_wait():
+		stretch_lid = active_lane_id
+	var last_lid := ""
+	var last_why := ""
+	var active_why := ""
+	for raw in _spook_lanes():
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var lane := raw as Dictionary
+		var lid := str(lane.get("id", ""))
+		if lid == "":
+			continue
+		var d := _lane_dist_to_point(lane, xz)
+		# Out of every source's falloff: nothing can land, skip all Spooking work.
+		if d > max_fall:
+			continue
+		# Fresh spook: the lane carried no R7 wariness right before this motion.
+		var was_calm := Spooking.reason(lanes_store, lid, _clock_s) == ""
+		# The pre-spook multiplier must be read BEFORE apply; only the fished
+		# lane can stretch a wait, so only it pays for the extra read.
+		var pre_mul := 0.0
+		if was_calm and lid == stretch_lid:
+			pre_mul = _lane_bite_spook_mul(lid)
+		Spooking.apply(lanes_store, lid, source, d, _clock_s)
+		var why := Spooking.reason(lanes_store, lid, _clock_s)
+		if why == "":
+			continue
+		if lid == active_lane_id:
+			active_why = why
+		last_lid = lid
+		last_why = why
+		if was_calm and lid == stretch_lid and pre_mul > 0.0:
+			var after_mul := _lane_bite_spook_mul(lid)
+			if after_mul < pre_mul:
+				_drift_bite_timer = maxf(0.05, _drift_bite_timer * pre_mul / after_mul)
+	var notice_lid := ""
+	var why := active_why
+	if why != "":
+		notice_lid = active_lane_id
+	else:
+		# The active lane may still be wary from an earlier spook but out of this
+		# motion's range; its reason still explains the lowered bite chance.
+		if active_lane_id != "":
+			why = Spooking.reason(lanes_store, active_lane_id, _clock_s)
+			if why != "":
+				notice_lid = active_lane_id
+		if notice_lid == "":
+			notice_lid = last_lid
+			why = last_why
+	if notice_lid == "" or why == "":
+		return
+	if notice_lid == _spook_notice_lane and why == _spook_notice_text:
+		return
+	_spook_notice_lane = notice_lid
+	_spook_notice_text = why
+	last_escape_message = why
+	_show_spook_subtitle(why)
+
+
+## True when a pending bite wait could be stretched by a spook on the fished
+## lane (checked once per motion frame, before the lane loop).
+func _can_stretch_pending_wait() -> bool:
+	return _drift_bite_timer > 0.0 and (state == "DRIFTING" or state == "CASTING")
+
+
+## Lane records for the motion-spook scan, cached per area id (the area data
+## is static for the session, like the AreaGeo cache).
+func _spook_lanes() -> Array:
+	var area := _area_data()
+	var key := str(area.get("id", ""))
+	if key != _spook_lanes_key:
+		_spook_lanes_key = key
+		var lanes_v: Variant = area.get("lanes", [])
+		_spook_lanes_cache = lanes_v if lanes_v is Array else []
+	return _spook_lanes_cache
+
+
+## Widest source falloff in data/spook.json (cached): lanes farther than this
+## from the angler can never be spooked, so the motion scan skips them without
+## touching Spooking at all.
+func _spook_max_falloff() -> float:
+	if _spook_max_falloff_m < 0.0:
+		var m := 0.0
+		var srcs: Dictionary = (Spooking._load_config() as Dictionary).get("sources", {})
+		for k in srcs.keys():
+			m = maxf(m, float((srcs[k] as Dictionary).get("falloff_m", 0.0)))
+		_spook_max_falloff_m = m
+	return _spook_max_falloff_m
+
+
+## The spook reason also rides the area subtitle layer (AskPanel) when it
+## appears: the HUD NoticePanel only shows while IDLE, so without this the
+## player never sees why the bite chance dropped during CASTING/DRIFTING.
+## Called only when the notice text changes (a fresh spook), never per frame.
+func _show_spook_subtitle(text: String) -> void:
+	if get_tree() == null:
+		return
+	var panel := _find_named_node(get_tree().root, "AskPanel")
+	if panel != null and panel.has_method("show_subtitle"):
+		panel.call("show_subtitle", text, 4.0)
+
+
+## Hide the spook subtitle when it is still showing the notice being wiped
+## (cast/reset), so an old spook reason never lingers after the message clears.
+## Only touches the subtitle while its text is exactly the wiped notice — any
+## other line (an NPC, a wire-insect find) is left alone.
+func _clear_spook_subtitle() -> void:
+	if get_tree() == null or _spook_notice_text == "":
+		return
+	var panel := _find_named_node(get_tree().root, "AskPanel")
+	if panel == null:
+		return
+	var lbl := panel.get_node_or_null("Subtitles/Margin/SubtitleLabel") as Label
+	if lbl != null and lbl.text == _spook_notice_text:
+		panel.call("show_subtitle", "", 0.5)
+
+
+## Depth-first search for a node by name (spook events only, never per frame).
+func _find_named_node(node: Node, node_name: String) -> Node:
+	for child in node.get_children():
+		if child.name == node_name:
+			return child
+		var found := _find_named_node(child, node_name)
+		if found != null:
+			return found
+	return null
+
+
+## Drop the spook notice once the lane has recovered (and the notice text is
+## still the one showing, so a newer escape reason is never clobbered). The
+## subtitle is cleared in the same breath, so no "wary" line lingers after
+## recovery.
+func _expire_spook_notice() -> void:
+	if _spook_notice_lane == "":
+		return
+	if Spooking.reason(spook_state(), _spook_notice_lane, _clock_s) == "" \
+			and last_escape_message == _spook_notice_text:
+		_clear_spook_subtitle()
+		last_escape_message = ""
+		_spook_notice_lane = ""
+		_spook_notice_text = ""
+
+
+## Adopt a spook this session never announced (restored from a save, or a lane
+## that is still wary without a fresh motion) as the notice, so the HUD hint
+## and subtitle show why for the WHOLE spook window — not only after the
+## player moves again. Fishing states only: an IDLE escape message is never
+## clobbered by this.
+func _sync_spook_notice() -> void:
+	if _spook_notice_lane != "":
+		return
+	if state != "CASTING" and state != "DRIFTING":
+		return
+	var lanes_v: Variant = (FeatureStore.section("spook") as Dictionary).get("spook", null)
+	if typeof(lanes_v) != TYPE_DICTIONARY:
+		return
+	var pick_lid := ""
+	var pick_why := ""
+	if active_lane_id != "":
+		var why_a := Spooking.reason(spook_state(), active_lane_id, _clock_s)
+		if why_a != "":
+			pick_lid = active_lane_id
+			pick_why = why_a
+	if pick_lid == "":
+		var lanes := lanes_v as Dictionary
+		for k in lanes.keys():
+			var lid := str(k)
+			var why_b := Spooking.reason(spook_state(), lid, _clock_s)
+			if why_b != "":
+				pick_lid = lid
+				pick_why = why_b
+				break
+	if pick_lid == "":
+		return
+	_spook_notice_lane = pick_lid
+	_spook_notice_text = pick_why
+	last_escape_message = pick_why
+	_show_spook_subtitle(pick_why)
 
 
 func set_rod_tip_height(h: float) -> void:
@@ -134,6 +399,9 @@ func reset() -> void:
 	_auto_strike_timer = -1.0
 	_last_cast_result = {}
 	_sasoi_times.clear()
+	_clear_spook_subtitle()
+	_spook_notice_lane = ""
+	_spook_notice_text = ""
 	state_changed.emit(state)
 
 
@@ -560,6 +828,9 @@ func cast_to(target_pos: Vector3) -> void:
 	var lane_id := lane_at(target_pos)
 	active_lane_id = lane_id
 	last_escape_message = ""
+	_clear_spook_subtitle()
+	_spook_notice_lane = ""
+	_spook_notice_text = ""
 	_sasoi_times.clear()
 	if lane_id != "":
 		var lane := _find_lane(lane_id)
@@ -587,6 +858,9 @@ func _find_lane(lane_id: String) -> Dictionary:
 func cast(lane_id: String, power: float = 0.7) -> void:
 	active_lane_id = lane_id
 	last_escape_message = ""
+	_clear_spook_subtitle()
+	_spook_notice_lane = ""
+	_spook_notice_text = ""
 	var lane := _find_lane(lane_id)
 	drift.start(lane)
 	drift.fly_pos.x += (power - 0.5) * 0.4
@@ -617,7 +891,7 @@ func _schedule_natural_bite() -> void:
 	var t := _tuning()
 	var rate: float = maxf(0.2, float(t.get("active_bite_rate_per_min", 1.5)))
 	var base_wait: float = (60.0 / rate) * 0.12 # ~4.8 s base wait in live play
-	var spook_mul: float = cast_tracker.spook_multiplier(active_lane_id, _clock_s)
+	var spook_mul: float = _lane_bite_spook_mul(active_lane_id)
 	var match_mul: float = 0.7 if _is_active_fly_matched(area_id) else 1.0
 	# Living world: the overall bite wait is INDEPENDENT of stock — stock only
 	# scales a species' share of bites (bite_weight), never the frequency.
@@ -1085,6 +1359,9 @@ func advance_time(dt: float, rod_input: float = 0.0) -> void:
 	if dt <= 0.0:
 		return
 	_clock_s += dt
+	_note_spook_clock()
+	_expire_spook_notice()
+	_sync_spook_notice()
 	if shadows != null:
 		var day_len := maxf(1.0, float(_tuning().get("day_length_seconds", 1008.0)))
 		shadows.step(dt, dt * 24.0 / day_len)
@@ -1223,6 +1500,13 @@ func get_tension() -> float:
 
 func get_stamina() -> float:
 	return fight.stamina
+
+
+## The spook reason currently riding the notice ("" when calm or wiped): the
+## HUD shows this as a persistent hint during CASTING/DRIFTING, so the reason
+## stays visible for the whole spook window instead of only 4 s.
+func get_spook_notice() -> String:
+	return _spook_notice_text
 
 
 func get_state() -> String:

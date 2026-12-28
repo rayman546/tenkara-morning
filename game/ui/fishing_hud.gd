@@ -27,6 +27,11 @@ extends CanvasLayer
 @onready var _catch_price_label: Label = $CatchPanel/VBox/PriceLabel
 @onready var _notice_panel: PanelContainer = get_node_or_null("NoticePanel") as PanelContainer
 @onready var _notice_label: Label = get_node_or_null("NoticePanel/Label") as Label
+## Persistent spook hint: stays up for the WHOLE spook window during the
+## fishing states (CASTING/DRIFTING), where the IDLE-only NoticePanel never
+## shows and the transient subtitle would vanish long before recovery.
+@onready var _spook_hint_panel: PanelContainer = get_node_or_null("SpookHintPanel") as PanelContainer
+@onready var _spook_hint_label: Label = get_node_or_null("SpookHintPanel/Label") as Label
 @onready var _hint_panel: PanelContainer = get_node_or_null("ContextHintPanel") as PanelContainer
 @onready var _hint_notebook_icon: TextureRect = get_node_or_null("ContextHintPanel/HBox/NotebookIcon") as TextureRect
 @onready var _hint_label: Label = get_node_or_null("ContextHintPanel/HBox/Label") as Label
@@ -75,6 +80,9 @@ var _topbar_cache_creel: String = ""
 ## Sentinel, not "": a caught fish with an empty species_id must still
 ## re-run set_species() so the previous fish's texture is not kept visible.
 var _catch_species_cache: String = "__unset__"
+## Last text painted into the spook hint: refresh() runs every frame, so the
+## label write and the visibility flip only happen when the reason changed.
+var _spook_hint_cache: String = "__unset__"
 
 var _hatch_popup_timer: float = 0.0
 var _tex_spring: Texture2D = null
@@ -394,6 +402,17 @@ func refresh() -> void:
 		_notice_panel.visible = (st == "IDLE" and esc_msg != "")
 		if _notice_panel.visible:
 			_notice_label.text = esc_msg
+	# Persistent spook hint during the fishing states: the notice the spook
+	# rides lives as long as the wariness, so the reason stays visible until
+	# recovery (or the cast/reset wipe), not just for the 4 s subtitle.
+	if _spook_hint_panel != null and _spook_hint_label != null:
+		var spook_txt := ""
+		if st == "CASTING" or st == "DRIFTING":
+			spook_txt = str(f.get_spook_notice())
+		if _spook_hint_cache != spook_txt:
+			_spook_hint_cache = spook_txt
+			_spook_hint_label.text = spook_txt
+			_spook_hint_panel.visible = spook_txt != ""
 
 	# Rod-tip gauge: only while drifting with a clean (non-end-screen) session.
 	if _tip_gauge != null:
