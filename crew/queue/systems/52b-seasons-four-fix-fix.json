@@ -1,0 +1,36 @@
+{
+ "id": "seasons-four-fix-fix",
+ "title": "Fix-up: Fix-up: Summer and winter as data",
+ "size": "M",
+ "worker": "any",
+ "owns": [
+  "data/seasons.json",
+  "data/species.json",
+  "data/hatches.json",
+  "data/daylight.json",
+  "data/weather.json",
+  "game/scripts/clock.gd",
+  "tests/test_seasons_four.gd",
+  "tests/test_area_stream.gd",
+  "tests/test_b5_1_fixes.gd",
+  "tests/test_npc_dialogue_fun.gd",
+  "tests/test_b1_foundations.gd",
+  "tests/test_living_world_clock.gd",
+  "tests/test_fish_roster_32.gd",
+  "tests/test_fish_shiner_33.gd",
+  "tests/test_zone_ecology.gd"
+ ],
+ "context": [
+  "data/seasons.json",
+  "data/species.json",
+  "game/scripts/clock.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\nagent asked for changes outside its files\nThe agent asked for:\n- tests/test_fish_roster_32.gd: the `seasons == [\"spring\",\"autumn\"]` assertion (line ~334) is stale now that species `\"seasons\"` metadata is aligned with positive bite weights (summer/winter included) \u2014 update it to expect the positive-weight seasons per species.\n- tests/test_fish_shiner_33.gd: `EXP_SEASONS` (line 29) is pinned to `[\"spring\",\"autumn\"]` but fish_shiner_t1 has positive summer bite \u2014 update to `[\"spring\",\"summer\",\"autumn\"]`.\n- tests/test_zone_ecology.gd: species records assert `seasons == [\"spring\",\"autumn\"]` (lines ~385, ~459) which is now stale for the same reason \u2014 update to the aligned positive-weight lists.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nThe reviewer asked for these changes:\n- Full suite is red: `test_b1_foundations.gd::test_seasons_are_data` and `test_living_world_clock.gd` still assume exactly two seasons (2-season palette check, summer/autumn wrap, season-index wrap). Update those two-season assumptions, or record `NEEDS:` for them if they are outside your ownership, so the whole suite passes.\n- In `tests/test_seasons_four.gd`, `test_clock_rolls_through_four_seasons` relies on Clock already being on spring and manually restores fields without restoring signal-driven state. Explicitly set `season_index = 0` / `season_id = \"spring\"` before the loop and restore state reliably.\n- Winter `bite.season` weights are positive for every species, including warm-water fish, so every species bites in winter and `species.json` `\"seasons\"` metadata (still missing winter, and often winter/summer) disagrees with the new bite tables. Use per-species winter presence (0 for out-of-season fish, nonzero for cold-water fish), keep at least one winter biter per water, and align each species' `\"seasons\"` list with its positive season weights.\n- Winter hatches reuse summer/spring mixes (e.g. damselfly/caddis/stonefly in winter for every water). Use plausible winter hatch windows/insects per water rather than copying the same two slots everywhere.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nThe game ships spring and autumn; code is meant to work for N seasons (DESIGN.md target 4). Add summer and winter as data only: seasons.json palette entries, per-species season weights in species.json 'bite', hatches for both, and daylight/weather entries if those files are keyed by season. Order spring, summer, autumn, winter. Every water must still have at least one biting species and one hatch in every season. No new art. Keep spring and autumn numbers unchanged. Update a test only where it assumes exactly two seasons.\nPlayer-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.\n\nA reviewer requires these changes to the partial work (you now own the two old tests):\n- Full suite is red: `test_b1_foundations.gd::test_seasons_are_data` and `test_living_world_clock.gd` still assume exactly two seasons (2-season palette check, summer/autumn wrap, season-index wrap). Update those two-season assumptions, or record `NEEDS:` for them if they are outside your ownership, so the whole suite passes.\n- In `tests/test_seasons_four.gd`, `test_clock_rolls_through_four_seasons` relies on Clock already being on spring and manually restores fields without restoring signal-driven state. Explicitly set `season_index = 0` / `season_id = \"spring\"` before the loop and restore state reliably.\n- Winter `bite.season` weights are positive for every species, including warm-water fish, so every species bites in winter and `species.json` `\"seasons\"` metadata (still missing winter, and often winter/summer) disagrees with the new bite tables. Use per-species winter presence (0 for out-of-season fish, nonzero for cold-water fish), keep at least one winter biter per water, and align each species' `\"seasons\"` list with its positive season weights.\n- Winter hatches reuse summer/spring mixes (e.g. damselfly/caddis/stonefly in winter for every water). Use plausible winter hatch windows/insects per water rather than copying the same two slots everywhere.\nDo not write log or scratch files into the worktree.\nThe data work is done. You now own tests/test_fish_roster_32.gd, tests/test_fish_shiner_33.gd and tests/test_zone_ecology.gd: update their pinned \"seasons\" expectations to the aligned lists (each species' seasons = its positive season weights). Change nothing else.",
+ "checks": [
+  "test:test_seasons_four.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/systems/seasons-four-fix"
+}
