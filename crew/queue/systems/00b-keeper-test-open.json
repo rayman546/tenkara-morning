@@ -7,7 +7,8 @@
   "business-framework"
  ],
  "owns": [
-  "tests/test_businesses.gd"
+  "tests/test_businesses.gd",
+  "tests/test_businesses.gd.uid"
  ],
  "context": [
   "tests/test_businesses.gd",
