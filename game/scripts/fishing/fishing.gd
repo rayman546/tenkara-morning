@@ -78,13 +78,29 @@ func spook_state() -> Dictionary:
 	return FeatureStore.section("spook")
 
 
-## O(1) clock watch: spook timestamps can only go stale (lie in the future of
-## a fresh session clock) when the clock jumps backwards — a load. Sanitize
-## once at that moment instead of iterating the lanes on every frame.
+## Clock watch: sanitize when the clock jumps backwards (a same-process load)
+## AND whenever a spook timestamp lies in the future of the session clock — a
+## genuinely fresh process starts both clocks at 0 and never sees the
+## backwards jump, so a restored future timestamp is caught by the scan
+## instead (the spook store holds at most a handful of lanes).
 func _note_spook_clock() -> void:
-	if _clock_s < _spook_clock_seen_s:
+	if _clock_s < _spook_clock_seen_s or _spook_clock_is_ahead():
 		_sanitize_spook_clock()
 	_spook_clock_seen_s = _clock_s
+
+
+## True when any spook entry's updated_s lies in the future of the session
+## clock: the signature of a save restored into a process whose clock only
+## just started (a backwards-jump check alone misses that load).
+func _spook_clock_is_ahead() -> bool:
+	var lanes_v: Variant = (FeatureStore.section("spook") as Dictionary).get("spook", null)
+	if typeof(lanes_v) != TYPE_DICTIONARY:
+		return false
+	var lanes := lanes_v as Dictionary
+	for k in lanes.keys():
+		if float((lanes[k] as Dictionary).get("updated_s", 0.0)) > _clock_s:
+			return true
+	return false
 
 
 ## The one sanitize pass: clamp spook timestamps that lie in the future of the
@@ -258,15 +274,55 @@ func _find_named_node(node: Node, node_name: String) -> Node:
 
 
 ## Drop the spook notice once the lane has recovered (and the notice text is
-## still the one showing, so a newer escape reason is never clobbered).
+## still the one showing, so a newer escape reason is never clobbered). The
+## subtitle is cleared in the same breath, so no "wary" line lingers after
+## recovery.
 func _expire_spook_notice() -> void:
 	if _spook_notice_lane == "":
 		return
 	if Spooking.reason(spook_state(), _spook_notice_lane, _clock_s) == "" \
 			and last_escape_message == _spook_notice_text:
+		_clear_spook_subtitle()
 		last_escape_message = ""
 		_spook_notice_lane = ""
 		_spook_notice_text = ""
+
+
+## Adopt a spook this session never announced (restored from a save, or a lane
+## that is still wary without a fresh motion) as the notice, so the HUD hint
+## and subtitle show why for the WHOLE spook window — not only after the
+## player moves again. Fishing states only: an IDLE escape message is never
+## clobbered by this.
+func _sync_spook_notice() -> void:
+	if _spook_notice_lane != "":
+		return
+	if state != "CASTING" and state != "DRIFTING":
+		return
+	var lanes_v: Variant = (FeatureStore.section("spook") as Dictionary).get("spook", null)
+	if typeof(lanes_v) != TYPE_DICTIONARY:
+		return
+	var pick_lid := ""
+	var pick_why := ""
+	if active_lane_id != "":
+		var why_a := Spooking.reason(spook_state(), active_lane_id, _clock_s)
+		if why_a != "":
+			pick_lid = active_lane_id
+			pick_why = why_a
+	if pick_lid == "":
+		var lanes := lanes_v as Dictionary
+		for k in lanes.keys():
+			var lid := str(k)
+			var why_b := Spooking.reason(spook_state(), lid, _clock_s)
+			if why_b != "":
+				pick_lid = lid
+				pick_why = why_b
+				break
+	if pick_lid == "":
+		return
+	_spook_notice_lane = pick_lid
+	_spook_notice_text = pick_why
+	last_escape_message = pick_why
+	_show_spook_subtitle(pick_why)
 
 
 func set_rod_tip_height(h: float) -> void:
@@ -1305,6 +1361,7 @@ func advance_time(dt: float, rod_input: float = 0.0) -> void:
 	_clock_s += dt
 	_note_spook_clock()
 	_expire_spook_notice()
+	_sync_spook_notice()
 	if shadows != null:
 		var day_len := maxf(1.0, float(_tuning().get("day_length_seconds", 1008.0)))
 		shadows.step(dt, dt * 24.0 / day_len)
@@ -1443,6 +1500,13 @@ func get_tension() -> float:
 
 func get_stamina() -> float:
 	return fight.stamina
+
+
+## The spook reason currently riding the notice ("" when calm or wiped): the
+## HUD shows this as a persistent hint during CASTING/DRIFTING, so the reason
+## stays visible for the whole spook window instead of only 4 s.
+func get_spook_notice() -> String:
+	return _spook_notice_text
 
 
 func get_state() -> String:

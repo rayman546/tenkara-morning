@@ -348,8 +348,9 @@ func _physics_process(delta: float) -> void:
 			position = resolve_collisions(position, radius, colliders)
 		_update_wading()
 		# R7 spooking: running/wading near a lane lowers its bite chance for ~11 s
-		# (motion branch only: never called while standing still).
-		if _fishing != null:
+		# (motion branch only: never called while standing still). A plain walk —
+		# neither sprinting nor wading — cannot spook, so it never pays the call.
+		if _fishing != null and (is_sprinting or is_wading):
 			_fishing.spook_from_motion(position, is_sprinting, is_wading)
 		set_facing(world_dir)
 		if is_wading:

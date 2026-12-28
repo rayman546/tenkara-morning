@@ -202,7 +202,9 @@ func test_save_roundtrip_spook_recovers_after_load(t) -> void:
 	f.spook_from_motion(NEAR, true, false)
 	f.advance_time(50.0)  # session clock runs ahead of the saved timestamp
 	var blob: Dictionary = g.serialize_state()
-	f._clock_s = 0.0      # a fresh session starts its clock at zero
+	f._clock_s = 0.0          # a fresh session starts its clock at zero...
+	f._spook_clock_seen_s = 0.0  # ... and has never seen the old clock: no
+	# backwards jump to catch, only the future-timestamp scan can save this.
 	g.apply_state(blob)
 	t.assert_true(Spooking.multiplier(f.spook_state(), LANE, f._clock_s) < 1.0,
 		"the saved spook must still bite after a load (sanitized to the new clock)")
