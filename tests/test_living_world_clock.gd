@@ -139,21 +139,34 @@ func test_02_advance_hour_day_season(t) -> void:
 	c.call("advance", 63.0)
 	t.assert_eq(int(c.get("day")), 5, "crossing 24 increments the day")
 	t.assert_near(float(c.get("hour")), 1.0, 0.02, "the hour wraps past 24")
-	# Season rolls once 14 days complete (spring -> autumn with the 2 shipped).
+	# Season rolls once 14 days complete (spring -> summer with the 4 shipped).
 	c.set("day", 14)
 	c.set("hour", 23.0)
 	c.set("season_index", 0)
 	c.set("season_id", "spring")
 	c.call("advance", 42.0)
 	t.assert_eq(int(c.get("day")), 15, "the day advances to 15")
-	t.assert_eq(str(c.get("season_id")), "autumn", "the season rolls after 14 days")
-	# The full 2-season cycle: the second 14-day roll wraps autumn back to spring.
+	t.assert_eq(str(c.get("season_id")), "summer", "the season rolls after 14 days")
+	# The full 4-season cycle: each further 14-day roll steps one season, and
+	# the fourth roll wraps winter back to spring.
 	c.set("day", 28)
 	c.set("hour", 23.0)
 	c.call("advance", 42.0)
 	t.assert_eq(int(c.get("day")), 29, "the day advances to 29")
-	t.assert_eq(int(c.get("season_index")), 0, "the season index wraps with 2 seasons")
-	t.assert_eq(str(c.get("season_id")), "spring", "the second 14-day roll wraps autumn -> spring")
+	t.assert_eq(int(c.get("season_index")), 2, "the season index steps with 4 seasons")
+	t.assert_eq(str(c.get("season_id")), "autumn", "the second 14-day roll steps summer -> autumn")
+	c.set("day", 42)
+	c.set("hour", 23.0)
+	c.call("advance", 42.0)
+	t.assert_eq(int(c.get("day")), 43, "the day advances to 43")
+	t.assert_eq(int(c.get("season_index")), 3, "the third roll lands on winter")
+	t.assert_eq(str(c.get("season_id")), "winter", "the third 14-day roll steps autumn -> winter")
+	c.set("day", 56)
+	c.set("hour", 23.0)
+	c.call("advance", 42.0)
+	t.assert_eq(int(c.get("day")), 57, "the day advances to 57")
+	t.assert_eq(int(c.get("season_index")), 0, "the season index wraps with 4 seasons")
+	t.assert_eq(str(c.get("season_id")), "spring", "the fourth 14-day roll wraps winter -> spring")
 	_restore_clock_state(st)
 
 
@@ -238,7 +251,7 @@ func test_04_wake_drowsy_sleep(t) -> void:
 		c.call("apply_sleep", 23.0)
 		t.assert_eq(int(c.get("day")), 15, "bed 23.0 on day 14 wakes on day 15")
 		t.assert_near(float(c.get("hour")), 5.0, 0.001, "bed 23.0 wakes at 5.0")
-		t.assert_eq(str(c.get("season_id")), "autumn", "the season rolls when day 14 completes")
+		t.assert_eq(str(c.get("season_id")), "summer", "the season rolls when day 14 completes")
 	_restore_clock_state(st)
 
 
@@ -303,7 +316,7 @@ func test_06_clock_to_from_dict_roundtrip(t) -> void:
 		return
 	c.set("hour", 13.5)
 	c.set("day", 7)
-	c.set("season_index", 1)
+	c.set("season_index", 2)
 	c.set("season_id", "autumn")
 	var d: Dictionary = c.call("to_dict")
 	c.set("hour", 1.0)
