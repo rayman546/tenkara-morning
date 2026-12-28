@@ -1,0 +1,24 @@
+{
+ "id": "look-shop-fix",
+ "title": "Fix-up: Screenshot pass: shop screen",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "game/ui/shop_panel.gd",
+  "game/ui/shop_panel.tscn",
+  "tests/scenarios/ui_shop.json"
+ ],
+ "context": [
+  "tools/gshot",
+  "tests/test_ui_fit.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- At 800x600 the long message is clipped at the bottom of the viewport: the panel's minimum height still exceeds the 576 px fit because each row is ~140 px tall (the 128 px icon overrides `custom_minimum_size.y = 72`), so the VBox overflows the panel. Make rows actually compact (e.g. `icon_max_width`/scaled icon so min row height is ~72) and/or cap the catalog/message height (ScrollContainer or smaller body min height) so the whole panel stays within `vs.y - 24`; re-shoot 800x600.\n- At 800x600 the fish_market header crowds/overflows: the long title runs into `Coins:` and the 520 px sell-only panel expands past its fitted width into the HUD. Set the title to ellipsis/clip or shorten it, and ensure the header fits the fitted panel width.\n- Otherwise the changes match the brief (DarkLabel on light-panel labels, FOCUS_NONE on buttons, `X (Esc)` hint + ui_cancel close, autowrapping row labels), and the scenario covers tackle/rod/line/fly/fish_market.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nNobody has looked at the shop (check it as each business: rod, line, fly shops) screen yet (game/ui/shop_panel). Write tests/scenarios/ui_shop.json that opens it in the running game with realistic data (several rows, some coins, a long message), then run `tools/gshot tests/scenarios/ui_shop.json /tmp/ui_shop` at GSHOT_SIZE=1280x720 and again at 800x600, and LOOK at each image. Fix what is visibly wrong: text off-screen or clipped, overlapping rows, unreadable light-on-light text (labels on the light panel need theme_type_variation &\"DarkLabel\"), message labels without autowrap_mode = 3, buttons taking focus (focus_mode = Control.FOCUS_NONE), no visible close hint. Screenshot again to confirm. Change layout only, not game rules. End your reply with the list of what you saw and fixed.\nPlayer-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.\n\nA reviewer requires these changes to the partial work:\n- At 800x600 the long message is clipped at the bottom of the viewport: the panel's minimum height still exceeds the 576 px fit because each row is ~140 px tall (the 128 px icon overrides `custom_minimum_size.y = 72`), so the VBox overflows the panel. Make rows actually compact (e.g. `icon_max_width`/scaled icon so min row height is ~72) and/or cap the catalog/message height (ScrollContainer or smaller body min height) so the whole panel stays within `vs.y - 24`; re-shoot 800x600.\n- At 800x600 the fish_market header crowds/overflows: the long title runs into `Coins:` and the 520 px sell-only panel expands past its fitted width into the HUD. Set the title to ellipsis/clip or shorten it, and ensure the header fits the fitted panel width.\n- Otherwise the changes match the brief (DarkLabel on light-panel labels, FOCUS_NONE on buttons, `X (Esc)` hint + ui_cancel close, autowrapping row labels), and the scenario covers tackle/rod/line/fly/fish_market.",
+ "checks": [
+  "test -f tests/scenarios/ui_shop.json",
+  "test:test_ui_fit.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/systems/look-shop"
+}
