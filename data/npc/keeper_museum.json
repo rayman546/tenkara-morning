@@ -4,7 +4,7 @@
 	"character_sprite": "keeper_museum",
 	"area_id": "town",
 	"shop_role": "museum",
-	"voice": "af_sky",
+	"voice": "bf_isabella",
 	"spawn": [-14.92, 0.347, -18.25],
 	"facing": [0.6, 0.8],
 	"persona": "the precise keeper of the Cedar Town museum, delighted by any specimen an angler brings; measures every donated fish twice and never forgets a record.",
