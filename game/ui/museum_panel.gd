@@ -15,6 +15,7 @@ const _MuseumScript := preload("res://game/scripts/features/museum.gd")
 const _FeatureStoreScript := preload("res://game/scripts/features/feature_store.gd")
 const _BusinessesScript := preload("res://game/scripts/features/businesses.gd")
 const _KeeperSpritePath := "res://game/assets/characters/keeper_museum/idle.png"
+const _KeeperManifestPath := "res://game/assets/characters/keeper_museum/manifest.json"
 const _KeeperNpcPath := "res://data/npc/keeper_museum.json"
 
 @onready var _box: PanelContainer = $MuseumBox
@@ -183,11 +184,28 @@ func _ready() -> void:
 				_box.offset_right - _box.offset_left, _box.offset_bottom - _box.offset_top)
 	if get_viewport() != null:
 		get_viewport().size_changed.connect(_fit_box)
+	if _msg_label != null:
+		_msg_label.resized.connect(_queue_message_fit)
 	if _keeper_icon != null and FileAccess.file_exists(_KeeperSpritePath):
-		_keeper_icon.texture = load(_KeeperSpritePath) as Texture2D
+		# idle.png is the whole 4-frame x 5-view sheet (manifest cell 64x64):
+		# show one frame (front, idle 0) via AtlasTexture, never the contact sheet.
+		var sheet := load(_KeeperSpritePath) as Texture2D
+		if sheet != null:
+			var cell := Vector2i(64, 64)
+			var man: Variant = JSON.parse_string(FileAccess.get_file_as_string(_KeeperManifestPath)) \
+					if FileAccess.file_exists(_KeeperManifestPath) else null
+			if man is Dictionary and (man as Dictionary).get("cell") is Array:
+				var c: Array = (man as Dictionary).get("cell")
+				if c.size() == 2:
+					cell = Vector2i(int(c[0]), int(c[1]))
+			var atlas := AtlasTexture.new()
+			atlas.atlas = sheet
+			atlas.region = Rect2(0, 0, cell.x, cell.y)
+			_keeper_icon.texture = atlas
 	_refresh_keeper()
 	_fit_box()
 	refresh()
+	_fit_message.call_deferred()
 
 
 ## Keeper name and persona line from data/npc/keeper_museum.json (placeholders).
@@ -267,6 +285,7 @@ func refresh() -> void:
 			_museum_list.add_child(top)
 	_sel = clampi(_sel, 0, maxi(0, _donate_buttons().size() - 1))
 	_update_selection_highlight()
+	_fit_message.call_deferred()
 
 
 func _species_name(g: Node, species_id: String) -> String:
@@ -274,6 +293,26 @@ func _species_name(g: Node, species_id: String) -> String:
 		return species_id
 	var sp: Dictionary = g.call("get_species_data", species_id)
 	return str(sp.get("name", species_id)) if not sp.is_empty() else species_id
+
+
+## Grow the message scroll area to the label's full wrapped height so a long
+## donation message is never cut off mid-sentence (the ScrollContainer keeps
+## its node path for the panel contract; the height simply stops scrolling).
+func _fit_message() -> void:
+	if _msg_label == null:
+		return
+	var sc := _msg_label.get_parent() as ScrollContainer
+	if sc == null:
+		return
+	var want := _msg_label.get_combined_minimum_size().y
+	if want > sc.custom_minimum_size.y:
+		sc.custom_minimum_size = Vector2(sc.custom_minimum_size.x, want)
+
+
+## The label re-wraps (text set from outside, window resize): re-measure next
+## idle step, never mid-layout.
+func _queue_message_fit() -> void:
+	_fit_message.call_deferred()
 
 
 ## Panel stays inside the viewport: the 800x600 box centred, clamped to the
