@@ -58,16 +58,28 @@ static func ladder() -> Array:
 
 
 ## The real sale price of a creel fish, mirroring Economy.sell_price minus the
-## tree-only parts: tier/trophy from data/species.json (unknown species falls back
-## to the fish's own tier), the tuning ladder, and the non-rolled size factor
-## clampf(length_cm / max_cm, 0.2, 1.5).
+## tree-only Modifiers stat: tier/trophy from data/species.json (unknown species
+## falls back to the fish's own tier, no trophy), the tuning ladder, and BOTH
+## size-factor branches of Economy.size_factor — the plain clampf(len/max, 0.2,
+## 1.5) and the rolled (shadow-water) branch. The rolled branch is mirrored
+## exactly: today's factor at the 0.55 midpoint scaled by len / mean rolled
+## length, floored at 0.05.
 static func fish_price(fish: Dictionary) -> int:
 	var row := _species_row(str(fish.get("species_id", "")))
 	var tier := int(row.get("tier", int(fish.get("tier", 1))))
+	var trophy := bool(row.get("trophy", false))
 	var max_cm := maxf(1.0, float(row.get("max_cm", 30.0)))
+	var min_cm := float(row.get("min_cm", 0.0))
 	var len_cm := float(fish.get("length_cm", max_cm * 0.5))
-	var factor := clampf(len_cm / max_cm, 0.2, 1.5)
-	var base := float(Economy.tier_price(tier, bool(row.get("trophy", false)), ladder()))
+	var factor: float
+	if not bool(fish.get("rolled", false)):
+		factor = clampf(len_cm / max_cm, 0.2, 1.5)
+	else:
+		var rolled_max := maxf(min_cm + 1.0, max_cm)
+		var today := clampf((min_cm + 0.55 * (rolled_max - min_cm)) / rolled_max, 0.2, 1.5)
+		var mean_len := min_cm + (rolled_max - min_cm) / 3.5
+		factor = maxf(0.05, today * len_cm / maxf(0.001, mean_len))
+	var base := float(Economy.tier_price(tier, trophy, ladder()))
 	return maxi(1, int(roundf(base * factor)))
 
 
@@ -90,8 +102,13 @@ static func donate_fish(state: Dictionary) -> Dictionary:
 
 
 ## Sell the first creel fish through the shared guard: an empty creel is refused;
-## otherwise the fish leaves the creel and the real price is returned. Coins are
-## NOT added to money here (the caller owns the wallet), so there is no double-write.
+## otherwise the fish leaves the creel and fish_price's full mirror (both size
+## branches) is returned. Coins are NOT added to money here (the caller owns the
+## wallet), so there is no double-write. NOTE: the live sale path Economy.
+## sell_all_creel / sell_price is tree-bound (get_tree(), Modifiers stat), so it
+## cannot be reused here; this is a pure mirror of the complete rule, not a
+## claim to be the live rule — the Modifiers sell_price stat is the only thing
+## the mirror omits.
 static func sell_fish(state: Dictionary) -> Dictionary:
 	var creel: Array = state.get(_CREEL, []) if typeof(state.get(_CREEL, [])) == TYPE_ARRAY else []
 	if creel.is_empty():
@@ -117,9 +134,10 @@ static func fresh_state(money: int = 2000) -> Dictionary:
 ## panels); failed attempts are counted too, so actions_run is `iterations` for
 ## every action. The wallet is ONE source: coins land on the local `money` and
 ## state["money"] is written once at the end, so ending == start - spent + incoming.
-## Creel is recorded after every action step (creel_trace); loop_catches tracks
-## fish the loop ADDED per action (none — there is no catch action), and any
-## creel growth is reported as creel_grew, never counted as catches.
+## Creel is recorded after every action step (creel_trace). loop_catches counts
+## fish the loop actually CAUGHT (always 0 — there is no catch action in this
+## loop) and is kept separate from creel_grew, which only flags creel growth;
+## the "no loop catches" proof is never conflated with "no creel growth."
 ## Returns {iterations, starting_money, ending_money, delta, actions_run,
 ## actions_ok, coin_incoming, coin_spent, loop_catches, creel_grew, creel_trace,
 ## no_gain}. On an empty creel donate/sell refuse, so coin_incoming stays 0 and
@@ -134,7 +152,8 @@ static func simulate(state: Dictionary, iterations: int = 12) -> Dictionary:
 	var creel: Array = state.get(_CREEL, []) if typeof(state.get(_CREEL, [])) == TYPE_ARRAY else []
 	state[_CREEL] = creel
 	var trace: Array = []
-	var tr := {"prev": creel.size(), "grew": false, "added": 0}
+	var tr := {"prev": creel.size(), "grew": false}
+	var loop_catches := 0  # fish the loop caught (none: no catch action); separate from creel_grew
 
 	for _i in iterations:
 		run["buy"] += 1
@@ -196,18 +215,17 @@ static func simulate(state: Dictionary, iterations: int = 12) -> Dictionary:
 	return {"iterations": iterations, "starting_money": start, "ending_money": money,
 			"delta": delta, "actions_run": run, "actions_ok": ok,
 			"coin_incoming": incoming, "coin_spent": spent,
-			"loop_catches": int(tr["added"]), "creel_grew": bool(tr["grew"]), "creel_trace": trace,
+			"loop_catches": loop_catches, "creel_grew": bool(tr["grew"]), "creel_trace": trace,
 			"no_gain": incoming == 0 and delta <= 0}
 
 
-## Record the creel size after one action step; fold any growth into the tracker
-## (added fish counted as loop catches, growth flagged separately).
+## Record the creel size after one action step; flag growth only (creel_grew),
+## never counted as catches.
 static func _step(trace: Array, tr: Dictionary, creel: Array) -> void:
 	var now := creel.size()
 	trace.append(now)
 	if now > int(tr["prev"]):
 		tr["grew"] = true
-	tr["added"] = int(tr["added"]) + maxi(0, now - int(tr["prev"]))
 	tr["prev"] = now
 
 
