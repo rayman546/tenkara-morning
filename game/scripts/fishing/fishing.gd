@@ -50,6 +50,8 @@ var _spook_clock_seen_s: float = 0.0
 var _spook_max_falloff_m: float = -1.0
 var _spook_lanes_key: String = "__unset__"
 var _spook_lanes_cache: Array = []
+var _shadow_dir_cache: Vector2 = Vector2.ZERO
+var _shadow_dir_key: String = ""
 var _geo: AreaGeo
 var _geo_key := ""
 # Fish shadows (docs/design/2026-12-22-two-view-camera-fish-shadows.md): active only where the
@@ -180,15 +182,129 @@ func spook_from_motion(angler_pos: Vector3, running: bool, wading: bool) -> void
 			var after_mul := _lane_bite_spook_mul(lid)
 			if after_mul < pre_mul:
 				_drift_bite_timer = maxf(0.05, _drift_bite_timer * pre_mul / after_mul)
+	_adopt_spook_notice(active_why, last_lid, last_why)
+
+
+## Shadow spook (R7): the angler's own shadow falling on a lane spooks it like
+## run/wade — same falloff, recovery and HUD reason — but only while the sun is
+## out: the day window and blocked weathers live in data/spook.json's shadow
+## source, and the lane must sit in the shadow direction (sun behind the
+## angler). Once per fresh spook: the bite-timer stretch rides the same
+## fresh-spook gate as spook_from_motion, so standing frames never compound it.
+func spook_shadow(angler_pos: Vector3) -> void:
+	if not _shadow_spook_allowed():
+		return
+	var dir := _shadow_dir_xz()
+	if dir.length_squared() < 0.0001:
+		return
+	var xz := Vector2(angler_pos.x, angler_pos.z)
+	var lanes_store := spook_state()
+	var src: Dictionary = (Spooking._load_config() as Dictionary).get("sources", {}).get("shadow", {})
+	var falloff := maxf(0.001, float(src.get("falloff_m", 1.0)))
+	var stretch_lid := ""
+	if _can_stretch_pending_wait():
+		stretch_lid = active_lane_id
+	var last_lid := ""
+	var last_why := ""
+	var active_why := ""
+	for raw in _spook_lanes():
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var lane := raw as Dictionary
+		var lid := str(lane.get("id", ""))
+		if lid == "":
+			continue
+		var d := xz.distance_to(_lane_closest_point(lane, xz))
+		if d > falloff:
+			continue
+		# Half-plane dots would spook lateral lanes the shadow ray misses; ask
+		# whether the lane's line actually lies on the bounded ray.
+		if not _lane_on_shadow_ray(lane, xz, dir, falloff):
+			continue
+		# Fresh spook: the lane carried no R7 wariness right before this check.
+		var was_calm := Spooking.reason(lanes_store, lid, _clock_s) == ""
+		var pre_mul := 0.0
+		if was_calm and lid == stretch_lid:
+			pre_mul = _lane_bite_spook_mul(lid)
+		Spooking.apply(lanes_store, lid, "shadow", d, _clock_s)
+		var why := Spooking.reason(lanes_store, lid, _clock_s)
+		if why == "":
+			continue
+		if lid == active_lane_id:
+			active_why = why
+		last_lid = lid
+		last_why = why
+		if was_calm and lid == stretch_lid and pre_mul > 0.0:
+			var after_mul := _lane_bite_spook_mul(lid)
+			if after_mul < pre_mul:
+				_drift_bite_timer = maxf(0.05, _drift_bite_timer * pre_mul / after_mul)
+	_adopt_spook_notice(active_why, last_lid, last_why)
+
+
+## Day window + weather gate for a shadow: keys live in data/spook.json's
+## shadow source. Night and overcast/rain/fog/snow cast nothing.
+func _shadow_spook_allowed() -> bool:
+	var src: Dictionary = (Spooking._load_config() as Dictionary).get("sources", {}).get("shadow", {})
+	if src.is_empty():
+		return false
+	var w_id := ""
+	if get_tree() != null and get_tree().root.has_node("Weather"):
+		w_id = str(get_tree().root.get_node("Weather").current_id())
+	if w_id == "":
+		return false
+	for b_raw in (src.get("blocked_weather", []) as Array):
+		if w_id == str(b_raw):
+			return false
+	var h := -1.0
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		h = float(get_tree().root.get_node("Clock").hour)
+	if h < 0.0:
+		return false
+	return h >= float(src.get("day_start_h", 5.0)) and h < float(src.get("day_end_h", 19.5))
+
+
+## Horizontal shadow direction (away from the sun) for the CURRENT hour: the
+## rendered sun moves with data/daylight.json sun_path (SceneLook.sun_rotation_at),
+## so the static look anchor alone would spook the wrong lanes. Cached per area
+## id AND hour bucket (the sun drifts slowly, so a 15-minute bucket stays valid
+## for many frames without re-deriving the basis every frame).
+func _shadow_dir_xz() -> Vector2:
+	var area := _area_data()
+	var h := 0.0
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		h = float(get_tree().root.get_node("Clock").hour)
+	var rot := _sun_anchor_rot(area)
+	var key := "%s|%s|%.2f" % [str(area.get("id", "")), rot, snapped(h, 0.25)]
+	if key != _shadow_dir_key:
+		_shadow_dir_key = key
+		var sun_rot := SceneLook.sun_rotation_at(h, rot)
+		var basis := Basis.from_euler(Vector3(deg_to_rad(sun_rot.x), deg_to_rad(sun_rot.y), sun_rot.z))
+		var sun_dir := basis * Vector3(0.0, 0.0, 1.0)
+		var xz := Vector2(-sun_dir.x, -sun_dir.z)
+		_shadow_dir_cache = xz.normalized() if xz.length_squared() > 0.0001 else Vector2.ZERO
+	return _shadow_dir_cache
+
+
+## The area look's sun anchor rotation (the default when the area names none).
+func _sun_anchor_rot(area: Dictionary) -> Vector3:
+	var look: Dictionary = area.get("look", {})
+	var raw: Variant = look.get("sun_rotation_deg", [-48.0, 32.0, 0.0])
+	var ra: Array = raw if raw is Array and (raw as Array).size() == 3 else [-48.0, 32.0, 0.0]
+	return Vector3(float(ra[0]), float(ra[1]), float(ra[2]))
+
+
+## Pick the lane whose reason rides the notice (the fished lane when spooked,
+## otherwise any spooked lane nearby) and show it the way spook_from_motion
+## does: last_escape_message for the HUD, the subtitle for CASTING/DRIFTING.
+## An unchanged notice is not re-shown.
+func _adopt_spook_notice(active_why: String, last_lid: String, last_why: String) -> void:
 	var notice_lid := ""
 	var why := active_why
 	if why != "":
 		notice_lid = active_lane_id
 	else:
-		# The active lane may still be wary from an earlier spook but out of this
-		# motion's range; its reason still explains the lowered bite chance.
 		if active_lane_id != "":
-			why = Spooking.reason(lanes_store, active_lane_id, _clock_s)
+			why = Spooking.reason(spook_state(), active_lane_id, _clock_s)
 			if why != "":
 				notice_lid = active_lane_id
 		if notice_lid == "":
@@ -574,19 +690,61 @@ func get_last_cast_result() -> Dictionary:
 
 
 func _lane_dist_to_point(lane: Dictionary, xz: Vector2) -> float:
+	return xz.distance_to(_lane_closest_point(lane, xz))
+
+
+## Closest point on a lane's line to xz (same segment walk as the distance;
+## the shadow check needs the point, not just the distance).
+func _lane_closest_point(lane: Dictionary, xz: Vector2) -> Vector2:
 	var pts: Array = lane.get("points", [])
 	if pts.size() >= 2:
-		var best := 9999.0
+		var best := Vector2(0.0, 0.0)
+		var best_d := 9999.0
 		for i in range(pts.size() - 1):
 			var a_arr: Array = pts[i]
 			var b_arr: Array = pts[i + 1]
 			var a := Vector2(float(a_arr[0]), float(a_arr[1]))
 			var b := Vector2(float(b_arr[0]), float(b_arr[1]))
-			var closest: Vector2 = Geometry2D.get_closest_point_to_segment(xz, a, b)
-			best = minf(best, xz.distance_to(closest))
+			var cp: Vector2 = Geometry2D.get_closest_point_to_segment(xz, a, b)
+			var d := xz.distance_to(cp)
+			if d < best_d:
+				best_d = d
+				best = cp
 		return best
 	var p: Array = lane.get("pos", [0.0, 0.0, -2.5])
-	return xz.distance_to(Vector2(float(p[0]), float(p[2])))
+	return Vector2(float(p[0]), float(p[2]))
+
+
+## True when the lane's line actually lies on the bounded shadow ray from the
+## angler (ray/segment intersection, 0 <= t <= falloff): a forward half-plane
+## dot would also spook lateral lanes and skip lanes right under the feet.
+func _lane_on_shadow_ray(lane: Dictionary, xz: Vector2, dir: Vector2, len_m: float) -> bool:
+	var pts: Array = lane.get("points", [])
+	if pts.size() >= 2:
+		for i in range(pts.size() - 1):
+			var a_arr: Array = pts[i]
+			var b_arr: Array = pts[i + 1]
+			if _ray_hits_segment(xz, dir, len_m,
+					Vector2(float(a_arr[0]), float(a_arr[1])),
+					Vector2(float(b_arr[0]), float(b_arr[1]))):
+				return true
+		return false
+	var p: Array = lane.get("pos", [0.0, 0.0, -2.5])
+	var q := Vector2(float(p[0]), float(p[2])) - xz
+	return q.length_squared() <= len_m * len_m and q.dot(dir) >= 0.0
+
+
+## Bounded ray/segment intersection (Cramer): true when origin + t*dir with
+## 0 <= t <= len_m crosses the segment a->b (s in 0..1).
+static func _ray_hits_segment(origin: Vector2, dir: Vector2, len_m: float, a: Vector2, b: Vector2) -> bool:
+	var e := b - a
+	var det := dir.x * (-e.y) + e.x * dir.y
+	if absf(det) < 0.00001:
+		return false
+	var r := a - origin
+	var t := (r.x * (-e.y) + e.x * r.y) / det
+	var s := (dir.x * r.y - dir.y * r.x) / det
+	return t >= 0.0 and t <= len_m and s >= 0.0 and s <= 1.0
 
 
 func lane_at(world_pos: Vector3, area_override: Dictionary = {}) -> String:
