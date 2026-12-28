@@ -105,6 +105,7 @@ func test_species_bite_covers_four_seasons(t) -> void:
 	var d := DataLoader.load_dict("res://data/species.json", ["species"])
 	var list: Array = d.get("species", [])
 	var seen := {}
+	var winter_present := {}
 	for raw in list:
 		if typeof(raw) != TYPE_DICTIONARY:
 			continue
@@ -123,18 +124,38 @@ func test_species_bite_covers_four_seasons(t) -> void:
 			if not (a is Array):
 				continue
 			var any_positive := false
+			var all_zero := true
 			for v in a:
 				t.assert_true(typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT,
 						"%s bite.season.%s values must be numbers" % [sp_id, s])
 				if float(v) > 0.0:
 					any_positive = true
-			t.assert_true(any_positive, "%s bite.season.%s must not be all zero" % [sp_id, s])
+					all_zero = false
+			# Winter may be all-zero (out-of-season warm-water fish); the other
+			# seasons must always have a bite.
+			if s != "winter":
+				t.assert_true(not all_zero, "%s bite.season.%s must not be all zero" % [sp_id, s])
+			if any_positive and s == "winter":
+				winter_present[sp_id] = true
+		# The "seasons" metadata must match the seasons with positive weights.
+		var positive: PackedStringArray = PackedStringArray()
+		for s2 in SEASON_IDS:
+			var a2: Variant = season_map.get(s2, null)
+			if a2 is Array:
+				for v2 in a2:
+					if float(v2) > 0.0:
+						positive.append(s2)
+						break
+		t.assert_eq(",".join(sp.get("seasons", [])), ",".join(positive),
+				"%s seasons metadata must match its positive season weights" % sp_id)
 		if SPRING_AUTUMN_BITE.has(sp_id):
 			var snap: Dictionary = SPRING_AUTUMN_BITE[sp_id]
 			t.assert_eq(season_map.get("spring", null), snap["spring"], "%s spring bite unchanged" % sp_id)
 			t.assert_eq(season_map.get("autumn", null), snap["autumn"], "%s autumn bite unchanged" % sp_id)
 	for sp_id in SPRING_AUTUMN_BITE:
 		t.assert_true(seen.has(sp_id), "species.json must still carry %s" % sp_id)
+	# At least one species with a positive winter bite must exist overall.
+	t.assert_true(not winter_present.is_empty(), "some species must bite in winter")
 
 
 func test_every_water_has_a_biter_in_every_season(t) -> void:
@@ -197,10 +218,12 @@ func test_clock_rolls_through_four_seasons(t) -> void:
 	t.assert_true(clk != null, "Clock autoload missing")
 	if clk == null:
 		return
-	var old_day: int = clk.day
-	var old_hour: float = clk.hour
-	var old_index: int = clk.season_index
-	var old_id: String = clk.season_id
+	# Snapshot via to_dict/from_dict so every field (including anything the
+	# season_changed listeners touched) comes back, not just the four vars.
+	var old_state: Dictionary = clk.to_dict()
+	# Start from a known spring so the roll expectations are deterministic.
+	clk.season_index = 0
+	clk.season_id = "spring"
 	var tuning := DataLoader.load_tuning()
 	var day_len := float(tuning.get("day_length_seconds", 1008.0))
 	var dt := day_len * (0.2 / 24.0)
@@ -211,10 +234,7 @@ func test_clock_rolls_through_four_seasons(t) -> void:
 		clk.advance(dt)
 		t.assert_eq(clk.day, 15, "roll %d advances the day" % i)
 		t.assert_eq(clk.season_id, expects[i], "roll %d must land on %s" % [i, expects[i]])
-	clk.day = old_day
-	clk.hour = old_hour
-	clk.season_index = old_index
-	clk.season_id = old_id
+	clk.from_dict(old_state)
 
 
 func test_weather_has_four_season_tables(t) -> void:
