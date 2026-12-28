@@ -1,0 +1,8 @@
+{
+	"id": "tackle",
+	"title": "Dot's Tackle Shop",
+	"keeper": "shopkeeper",
+	"area_id": "town",
+	"panel": "shop",
+	"sells": ["rod", "line", "tippet", "fly"]
+}
