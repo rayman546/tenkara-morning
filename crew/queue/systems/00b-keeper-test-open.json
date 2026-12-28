@@ -1,8 +1,8 @@
 {
  "id": "keeper-test-open",
  "title": "Business tests must allow new keepers",
- "size": "M",
- "worker": "any",
+ "size": "L",
+ "worker": "tomato",
  "deps": [
   "business-framework"
  ],

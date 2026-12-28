@@ -1,0 +1,32 @@
+{
+ "id": "pet-store-fix",
+ "title": "Fix-up: Pet store and follower",
+ "size": "M",
+ "worker": "any",
+ "owns": [
+  "game/ui/pet_panel.gd",
+  "game/ui/pet_panel.tscn",
+  "tests/test_pet_store.gd",
+  "data/businesses/keeper_pets.json",
+  "data/npc/keeper_pets.json",
+  "game/scripts/features/pet_follower.gd"
+ ],
+ "context": [
+  "game/ui/shop_panel.gd",
+  "game/scripts/features/pets.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- Full suite is red: `test_businesses.gd::test_keeper_spawn_wiring` expects town keepers `[\"shopkeeper\"]` but now gets `[\"shopkeeper\", \"keeper_pets\"]`. Since `tests/test_businesses.gd` is outside this job's owned files, add a `NEEDS:` line to update that expectation to include `keeper_pets`.\n- Add a test that opens the pet panel through the real `AreaBase` business path (`_open_business` / `shop_role` \u2192 business record) rather than only calling `panel.open(\"pet_store\")` directly.\n- Add keyboard coverage (`move_up`/`move_down`, `ui_accept`, `ui_cancel`) and fix the feedback bugs: clicking Pick on an unowned/locked pet while another pet is active reports \"Active pet: none\" even though the old active pet remains; submitting an empty rename calls `Pets.rename` and stores an empty name override while saying \"Nothing to rename.\"\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nA plain screen game/ui/pet_panel.tscn with open(id), close(), is_open(), usable by mouse and keyboard, fitting 800x600, using the existing UI theme. State lives in FeatureStore.section(...). Keepers (sprites already exist at game/assets/characters/keeper_*): Haru (keeper_pets): gentle, introduces every animal by name; at the pet store door (lot L13). Buy, choose the active pet, rename. Wild cards stay locked until museum unlocks them. pet_follower.gd: static spawn(area_node, angler_node) adds a small coloured marker with the pet's name that trails the angler. The corgi is flawless.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.\n\nA reviewer requires these changes to the partial work (the keeper test in tests/test_businesses.gd is fixed by another job: do not edit it):\n- Full suite is red: `test_businesses.gd::test_keeper_spawn_wiring` expects town keepers `[\"shopkeeper\"]` but now gets `[\"shopkeeper\", \"keeper_pets\"]`. Since `tests/test_businesses.gd` is outside this job's owned files, add a `NEEDS:` line to update that expectation to include `keeper_pets`.\n- Add a test that opens the pet panel through the real `AreaBase` business path (`_open_business` / `shop_role` \u2192 business record) rather than only calling `panel.open(\"pet_store\")` directly.\n- Add keyboard coverage (`move_up`/`move_down`, `ui_accept`, `ui_cancel`) and fix the feedback bugs: clicking Pick on an unowned/locked pet while another pet is active reports \"Active pet: none\" even though the old active pet remains; submitting an empty rename calls `Pets.rename` and stores an empty name override while saying \"Nothing to rename.\"",
+ "checks": [
+  "test:test_pet_store.gd",
+  "exists:game/ui/pet_panel.tscn"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "home-stations",
+  "pets",
+  "museum",
+  "keeper-test-open"
+ ],
+ "base_branch": "crew/systems/pet-store"
+}
