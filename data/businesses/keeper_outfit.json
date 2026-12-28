@@ -1,0 +1,8 @@
+{
+	"id": "outfit_shop",
+	"title": "Rin's Outfit Shop",
+	"keeper": "keeper_outfit",
+	"area_id": "town",
+	"panel": "res://game/ui/outfit_panel.tscn",
+	"sells": ["hat", "vest", "shirt", "pants"]
+}
