@@ -47,6 +47,12 @@
 	"doors": [
 		{"id": "exit_to_town", "label": "Cedar Town", "verb": "exit to", "pos": [1.0, 0.0, -0.2], "target_area": "town", "target_scene": "res://game/scenes/town.tscn", "target_spawn": [-35.56, 0.32, -1.5]}
 	],
+	"stations": [
+		{"id": "kitchen", "label": "Cook at the kitchen", "pos": [4.3, 0.36, -4.9], "panel": "res://game/ui/kitchen_panel.tscn"},
+		{"id": "tying_bench", "label": "Tie flies at the bench", "pos": [5.45, 0.36, -0.5], "panel": "res://game/ui/tying_panel.tscn"},
+		{"id": "tackle_box", "label": "Open the tackle box", "pos": [1.3, 0.54, -8.8], "panel": "res://game/ui/loadout_panel.tscn"},
+		{"id": "wardrobe", "label": "Browse the wardrobe", "pos": [1.2, 0.54, -10.0], "panel": "res://game/ui/wardrobe_panel.tscn"}
+	],
 	"lanes": [],
 	"npcs": [],
 	"signposts": [],
