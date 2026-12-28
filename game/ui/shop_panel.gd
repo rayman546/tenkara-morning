@@ -10,10 +10,10 @@ const _BusinessesScript := preload("res://game/scripts/features/businesses.gd")
 @onready var _catalog_list: VBoxContainer = $ShopBox/VBox/Body/LeftCol/CatalogScroll/CatalogList
 @onready var _msg_label: Label = $ShopBox/VBox/MessageLabel
 @onready var _preview_panel: PanelContainer = $ShopBox/VBox/Body/PreviewPanel
-@onready var _preview_icon: TextureRect = $ShopBox/VBox/Body/PreviewPanel/VBox/PreviewIcon
-@onready var _preview_name: Label = $ShopBox/VBox/Body/PreviewPanel/VBox/PreviewName
-@onready var _preview_meta: Label = $ShopBox/VBox/Body/PreviewPanel/VBox/PreviewMeta
-@onready var _preview_desc: Label = $ShopBox/VBox/Body/PreviewPanel/VBox/PreviewDesc
+@onready var _preview_icon: TextureRect = $ShopBox/VBox/Body/PreviewPanel/PreviewScroll/VBox/PreviewIcon
+@onready var _preview_name: Label = $ShopBox/VBox/Body/PreviewPanel/PreviewScroll/VBox/PreviewName
+@onready var _preview_meta: Label = $ShopBox/VBox/Body/PreviewPanel/PreviewScroll/VBox/PreviewMeta
+@onready var _preview_desc: Label = $ShopBox/VBox/Body/PreviewPanel/PreviewScroll/VBox/PreviewDesc
 
 var _sel: int = 0
 ## The scene rect of ShopBox (full tackle-shop size); the sell-only mode
@@ -367,11 +367,11 @@ func _update_preview() -> void:
 	var tex: Texture2D = g.get_item_texture(iid)
 	_preview_icon.texture = tex
 	if tex != null:
-		# Cap the preview icon's minimum (a 128 px texture x2 = 256 px alone
-		# blew the PreviewPanel minimum past the 800x600 panel fit).
+		# The preview icon stays an exact 2x of its texture (test_art2_ui);
+		# the tall/wide content lives in PreviewScroll, so the 256 px column
+		# scrolls instead of forcing the PanelPanel minimum past the window.
 		var ts := tex.get_size()
-		var k := minf(160.0 / maxf(ts.x, ts.y), 2.0)
-		_preview_icon.custom_minimum_size = ts * k
+		_preview_icon.custom_minimum_size = ts * 2.0
 	var owned: bool = g.owned_items.has(iid)
 	_preview_name.text = str(item.get("name", ""))
 	_preview_meta.text = "Tier %d · %s" % [
@@ -444,11 +444,12 @@ func _fit_box() -> void:
 	var pref := _box_full.size if _box_full.size != Vector2.ZERO else Vector2(1080.0, 600.0)
 	var w := minf(pref.x, maxf(320.0, vs.x - 24.0))
 	var h := minf(pref.y, maxf(160.0, vs.y - 24.0))
-	# Narrow windows give the catalog column back its room: the 360 px preview
-	# slab shrank with the window so row text never clips at the scroll edge
-	# (ui_shop screenshot pass, 800x600).
+	# Narrow windows give the catalog column back its room, but the preview slab
+	# never drops below the 2x icon (256 px) + the DialoguePanel's 2x14 px
+	# margins: below that the icon clips and a horizontal scrollbar appears
+	# (ui_shop reviewer pass, 800x600).
 	if _preview_panel != null:
-		_preview_panel.custom_minimum_size.x = minf(360.0, maxf(220.0, vs.x * 0.32))
+		_preview_panel.custom_minimum_size.x = minf(360.0, maxf(320.0, vs.x * 0.32))
 	_panel.offset_left = -w * 0.5
 	_panel.offset_top = -h * 0.5
 	_panel.offset_right = w * 0.5
