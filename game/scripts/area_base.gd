@@ -152,6 +152,16 @@ var _lanes: Array = []
 ## Doors into interiors: "doors" entries plus lots with a non-empty "interior"
 ## block (E near a door travels into its interior scene).
 var _doors: Array[Dictionary] = []
+## Home stations (area data "stations": [{id, label, pos, panel}]): E near a
+## visible station opens its panel scene through the business-panel contract
+## (open(id)/close()/is_open(), reusing the _biz_panels slot), so the modal
+## count and the pause-close path cover stations for free. A station whose
+## panel resource does not exist is HIDDEN (dropped at build time, never
+## hinted, never interacted with).
+var _stations: Array[Dictionary] = []
+## Optional pet-follower feature script: when it exists, its static
+## spawn(area_node, angler_node) runs right after the angler spawns.
+const _PET_FOLLOWER_SCRIPT := "res://game/scripts/features/pet_follower.gd"
 
 var _hud: CanvasLayer = null
 var _ask_panel: CanvasLayer = null
@@ -296,6 +306,7 @@ func _ready() -> void:
 	_build_signposts(data)
 	_build_doors(data)
 	_load_exits(data)
+	_build_stations(data)
 	if not interior:
 		_build_current_seams(data)
 	_build_camp_chair(data)
@@ -1155,6 +1166,13 @@ func _update_context_hint(_delta: float) -> void:
 		elif st == "CASTING":
 			_hud.call("set_context_hint", "Watching drift... (%s lift)" % _action_label("cancel"))
 			return
+	# Station hints ride the SAME priority as the E path (_unhandled_input
+	# checks stations first): at a station spot the HUD must name the station,
+	# never a futon/radio hint the E press would shadow.
+	var st_hint := _nearest_station(2.0)
+	if not st_hint.is_empty():
+		_hud.call("set_context_hint", "E %s" % str(st_hint.get("label", "use")))
+		return
 	if _near_camp_chair():
 		var idle := _idle_node()
 		var sitting: bool = idle != null and bool(idle.get("active"))
@@ -1230,6 +1248,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("interact"):
+		var st_near := _nearest_station(2.0)
+		if not st_near.is_empty():
+			_open_station(st_near)
+			get_viewport().set_input_as_handled()
+			return
 		if _near_futon():
 			if _futon_sleep_window():
 				_sleep_in_futon()
@@ -1941,6 +1964,55 @@ func _load_exits(data: Dictionary) -> void:
 	for raw in data.get("exits", []):
 		if typeof(raw) == TYPE_DICTIONARY:
 			_exits.append(raw as Dictionary)
+
+
+## Parses the area data "stations": [{id, label, pos, panel}]. Entries without
+## an id, a 3-element pos or a panel path are dropped; a station whose panel
+## resource does not exist is HIDDEN (never instantiated, never hinted). The
+## surviving entries keep {id, label, world_pos, panel} for _nearest_station.
+func _build_stations(data: Dictionary) -> void:
+	_stations.clear()
+	for raw in data.get("stations", []):
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var st := raw as Dictionary
+		var st_id := str(st.get("id", ""))
+		var panel := str(st.get("panel", ""))
+		var pos: Variant = st.get("pos", null)
+		if st_id == "" or panel == "":
+			continue
+		if typeof(pos) != TYPE_ARRAY or (pos as Array).size() != 3:
+			continue
+		if not ResourceLoader.exists(panel):
+			continue
+		_stations.append({
+				"id": st_id,
+				"label": str(st.get("label", st_id)),
+				"world_pos": _arr_vec3(pos as Array),
+				"panel": panel,
+			})
+
+
+## The visible station within max_dist metres of the angler (empty dict when
+## none). Hidden stations never reach this list, so they are never returned.
+func _nearest_station(max_dist: float = 2.0) -> Dictionary:
+	if _angler == null:
+		return {}
+	var best: Dictionary = {}
+	var best_d := max_dist
+	for st in _stations:
+		var dist := _angler.global_position.distance_to(st["world_pos"] as Vector3)
+		if dist < best_d:
+			best_d = dist
+			best = st
+	return best
+
+
+## E near a station: open its panel scene through the business-panel path
+## (open(id)/close()/is_open(), _biz_panels), which already counts the panel
+## as a modal and lets the pause key close it first.
+func _open_station(st: Dictionary) -> void:
+	_open_business(st)
 
 
 ## Walk-off edge guard: advance the 3-state machine. EVERY frame (spawn,
@@ -4969,6 +5041,16 @@ func _spawn_angler(data: Dictionary) -> void:
 	# so the freshly assigned local position IS the global position here.
 	_angler.global_position = _angler.position
 	_angler.reset_physics_interpolation()
+	# Pet follower (optional feature script): when it exists, its static
+	# spawn(area_node, angler_node) hooks onto the freshly spawned angler.
+	if FileAccess.file_exists(_PET_FOLLOWER_SCRIPT):
+		var pf_script := load(_PET_FOLLOWER_SCRIPT) as Script
+		if pf_script != null:
+			for m in pf_script.get_script_method_list():
+				var md := m as Dictionary
+				if str(md.get("name", "")) == "spawn" and (int(md.get("flags", 0)) & METHOD_FLAG_STATIC) != 0:
+					pf_script.call("spawn", self, _angler)
+					break
 
 
 func _build_camera(data: Dictionary) -> void:
