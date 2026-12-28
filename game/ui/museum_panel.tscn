@@ -1,0 +1,122 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/ui/museum_panel.gd" id="1"]
+
+[node name="MuseumPanel" type="CanvasLayer"]
+script = ExtResource("1")
+
+[node name="MuseumBox" type="PanelContainer" parent="."]
+visible = false
+theme_type_variation = &"ShopPanel"
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -400.0
+offset_top = -300.0
+offset_right = 400.0
+offset_bottom = 300.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="MuseumBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="MuseumBox/VBox"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="MuseumBox/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"DarkLabel"
+text = "Cedar Town Museum"
+
+[node name="CoinsLabel" type="Label" parent="MuseumBox/VBox/Header"]
+layout_mode = 2
+theme_type_variation = &"DarkLabel"
+text = "Coins: 0"
+
+[node name="CloseButton" type="Button" parent="MuseumBox/VBox/Header"]
+layout_mode = 2
+focus_mode = 0
+text = "X"
+
+[node name="Body" type="HBoxContainer" parent="MuseumBox/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="KeeperCol" type="VBoxContainer" parent="MuseumBox/VBox/Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(220, 0)
+theme_override_constants/separation = 8
+
+[node name="KeeperIcon" type="TextureRect" parent="MuseumBox/VBox/Body/KeeperCol"]
+layout_mode = 2
+custom_minimum_size = Vector2(192, 192)
+size_flags_horizontal = 4
+size_flags_vertical = 3
+expand_mode = 1
+stretch_mode = 5
+texture_filter = 1
+
+[node name="KeeperName" type="Label" parent="MuseumBox/VBox/Body/KeeperCol"]
+layout_mode = 2
+theme_type_variation = &"DarkLabel"
+horizontal_alignment = 1
+
+[node name="KeeperLineScroll" type="ScrollContainer" parent="MuseumBox/VBox/Body/KeeperCol"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="KeeperLine" type="Label" parent="MuseumBox/VBox/Body/KeeperCol/KeeperLineScroll"]
+layout_mode = 2
+theme_type_variation = &"DarkLabel"
+size_flags_horizontal = 3
+autowrap_mode = 3
+
+[node name="RightCol" type="VBoxContainer" parent="MuseumBox/VBox/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="CreelLabel" type="Label" parent="MuseumBox/VBox/Body/RightCol"]
+layout_mode = 2
+theme_type_variation = &"DarkLabel"
+text = "Creel (0 fish)"
+
+[node name="CreelScroll" type="ScrollContainer" parent="MuseumBox/VBox/Body/RightCol"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="CreelList" type="VBoxContainer" parent="MuseumBox/VBox/Body/RightCol/CreelScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="MuseumLabel" type="Label" parent="MuseumBox/VBox/Body/RightCol"]
+layout_mode = 2
+theme_type_variation = &"DarkLabel"
+text = "Donated species (0)"
+
+[node name="MuseumScroll" type="ScrollContainer" parent="MuseumBox/VBox/Body/RightCol"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="MuseumList" type="VBoxContainer" parent="MuseumBox/VBox/Body/RightCol/MuseumScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="MessageScroll" type="ScrollContainer" parent="MuseumBox/VBox"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+horizontal_scroll_mode = 0
+
+[node name="MessageLabel" type="Label" parent="MuseumBox/VBox/MessageScroll"]
+layout_mode = 2
+theme_type_variation = &"DarkLabel"
+size_flags_horizontal = 3
+autowrap_mode = 3
