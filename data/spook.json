@@ -4,6 +4,6 @@
 	"sources": {
 		"run": { "strength": 1.0, "falloff_m": 3.0, "label": "Footsteps nearby" },
 		"wade": { "strength": 0.8, "falloff_m": 1.2, "label": "Wading splash" },
-		"shadow": { "strength": 0.6, "falloff_m": 2.0, "label": "A shadow moved" }
+		"shadow": { "strength": 0.6, "falloff_m": 2.0, "label": "A shadow moved", "day_start_h": 5.0, "day_end_h": 19.5, "blocked_weather": ["overcast", "rain", "fog", "snow"] }
 	}
 }
