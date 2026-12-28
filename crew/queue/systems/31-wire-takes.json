@@ -1,0 +1,28 @@
+{
+ "id": "wire-takes",
+ "title": "Species bite styles in fishing",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [
+  "wire-catch-records",
+  "bite-styles",
+  "false-takes"
+ ],
+ "owns": [
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/fishing/bite.gd",
+  "tests/test_wire_takes.gd"
+ ],
+ "context": [
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/fishing/bite.gd",
+  "DESIGN.md"
+ ],
+ "brief": "Use bite_styles for the strike window and false_takes for fake-outs; a failed strike always shows why. Auto-strike only when the existing assists dictionary has auto_strike true (default off). Existing bite-window modifiers still apply.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_wire_takes.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

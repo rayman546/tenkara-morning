@@ -1,0 +1,27 @@
+{
+ "id": "data-check",
+ "title": "Every shop item, recipe and insect points at something real",
+ "size": "S",
+ "worker": "any",
+ "deps": [
+  "shop-fly",
+  "recipes",
+  "fly-tying",
+  "pets",
+  "museum"
+ ],
+ "owns": [
+  "game/scripts/features/data_check.gd",
+  "tests/test_feat_data_check.gd"
+ ],
+ "context": [
+  "tests/test_sfx.gd"
+ ],
+ "brief": "Write game/scripts/features/data_check.gd: pure static functions over a plain `state: Dictionary` passed in by the caller (JSON-safe values only; no autoloads, no scene access). problems() -> Array of strings (this one may read data/*.json files itself): check data/businesses sells types, recipe species, tying flies and insects, pet and museum unlock ids all resolve. The test asserts problems() is empty. Tests go in tests/test_feat_data_check.gd, same form as tests/test_sfx.gd.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_feat_data_check.gd",
+  "exists:game/scripts/features/data_check.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

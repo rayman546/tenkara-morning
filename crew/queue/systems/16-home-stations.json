@@ -1,0 +1,25 @@
+{
+ "id": "home-stations",
+ "title": "Home stations and pet follower hook",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "business-framework"
+ ],
+ "owns": [
+  "game/scripts/area_base.gd",
+  "data/areas/player_house.json",
+  "tests/test_stations.gd"
+ ],
+ "context": [
+  "game/scripts/area_base.gd",
+  "data/areas/player_house.json"
+ ],
+ "brief": "Add area data 'stations': [{id, label, pos, panel}]. E near a station instances its panel scene (open(id)/close()/is_open(), a modal). A station whose panel file does not exist is hidden. In player_house.json add: kitchen (res://game/ui/kitchen_panel.tscn), tying bench (tying_panel.tscn), tackle box (loadout_panel.tscn), wardrobe (wardrobe_panel.tscn), at reachable spots. Also: if res://game/scripts/features/pet_follower.gd exists, call its static spawn(area_node, angler_node) after the angler spawns.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_stations.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

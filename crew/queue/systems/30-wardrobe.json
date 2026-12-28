@@ -1,0 +1,26 @@
+{
+ "id": "wardrobe",
+ "title": "Wardrobe at home",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [
+  "home-stations",
+  "outfits"
+ ],
+ "owns": [
+  "game/ui/wardrobe_panel.gd",
+  "game/ui/wardrobe_panel.tscn",
+  "tests/test_wardrobe.gd"
+ ],
+ "context": [
+  "game/ui/shop_panel.gd",
+  "game/scripts/features/outfits.gd"
+ ],
+ "brief": "A plain screen game/ui/wardrobe_panel.tscn with open(id), close(), is_open(), usable by mouse and keyboard, fitting 800x600, using the existing UI theme. State lives in FeatureStore.section(...). Equip owned outfit pieces per slot. No visual change on the angler yet.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_wardrobe.gd",
+  "exists:game/ui/wardrobe_panel.tscn"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

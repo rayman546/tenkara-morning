@@ -1,0 +1,32 @@
+{
+ "id": "business-framework",
+ "title": "Data-driven businesses, keepers and shop stock",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [
+  "feature-store"
+ ],
+ "owns": [
+  "game/scripts/features/businesses.gd",
+  "game/scripts/area_base.gd",
+  "game/ui/shop_panel.gd",
+  "game/scripts/world/economy.gd",
+  "data/businesses/shopkeeper.json",
+  "data/businesses/fishmonger.json",
+  "tests/test_businesses.gd"
+ ],
+ "context": [
+  "game/scripts/area_base.gd",
+  "game/ui/shop_panel.gd",
+  "game/scripts/world/economy.gd",
+  "data/npc/shopkeeper.json",
+  "data/areas/town.json"
+ ],
+ "brief": "Make a business a file: data/businesses/<id>.json {id, title, keeper (npc id), area_id, panel ('shop' or a res:// panel scene), sells: [item types]}. The keeper's data/npc/<id>.json has shop_role = the business id.\n1. area_base spawns every keeper whose business area_id is the current area, in addition to the area's npcs list, so adding a business edits no shared file.\n2. B near a keeper opens that business: shop_panel shows its title and only the types it sells; any other panel scene is instanced and gets open(id), close(), is_open(), and counts as a modal (pause closes it).\n3. The context hint reads 'E talk \u00b7 B <title>'.\nDot (sells everything, as today) and Hana (sell-only market, hours) must behave exactly as before. Test the folder scan with a fixture business.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_businesses.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

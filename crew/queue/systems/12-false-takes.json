@@ -1,0 +1,23 @@
+{
+ "id": "false-takes",
+ "title": "False takes and auto-strike",
+ "size": "S",
+ "worker": "any",
+ "deps": [
+  "bite-styles"
+ ],
+ "owns": [
+  "game/scripts/features/false_takes.gd",
+  "tests/test_feat_false_takes.gd"
+ ],
+ "context": [
+  "tests/test_sfx.gd"
+ ],
+ "brief": "Write game/scripts/features/false_takes.gd: pure static functions over a plain `state: Dictionary` passed in by the caller (JSON-safe values only; no autoloads, no scene access). roll_false_take(style: Dictionary, rng) -> bool; auto_strike_delay(assist_on, rng) -> float or -1. Numbers as constants with a comment that Topher tunes them. Tests go in tests/test_feat_false_takes.gd, same form as tests/test_sfx.gd.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_feat_false_takes.gd",
+  "exists:game/scripts/features/false_takes.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

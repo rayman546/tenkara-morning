@@ -1,0 +1,26 @@
+{
+ "id": "keeper-facts",
+ "title": "Keepers never invent things",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "shop-rod",
+  "shop-line",
+  "shop-fly"
+ ],
+ "owns": [
+  "game/scripts/npc/factsheet.gd",
+  "tests/test_keeper_facts.gd"
+ ],
+ "context": [
+  "game/scripts/npc/factsheet.gd",
+  "DESIGN.md"
+ ],
+ "brief": "For each keeper in data/businesses, FactSheet gives facts only from data: who they are, what their shop sells with prices. No other keeper's facts leak in. Existing NPC sheets must not change.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_keeper_facts.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

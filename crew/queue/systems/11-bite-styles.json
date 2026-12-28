@@ -1,0 +1,22 @@
+{
+ "id": "bite-styles",
+ "title": "Bite styles per species",
+ "size": "S",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "game/scripts/features/bite_styles.gd",
+  "tests/test_feat_bite_styles.gd",
+  "data/bite_styles.json"
+ ],
+ "context": [
+  "tests/test_sfx.gd"
+ ],
+ "brief": "Write game/scripts/features/bite_styles.gd: pure static functions over a plain `state: Dictionary` passed in by the caller (JSON-safe values only; no autoloads, no scene access). Read DESIGN.md 'Take (R3 baseline; R4 planned)'. data/bite_styles.json: a few styles (slow draw, sharp tap, violent pull, sip) with strike window seconds, mapped from species ids with a default. style_for(species_id), window_for(species_id, base_window). Tests go in tests/test_feat_bite_styles.gd, same form as tests/test_sfx.gd.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_feat_bite_styles.gd",
+  "exists:game/scripts/features/bite_styles.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

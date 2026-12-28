@@ -1,0 +1,24 @@
+{
+ "id": "feature-store",
+ "title": "Saved state for new systems",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "game/scripts/features/feature_store.gd",
+  "game/scripts/game.gd",
+  "tests/test_feature_store.gd"
+ ],
+ "context": [
+  "game/scripts/save.gd",
+  "game/scripts/game.gd"
+ ],
+ "brief": "feature_store.gd: static func section(name) -> Dictionary (the live dictionary), to_dict(), from_dict(d), clear(). Game.serialize_state writes it under 'features'; apply_state restores it; a new game clears it; old saves without the key load fine.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_feature_store.gd",
+  "contains:game/scripts/game.gd:features",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

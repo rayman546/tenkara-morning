@@ -1,0 +1,25 @@
+{
+ "id": "money-sim",
+ "title": "Cooking and tying cannot print money",
+ "size": "S",
+ "worker": "any",
+ "deps": [
+  "recipes",
+  "museum",
+  "fly-tying"
+ ],
+ "owns": [
+  "game/scripts/features/money_sim.gd",
+  "tests/test_feat_money_sim.gd"
+ ],
+ "context": [
+  "tests/test_sfx.gd"
+ ],
+ "brief": "Write game/scripts/features/money_sim.gd: pure static functions over a plain `state: Dictionary` passed in by the caller (JSON-safe values only; no autoloads, no scene access). report() -> Dictionary with a simulation showing no loop of buy, cook, tie, donate and sell yields coins without catching fish; the test asserts it. Tests go in tests/test_feat_money_sim.gd, same form as tests/test_sfx.gd.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_feat_money_sim.gd",
+  "exists:game/scripts/features/money_sim.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

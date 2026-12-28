@@ -1,0 +1,22 @@
+{
+ "id": "spooking",
+ "title": "Spooking rules",
+ "size": "S",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "game/scripts/features/spooking.gd",
+  "tests/test_feat_spooking.gd",
+  "data/spook.json"
+ ],
+ "context": [
+  "tests/test_sfx.gd"
+ ],
+ "brief": "Write game/scripts/features/spooking.gd: pure static functions over a plain `state: Dictionary` passed in by the caller (JSON-safe values only; no autoloads, no scene access). Read DESIGN.md 'Spooking (R7 planned)': gentle, about 11 s recovery, always shows why; run, wade and shadow sources with distance falloff. apply(state, lane_id, source, distance_m, now_s); multiplier(state, lane_id, now_s) -> 0..1; reason(state, lane_id, now_s) -> String. Tests go in tests/test_feat_spooking.gd, same form as tests/test_sfx.gd.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_feat_spooking.gd",
+  "exists:game/scripts/features/spooking.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

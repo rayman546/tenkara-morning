@@ -1,0 +1,26 @@
+{
+ "id": "tying-screen",
+ "title": "Fly tying bench",
+ "size": "S",
+ "worker": "tomato",
+ "deps": [
+  "home-stations",
+  "fly-tying"
+ ],
+ "owns": [
+  "game/ui/tying_panel.gd",
+  "game/ui/tying_panel.tscn",
+  "tests/test_tying_screen.gd"
+ ],
+ "context": [
+  "game/ui/shop_panel.gd",
+  "game/scripts/features/fly_tying.gd"
+ ],
+ "brief": "A plain screen game/ui/tying_panel.tscn with open(id), close(), is_open(), usable by mouse and keyboard, fitting 800x600, using the existing UI theme. State lives in FeatureStore.section(...). Show insects held and what can be tied; tying adds the fly to Game.owned_items if not already owned (say so if owned, and do not consume).\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_tying_screen.gd",
+  "exists:game/ui/tying_panel.tscn"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

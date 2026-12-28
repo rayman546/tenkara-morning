@@ -1,0 +1,25 @@
+{
+ "id": "catfish-swim",
+ "title": "Install the Biwa catfish swim strip",
+ "size": "S",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "art/incoming/swim_gemini_2026-12-16/MAP.json",
+  "game/assets/fish/swim/fish_biwa_catfish_trophy_t4_swim.png",
+  "game/assets/fish/swim/fish_biwa_catfish_trophy_t4_swim.json",
+  "tests/test_fish_swim_anim.gd"
+ ],
+ "context": [
+  "tools/swim-pack",
+  "tests/test_fish_swim_anim.gd"
+ ],
+ "brief": "Install art/incoming/swim_gemini_2026-12-16/biwa_catfish_swim_24f_6x4.png for species fish_biwa_catfish_trophy_t4: add it to the 'gemini' map in MAP.json and run tools/swim-pack. No other swim file may change. In test_fish_swim_anim.gd replace the hard-coded count of 17 with a count derived from MAP.json, so later sheets need no test edit.",
+ "checks": [
+  "exists:game/assets/fish/swim/fish_biwa_catfish_trophy_t4_swim.png",
+  "test:test_fish_swim_anim.gd",
+  "grep -q biwa art/incoming/swim_gemini_2026-12-16/MAP.json"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

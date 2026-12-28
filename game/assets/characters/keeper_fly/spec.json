@@ -1,0 +1,32 @@
+{
+ "name": "keeper_fly",
+ "assets": {
+  "hair": "short02",
+  "shirt": "toigo_fisherman_sweater",
+  "pants": "cortu_cargo_pants",
+  "boots": "culturalibre_hero_boots_1"
+ },
+ "hat": "cap",
+ "vest": true,
+ "scale": 0.97,
+ "props": {
+  "rod": false,
+  "net": false
+ },
+ "anims": [
+  "idle",
+  "walk"
+ ],
+ "colors": {
+  "skin": "#d6a07c",
+  "hair": "#bbbbbb",
+  "hat": "#6b4a2a",
+  "band": "#963c38",
+  "shirt": "#8a5a44",
+  "vest": "#3f4f3a",
+  "pants": "#3c4a36",
+  "boots": "#4a3222",
+  "rod": "#7a5030",
+  "net": "#b8905a"
+ }
+}

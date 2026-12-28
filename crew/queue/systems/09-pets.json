@@ -1,0 +1,22 @@
+{
+ "id": "pets",
+ "title": "Pet ownership",
+ "size": "S",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "game/scripts/features/pets.gd",
+  "tests/test_feat_pets.gd",
+  "data/pets.json"
+ ],
+ "context": [
+  "tests/test_sfx.gd"
+ ],
+ "brief": "Write game/scripts/features/pets.gd: pure static functions over a plain `state: Dictionary` passed in by the caller (JSON-safe values only; no autoloads, no scene access). data/pets.json (id, name, kind, price or unlock='museum'): dogs corgi, shiba_inu, akita, kai_ken, hokkaido; cats calico, japanese_bobtail, black_cat, orange_tabby; wild cards tanuki, cormorant, snow_monkey, giant_salamander, river_otter. buy(state, id, money, unlocked: Array) -> {ok, money, message}; set_active(state, id); rename(state, id, name). Pets give no bonuses. Tests go in tests/test_feat_pets.gd, same form as tests/test_sfx.gd.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_feat_pets.gd",
+  "exists:game/scripts/features/pets.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

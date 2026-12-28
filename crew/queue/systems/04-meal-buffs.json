@@ -1,0 +1,21 @@
+{
+ "id": "meal-buffs",
+ "title": "Meal buffs until next morning",
+ "size": "S",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "game/scripts/features/meal_buffs.gd",
+  "tests/test_feat_meal_buffs.gd"
+ ],
+ "context": [
+  "tests/test_sfx.gd"
+ ],
+ "brief": "Write game/scripts/features/meal_buffs.gd: pure static functions over a plain `state: Dictionary` passed in by the caller (JSON-safe values only; no autoloads, no scene access). apply_meal(state, buff, modifiers) and expire(state, modifiers), where `modifiers` is the Modifiers node passed in (methods add/remove with source_id 'meal'). One meal at a time; restore(state, modifiers) re-applies after a load. Tests go in tests/test_feat_meal_buffs.gd, same form as tests/test_sfx.gd.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_feat_meal_buffs.gd",
+  "exists:game/scripts/features/meal_buffs.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

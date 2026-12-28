@@ -1,0 +1,22 @@
+{
+ "id": "museum",
+ "title": "Museum donation rules",
+ "size": "S",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "game/scripts/features/museum.gd",
+  "tests/test_feat_museum.gd",
+  "data/museum.json"
+ ],
+ "context": [
+  "tests/test_sfx.gd"
+ ],
+ "brief": "Write game/scripts/features/museum.gd: pure static functions over a plain `state: Dictionary` passed in by the caller (JSON-safe values only; no autoloads, no scene access). Rules: the first fish of any species is accepted; after that only a strictly longer fish of that species. donate(state, species_id, length_cm) -> {ok, coins, message}; can_donate; donated_count. data/museum.json: coins per species tier (tiers are in data/species.json) and milestones at 3, 6, 10, 15, 20 donated species, each naming one pet id in order: tanuki, cormorant, snow_monkey, giant_salamander, river_otter. unlocked_pets(state) -> Array. Tests go in tests/test_feat_museum.gd, same form as tests/test_sfx.gd.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_feat_museum.gd",
+  "exists:game/scripts/features/museum.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

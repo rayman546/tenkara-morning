@@ -1,0 +1,29 @@
+{
+ "name": "keeper_rod",
+ "hat": "cap",
+ "vest": true,
+ "scale": 1.0,
+ "anims": [
+  "idle",
+  "walk"
+ ],
+ "assets": {
+  "hair": "short02",
+  "shirt": "toigo_fisherman_sweater",
+  "pants": "cortu_cargo_pants",
+  "boots": "culturalibre_hero_boots_1"
+ },
+ "colors": {
+  "hat": "#2f4a5a",
+  "shirt": "#7a8a70",
+  "vest": "#4a3a2a",
+  "skin": "#d6a07c",
+  "hair": "#777777",
+  "pants": "#3c4a36",
+  "boots": "#4a3222"
+ },
+ "props": {
+  "rod": false,
+  "net": false
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "id": "outfit-shop",
+ "title": "Outfit shop",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "home-stations",
+  "outfits"
+ ],
+ "owns": [
+  "game/ui/outfit_panel.gd",
+  "game/ui/outfit_panel.tscn",
+  "tests/test_outfit_shop.gd",
+  "data/businesses/keeper_outfit.json",
+  "data/npc/keeper_outfit.json"
+ ],
+ "context": [
+  "game/ui/shop_panel.gd",
+  "game/scripts/features/outfits.gd"
+ ],
+ "brief": "A plain screen game/ui/outfit_panel.tscn with open(id), close(), is_open(), usable by mouse and keyboard, fitting 800x600, using the existing UI theme. State lives in FeatureStore.section(...). Keepers (sprites already exist at game/assets/characters/keeper_*): Rin (keeper_outfit): blunt, stylish, has opinions about your hat; at the outfit shop door (lot L10). Buy outfit pieces.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_outfit_shop.gd",
+  "exists:game/ui/outfit_panel.tscn"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

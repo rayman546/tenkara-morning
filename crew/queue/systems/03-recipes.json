@@ -1,0 +1,22 @@
+{
+ "id": "recipes",
+ "title": "Recipes and cooking rules",
+ "size": "S",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "game/scripts/features/recipes.gd",
+  "tests/test_feat_recipes.gd",
+  "data/recipes.json"
+ ],
+ "context": [
+  "tests/test_sfx.gd"
+ ],
+ "brief": "Write game/scripts/features/recipes.gd: pure static functions over a plain `state: Dictionary` passed in by the caller (JSON-safe values only; no autoloads, no scene access). data/recipes.json (dish: id, name, price of the recipe, ingredient species ids or none, buff {stat, op, value}): shioyaki (any river fish), iwana_kotsuzake (iwana), kanroni (yamame or amago), hobayaki (amago or iwana), ayu_meshi (ayu), kawazakana_tempura (tier 1 fish), sansai_tempura, onigiri, nametake_miso_soup (no fish). Use real species ids from data/species.json. Stats must be ones the code already reads with get_stat( (grep for it). buy_recipe(state, id, money) -> {ok, money}; can_cook(state, id, creel_fish: Array) ; cook(state, id, creel_fish) -> {ok, used_index, buff}. Tests go in tests/test_feat_recipes.gd, same form as tests/test_sfx.gd.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_feat_recipes.gd",
+  "exists:game/scripts/features/recipes.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

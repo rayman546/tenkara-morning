@@ -1,7 +1,15 @@
 # MASTER — Tenkara Morning state, queue, and history
 
 **The only "where are we" file. Edited ONLY by the orchestrator (never by crew agents).**
-Topher owns every decision. Last updated: **2026-12-27 night — Topher: systems first, maps later.** All maps will be remade; Topher judges them
+Topher owns every decision. Last updated: **2026-12-27 ~23:30 — overnight `systems` run approved (until 8 AM; park blockers, keep going).** Queue:
+`crew/queue/systems/`. Topher: cook at home, innkeeper sells recipes; museum takes a first fish per
+species, then only strictly longer ones, pays coins; museum milestones unlock wild-card pets for now;
+pets only accompany (bonuses later). Keeper names/personalities and recipes are placeholders Topher edits;
+dishes from tenkara tradition plus fishermen's food. Swim sheets later, in one go. **Topher: let Qwen4
+handle as much as possible, including asset installs** (catfish swim, `gogi2` still and seven keeper
+sprites were installed by the orchestrator this once).
+
+**2026-12-27 night — Topher: systems first, maps later.** All maps will be remade; Topher judges them
 at the next playtest, so no map polish now (Cedar Brook may be used if it helps a system). Priority:
 NPCs and businesses in town and the missing game features, over audio plumbing and fish feel. Split
 work into small jobs so Tomato and msilaptop both stay busy and neither blocks the other. Overnight

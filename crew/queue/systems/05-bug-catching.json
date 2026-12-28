@@ -1,0 +1,22 @@
+{
+ "id": "bug-catching",
+ "title": "Bug net: what flies where and when",
+ "size": "S",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "game/scripts/features/bug_catching.gd",
+  "tests/test_feat_bug_catching.gd",
+  "data/bug_spawns.json"
+ ],
+ "context": [
+  "tests/test_sfx.gd"
+ ],
+ "brief": "Write game/scripts/features/bug_catching.gd: pure static functions over a plain `state: Dictionary` passed in by the caller (JSON-safe values only; no autoloads, no scene access). Read data/insects.json and data/hatches.json. catch_flying(state, area_id, season_id, hour, rng) -> insect id or '' for insects with method net_drift; inventory counts in state. Tests go in tests/test_feat_bug_catching.gd, same form as tests/test_sfx.gd.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_feat_bug_catching.gd",
+  "exists:game/scripts/features/bug_catching.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

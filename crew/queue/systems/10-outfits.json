@@ -1,0 +1,22 @@
+{
+ "id": "outfits",
+ "title": "Outfit ownership",
+ "size": "S",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "game/scripts/features/outfits.gd",
+  "tests/test_feat_outfits.gd",
+  "data/outfits.json"
+ ],
+ "context": [
+  "tests/test_sfx.gd"
+ ],
+ "brief": "Write game/scripts/features/outfits.gd: pure static functions over a plain `state: Dictionary` passed in by the caller (JSON-safe values only; no autoloads, no scene access). data/outfits.json: about 10 pieces in slots hat, vest, shirt, pants with price and colour. buy, equip(state, id), equipped(state) -> {slot: id}. Tests go in tests/test_feat_outfits.gd, same form as tests/test_sfx.gd.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_feat_outfits.gd",
+  "exists:game/scripts/features/outfits.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

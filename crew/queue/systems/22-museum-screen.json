@@ -1,0 +1,28 @@
+{
+ "id": "museum-screen",
+ "title": "Museum keeper and donations",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "home-stations",
+  "museum"
+ ],
+ "owns": [
+  "game/ui/museum_panel.gd",
+  "game/ui/museum_panel.tscn",
+  "tests/test_museum_screen.gd",
+  "data/businesses/keeper_museum.json",
+  "data/npc/keeper_museum.json"
+ ],
+ "context": [
+  "game/ui/shop_panel.gd",
+  "game/scripts/features/museum.gd"
+ ],
+ "brief": "A plain screen game/ui/museum_panel.tscn with open(id), close(), is_open(), usable by mouse and keyboard, fitting 800x600, using the existing UI theme. State lives in FeatureStore.section(...). Keepers (sprites already exist at game/assets/characters/keeper_*): Dr. Kuroda (keeper_museum): precise, delighted by any specimen; stands at the museum lot door (lot L14 in data/areas/town.json). Donate fish from the creel (Creel autoload; remove the donated fish, pay coins to Game.money), list donated species and biggest.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_museum_screen.gd",
+  "exists:game/ui/museum_panel.tscn"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

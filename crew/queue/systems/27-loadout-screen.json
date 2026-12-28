@@ -1,0 +1,27 @@
+{
+ "id": "loadout-screen",
+ "title": "Tackle box loadouts",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "home-stations",
+  "loadouts"
+ ],
+ "owns": [
+  "game/ui/loadout_panel.gd",
+  "game/ui/loadout_panel.tscn",
+  "tests/test_loadout_screen.gd"
+ ],
+ "context": [
+  "game/ui/shop_panel.gd",
+  "game/scripts/features/loadouts.gd",
+  "game/scripts/game.gd"
+ ],
+ "brief": "A plain screen game/ui/loadout_panel.tscn with open(id), close(), is_open(), usable by mouse and keyboard, fitting 800x600, using the existing UI theme. State lives in FeatureStore.section(...). Save the current rod, line, tippet and fly into up to 4 slots and apply a slot with Game.equip_item.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_loadout_screen.gd",
+  "exists:game/ui/loadout_panel.tscn"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

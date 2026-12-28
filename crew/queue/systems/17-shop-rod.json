@@ -1,0 +1,25 @@
+{
+ "id": "shop-rod",
+ "title": "Tetsu's rod shop",
+ "size": "S",
+ "worker": "any",
+ "deps": [
+  "business-framework"
+ ],
+ "owns": [
+  "data/businesses/keeper_rod.json",
+  "data/npc/keeper_rod.json",
+  "tests/test_shop_rod.gd"
+ ],
+ "context": [
+  "data/npc/shopkeeper.json",
+  "data/businesses/shopkeeper.json"
+ ],
+ "brief": "Keepers (sprites already exist at game/assets/characters/keeper_*): add Tetsu (keeper_rod, character_sprite keeper_rod), area town, spawn [17.6, 0.344, -2.33], facing [0,1], persona: quiet old rod maker who talks about bamboo like it is family. Three short plain greetings. Business title 'Tetsu's Rod Shop', sells [\"rod\"]. Test that the business loads, its catalog has only those types and the npc file is valid. Copy only the fields that apply from shopkeeper.json: invent no facts about fish or places.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_shop_rod.gd",
+  "exists:data/businesses/keeper_rod.json"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

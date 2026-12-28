@@ -1,0 +1,29 @@
+{
+ "name": "keeper_inn",
+ "hat": "beanie",
+ "vest": false,
+ "scale": 0.93,
+ "anims": [
+  "idle",
+  "walk"
+ ],
+ "assets": {
+  "hair": "short02",
+  "shirt": "toigo_fisherman_sweater",
+  "pants": "cortu_cargo_pants",
+  "boots": "culturalibre_hero_boots_1"
+ },
+ "colors": {
+  "hat": "#a33b4a",
+  "shirt": "#40507a",
+  "vest": "#a67c4e",
+  "skin": "#d6a07c",
+  "hair": "#5a5050",
+  "pants": "#4a3040",
+  "boots": "#4a3222"
+ },
+ "props": {
+  "rod": false,
+  "net": false
+ }
+}

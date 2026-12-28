@@ -1,0 +1,29 @@
+{
+ "name": "keeper_museum",
+ "hat": "cap",
+ "vest": false,
+ "scale": 0.96,
+ "anims": [
+  "idle",
+  "walk"
+ ],
+ "assets": {
+  "hair": "short02",
+  "shirt": "toigo_fisherman_sweater",
+  "pants": "cortu_cargo_pants",
+  "boots": "culturalibre_hero_boots_1"
+ },
+ "colors": {
+  "hat": "#3a3a55",
+  "shirt": "#e8e4da",
+  "vest": "#a67c4e",
+  "skin": "#d6a07c",
+  "hair": "#2a2a2a",
+  "pants": "#2e2e3a",
+  "boots": "#4a3222"
+ },
+ "props": {
+  "rod": false,
+  "net": false
+ }
+}

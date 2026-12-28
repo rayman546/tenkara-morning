@@ -1,0 +1,22 @@
+{
+ "id": "rock-flipping",
+ "title": "Rock and log flipping",
+ "size": "S",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "game/scripts/features/rock_flipping.gd",
+  "tests/test_feat_rock_flipping.gd",
+  "data/crawler_spawns.json"
+ ],
+ "context": [
+  "tests/test_sfx.gd"
+ ],
+ "brief": "Write game/scripts/features/rock_flipping.gd: pure static functions over a plain `state: Dictionary` passed in by the caller (JSON-safe values only; no autoloads, no scene access). flip(state, area_id, season_id, rng) -> insect id or ''; add 3 or 4 crawlers to data/crawler_spawns.json, including stonefly from data/insects.json. Inventory: state['insects'][id] counts. Tests go in tests/test_feat_rock_flipping.gd, same form as tests/test_sfx.gd.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_feat_rock_flipping.gd",
+  "exists:game/scripts/features/rock_flipping.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

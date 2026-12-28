@@ -1,0 +1,28 @@
+{
+ "id": "inn-screen",
+ "title": "Innkeeper sells recipes",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "home-stations",
+  "recipes"
+ ],
+ "owns": [
+  "game/ui/inn_panel.gd",
+  "game/ui/inn_panel.tscn",
+  "tests/test_inn_screen.gd",
+  "data/businesses/keeper_inn.json",
+  "data/npc/keeper_inn.json"
+ ],
+ "context": [
+  "game/ui/shop_panel.gd",
+  "game/scripts/features/recipes.gd"
+ ],
+ "brief": "A plain screen game/ui/inn_panel.tscn with open(id), close(), is_open(), usable by mouse and keyboard, fitting 800x600, using the existing UI theme. State lives in FeatureStore.section(...). Keepers (sprites already exist at game/assets/characters/keeper_*): Fumi (keeper_inn): warm, bossy, thinks everyone is underfed; stands at the inn door (lot L2). Sells recipes for coins.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_inn_screen.gd",
+  "exists:game/ui/inn_panel.tscn"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

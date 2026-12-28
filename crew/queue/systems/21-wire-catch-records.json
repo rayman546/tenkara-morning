@@ -1,0 +1,27 @@
+{
+ "id": "wire-catch-records",
+ "title": "Record every catch",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "feature-store",
+  "catch-records"
+ ],
+ "owns": [
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/game.gd",
+  "game/ui/notebook_panel.gd",
+  "tests/test_wire_catch_records.gd"
+ ],
+ "context": [
+  "game/scripts/world/journal.gd",
+  "game/scripts/features/catch_records.gd"
+ ],
+ "brief": "Every landed fish (kept, released, idle) is recorded via catch_records into FeatureStore.section('records'). The notebook shows count and biggest per species caught.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_wire_catch_records.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

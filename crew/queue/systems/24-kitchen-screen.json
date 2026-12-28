@@ -1,0 +1,30 @@
+{
+ "id": "kitchen-screen",
+ "title": "Cook at home",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "home-stations",
+  "recipes",
+  "meal-buffs"
+ ],
+ "owns": [
+  "game/ui/kitchen_panel.gd",
+  "game/ui/kitchen_panel.tscn",
+  "tests/test_kitchen_screen.gd",
+  "game/scripts/features/meal_hooks.gd"
+ ],
+ "context": [
+  "game/ui/shop_panel.gd",
+  "game/scripts/features/recipes.gd",
+  "game/scripts/features/meal_buffs.gd",
+  "game/scripts/clock.gd"
+ ],
+ "brief": "A plain screen game/ui/kitchen_panel.tscn with open(id), close(), is_open(), usable by mouse and keyboard, fitting 800x600, using the existing UI theme. State lives in FeatureStore.section(...). Cook an owned recipe using creel fish; apply the buff via meal_buffs; it expires when Clock.day_changed fires and is re-applied after loading (meal_hooks.gd does the connecting; no autoload).\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_kitchen_screen.gd",
+  "exists:game/ui/kitchen_panel.tscn"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

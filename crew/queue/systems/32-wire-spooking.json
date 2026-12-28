@@ -1,0 +1,26 @@
+{
+ "id": "wire-spooking",
+ "title": "Spooking in fishing",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "wire-takes",
+  "spooking"
+ ],
+ "owns": [
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/angler.gd",
+  "tests/test_wire_spooking.gd"
+ ],
+ "context": [
+  "game/scripts/features/spooking.gd",
+  "game/scripts/angler.gd"
+ ],
+ "brief": "Running and wading near a lane spook it (lower bite chance for about 11 s) and the HUD says why.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_wire_spooking.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
