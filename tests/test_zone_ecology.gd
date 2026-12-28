@@ -8,6 +8,7 @@ extends RefCounted
 
 const AREAS_DIR := "res://data/areas"
 const ZONES := ["cascade_steps", "reed_marsh", "terraced_pool"]
+const SEASON_ORDER := ["spring", "summer", "autumn", "winter"]
 # Starting stock per the spec table (existing species only).
 const ZONE_STOCK := {
 	"cascade_steps": {
@@ -349,6 +350,20 @@ func _species_by_id() -> Dictionary:
 
 
 # Every area JSON under data/areas that carries a species_stock, keyed by id.
+# Seasons with any positive bite weight, in seasons.json order.
+func _positive_seasons(sp: Dictionary) -> Array:
+	var out: Array = []
+	var season_map: Dictionary = (sp.get("bite", {}) as Dictionary).get("season", {})
+	for s in SEASON_ORDER:
+		var a: Variant = season_map.get(s, null)
+		if a is Array:
+			for v in a:
+				if float(v) > 0.0:
+					out.append(s)
+					break
+	return out
+
+
 func _all_area_stocks() -> Dictionary:
 	var out: Dictionary = {}
 	var dir := DirAccess.open(AREAS_DIR)
@@ -382,8 +397,8 @@ func test_zone_new_species_records(t) -> void:
 		t.assert_eq(str(sp.get("area_id", "")), str(exp["area_id"]), "%s area_id" % sp_id)
 		t.assert_eq(bool(sp.get("trophy", true)), false, "%s trophy must be false" % sp_id)
 		var seasons: Variant = sp.get("seasons", null)
-		t.assert_true(seasons is Array and (seasons as Array) == ["spring", "autumn"],
-				"%s seasons = [spring, autumn]" % sp_id)
+		t.assert_true(seasons is Array and (seasons as Array) == _positive_seasons(sp),
+				"%s seasons = seasons with any bite value > 0" % sp_id)
 		var hours: Variant = sp.get("active_hours", null)
 		t.assert_true(hours is Array and (hours as Array).size() == 2
 					and is_equal_approx(float((hours as Array)[0]), 0.0)

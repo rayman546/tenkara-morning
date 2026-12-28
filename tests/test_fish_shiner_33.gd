@@ -26,7 +26,7 @@ const EXP_AUTUMN := [1.0, 0.9, 0.6]
 const EXP_TIME := [0.6, 0.7, 0.5, 1.0, 0.2]
 const EXP_WEATHER := {"overcast": 1.1}
 const EXP_FLIES := ["dry", "kebari"]
-const EXP_SEASONS := ["spring", "autumn"]
+const EXP_SEASONS := ["spring", "summer", "autumn"]
 const EXP_ACTIVE_HOURS := [0.0, 24.0]
 
 var _clk_prev_season := "spring"
