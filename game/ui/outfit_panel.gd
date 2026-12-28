@@ -182,6 +182,7 @@ func refresh() -> void:
 		var btn := Button.new()
 		btn.text = _piece_button_text(pid, piece, worn, owned, money)
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.focus_mode = Control.FOCUS_NONE  # keyboard rides move_up/move_down, not focus
 		btn.set_meta("piece_id", pid)
 		var is_worn: bool = str(worn.get(str(piece.get("slot", "")), "")) == pid
 		btn.disabled = is_worn or (not owned.has(pid) and money < price)

@@ -38,6 +38,7 @@ text = "Coins: 0"
 
 [node name="CloseButton" type="Button" parent="OutfitBox/VBox/Header"]
 layout_mode = 2
+focus_mode = 0
 text = "X"
 
 [node name="KeeperLine" type="Label" parent="OutfitBox/VBox"]

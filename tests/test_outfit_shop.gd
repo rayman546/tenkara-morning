@@ -120,6 +120,14 @@ func test_catalog_lists_all_pieces(t) -> void:
 	t.assert_eq(seen, O.pieces().size(), "every button carries a piece_id")
 	var coins := _coins_label(panel)
 	t.assert_true(coins != null and coins.text.contains("5000"), "coins label shows the purse")
+	var close_b := panel.get_node_or_null("OutfitBox/VBox/Header/CloseButton") as Button
+	t.assert_true(close_b != null and close_b.focus_mode == Control.FOCUS_NONE, "close button is FOCUS_NONE")
+	var focus_leaks := 0
+	for ch in list.get_children():
+		var b := ch as Button
+		if b != null and b.focus_mode != Control.FOCUS_NONE:
+			focus_leaks += 1
+	t.assert_eq(focus_leaks, 0, "every catalog button is FOCUS_NONE")
 	_drop(panel)
 	_unguard(snap)
 
