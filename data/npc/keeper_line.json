@@ -1,0 +1,16 @@
+{
+	"id": "keeper_line",
+	"name": "Mio",
+	"character_sprite": "keeper_line",
+	"area_id": "town",
+	"shop_role": "line_shop",
+	"voice": "af_nova",
+	"spawn": [36.33, 0.331, -2.18],
+	"facing": [0.0, 1.0],
+	"persona": "the fast-talking owner of Mio's Line Shop in Cedar Town, who ties knots while she chats and hates a tangle; she speaks quickly and keeps her hands busy.",
+	"greetings": [
+		"Come in. I'm tying something while I talk.",
+		"Line and tippets. Ask me and I'll knot it up.",
+		"I hate tangles. Keep yours clear."
+	]
+}

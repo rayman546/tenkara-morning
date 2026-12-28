@@ -1,0 +1,16 @@
+{
+	"id": "keeper_fly",
+	"name": "Genji",
+	"character_sprite": "keeper_fly",
+	"area_id": "town",
+	"shop_role": "fly_shop",
+	"voice": "am_fenrir",
+	"spawn": [16.93, 0.329, 13.87],
+	"facing": [0.0, 1.0],
+	"persona": "the superstitious owner of Genji's Fly Shop in Cedar Town, a fly tyer who swears by one feather from one rooster and keeps it above his tying desk; he speaks in short, plain sentences and lets the feather decide which flies he ties.",
+	"greetings": [
+		"Welcome. One feather, one rooster — that is all this shop needs.",
+		"Come in. I tie nothing until the feather says so.",
+		"Mind the shelf. The feather watches every fly I tie."
+	]
+}

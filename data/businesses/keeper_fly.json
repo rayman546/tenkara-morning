@@ -1,0 +1,8 @@
+{
+	"id": "fly_shop",
+	"title": "Genji's Fly Shop",
+	"keeper": "keeper_fly",
+	"area_id": "town",
+	"panel": "shop",
+	"sells": ["fly"]
+}

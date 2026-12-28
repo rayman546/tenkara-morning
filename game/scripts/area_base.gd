@@ -8,6 +8,9 @@ const _LineChainScript := preload("res://game/scripts/fishing/line_chain.gd")
 const _FightCuesScript := preload("res://game/scripts/fishing/fight_cues.gd")
 const _WeatherFxScript := preload("res://game/scripts/world/weather_fx.gd")
 const _BusinessesScript := preload("res://game/scripts/features/businesses.gd")
+const _FeatureStoreScript := preload("res://game/scripts/features/feature_store.gd")
+const _BugCatchingScript := preload("res://game/scripts/features/bug_catching.gd")
+const _RockFlippingScript := preload("res://game/scripts/features/rock_flipping.gd")
 const _ROD_LINE_CFG_PATH := "res://data/rod_line.json"
 ## Two-view swing duration (design: "blend about 0.7 s, smoothstep").
 const _VIEW_BLEND_S := 0.7
@@ -27,6 +30,9 @@ const EDGE_PRELOAD_RANGE_M := 8.0
 ## Outward-motion threshold: the movement direction dotted with the exit's
 ## outward_dir must be strictly greater than this to trigger a walk-off.
 const EDGE_OUTWARD_DOT_MIN := 0.2
+## Water-adjacent scout range (metres) beyond a water footprint box: the
+## wire-insect E action fires only within this distance of a water box.
+const WATER_SCOUT_RANGE_M := 1.5
 
 
 ## Camera-facing ribbon mesh. This engine build does NOT bind
@@ -140,6 +146,10 @@ var _fight_mouse_captured: bool = false
 var _aim_desired: Vector3 = Vector3(0.0, -0.04, -2.5)
 var _area_data_cache: Dictionary = {}
 var _tip_hint_zone: String = "good"
+## Wire-insect E action: true = the next scout swings the bug net first,
+## false = flips a rock first; every successful find alternates it, so net
+## and rock actions alternate by what is available.
+var _insect_scout_next_net: bool = true
 
 var _npcs: Dictionary = {}
 ## Cache of NPC id -> shop_role from data/npc/<id>.json, read once per id
@@ -628,6 +638,117 @@ func _broadcast_weather_report() -> void:
 	if _ask_panel == null or not _ask_panel.has_method("show_subtitle"):
 		return
 	_ask_panel.call("show_subtitle", _radio_report_text(), 6.0)
+
+
+## True when the angler stands within WATER_SCOUT_RANGE_M of any water
+## footprint in the area data, data-driven, never hard-coded: the "waters"
+## array of boxes, a single "water" footprint box ({pos, size} in metres, the
+## one-water areas like pond), or the "pond_lobes" ellipses (checked as their
+## bounding boxes) — so every fishable area with water bounds works, not just
+## multi-water maps.
+func _near_water() -> bool:
+	if _angler == null:
+		return false
+	var p := _angler.global_position
+	var waters: Variant = _area_data_cache.get("waters", null)
+	if waters is Array:
+		for raw in waters as Array:
+			if not (raw is Dictionary):
+				continue
+			var w := raw as Dictionary
+			if _in_water_rect(p, float(w.get("min_x", 0.0)), float(w.get("max_x", 0.0)), float(w.get("min_z", 0.0)), float(w.get("max_z", 0.0))):
+				return true
+	var single: Variant = _area_data_cache.get("water", null)
+	if single is Dictionary and not (single as Dictionary).is_empty():
+		var box := single as Dictionary
+		var pos: Variant = box.get("pos", null)
+		var size: Variant = box.get("size", null)
+		if pos is Array and size is Array and (pos as Array).size() >= 2 and (size as Array).size() >= 2:
+			var pa := pos as Array
+			var sa := size as Array
+			var cx := float(pa[0])
+			var cz := float(pa[2])
+			if _in_water_rect(p, cx - float(sa[0]) * 0.5, cx + float(sa[0]) * 0.5, cz - float(sa[2]) * 0.5, cz + float(sa[2]) * 0.5):
+				return true
+	var lobes: Variant = _area_data_cache.get("pond_lobes", null)
+	if lobes is Array:
+		for raw in lobes as Array:
+			if not (raw is Dictionary):
+				continue
+			var lobe := raw as Dictionary
+			var lpos: Variant = lobe.get("pos", null)
+			if lpos is Array and (lpos as Array).size() >= 2:
+				var lp := lpos as Array
+				var lx := float(lp[0])
+				var lz := float(lp[2])
+				if _in_water_rect(p, lx - float(lobe.get("rx", 0.0)), lx + float(lobe.get("rx", 0.0)), lz - float(lobe.get("rz", 0.0)), lz + float(lobe.get("rz", 0.0))):
+					return true
+	return false
+
+
+## True when p lies within WATER_SCOUT_RANGE_M of the axis-aligned footprint
+## box [min_x..max_x] x [min_z..max_z] (metres, area-local like the angler).
+func _in_water_rect(p: Vector3, min_x: float, max_x: float, min_z: float, max_z: float) -> bool:
+	return p.x >= min_x - WATER_SCOUT_RANGE_M and p.x <= max_x + WATER_SCOUT_RANGE_M \
+			and p.z >= min_z - WATER_SCOUT_RANGE_M and p.z <= max_z + WATER_SCOUT_RANGE_M
+
+
+## Wire-insect E action (skeleton, placeholder prose): the last resort of the
+## interact chain — in a fishable area (area data "lanes"), when nothing else
+## offered an E action, the angler is near water and the Fishing state is
+## IDLE (not fishing), swing the bug net or flip a rock and record the find
+## in FeatureStore.section("insects"): the helpers bump state["insects"], so
+## passing the live section directly as the state puts the counts under
+## section("insects")["insects"] (no temporary wrapper; Game.save rides it).
+## The action that actually fired sets the next preference to the OTHER one
+## (a net fallback to rock still alternates), and the HUD says what was found
+## through the subtitle layer. Returns true when the press was consumed.
+func _try_wire_insects() -> bool:
+	if _lanes.is_empty() or not _near_water():
+		return false
+	var f: Node = get_tree().root.get_node("Fishing") if get_tree().root.has_node("Fishing") else null
+	if f != null and str(f.get_state()) != "IDLE":
+		return false
+	var season := "spring"
+	var hour := 12.0
+	if get_tree().root.has_node("Clock"):
+		var clk := get_tree().root.get_node("Clock") as Node
+		season = str(clk.get("season_id"))
+		hour = float(clk.get("hour"))
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	# Layout (kept deliberately): the live section itself is the state handed to
+	# bug_catching / rock_flipping / fly_tying, so the helpers' state["insects"]
+	# bumps land at section("insects")["insects"][id] — no temporary wrapper,
+	# and Game.save() rides the section as-is.
+	var store: Dictionary = _FeatureStoreScript.section("insects")
+	var found := ""
+	var found_via_net := false
+	if _insect_scout_next_net:
+		found = _BugCatchingScript.catch_flying(store, area_id, season, hour, rng)
+		found_via_net = found != ""
+		if not found_via_net:
+			found = _RockFlippingScript.flip(store, area_id, season, rng)
+	else:
+		found = _RockFlippingScript.flip(store, area_id, season, rng)
+		if found == "":
+			found = _BugCatchingScript.catch_flying(store, area_id, season, hour, rng)
+			found_via_net = found != ""
+	if found != "":
+		_insect_scout_next_net = not found_via_net
+		_wire_insect_message("You found a %s." % found)
+	else:
+		_wire_insect_message("Nothing there but water.")
+	return true
+
+
+## One-shot HUD line for a wire-insect find: the subtitle layer (the same
+## channel the radio report rides), falling back to the context hint.
+func _wire_insect_message(text: String) -> void:
+	if _ask_panel != null and _ask_panel.has_method("show_subtitle"):
+		_ask_panel.call("show_subtitle", text, 4.0)
+	elif _hud != null and _hud.has_method("set_context_hint"):
+		_hud.call("set_context_hint", text)
 
 
 ## Inside the sleep window [sleep_from_hour, sleep_to_hour), wrapping past
@@ -1306,6 +1427,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					_open_business(biz)
 			else:
 				_shop_panel.call("open")
+			get_viewport().set_input_as_handled()
+			return
+		if _try_wire_insects():
 			get_viewport().set_input_as_handled()
 			return
 	if event.is_action_pressed("hatch_check") and not _lanes.is_empty():
