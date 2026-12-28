@@ -312,7 +312,7 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 	# their shop sells with prices), never the full angler fact dump.
 	var biz: Dictionary = _businesses().for_keeper(npc_id)
 	if not biz.is_empty() and shop_role != "tackle" and shop_role != "fish_market":
-		return _build_keeper_sheet(npc, npc_id, biz)
+		return _build_keeper_sheet(npc, question_kind, biz)
 	var area_id: String = str(npc.get("area_id", "stream2"))
 	var area_data := DataLoader.load_area(area_id)
 	var area_name := str(area_data.get("name", area_id))
@@ -754,7 +754,13 @@ func _tag_stock(tag: String) -> Array[Dictionary]:
 		for raw in _registry_items_of_type(tag):
 			var it := raw as Dictionary
 			out.append({"type": tag, "name": str(it.get("name", str(it.get("id", "")))), "price": int(it.get("price", 0)), "tier": int(it.get("tier", 0))})
-	return out
+	# The shop sells only what it prices (Economy.shop_catalog): 0-coin starter
+	# gear is not shop stock, so it never reaches the fact lines or shop_items.
+	var priced: Array[Dictionary] = []
+	for row in out:
+		if int(row.get("price", 0)) > 0:
+			priced.append(row)
+	return priced
 
 
 ## The pet shop's priced stock: pets sold for coins. Museum-unlocked pets are
@@ -833,7 +839,7 @@ func _keeper_shop_facts(biz: Dictionary) -> Array[String]:
 # data and their business record — identity, shop title, priced sells, own
 # directions and personal facts. No weather/area/hatch/journal facts and no
 # relationships (those name other keepers), so nothing leaks between shops.
-func _build_keeper_sheet(npc: Dictionary, npc_id: String, biz: Dictionary) -> Dictionary:
+func _build_keeper_sheet(npc: Dictionary, question_kind: String, biz: Dictionary) -> Dictionary:
 	var area_id := str(npc.get("area_id", "town"))
 	var area_data := DataLoader.load_area(area_id)
 	var facts: Array[String] = []
@@ -860,7 +866,7 @@ func _build_keeper_sheet(npc: Dictionary, npc_id: String, biz: Dictionary) -> Di
 		"area_name": str(area_data.get("name", area_id)),
 		"season_id": "spring",
 		"hour": 6.5,
-		"question_kind": "free",
+		"question_kind": question_kind,
 		"insects": [],
 		"insect_names": [],
 		"matching_flies": [],

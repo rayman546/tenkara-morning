@@ -137,3 +137,30 @@ func test_keeper_prompt_carries_identity(t) -> void:
 	var prompt: String = fs.format_system_prompt(sheet)
 	t.assert_true(prompt.begins_with("You are Tetsu,"), "prompt must name the keeper")
 	t.assert_true(prompt.find("bamboo as if it were family") >= 0, "prompt must carry the persona")
+
+
+## The shop only sells what it prices (Economy.shop_catalog sells price > 0):
+## 0-coin starter gear must not appear as keeper stock in facts or shop_items.
+func test_keeper_starter_gear_is_not_shop_stock(t) -> void:
+	var fs := _fs(t)
+	if fs == null:
+		return
+	var rod: Dictionary = fs.build("keeper_rod", "free")
+	t.assert_true(_joined(rod).find("3.3m Bamboo Tenkara") == -1,
+			"free starter rod must not be listed as shop stock")
+	for raw in rod.get("shop_items", []) as Array:
+		var it := raw as Dictionary
+		t.assert_true(int(it.get("price", 0)) > 0, "shop_items must not carry zero-price gear")
+	t.assert_true(_joined(fs.build("keeper_fly", "free")).find("Sakasa Kebari") == -1,
+			"free starter fly must not be listed as shop stock")
+	t.assert_true(_joined(fs.build("keeper_line", "free")).find("4X Nylon Tippet") == -1,
+			"free starter tippet must not be listed as shop stock")
+
+
+## The keeper sheet carries the question kind it was built with, not a fixed "free".
+func test_keeper_sheet_carries_question_kind(t) -> void:
+	var fs := _fs(t)
+	if fs == null:
+		return
+	t.assert_true(str(fs.build("keeper_rod", "shop").get("question_kind", "")) == "shop",
+			"keeper sheet must carry the question kind passed to build")
