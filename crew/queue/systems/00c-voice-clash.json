@@ -1,0 +1,21 @@
+{
+ "id": "voice-clash",
+ "title": "Keepers need distinct voices",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "data/npc/keeper_museum.json"
+ ],
+ "context": [
+  "tests/test_npc_voices.gd",
+  "data/npc/keeper_museum.json"
+ ],
+ "brief": "tests/test_npc_voices.gd fails: data/npc/keeper_museum.json and data/npc/keeper_inn.json both use voice af_sky. In keeper_museum.json set voice to bf_emma. Change nothing else.",
+ "checks": [
+  "test:test_npc_voices.gd",
+  "grep -q bf_emma data/npc/keeper_museum.json"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
