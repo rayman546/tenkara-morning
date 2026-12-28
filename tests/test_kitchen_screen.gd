@@ -1,8 +1,10 @@
 extends RefCounted
-## Kitchen screen (skeleton): open(id)/close()/is_open(), mouse + keyboard,
-## buys recipes for coins off Game.money and cooks them from the real Creel
-## through the public Recipes/MealBuffss helpers; the buff expires on
-## Clock.day_changed and re-applies after a save load through meal_hooks.gd.
+## Kitchen screen (skeleton): open(id)/close()/is_open(), mouse + keyboard.
+## Recipe ownership is shared with the inn (open("inn") writes section("inn")),
+## so a dish bought at Fumi's inn shows up as a Cook row at the home kitchen
+## station (open("kitchen")); the kitchen cooks owned dishes from the real
+## Creel through Recipes/MealBuffss, the buff expires on Clock.day_changed and
+## is re-applied by Game.apply_state through meal_hooks.gd (no panel needed).
 ## Tests drive the REAL UI path: actual recipe Buttons (pressed = what a mouse
 ## click emits) and real InputEvents through _unhandled_input. Placeholder
 ## names/prices only.
@@ -15,6 +17,8 @@ const MealHooks := preload("res://game/scripts/features/meal_hooks.gd")
 const FISH_DISH := "iwana_kotsuzake"  # one species, buff carry_capacity +2
 const NO_FISH_DISH := "onigiri"       # cheap dish, no fish needed
 const FISH_ID := "fish_iwana_t1"
+## The section the inn's real path (open("inn")) writes — shared ownership.
+const OWN_SECTION := "inn"
 
 
 func _root() -> Node:
@@ -55,6 +59,36 @@ func _dish_button(p: CanvasLayer, dish_id: String) -> Button:
 
 func _msg_label(p: CanvasLayer) -> Label:
 	return p.get_node("KitchenBox/VBox/MessageLabel") as Label
+
+
+func _make_inn() -> CanvasLayer:
+	var scene := load("res://game/ui/inn_panel.tscn") as PackedScene
+	assert(scene != null)
+	var p := scene.instantiate() as CanvasLayer
+	_root().add_child(p)
+	return p
+
+
+func _inn_list(p: CanvasLayer) -> VBoxContainer:
+	return p.get_node("InnBox/VBox/RecipeScroll/RecipeList") as VBoxContainer
+
+
+func _inn_button(p: CanvasLayer, dish_id: String) -> Button:
+	for ch in _inn_list(p).get_children():
+		var b := ch as Button
+		if b != null and str(b.get_meta("recipe_id")) == dish_id:
+			return b
+	return null
+
+
+func _inn_msg(p: CanvasLayer) -> Label:
+	return p.get_node("InnBox/VBox/MessageLabel") as Label
+
+
+## Own a dish through the public Recipes.buy_recipe (local money, no Game):
+## the kitchen's ownership section is the inn's.
+func _own(dish_id: String) -> void:
+	Recipes.buy_recipe(FeatureStore.section(OWN_SECTION), dish_id, 99999.0)
 
 
 func _dispatch(p: CanvasLayer, action: String) -> void:
@@ -100,6 +134,7 @@ func _saved_money() -> int:
 
 func test_scene_loads_and_open_close_contract(t) -> void:
 	var saved_money := _saved_money()
+	var saved_fish := _saved_fish()
 	var p := _make_panel()
 	t.assert_true(not p.is_open(), "closed before open()")
 	p.call("open", "unit_contract")
@@ -109,7 +144,7 @@ func test_scene_loads_and_open_close_contract(t) -> void:
 	t.assert_true(not p.is_open(), "close() hides the panel")
 	p.call("open", "unit_contract")
 	t.assert_eq(_msg_label(p).text, "", "open() clears the stale status line")
-	_cleanup(p, saved_money, [])
+	_cleanup(p, saved_money, saved_fish)
 
 
 func test_buttons_are_focus_none_and_close_is_last(t) -> void:
@@ -128,27 +163,43 @@ func test_buttons_are_focus_none_and_close_is_last(t) -> void:
 	_cleanup(p, saved_money, [])
 
 
-func test_buy_costs_coins_and_records_once(t) -> void:
+## The reviewer's path: buy through the inn (open("inn"), the real business
+## id), then cook through the real kitchen station (open("kitchen")) — the
+## ownership section is shared, so the inn buy shows up as a Cook row at home.
+func test_buy_at_inn_then_cook_at_kitchen(t) -> void:
 	var g := _game()
 	if g == null:
 		t.assert_true(false, "Game autoload missing")
 		return
 	var saved_money := int(g.get("money"))
 	var saved_fish := _saved_fish()
+	var mods := _mods()
+	if mods == null:
+		t.assert_true(false, "Modifiers autoload missing")
+		return
 	g.set("money", 400)
-	var p := _make_panel()
-	p.call("open", "unit_buy")
-	var btn := _dish_button(p, NO_FISH_DISH)
-	t.assert_true(btn != null and not btn.disabled, "unbought dish is buyable")
-	btn.pressed.emit()
-	var sec: Dictionary = FeatureStore.section("unit_buy")
-	t.assert_true(Recipes.is_known(sec, NO_FISH_DISH), "buy recorded the dish")
+	var inn := _make_inn()
+	inn.call("open", "inn")
+	var buy_btn := _inn_button(inn, NO_FISH_DISH)
+	t.assert_true(buy_btn != null and not buy_btn.disabled, "unbought dish is buyable at the inn")
+	buy_btn.pressed.emit()
+	var sec: Dictionary = FeatureStore.section(OWN_SECTION)
+	t.assert_true(Recipes.is_known(sec, NO_FISH_DISH), "the inn buy recorded the dish")
 	t.assert_eq(int(g.get("money")), 400 - int(Recipes.recipe_of(NO_FISH_DISH).get("price", 0)),
 			"coins charged for the dish")
-	t.assert_true(_msg_label(p).text.begins_with("Bought"), "buy reports success: %s" % _msg_label(p).text)
-	var again := _dish_button(p, NO_FISH_DISH)  # refresh() rebuilt the rows
-	t.assert_true(again != null and str(again.text).ends_with("Cook"),
-			"a bought dish is now a Cook row: %s" % (again.text if again != null else "<missing>"))
+	t.assert_true(_inn_msg(inn).text.begins_with("Bought"),
+			"the inn reports the buy: %s" % _inn_msg(inn).text)
+	inn.call("close")
+	_drop(inn)
+	var p := _make_panel()
+	p.call("open", "kitchen")
+	var cook_btn := _dish_button(p, NO_FISH_DISH)
+	t.assert_true(cook_btn != null and not cook_btn.disabled,
+			"the inn-bought dish is a Cook row at home: %s" % (cook_btn.text if cook_btn != null else "<missing>"))
+	cook_btn.pressed.emit()
+	t.assert_true(MealBuffss.is_active(FeatureStore.section(MealHooks.SECTION)), "the meal buff is recorded")
+	t.assert_eq(mods.get_stat("carry_capacity", 5.0), 6.0, "the buff is live on the Modifiers node")
+	t.assert_true(_msg_label(p).text.begins_with("You feel"), "cook reports success: %s" % _msg_label(p).text)
 	p.call("close")
 	_cleanup(p, saved_money, saved_fish)
 
@@ -164,7 +215,7 @@ func test_cook_consumes_creel_fish_and_applies_buff(t) -> void:
 	if mods == null:
 		t.assert_true(false, "Modifiers autoload missing")
 		return
-	g.set("money", 500)
+	_own(FISH_DISH)
 	var cr := _creel()
 	t.assert_true(cr != null, "Creel autoload missing")
 	if cr == null:
@@ -172,9 +223,7 @@ func test_cook_consumes_creel_fish_and_applies_buff(t) -> void:
 	var fish := {"species_id": FISH_ID}
 	cr.call("add", fish)
 	var p := _make_panel()
-	p.call("open", "unit_cook")
-	# Buy the dish, then the rebuilt row is a Cook button.
-	_dish_button(p, FISH_DISH).pressed.emit()
+	p.call("open", "kitchen")
 	var cook_btn := _dish_button(p, FISH_DISH)
 	t.assert_true(cook_btn != null and not cook_btn.disabled, "owned dish is cookable with the fish in the creel")
 	t.assert_eq(int(cr.call("count")), 1, "fish still in the creel before cooking")
@@ -197,10 +246,9 @@ func test_cook_refused_without_fish(t) -> void:
 		return
 	var saved_money := int(g.get("money"))
 	var saved_fish := _saved_fish()
-	g.set("money", 500)
+	_own(FISH_DISH)
 	var p := _make_panel()
-	p.call("open", "unit_nofish")
-	_dish_button(p, FISH_DISH).pressed.emit()  # buy it
+	p.call("open", "kitchen")
 	var cook_btn := _dish_button(p, FISH_DISH)
 	t.assert_true(cook_btn != null and cook_btn.disabled, "no matching fish: the Cook row is greyed")
 	cook_btn.set("disabled", false)  # force the press: the cook path must refuse
@@ -218,9 +266,9 @@ func test_keyboard_navigation_via_unhandled_input(t) -> void:
 		return
 	var saved_money := int(g.get("money"))
 	var saved_fish := _saved_fish()
-	g.set("money", 900)
+	_own(NO_FISH_DISH)
 	var p := _make_panel()
-	p.call("open", "unit_keys")
+	p.call("open", "kitchen")
 	var n: int = (p.call("all_buttons") as Array).size()
 	t.assert_true(n >= 2, "dish rows plus a Close button exist")
 	_dispatch(p, "move_down")
@@ -251,10 +299,9 @@ func test_day_changed_expires_the_meal(t) -> void:
 	if mods == null:
 		t.assert_true(false, "Modifiers autoload missing")
 		return
-	g.set("money", 500)
+	_own(NO_FISH_DISH)
 	var p := _make_panel()
-	p.call("open", "unit_day")
-	_dish_button(p, NO_FISH_DISH).pressed.emit()  # buy a fish-free dish
+	p.call("open", "kitchen")
 	var cook_btn := _dish_button(p, NO_FISH_DISH)
 	t.assert_true(cook_btn != null and not cook_btn.disabled, "fish-free dish is cookable with an empty creel")
 	cook_btn.pressed.emit()
@@ -285,29 +332,32 @@ func test_restore_after_load_reapplies_the_meal(t) -> void:
 	if mods == null:
 		t.assert_true(false, "Modifiers autoload missing")
 		return
-	g.set("money", 500)
+	_own(NO_FISH_DISH)
 	var p := _make_panel()
-	p.call("open", "unit_restore")
-	_dish_button(p, NO_FISH_DISH).pressed.emit()
+	p.call("open", "kitchen")
 	_dish_button(p, NO_FISH_DISH).pressed.emit()  # cook the fish-free dish
 	t.assert_true(MealBuffss.is_active(FeatureStore.section(MealHooks.SECTION)), "meal applied")
 	var blob: Dictionary = g.call("serialize_state")
 	p.call("close")
 	_drop(p)
 	# Wipe the live state and the live modifiers (a load starts them empty),
-	# then restore through the real save path.
+	# then restore through the real save path: the load itself re-applies the
+	# meal (Game.apply_state wires MealHooks), with no panel ever opened.
 	FeatureStore.clear()
 	mods.call("clear")
 	g.call("apply_state", blob)
 	t.assert_true(MealBuffss.is_active(FeatureStore.section(MealHooks.SECTION)),
 			"the restored record is in the FeatureStore")
-	t.assert_eq(mods.get_stat("carry_capacity", 5.0), 5.0, "nothing re-applied before the panel opens")
-	# The public path: a panel opened after the load re-applies the meal on open().
-	var p2 := _make_panel()
-	p2.call("open", "unit_restore")
-	t.assert_eq(mods.get_stat("carry_capacity", 5.0), 6.0, "opening the panel after apply_state re-applied the meal")
-	t.assert_true(MealBuffss.is_active(FeatureStore.section(MealHooks.SECTION)), "the meal record survived")
-	_cleanup(p2, saved_money, saved_fish)
+	t.assert_eq(mods.get_stat("carry_capacity", 5.0), 6.0,
+			"the load re-applied the meal without opening any panel")
+	# The expiry hook is wired from the load path too: a day roll kills it.
+	var clock := _root().get_node_or_null("Clock")
+	t.assert_true(clock != null, "Clock autoload missing")
+	if clock != null:
+		clock.call("emit_signal", "day_changed", 99)
+	t.assert_true(not MealBuffss.is_active(FeatureStore.section(MealHooks.SECTION)),
+			"day_changed expired the restored meal without the kitchen ever opening")
+	_cleanup(null, saved_money, saved_fish)
 
 
 func test_fits_800x600(t) -> void:
@@ -325,11 +375,15 @@ func test_fits_800x600(t) -> void:
 		return
 	var saved_money := int(g.get("money"))
 	var saved_fish := _saved_fish()
-	g.set("money", 0)  # every dish unaffordable: rows populated and greyed
+	g.set("money", 0)
+	var cr := _creel()
+	if cr != null:
+		cr.call("clear")  # no fish: the owned Cook row is greyed
+	_own(FISH_DISH)
 	var p := _make_panel()
-	p.call("open", "unit_fit")
-	var first := _dish_button(p, NO_FISH_DISH)
-	t.assert_true(first != null and first.disabled, "poor rows are populated and greyed")
+	p.call("open", "kitchen")
+	var first := _dish_button(p, FISH_DISH)
+	t.assert_true(first != null and first.disabled, "the owned row is populated and greyed without its fish")
 	var msg := _msg_label(p)
 	# A long multi-sentence status line: it must wrap, not run off the window.
 	var long_text := ("Not enough coins for %s. The hearth is lit from dawn to dusk and the "

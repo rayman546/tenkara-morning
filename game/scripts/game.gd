@@ -7,6 +7,8 @@ signal loadout_changed()
 
 ## Feature store (skeleton): static per-save sections, saved under "features".
 const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
+## Meal hooks (skeleton): static day-changed expiry + post-load re-apply.
+const MealHooks := preload("res://game/scripts/features/meal_hooks.gd")
 
 var tuning: Dictionary = {}
 var loadouts: Array[Loadout] = []
@@ -62,6 +64,9 @@ func _ready() -> void:
 	if loadouts.is_empty():
 		loadouts.append(Loadout.new())
 	sync_loadout_modifiers()
+	# Meal hooks: wire the day-changed expiry once per process (autoload order
+	# puts Modifiers/Clock before Game, so both nodes exist here).
+	MealHooks.attach(get_tree().root.get_node_or_null("Clock"), get_tree().root.get_node_or_null("Modifiers"))
 	_fade_layer = CanvasLayer.new()
 	_fade_layer.layer = 100
 	_fade_rect = ColorRect.new()
@@ -341,6 +346,10 @@ func apply_state(d: Dictionary) -> void:
 		FeatureStore.from_dict(m["features"] as Dictionary)
 	else:
 		FeatureStore.clear()
+	# Meal hooks: re-apply the stored meal record now (the Modifiers node starts
+	# empty on a load); idempotent attach keeps the day_changed wiring alive.
+	MealHooks.attach(get_tree().root.get_node_or_null("Clock"), get_tree().root.get_node_or_null("Modifiers"))
+	MealHooks.restore_after_load()
 	var saved_area := str(m.get("area_id", ""))
 	if saved_area != "":
 		current_area_id = saved_area

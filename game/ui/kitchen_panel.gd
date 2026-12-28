@@ -1,18 +1,21 @@
 extends CanvasLayer
 # Kitchen screen (skeleton): open(id)/close()/is_open(), mouse + keyboard,
-# fits an 800x600 window. Recipe state lives in FeatureStore.section(<id>) and
-# goes through the static helpers in features/recipes.gd; cooking takes fish
-# out of the real Creel via its public remove_at(index) and applies the dish
-# buff with features/meal_buffs.gd; features/meal_hooks.gd expires it on
-# Clock.day_changed and re-applies it after a load. Placeholder names and
-# prices only; no autoloads of its own.
+# fits an 800x600 window. Recipe ownership is SHARED with the inn: the real inn
+# path (_open_business / open("inn")) writes FeatureStore.section("inn"), so
+# dishes bought from Fumi show here as Cook rows whatever id the caller passes.
+# The kitchen cooks only owned recipes and never sells. Cooking takes fish out
+# of the real Creel via its public remove_at(index) and applies the dish buff
+# with features/meal_buffs.gd; features/meal_hooks.gd (wired from Game's
+# load/start path) expires it on Clock.day_changed and re-applies after a load.
+# Placeholder names and prices only; no autoloads of its own.
 
 const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
 const Recipes := preload("res://game/scripts/features/recipes.gd")
 const MealBuffss := preload("res://game/scripts/features/meal_buffs.gd")
 const MealHooks := preload("res://game/scripts/features/meal_hooks.gd")
 
-const _SECTION_DEFAULT := "kitchen"
+## The recipe-ownership section the inn's real path (open("inn")) writes.
+const _OWN_SECTION := "inn"
 
 @onready var _panel: PanelContainer = $KitchenBox
 @onready var _coins_label: Label = $KitchenBox/VBox/Header/CoinsLabel
@@ -21,8 +24,6 @@ const _SECTION_DEFAULT := "kitchen"
 @onready var _recipe_list: VBoxContainer = $KitchenBox/VBox/RecipeScroll/RecipeList
 @onready var _msg_label: Label = $KitchenBox/VBox/MessageLabel
 
-## FeatureStore section the recipes live in (open(id) may rename it).
-var _section := _SECTION_DEFAULT
 ## Keyboard selection index into all_buttons().
 var _sel := 0
 ## Scene rect of KitchenBox (full size); _fit_panel() clamps it to the window.
@@ -39,19 +40,8 @@ func _ready() -> void:
 				_panel.offset_bottom - _panel.offset_top)
 	if get_viewport() != null:
 		get_viewport().size_changed.connect(_fit_panel)
-	_attach_hooks()
 	_fit_panel()
 	refresh()
-
-
-## Wire the day-changed expiry through meal_hooks.gd. The hooks are static:
-## the hook outlives this panel (custom business panels are freed when the
-## player leaves an area), so the meal keeps expiring. A bare harness without
-## Clock/Modifiers simply wires nothing.
-func _attach_hooks() -> void:
-	var root := get_tree().root if get_tree() != null else null
-	if root != null:
-		MealHooks.attach(root.get_node_or_null("Clock"), root.get_node_or_null("Modifiers"))
 
 
 ## True while the panel is visible (open(id)/close()/is_open() contract).
@@ -59,18 +49,15 @@ func is_open() -> bool:
 	return _panel != null and _panel.visible
 
 
-## Open the panel. id names the FeatureStore section the recipes live in
-## (default "kitchen"), so several callers can share one panel.
-func open(id: String = "") -> void:
-	if id != "":
-		_section = id
+## Open the panel. id is accepted for the station/business contract but the
+## recipe-ownership section is the inn's ("inn"), so the caller's id never
+## renames where the dishes live. The meal re-apply is wired from the game's
+## load path (Game.apply_state), not from this open.
+func open(_id: String = "") -> void:
 	if _panel != null:
 		_panel.visible = true
 	_sel = 0
 	_set_msg("")  # a stale status line must not carry over between opens
-	# Re-apply the stored meal after a save load restored the FeatureStore
-	# (no-op when no meal is recorded); then repaint.
-	MealHooks.restore_after_load()
 	_fit_panel()
 	refresh()
 
@@ -80,9 +67,9 @@ func close() -> void:
 		_panel.visible = false
 
 
-## The live FeatureStore section for the current id.
+## The live recipe-ownership section — the inn's own section (section("inn")).
 func _state() -> Dictionary:
-	return FeatureStore.section(_section)
+	return FeatureStore.section(_OWN_SECTION)
 
 
 func _root() -> Node:
@@ -113,29 +100,6 @@ func _money() -> int:
 func _set_msg(text: String) -> void:
 	if _msg_label != null:
 		_msg_label.text = text
-
-
-## Buy a dish: costs coins off the real Game.money balance (Recipes.buy_recipe).
-func buy_recipe(recipe_id: String) -> void:
-	var g := _game()
-	if g == null:
-		_set_msg("No Game — nothing to buy.")
-		return
-	var row := Recipes.recipe_of(recipe_id)
-	if row.is_empty():
-		_set_msg("No such dish.")
-		return
-	if Recipes.is_known(_state(), recipe_id):
-		_set_msg("Already know %s." % str(row.get("name", recipe_id)))
-		return
-	var price := int(row.get("price", 0))
-	var res := Recipes.buy_recipe(_state(), recipe_id, float(_money()))
-	if not bool(res.get("ok", false)):
-		_set_msg("Not enough coins for %s (%d needed)." % [str(row.get("name", recipe_id)), price])
-		return
-	g.set("money", int(res.get("money", _money())))
-	_set_msg("Bought %s for %d coins." % [str(row.get("name", recipe_id)), price])
-	refresh()
 
 
 ## Cook a dish: needs it owned (Recipes.is_known) and its ingredient rule met
@@ -229,10 +193,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Rebuild the dish rows from data/recipes.json (placeholder labels: names and
-## prices come from the data file, nothing is hard-coded here). Unknown dishes
-## are Buy rows; known dishes are Cook rows, live-enabled only while the creel
-## still satisfies the ingredient rule.
+## Rebuild the dish rows from data/recipes.json (placeholder labels: names come
+## from the data file, nothing is hard-coded here). Only OWNED dishes are
+## listed, as Cook rows live-enabled while the creel satisfies the ingredient
+## rule; unknown dishes are not listed here — they are bought at the inn, never
+## at home.
 func refresh() -> void:
 	if _coins_label != null:
 		_coins_label.text = "Coins: %d" % _money()
@@ -244,7 +209,6 @@ func refresh() -> void:
 	for ch in _recipe_list.get_children():
 		_recipe_list.remove_child(ch)
 		ch.queue_free()
-	var money := _money()
 	var creel := _creel()
 	var fish: Array = creel.items() if creel != null else []
 	for raw in Recipes.load_recipes():
@@ -252,18 +216,12 @@ func refresh() -> void:
 		if row.is_empty():
 			continue
 		var rid := str(row.get("id", ""))
-		var known: bool = Recipes.is_known(_state(), rid)
-		var name_txt := str(row.get("name", rid))
+		if not Recipes.is_known(_state(), rid):
+			continue  # not owned: the inn sells it, the kitchen never does
 		var btn := Button.new()
-		if known:
-			btn.text = "%s — Cook" % name_txt
-			btn.disabled = not Recipes.can_cook(_state(), rid, fish)
-			btn.pressed.connect(cook.bind(rid))
-		else:
-			var price := int(row.get("price", 0))
-			btn.text = "%s — %d coins" % [name_txt, price]
-			btn.disabled = money < price
-			btn.pressed.connect(buy_recipe.bind(rid))
+		btn.text = "%s — Cook" % str(row.get("name", rid))
+		btn.disabled = not Recipes.can_cook(_state(), rid, fish)
+		btn.pressed.connect(cook.bind(rid))
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		# Keyboard path only: a click must not leave a button focused, or
 		# ui_accept would fire that stale button instead of _sel.

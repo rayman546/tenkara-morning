@@ -48,9 +48,16 @@ static func expire() -> void:
 
 
 ## Re-apply the stored meal record after a save load (the Modifiers node
-## starts empty); the panel calls this on open(), so a panel opened after
-## FeatureStore.from_dict() restores the meal without any caller wiring.
-## No-op when no meal is recorded.
+## starts empty); Game.apply_state() calls this right after FeatureStore
+## restores the sections, so a loaded meal is live again without any panel
+## being opened. No-op when no meal is recorded.
 static func restore_after_load() -> void:
-	if _modifiers != null:
-		MealBuffss.restore(FeatureStore.section(SECTION), _modifiers)
+	if _modifiers == null:
+		return
+	# Only touch the section when a meal record exists: section() creates an
+	# empty dict on access, and a load of an old save must leave the store clean.
+	var snapshot := FeatureStore.to_dict()
+	var record: Variant = snapshot.get(SECTION, {})
+	if typeof(record) != TYPE_DICTIONARY or (record as Dictionary).is_empty():
+		return
+	MealBuffss.restore(FeatureStore.section(SECTION), _modifiers)
