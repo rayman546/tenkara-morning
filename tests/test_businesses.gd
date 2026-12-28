@@ -125,9 +125,13 @@ func test_keeper_spawn_wiring(t) -> void:
 	var b := _biz(t)
 	if b == null:
 		return
-	t.assert_eq(b.call("keepers_for_area", "town") as Array, ["shopkeeper"],
+	# Presence-only against the real folder: more keepers may join later;
+	# exact lists are proven with the fixture dir in test_folder_scan_fixture.
+	var town_keepers: Array = b.call("keepers_for_area", "town")
+	t.assert_true(town_keepers.has("shopkeeper"),
 			"town businesses spawn Dot (already in town's npcs list)")
-	t.assert_eq(b.call("keepers_for_area", "fish_market") as Array, ["fishmonger"],
+	var market_keepers: Array = b.call("keepers_for_area", "fish_market")
+	t.assert_true(market_keepers.has("fishmonger"),
 			"fish_market businesses spawn Hana (already in her npcs list)")
 	var town: Dictionary = _json(t, "res://data/areas/town.json")
 	t.assert_true((town.get("npcs") as Array).has("shopkeeper"), "town npcs must still list shopkeeper")
