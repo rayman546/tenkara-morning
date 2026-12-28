@@ -1,0 +1,25 @@
+{
+ "id": "shadow-spook",
+ "title": "Your shadow spooks fish",
+ "size": "M",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/angler.gd",
+  "game/scripts/features/spooking.gd",
+  "data/spook.json",
+  "tests/test_shadow_spook.gd"
+ ],
+ "context": [
+  "data/spook.json",
+  "tests/test_wire_spooking.gd"
+ ],
+ "brief": "data/spook.json defines a 'shadow' spook source that nothing applies. Apply it: standing with the sun behind you so your shadow falls on a casting lane raises wariness like the other sources, with the reason shown in the HUD the same way. No shadow at night or in overcast/rain. Apply once per fresh spook, never a per-frame compounding of the bite timer.\nPlayer-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.",
+ "checks": [
+  "test:test_shadow_spook.gd",
+  "test:test_wire_spooking.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

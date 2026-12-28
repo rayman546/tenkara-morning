@@ -1,0 +1,32 @@
+{
+  "id": "systems-notes-fix",
+  "title": "Fix-up: Write up the new systems",
+  "size": "M",
+  "worker": "any",
+  "owns": [
+    "docs/design/2026-12-27-systems-skeletons.md"
+  ],
+  "context": [
+    "MASTER.md",
+    "data/npc/shopkeeper.json"
+  ],
+  "brief": "The reviewer asked for these changes:\n- Tied flies: the doc says they are \"only counted in the save\" / \"counted but nothing consumes them\". In fact the first tie also adds the fly to `Game.owned_items` (so it becomes owned/equippable), and the bench refuses to tie a fly you already own; only the duplicate count in `state[\"flies\"]` is unused. Fix both the Tying bench bullet and the \"Known missing\" bullet.\n- Keeper text: \"names, personalities and dialogue lines live in `data/npc/<keeper>.json`\" is not true for Rin \u2014 her shop line is hardcoded as `_KEEPER_LINE` in `game/ui/outfit_panel.gd`, and shop titles come from `data/businesses/*.json`, not the NPC files. Note those two files as the places to edit.\n- Business records: \"each naming a keeper, area, panel and stock\" is slightly wrong \u2014 `keeper_pets.json` has no `sells` key (Haru's stock is built by `pet_panel.gd` from `data/pets.json`), and the museum/fish market records have `sells: []`. Reword to say most records carry a `sells` stock filter.\n- Minor: \"Eight keepers spawn in Cedar Town from their business records\" \u2014 Dot is already listed in `data/areas/town.json`'s `npcs` (the business scan dedupes her), so say spawned from the area's NPC list plus business records.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nPlain-language page for Topher: each system built, how to reach it in play, which placeholder names, lines and numbers Topher should edit and in which file, and what is known to be missing. Describe only what the code really does.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses. Read the files in data/businesses and game/scripts/features. The wardrobe screen and the last spooking polish may be unfinished: check what exists and say so.",
+  "checks": [
+    "words:docs/design/2026-12-27-systems-skeletons.md:200-900",
+    "contains:docs/design/2026-12-27-systems-skeletons.md:Fumi"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "museum-screen-fix-fix",
+    "inn-screen",
+    "kitchen-screen-fix",
+    "tying-screen",
+    "loadout-screen-fix",
+    "pet-store-fix",
+    "outfit-shop-fix",
+    "shop-line"
+  ],
+  "kind": "doc",
+  "base_branch": "crew/systems/systems-notes"
+}

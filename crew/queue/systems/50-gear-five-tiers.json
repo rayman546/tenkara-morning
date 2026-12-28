@@ -1,0 +1,21 @@
+{
+ "id": "gear-five-tiers",
+ "title": "Five rod tiers and more lines",
+ "size": "M",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "data/items.json",
+  "tests/test_gear_tiers.gd"
+ ],
+ "context": [
+  "data/items.json",
+  "data/businesses/keeper_rod.json"
+ ],
+ "brief": "DESIGN.md says five tiers everywhere. data/items.json has 3 rods. Add rods for tiers 4 and 5 with the same fields (length_m, flex, max_fish_tier capped at 5, rising price, description), reusing an existing rod icon path. Add lines so there are five line tiers too, following the existing line records. Test: five rod tiers and five line tiers exist, price rises with tier, and the rod and line shops list the priced ones.\nPlayer-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.",
+ "checks": [
+  "test:test_gear_tiers.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

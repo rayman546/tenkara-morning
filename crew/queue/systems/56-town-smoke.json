@@ -1,0 +1,21 @@
+{
+ "id": "town-smoke",
+ "title": "Every shop and station opens",
+ "size": "M",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "tests/test_town_smoke.gd"
+ ],
+ "context": [
+  "data/areas/town.json",
+  "data/areas/player_house.json",
+  "game/scripts/area_base.gd"
+ ],
+ "brief": "One end-to-end test: load Cedar Town, and for every file in data/businesses open it through the real area path, check the panel is visible, close it, and check the pause key still opens the pause menu afterwards. Then do the same for every station in the player house. If something is broken, do not fix game code: finish your reply with a line starting NEEDS: naming the file and the fault.\nPlayer-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.",
+ "checks": [
+  "test:test_town_smoke.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

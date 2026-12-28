@@ -1,0 +1,25 @@
+{
+ "id": "assist-settings",
+ "title": "Auto-strike toggle and tunable numbers",
+ "size": "M",
+ "worker": "any",
+ "deps": [],
+ "owns": [
+  "game/ui/pause_menu.gd",
+  "game/ui/pause_menu.tscn",
+  "game/scripts/features/false_takes.gd",
+  "data/tuning.json",
+  "game/scripts/game.gd",
+  "tests/test_assist_settings.gd"
+ ],
+ "context": [
+  "game/scripts/features/false_takes.gd",
+  "game/ui/pause_menu.gd"
+ ],
+ "brief": "Auto strike exists but has no in-game switch. Add an 'Auto strike' on/off control to the pause menu next to the other assists, persisted in the save (Game.assists default false). Move the false-take chance and the auto-strike delay range out of false_takes.gd into data/tuning.json with the same values.\nPlayer-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.",
+ "checks": [
+  "test:test_assist_settings.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

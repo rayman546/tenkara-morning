@@ -1,0 +1,24 @@
+{
+ "id": "catch-gossip",
+ "title": "Townsfolk mention your catches",
+ "size": "M",
+ "worker": "any",
+ "deps": [
+  "keeper-facts-fix"
+ ],
+ "owns": [
+  "game/scripts/npc/factsheet.gd",
+  "tests/test_catch_gossip.gd"
+ ],
+ "context": [
+  "game/scripts/features/catch_records.gd",
+  "game/scripts/npc/factsheet.gd"
+ ],
+ "brief": "Add facts to NPC fact sheets from the catch records: how many species the player has landed and their biggest fish (species name, cm). No facts when nothing is caught. Facts are computed by the game; never invent. Keep existing facts unchanged.\nPlayer-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.",
+ "checks": [
+  "test:test_catch_gossip.gd",
+  "test:test_fact_sheet_full.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

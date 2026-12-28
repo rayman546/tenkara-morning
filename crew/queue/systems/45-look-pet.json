@@ -1,0 +1,23 @@
+{
+ "id": "look-pet",
+ "title": "Screenshot pass: pet screen",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "game/ui/pet_panel.gd",
+  "game/ui/pet_panel.tscn",
+  "tests/scenarios/ui_pet.json"
+ ],
+ "context": [
+  "tools/gshot",
+  "tests/test_ui_fit.gd"
+ ],
+ "brief": "Nobody has looked at the pet store screen yet (game/ui/pet_panel). Write tests/scenarios/ui_pet.json that opens it in the running game with realistic data (several rows, some coins, a long message), then run `tools/gshot tests/scenarios/ui_pet.json /tmp/ui_pet` at GSHOT_SIZE=1280x720 and again at 800x600, and LOOK at each image. Fix what is visibly wrong: text off-screen or clipped, overlapping rows, unreadable light-on-light text (labels on the light panel need theme_type_variation &\"DarkLabel\"), message labels without autowrap_mode = 3, buttons taking focus (focus_mode = Control.FOCUS_NONE), no visible close hint. Screenshot again to confirm. Change layout only, not game rules. End your reply with the list of what you saw and fixed.\nPlayer-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.",
+ "checks": [
+  "test -f tests/scenarios/ui_pet.json",
+  "test:test_ui_fit.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

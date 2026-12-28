@@ -1,0 +1,29 @@
+{
+ "id": "carry-gear",
+ "title": "Creels and vests that raise creel size",
+ "size": "M",
+ "worker": "any",
+ "deps": [
+  "gear-five-tiers",
+  "look-outfit"
+ ],
+ "owns": [
+  "data/items.json",
+  "data/businesses/keeper_outfit.json",
+  "game/scripts/features/carry_gear.gd",
+  "game/scripts/world/creel.gd",
+  "game/ui/outfit_panel.gd",
+  "tests/test_carry_gear.gd"
+ ],
+ "context": [
+  "game/scripts/world/creel.gd",
+  "game/scripts/modifiers.gd",
+  "game/scripts/features/meal_hooks.gd"
+ ],
+ "brief": "DESIGN.md: carry gear (vests, creels) raises limits through the existing carry_capacity modifier, but no such items are sold yet. Add 2 creels and 2 vests to data/items.json (type gear, price, carry bonus field). Owning one applies its bonus through Modifiers as meal_hooks.gd does: best creel plus best vest, stacking with meals, reapplied after load. Rin's outfit panel gets a small section that sells them. Test capacity with and without gear and after a save round-trip.\nPlayer-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.",
+ "checks": [
+  "test:test_carry_gear.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
