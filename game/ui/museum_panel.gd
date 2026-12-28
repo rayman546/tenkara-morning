@@ -22,12 +22,12 @@ const _KeeperNpcPath := "res://data/npc/keeper_museum.json"
 @onready var _coins_label: Label = $MuseumBox/VBox/Header/CoinsLabel
 @onready var _keeper_icon: TextureRect = $MuseumBox/VBox/Body/KeeperCol/KeeperIcon
 @onready var _keeper_name: Label = $MuseumBox/VBox/Body/KeeperCol/KeeperName
-@onready var _keeper_line: Label = $MuseumBox/VBox/Body/KeeperCol/KeeperLine
+@onready var _keeper_line: Label = $MuseumBox/VBox/Body/KeeperCol/KeeperLineScroll/KeeperLine
 @onready var _creel_label: Label = $MuseumBox/VBox/Body/RightCol/CreelLabel
 @onready var _creel_list: VBoxContainer = $MuseumBox/VBox/Body/RightCol/CreelScroll/CreelList
 @onready var _museum_label: Label = $MuseumBox/VBox/Body/RightCol/MuseumLabel
 @onready var _museum_list: VBoxContainer = $MuseumBox/VBox/Body/RightCol/MuseumScroll/MuseumList
-@onready var _msg_label: Label = $MuseumBox/VBox/MessageLabel
+@onready var _msg_label: Label = $MuseumBox/VBox/MessageScroll/MessageLabel
 
 ## The FeatureStore section the current open(id) writes (default "museum").
 var _section_id := "museum"
@@ -83,9 +83,11 @@ func close() -> void:
 		_box.visible = false
 
 
-## Donate the creel fish at this index through Museum.donate: on accept the
-## fish leaves the creel and the coins land on Game.money; on reject nothing
-## moves and the rejection message shows.
+## Donate the creel fish at this index: the fish leaves the creel through the
+## public Creel.remove_at (positional, never a private-field poke) and the tier
+## coins land on Game.money. The donation aborts — no pay, no record — when the
+## creel is missing, the index is stale or remove_at fails; a rejected donation
+## (Museum.can_donate false) moves nothing either.
 func _donate_at(index: int) -> void:
 	var cr := _creel()
 	if cr == null:
@@ -97,21 +99,18 @@ func _donate_at(index: int) -> void:
 		return
 	var fish := items[index] as Dictionary
 	var sid := str(fish.get("species_id", ""))
-	var res: Dictionary = _MuseumScript.donate(_state(), sid, float(fish.get("length_cm", 0.0)))
+	var length_cm := float(fish.get("length_cm", 0.0))
+	var st := _state()
+	if not _MuseumScript.can_donate(st, sid, length_cm):
+		# Rejected: donate() leaves the state untouched and supplies the message.
+		var rej: Dictionary = _MuseumScript.donate(st, sid, length_cm)
+		_msg_label.text = str(rej.get("message", ""))
+		return
+	if not bool(cr.call("remove_at", index)):
+		_msg_label.text = "The fish could not leave the creel."
+		return
+	var res: Dictionary = _MuseumScript.donate(st, sid, length_cm)
 	if bool(res.get("ok", false)):
-		if cr.has_method("remove_at"):
-			cr.call("remove_at", index)
-		else:
-			# Stopgap until creel.gd gains remove_at(index) (NEEDS filed): erase
-			# the exact record from the creel's list by identity, not by value
-			# equality (items() copies would mis-target equal-value fish).
-			var raw: Variant = cr.get("_fish")
-			if raw is Array:
-				for i in (raw as Array).size():
-					var row := (raw as Array)[i] as Dictionary
-					if row == fish:
-						(raw as Array).remove_at(i)
-						break
 		var g := _game()
 		if g != null:
 			g.set("money", int(g.get("money")) + int(res.get("coins", 0)))
@@ -234,6 +233,7 @@ func refresh() -> void:
 		btn.text = "%s — %.1f cm" % [name, float(f.get("length_cm", 0.0))]
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		btn.focus_mode = Control.FOCUS_NONE
 		var idx := _creel_list.get_child_count()
 		btn.pressed.connect(func() -> void: _donate_at(idx))
 		_creel_list.add_child(btn)

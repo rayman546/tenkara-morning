@@ -38,6 +38,7 @@ text = "Coins: 0"
 
 [node name="CloseButton" type="Button" parent="MuseumBox/VBox/Header"]
 layout_mode = 2
+focus_mode = 0
 text = "X"
 
 [node name="Body" type="HBoxContainer" parent="MuseumBox/VBox"]
@@ -63,8 +64,14 @@ texture_filter = 1
 layout_mode = 2
 horizontal_alignment = 1
 
-[node name="KeeperLine" type="Label" parent="MuseumBox/VBox/Body/KeeperCol"]
+[node name="KeeperLineScroll" type="ScrollContainer" parent="MuseumBox/VBox/Body/KeeperCol"]
 layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="KeeperLine" type="Label" parent="MuseumBox/VBox/Body/KeeperCol/KeeperLineScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 autowrap_mode = 3
 
 [node name="RightCol" type="VBoxContainer" parent="MuseumBox/VBox/Body"]
@@ -97,6 +104,12 @@ size_flags_vertical = 3
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="MessageLabel" type="Label" parent="MuseumBox/VBox"]
+[node name="MessageScroll" type="ScrollContainer" parent="MuseumBox/VBox"]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+horizontal_scroll_mode = 0
+
+[node name="MessageLabel" type="Label" parent="MuseumBox/VBox/MessageScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 autowrap_mode = 3
