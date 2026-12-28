@@ -1,0 +1,33 @@
+{
+ "id": "seasons-four-fix",
+ "title": "Fix-up: Summer and winter as data",
+ "size": "L",
+ "worker": "tomato",
+ "owns": [
+  "data/seasons.json",
+  "data/species.json",
+  "data/hatches.json",
+  "data/daylight.json",
+  "data/weather.json",
+  "game/scripts/clock.gd",
+  "tests/test_seasons_four.gd",
+  "tests/test_area_stream.gd",
+  "tests/test_b5_1_fixes.gd",
+  "tests/test_npc_dialogue_fun.gd",
+  "tests/test_b1_foundations.gd",
+  "tests/test_living_world_clock.gd"
+ ],
+ "context": [
+  "data/seasons.json",
+  "data/species.json",
+  "game/scripts/clock.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- Full suite is red: `test_b1_foundations.gd::test_seasons_are_data` and `test_living_world_clock.gd` still assume exactly two seasons (2-season palette check, summer/autumn wrap, season-index wrap). Update those two-season assumptions, or record `NEEDS:` for them if they are outside your ownership, so the whole suite passes.\n- In `tests/test_seasons_four.gd`, `test_clock_rolls_through_four_seasons` relies on Clock already being on spring and manually restores fields without restoring signal-driven state. Explicitly set `season_index = 0` / `season_id = \"spring\"` before the loop and restore state reliably.\n- Winter `bite.season` weights are positive for every species, including warm-water fish, so every species bites in winter and `species.json` `\"seasons\"` metadata (still missing winter, and often winter/summer) disagrees with the new bite tables. Use per-species winter presence (0 for out-of-season fish, nonzero for cold-water fish), keep at least one winter biter per water, and align each species' `\"seasons\"` list with its positive season weights.\n- Winter hatches reuse summer/spring mixes (e.g. damselfly/caddis/stonefly in winter for every water). Use plausible winter hatch windows/insects per water rather than copying the same two slots everywhere.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nThe game ships spring and autumn; code is meant to work for N seasons (DESIGN.md target 4). Add summer and winter as data only: seasons.json palette entries, per-species season weights in species.json 'bite', hatches for both, and daylight/weather entries if those files are keyed by season. Order spring, summer, autumn, winter. Every water must still have at least one biting species and one hatch in every season. No new art. Keep spring and autumn numbers unchanged. Update a test only where it assumes exactly two seasons.\nPlayer-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.\n\nA reviewer requires these changes to the partial work (you now own the two old tests):\n- Full suite is red: `test_b1_foundations.gd::test_seasons_are_data` and `test_living_world_clock.gd` still assume exactly two seasons (2-season palette check, summer/autumn wrap, season-index wrap). Update those two-season assumptions, or record `NEEDS:` for them if they are outside your ownership, so the whole suite passes.\n- In `tests/test_seasons_four.gd`, `test_clock_rolls_through_four_seasons` relies on Clock already being on spring and manually restores fields without restoring signal-driven state. Explicitly set `season_index = 0` / `season_id = \"spring\"` before the loop and restore state reliably.\n- Winter `bite.season` weights are positive for every species, including warm-water fish, so every species bites in winter and `species.json` `\"seasons\"` metadata (still missing winter, and often winter/summer) disagrees with the new bite tables. Use per-species winter presence (0 for out-of-season fish, nonzero for cold-water fish), keep at least one winter biter per water, and align each species' `\"seasons\"` list with its positive season weights.\n- Winter hatches reuse summer/spring mixes (e.g. damselfly/caddis/stonefly in winter for every water). Use plausible winter hatch windows/insects per water rather than copying the same two slots everywhere.\nDo not write log or scratch files into the worktree.",
+ "checks": [
+  "test:test_seasons_four.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/systems/seasons-four"
+}
