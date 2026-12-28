@@ -1,7 +1,13 @@
 # MASTER — Tenkara Morning state, queue, and history
 
 **The only "where are we" file. Edited ONLY by the orchestrator (never by crew agents).**
-Topher owns every decision. Last updated: **2026-12-21 (playtest-1220 + rod-anchor-fix built, play/playtest-1220 awaiting Topher; Claude orchestrating)**; before that 2026-12-20 (Claude took over orchestration from Antigravity; main bc9a259); before that 2026-12-19 evening (day-1218 MERGED, main d74c437, suite 619/0; handoff to a fresh orchestrator: docs/design/2026-12-19-evening-handoff-prompt.md)**; older line: 2026-12-18 evening (npc-guardrails merged, 602/0; npc-spirit BUILT on `crew/npc-spirit/integration` @ `b01fb0f` (602/0, awaiting Topher OK to merge); weather visuals right after; see "Topher 2026-12-18 evening"). The "Current state (2026-12-16)" block below is older history.
+Topher owns every decision. Last updated: **2026-12-27 night — Topher: systems first, maps later.** All maps will be remade; Topher judges them
+at the next playtest, so no map polish now (Cedar Brook may be used if it helps a system). Priority:
+NPCs and businesses in town and the missing game features, over audio plumbing and fish feel. Split
+work into small jobs so Tomato and msilaptop both stay busy and neither blocks the other. Overnight
+plan to be proposed for approval (supersedes the 6-block plan of the same evening).
+
+**2026-12-21 (playtest-1220 + rod-anchor-fix built, play/playtest-1220 awaiting Topher; Claude orchestrating)**; before that 2026-12-20 (Claude took over orchestration from Antigravity; main bc9a259); before that 2026-12-19 evening (day-1218 MERGED, main d74c437, suite 619/0; handoff to a fresh orchestrator: docs/design/2026-12-19-evening-handoff-prompt.md)**; older line: 2026-12-18 evening (npc-guardrails merged, 602/0; npc-spirit BUILT on `crew/npc-spirit/integration` @ `b01fb0f` (602/0, awaiting Topher OK to merge); weather visuals right after; see "Topher 2026-12-18 evening"). The "Current state (2026-12-16)" block below is older history.
 
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
