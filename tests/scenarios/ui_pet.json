@@ -1,0 +1,20 @@
+{
+  "scene": "res://game/scenes/town.tscn",
+  "steps": [
+    { "wait": 1.0 },
+    { "eval": "Game.set(\"money\", 780)" },
+    { "eval": "Town.call(\"_open_business\", {\"id\": \"pet_store\", \"title\": \"Haru's Pet Store\", \"panel\": \"res://game/ui/pet_panel.tscn\"})" },
+    { "wait": 0.3 },
+    { "eval": "Town.get_node(\"BusinessPanel_pet_store\").FeatureStore.section(\"pets\").merge({\"pets\": [\"corgi\", \"calico\", \"japanese_bobtail\"], \"active_pet\": \"corgi\", \"pet_names\": {\"corgi\": \"Mochi\"}})" },
+    { "eval": "Town.get_node(\"BusinessPanel_pet_store\").FeatureStore.section(\"museum\").merge({\"pets\": [\"tanuki\"]})" },
+    { "eval": "Town.get_node(\"BusinessPanel_pet_store\").refresh()" },
+    { "wait": 0.3 },
+    { "eval": "Town.get_node(\"BusinessPanel_pet_store\").get_node(\"PetBox/VBox/MessageScroll/MessageLabel\").set(\"text\", \"Haru waves you over to the low counter where the kittens nap on cedar shavings. She taps each kennel twice before she answers, and the ledger only opens after the third tap: the Shiba has seen three floods and still sits straight, the Kai Ken wants the mountain pass, and the Bobtail has opinions about the rain. Pick one, carry it home light, and mind the gate on your way out - it does not latch itself.\")" },
+    { "wait": 0.5 },
+    { "shot": "pet_store" },
+    { "eval": "Town.get_node(\"BusinessPanel_pet_store/PetBox/VBox/Body/LeftCol/PetScroll\").set(\"scroll_vertical\", 9999.0)" },
+    { "wait": 0.3 },
+    { "shot": "pet_store_scrolled" },
+    { "eval": "Game.state_summary()" }
+  ]
+}

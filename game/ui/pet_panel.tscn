@@ -38,7 +38,8 @@ text = "Coins: 0"
 
 [node name="CloseButton" type="Button" parent="PetBox/VBox/Header"]
 layout_mode = 2
-text = "X"
+focus_mode = 0
+text = "Close (Esc)"
 
 [node name="Body" type="HBoxContainer" parent="PetBox/VBox"]
 layout_mode = 2
@@ -51,8 +52,14 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 8
 
-[node name="KeeperLine" type="Label" parent="PetBox/VBox/Body/LeftCol"]
+[node name="KeeperLineScroll" type="ScrollContainer" parent="PetBox/VBox/Body/LeftCol"]
 layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="KeeperLine" type="Label" parent="PetBox/VBox/Body/LeftCol/KeeperLineScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 autowrap_mode = 3
 text = "Haru: gentle keeper — every animal by name."
 
@@ -71,6 +78,7 @@ theme_override_constants/separation = 8
 
 [node name="PickButton" type="Button" parent="PetBox/VBox/Body/RightCol"]
 layout_mode = 2
+focus_mode = 0
 text = "Choose as active pet"
 
 [node name="RenameField" type="LineEdit" parent="PetBox/VBox/Body/RightCol"]
@@ -79,6 +87,7 @@ placeholder_text = "New name"
 
 [node name="RenameButton" type="Button" parent="PetBox/VBox/Body/RightCol"]
 layout_mode = 2
+focus_mode = 0
 text = "Rename"
 
 [node name="InfoLabel" type="Label" parent="PetBox/VBox/Body/RightCol"]
@@ -87,6 +96,12 @@ size_flags_vertical = 3
 autowrap_mode = 3
 text = "Select a pet, then choose it or rename it."
 
-[node name="MessageLabel" type="Label" parent="PetBox/VBox"]
+[node name="MessageScroll" type="ScrollContainer" parent="PetBox/VBox"]
 layout_mode = 2
+custom_minimum_size = Vector2(0, 46)
+horizontal_scroll_mode = 0
+
+[node name="MessageLabel" type="Label" parent="PetBox/VBox/MessageScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
 autowrap_mode = 3
