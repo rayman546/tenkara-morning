@@ -9,13 +9,13 @@ const PetFollower := preload("res://game/scripts/features/pet_follower.gd")
 @onready var _panel: PanelContainer = $PetBox
 @onready var _title_label: Label = $PetBox/VBox/Header/TitleLabel
 @onready var _coins_label: Label = $PetBox/VBox/Header/CoinsLabel
-@onready var _keeper_line: Label = $PetBox/VBox/Body/LeftCol/KeeperLine
+@onready var _keeper_line: Label = $PetBox/VBox/Body/LeftCol/KeeperLineScroll/KeeperLine
 @onready var _pet_list: VBoxContainer = $PetBox/VBox/Body/LeftCol/PetScroll/PetList
 @onready var _pick_btn: Button = $PetBox/VBox/Body/RightCol/PickButton
 @onready var _rename_field: LineEdit = $PetBox/VBox/Body/RightCol/RenameField
 @onready var _rename_btn: Button = $PetBox/VBox/Body/RightCol/RenameButton
 @onready var _info_label: Label = $PetBox/VBox/Body/RightCol/InfoLabel
-@onready var _msg_label: Label = $PetBox/VBox/MessageLabel
+@onready var _msg_label: Label = $PetBox/VBox/MessageScroll/MessageLabel
 
 ## The business record this panel was opened with ({} when opened bare).
 var _biz: Dictionary = {}
@@ -120,6 +120,7 @@ func refresh() -> void:
 			btn.text = "%s — %s" % [label,
 				"free (unlocked)" if str(r.get("unlock", "")) != "" else "%d coins" % int(r.get("price", 0))]
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.focus_mode = Control.FOCUS_NONE
 		btn.set_meta("pet_id", pet_id)
 		var captured_idx := _pet_list.get_child_count()
 		btn.mouse_entered.connect(func() -> void:

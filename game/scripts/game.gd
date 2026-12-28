@@ -29,7 +29,7 @@ var journal: Dictionary = {}
 var populations: Dictionary = {}
 var current_area_id: String = ""
 var current_area_data: Dictionary = {}
-var assists: Dictionary = {"relaxed_cast": false, "show_tension_meter": true}
+var assists: Dictionary = {"relaxed_cast": false, "show_tension_meter": true, "auto_strike": false}
 var is_traveling: bool = false
 ## Set by a signpost with a "target_spawn" field before travel_to(): the next
 ## area's _spawn_angler() consumes it (and clears it) to place the angler.
@@ -387,7 +387,7 @@ func apply_state(d: Dictionary) -> void:
 		if typeof(eco_blob) != TYPE_DICTIONARY:
 			eco_blob = {}
 		get_tree().root.get_node("Economy").from_dict(eco_blob)
-	assists = {"relaxed_cast": false, "show_tension_meter": true}
+	assists = {"relaxed_cast": false, "show_tension_meter": true, "auto_strike": false}
 	if m.has("assists") and typeof(m["assists"]) == TYPE_DICTIONARY:
 		for k in (m["assists"] as Dictionary).keys():
 			assists[k] = m["assists"][k]

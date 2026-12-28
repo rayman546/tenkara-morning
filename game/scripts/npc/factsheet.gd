@@ -5,6 +5,8 @@ extends Node
 const FISHING_AREAS: Array[String] = ["stream2", "circumference_pond"]
 const ECONOMY_SCRIPT: Script = preload("res://game/scripts/world/economy.gd")
 const _BUSINESS_SCRIPT: Script = preload("res://game/scripts/features/businesses.gd")
+const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
+const CatchRecords := preload("res://game/scripts/features/catch_records.gd")
 ## Segment names of a day's forecast (dawn / day / evening).
 const WEATHER_SEGMENT_NAMES: Array[String] = ["this morning", "this afternoon", "tonight"]
 
@@ -669,6 +671,23 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 				float(latest_catch.get("length_cm", 0.0))
 			])
 		facts.append("Journal: %d fish logged in total." % total_caught)
+
+	# Catch gossip (placeholder prose): how many species the player has landed
+	# and their biggest fish, computed from the catch records — never invented.
+	# Nothing when nothing is caught; existing facts stay untouched.
+	var recs: Dictionary = FeatureStore.section("records")
+	var landed_species: Array[String] = CatchRecords.species_caught(recs)
+	if not landed_species.is_empty():
+		var best_sid := ""
+		var best_cm := 0.0
+		for sid in landed_species:
+			var cm := CatchRecords.biggest(recs, sid)
+			if cm > best_cm:
+				best_cm = cm
+				best_sid = sid
+		var best_name := str(names.get(best_sid, best_sid))
+		facts.append("Species landed so far: %d." % landed_species.size())
+		facts.append("Biggest fish landed: %s, %.1f cm." % [best_name, best_cm])
 
 	# shop_items: only the tackle NPC carries the priced catalogue.
 	var shop_items: Array = []
