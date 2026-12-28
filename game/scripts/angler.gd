@@ -342,6 +342,9 @@ func _physics_process(delta: float) -> void:
 		if not colliders.is_empty():
 			position = resolve_collisions(position, radius, colliders)
 		_update_wading()
+		# R7 spooking: running/wading near a lane lowers its bite chance for ~11 s.
+		if get_tree() != null and get_tree().root.has_node("Fishing"):
+			get_tree().root.get_node("Fishing").spook_from_motion(position, is_sprinting, is_wading)
 		set_facing(world_dir)
 		if is_wading:
 			play("wade")
