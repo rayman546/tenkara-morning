@@ -18,6 +18,8 @@
  ],
  "review": true,
  "max_attempts": 3,
- "deps": [],
+ "deps": [
+  "seasons-four-fix"
+ ],
  "base_branch": "crew/systems/gear-five-tiers"
 }
