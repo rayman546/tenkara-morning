@@ -1,0 +1,23 @@
+{
+ "id": "false-takes-fix",
+ "title": "Fix-up: False takes and auto-strike",
+ "size": "S",
+ "worker": "msi",
+ "owns": [
+  "game/scripts/features/false_takes.gd",
+  "tests/test_feat_false_takes.gd"
+ ],
+ "context": [
+  "tests/test_sfx.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\naccepted by orchestrator; was: reviewer still wants changes:\n- Replace `test_roll_false_take_uses_style_chance`: it duplicates the two boundary tests while claiming to test chance thresholds. Add a seeded intermediate chance case (e.g. 0.5) and a missing-key fallback-to-default case.\n- Strengthen `test_auto_strike_delay_within_range_when_assisted`: one seed allows a constant-delay implementation to pass. Sample several seeds and assert values vary while staying within min/max.\n- Fix the header comment implication that the constants live in `data/tuning.json`; they are local constants, so say they are placeholders for Topher to tune or source them from that file.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nWrite game/scripts/features/false_takes.gd: pure static functions over a plain `state: Dictionary` passed in by the caller (JSON-safe values only; no autoloads, no scene access). roll_false_take(style: Dictionary, rng) -> bool; auto_strike_delay(assist_on, rng) -> float or -1. Numbers as constants with a comment that Topher tunes them. Tests go in tests/test_feat_false_takes.gd, same form as tests/test_sfx.gd.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.\n\nThe original work is merged. Only tighten tests (and one comment):\n- Replace test_roll_false_take_uses_style_chance (it duplicates the boundary tests): a seeded intermediate chance such as 0.5, plus a missing-key fallback case.\n- test_auto_strike_delay_within_range_when_assisted: sample several seeds and assert values vary while staying within min/max.\n- The header comment implies the constants live in data/tuning.json; say they are local placeholders for Topher to tune.",
+ "checks": [
+  "test:test_feat_false_takes.gd",
+  "exists:game/scripts/features/false_takes.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "false-takes"
+ ]
+}
