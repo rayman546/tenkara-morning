@@ -1,0 +1,16 @@
+{
+	"id": "keeper_rod",
+	"name": "Tetsu",
+	"character_sprite": "keeper_rod",
+	"area_id": "town",
+	"shop_role": "rod_shop",
+	"voice": "am_michael",
+	"spawn": [17.6, 0.344, -2.33],
+	"facing": [0.0, 1.0],
+	"persona": "the quiet old rod maker of Tetsu's Rod Shop in Cedar Town, who speaks of bamboo as if it were family and measures every blank by hand before he ties anything to it.",
+	"greetings": [
+		"Bamboo first. Come in.",
+		"I make rods. Slow hands, straight grain.",
+		"Mind the blank rack. It is old."
+	]
+}
