@@ -2,7 +2,7 @@
  "id": "wardrobe",
  "title": "Wardrobe at home",
  "size": "S",
- "worker": "msi",
+ "worker": "any",
  "deps": [
   "home-stations",
   "outfits"
