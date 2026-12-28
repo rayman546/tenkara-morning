@@ -13,7 +13,7 @@
   "tests/test_businesses.gd",
   "game/scripts/features/businesses.gd"
  ],
- "brief": "tests/test_businesses.gd asserts that keepers_for_area(\"town\") equals exactly [\"shopkeeper\"] (test_keeper_spawn_wiring), and may assert other exact lists or counts of the real data/businesses folder. Adding any new town shop then breaks it. Change only those assertions so they check that the existing businesses and keepers are present and correct, without forbidding more. Use fixtures for anything that needs an exact list. Keep every other behaviour check as strict as it is. Prove it: temporarily add a second fixture business for town and see the tests still pass.",
+ "brief": "tests/test_businesses.gd asserts that keepers_for_area(\"town\") equals exactly [\"shopkeeper\"] (test_keeper_spawn_wiring), and may assert other exact lists or counts of the real data/businesses folder. Adding any new town shop then breaks it. Change only those assertions so they check that the existing businesses and keepers are present and correct, without forbidding more. Use fixtures for anything that needs an exact list. Keep every other behaviour check as strict as it is. Create no new files anywhere (you cannot delete them): just edit the test file.",
  "checks": [
   "test:test_businesses.gd",
   "! grep -qE 'keepers_for_area\", \"town\"\\) as Array, \\[\"shopkeeper\"\\]' tests/test_businesses.gd"
