@@ -2,7 +2,7 @@
  "id": "recipes",
  "title": "Recipes and cooking rules",
  "size": "S",
- "worker": "any",
+ "worker": "msi",
  "deps": [],
  "owns": [
   "game/scripts/features/recipes.gd",
