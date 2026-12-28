@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+const _BusinessesScript := preload("res://game/scripts/features/businesses.gd")
+
 @onready var _panel: PanelContainer = $ShopBox
 @onready var _coins_label: Label = $ShopBox/VBox/Header/CoinsLabel
 @onready var _creel_label: Label = $ShopBox/VBox/Body/LeftCol/SellRow/CreelLabel
@@ -21,9 +23,61 @@ var _box_full := Rect2()
 ## True while open_mode() shows a sell-only shop; refresh() grows the compact
 ## panel when creel icons make it taller.
 var _sell_only := false
-## The open_mode() mode string ("full" | "tackle" | "fish_market"); only the
-## fish_market counter obeys Hana's market hours.
+## The open_mode() mode string ("full" | "tackle" | "fish_market" | a business
+## id); only the fish_market counter obeys Hana's market hours.
 var _mode := "full"
+## Item types the current business sells (business-mode catalog filter); in
+## business mode an empty list means no stock (sell-only counter). Legacy
+## open_mode() callers keep the unfiltered catalog (_in_business false).
+var _sells: Array[String] = []
+## True while the panel shows a business record (open_business / open_mode
+## routing); legacy open_mode() resets it so "full"/"tackle" stay unfiltered.
+var _in_business := false
+
+
+## The Businesses data helper (data/businesses folder-scan records).
+func _businesses() -> RefCounted:
+	var inst: RefCounted = get_meta("_biz_data") if has_meta("_biz_data") else null
+	if inst == null:
+		inst = _BusinessesScript.new()
+		set_meta("_biz_data", inst)
+	return inst
+
+
+## True while the panel is visible (the custom-panel modal contract: the
+## shared shop panel doubles as any business's open(id)/close()/is_open()).
+func is_open() -> bool:
+	return _panel != null and _panel.visible
+
+
+## Open the shared panel as the business with this id: its title, and a
+## catalog limited to the types in its "sells" (an empty sells list is the
+## sell-only counter — no catalog, no stock). Unknown ids fall back to the
+## legacy open_mode path.
+func open_business(biz_id: String) -> void:
+	var biz: Dictionary = _businesses().for_id(biz_id)
+	if biz.is_empty():
+		open_mode(biz_id)
+		return
+	_apply_business(biz)
+
+
+## Apply a business record: business mode on, sells filter from the record,
+## empty sells = sell-only counter, then the shared open body + the record's
+## title.
+func _apply_business(biz: Dictionary) -> void:
+	_in_business = true
+	_sells.clear()
+	var sells_raw: Variant = biz.get("sells", [])
+	if sells_raw is Array:
+		for s in sells_raw as Array:
+			_sells.append(str(s))
+	_open(str(biz.get("id", "")), _sells.is_empty())
+	var title := str(biz.get("title", ""))
+	var title_label := get_node_or_null("ShopBox/VBox/Header/TitleLabel") as Label
+	if title_label != null and title != "":
+		title_label.text = title
+	refresh()
 
 
 ## True when the current mode is Hana's fish-market counter AND the market
@@ -68,19 +122,44 @@ func _ready() -> void:
 	refresh()
 
 
-func open() -> void:
-	open_mode("full")
+## Open the panel: no argument keeps the legacy full trading post; a business
+## id opens that business (the custom-panel contract is open(id)/close()/
+## is_open(), and this panel satisfies it too).
+func open(biz_id: String = "") -> void:
+	if biz_id != "":
+		open_business(biz_id)
+	else:
+		open_mode("full")
 
 
 ## Open the shop panel. "full" and "tackle" open Dot's tackle shop
 ## (catalog + sell); the "fish_market" shop_role opens the compact
-## sell-only counter: no catalog, no buy preview.
+## sell-only counter: no catalog, no buy preview. A mode that names a
+## business record rides that record instead (title + sells filter for the
+## shared panel; the area's open path for a custom panel scene) — this is
+## the path the talk button uses, so talk never bypasses business records.
 func open_mode(mode: String = "full") -> void:
+	var biz: Dictionary = _businesses().for_id(mode)
+	if not biz.is_empty():
+		var kind := str(biz.get("panel", "shop"))
+		if kind == "" or kind == "shop":
+			_apply_business(biz)
+			return
+		var area := get_parent()
+		if area != null and area.has_method("_open_business"):
+			area.call("_open_business", biz)
+			return
+	_in_business = false
+	_sells.clear()
+	_open(mode, mode == "fish_market")
+
+
+## Shared open body: compact sell-only counter vs full trading post.
+func _open(mode: String, sell_only: bool) -> void:
 	_mode = mode
+	_sell_only = sell_only
 	if _panel != null:
 		_panel.visible = true
-	var sell_only: bool = mode == "fish_market"
-	_sell_only = sell_only
 	if _panel != null and _box_full.size != Vector2.ZERO:
 		# Sell-only: a compact counter panel; full: the scene's own rect.
 		if sell_only:
@@ -207,6 +286,8 @@ func refresh() -> void:
 		var btn_idx: int = 1 if _sell_btn != null else 0
 		for raw in econ.shop_catalog():
 			var item := raw as Dictionary
+			if _in_business and not _sells.has(str(item.get("type", ""))):
+				continue
 			var iid := str(item.get("id", ""))
 			var owned: bool = g.owned_items.has(iid)
 			var btn := Button.new()

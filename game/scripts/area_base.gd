@@ -7,6 +7,7 @@ const _RodVisualScript := preload("res://game/scripts/fishing/rod_visual.gd")
 const _LineChainScript := preload("res://game/scripts/fishing/line_chain.gd")
 const _FightCuesScript := preload("res://game/scripts/fishing/fight_cues.gd")
 const _WeatherFxScript := preload("res://game/scripts/world/weather_fx.gd")
+const _BusinessesScript := preload("res://game/scripts/features/businesses.gd")
 const _ROD_LINE_CFG_PATH := "res://data/rod_line.json"
 ## Two-view swing duration (design: "blend about 0.7 s, smoothstep").
 const _VIEW_BLEND_S := 0.7
@@ -155,6 +156,12 @@ var _doors: Array[Dictionary] = []
 var _hud: CanvasLayer = null
 var _ask_panel: CanvasLayer = null
 var _shop_panel: CanvasLayer = null
+## Instantiated non-"shop" business panels (business id -> Node). Contract:
+## open(id) / close() / is_open(); _any_modal_open counts an open one and the
+## pause key closes them before anything else.
+var _biz_panels: Dictionary = {}
+## Lazily-created Businesses data helper (no autoload, no class_name).
+var _biz_data: RefCounted = null
 var _notebook_panel: CanvasLayer = null
 var _pause_menu: CanvasLayer = null
 
@@ -919,7 +926,80 @@ func _any_modal_open() -> bool:
 		var ab := _ask_panel.get_node_or_null("AskBox") as Control
 		if ab != null and ab.visible:
 			return true
+	for biz_id in _biz_panels:
+		var bp: Node = _biz_panels[biz_id]
+		if bp != null and is_instance_valid(bp) and bp.has_method("is_open") and bool(bp.call("is_open")):
+			return true
 	return false
+
+
+## Close the OPEN custom business panels; true only when at least one was
+## open (the pause key consumes the press only then — a cached-but-closed
+## panel must never swallow a pause).
+func _close_biz_panels() -> bool:
+	var any_closed := false
+	for biz_id in _biz_panels:
+		var bp: Node = _biz_panels[biz_id]
+		if bp == null or not is_instance_valid(bp) or not bp.has_method("is_open"):
+			continue
+		if not bool(bp.call("is_open")):
+			continue
+		if bp.has_method("close"):
+			bp.call("close")
+		any_closed = true
+	return any_closed
+
+
+## Open a business record: panel "shop" (or empty) rides the shared shop
+## panel in business mode (title + sells filter); any other panel is a
+## res:// scene instanced once per business, which must implement
+## open(id) / close() / is_open() (the modal contract, see _any_modal_open).
+func _open_business(biz: Dictionary) -> void:
+	var biz_id := str(biz.get("id", ""))
+	var panel := str(biz.get("panel", "shop"))
+	if panel == "" or panel == "shop":
+		if _shop_panel != null:
+			_shop_panel.call("open_business", biz_id)
+		return
+	var scene := load(panel) as PackedScene
+	if scene == null:
+		push_warning("AreaBase: business panel scene missing: " + panel)
+		return
+	var inst: Node = _biz_panels.get(biz_id) as Node
+	if inst == null or not is_instance_valid(inst):
+		inst = scene.instantiate()
+		inst.name = "BusinessPanel_" + biz_id
+		add_child(inst)
+		_biz_panels[biz_id] = inst
+	if inst.has_method("open"):
+		inst.call("open", biz_id)
+
+
+## The B/shop key handler: toggle the shop panel. The nearest NPC's
+## shop_role wins (a multi-NPC town has a tackle shop AND a fish market);
+## with no shop NPC in range the area's own shop mode ("shop_area") is the
+## clean fallback. The role is a business id: open that business (shared shop
+## panel with its title and sells filter, or its own panel scene); roles
+## without a business record keep the legacy open_mode path.
+func _shop_action() -> void:
+	if _shop_panel == null:
+		return
+	var sb := _shop_panel.get_node_or_null("ShopBox") as Control
+	if sb != null and sb.visible:
+		_shop_panel.call("close")
+		return
+	var near_id := _nearest_npc(3.0)
+	var mode := _npc_shop_role(near_id) if near_id != "" else ""
+	if mode == "" and _is_shop_area():
+		mode = _area_shop_mode()
+	if mode != "":
+		var biz: Dictionary = _businesses().for_id(mode)
+		if biz.is_empty():
+			_shop_panel.call("open_mode", mode)
+		else:
+			_open_business(biz)
+	else:
+		_shop_panel.call("open")
 
 
 func _nearest_signpost(max_dist: float = 2.0) -> Dictionary:
@@ -1102,7 +1182,11 @@ func _update_context_hint(_delta: float) -> void:
 		var hint := "E talk"
 		var near_role := _npc_shop_role(nid)
 		if near_role != "":
-			hint = "E talk · %s" % _shop_action_text(near_role)
+			var biz_title := str(_businesses().for_id(near_role).get("title", ""))
+			if biz_title != "":
+				hint = "E talk · B %s" % biz_title
+			else:
+				hint = "E talk · %s" % _shop_action_text(near_role)
 		elif _is_shop_area():
 			hint = "E talk · B shop"
 		_hud.call("set_context_hint", hint)
@@ -1122,6 +1206,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("pause"):
+		if _close_biz_panels():
+			# An open custom business panel is a modal: pause closes it first.
+			get_viewport().set_input_as_handled()
+			return
 		if _ask_panel != null and (_ask_panel.get_node_or_null("AskBox") as Control).visible:
 			_ask_panel.call("close")
 			set_talking_npc("")
@@ -1136,21 +1224,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _any_modal_open():
 		return
 	if event.is_action_pressed("shop") and _shop_panel != null:
-		var sb := _shop_panel.get_node_or_null("ShopBox") as Control
-		if sb != null and sb.visible:
-			_shop_panel.call("close")
-		else:
-			# The nearest NPC's shop_role wins (a multi-NPC town has a tackle
-			# shop AND a fish market); with no shop NPC in range the area's
-			# own shop mode ("shop_area") is the clean fallback.
-			var near_id := _nearest_npc(3.0)
-			var mode := _npc_shop_role(near_id) if near_id != "" else ""
-			if mode == "" and _is_shop_area():
-				mode = _area_shop_mode()
-			if mode != "":
-				_shop_panel.call("open_mode", mode)
-			else:
-				_shop_panel.call("open")
+		_shop_action()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("interact"):
@@ -1200,7 +1274,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _is_shop_area() and _shop_panel != null:
 			var mode := _area_shop_mode()
 			if mode != "":
-				_shop_panel.call("open_mode", mode)
+				var biz: Dictionary = _businesses().for_id(mode)
+				if biz.is_empty():
+					_shop_panel.call("open_mode", mode)
+				else:
+					_open_business(biz)
 			else:
 				_shop_panel.call("open")
 			get_viewport().set_input_as_handled()
@@ -1477,6 +1555,8 @@ func _mount_hud(data: Dictionary) -> void:
 			if _npc_shop_role(str(raw)) != "":
 				want_shop = true
 				break
+	if not want_shop and not _businesses().keepers_for_area(area_id).is_empty():
+		want_shop = true
 	if want_shop:
 		var shop_scene: PackedScene = load("res://game/ui/shop_panel.tscn")
 		if shop_scene != null:
@@ -2688,54 +2768,75 @@ func _spawn_npcs(data: Dictionary) -> void:
 		npc_overrides = ovr_raw as Dictionary
 	for raw in data.get("npcs", []):
 		var npc_id := str(raw)
-		var path := "res://data/npc/%s.json" % npc_id
-		if not FileAccess.file_exists(path):
+		if _npcs.has(npc_id):
 			continue
-		var npc_data := DataLoader.load_dict(path, ["id", "character_sprite"])
-		var cs := CharacterSprite.new()
-		cs.name = "Npc_" + npc_id
-		add_child(cs)
-		cs.setup(str(npc_data.get("character_sprite", npc_id)))
-		var ovr: Dictionary = {}
-		var ov: Variant = npc_overrides.get(npc_id, null)
-		if ov is Dictionary:
-			ovr = ov as Dictionary
-		var ovr_pos: Variant = ovr.get("pos", null)
-		var has_ovr_pos: bool = typeof(ovr_pos) == TYPE_ARRAY and (ovr_pos as Array).size() == 3
-		if has_ovr_pos:
-			cs.position = _arr_vec3(ovr_pos as Array)
-		else:
-			cs.position = _arr_vec3(npc_data.get("spawn", [1.8, 0.0, 1.2]))
-			# Terrain areas (Cedar Town): drop the NPC onto the ground surface.
-			var npc_geo := AreaGeo.for_area(data)
-			if npc_geo.has_terrain():
-				var ngy := npc_geo.ground_y(cs.position.x, cs.position.z)
-				if is_finite(ngy):
-					cs.position.y = ngy
-		var facing: Array = npc_data.get("facing", [-1.0, 0.0])
-		if ovr.has("facing") and typeof(ovr["facing"]) == TYPE_ARRAY and (ovr["facing"] as Array).size() == 2:
-			facing = ovr["facing"] as Array
-		cs.set_facing(Vector2(float(facing[0]), float(facing[1])))
-		cs.play("idle")
-		_npcs[npc_id] = cs
-		# An NPC standing at a lot door (the fish-market porch, e.g. Hana on
-		# Door_L12) must not block the door: no collider when a Door_ marker is
-		# within a metre. This exemption is required, not cosmetic:
-		# tests/test_town_buildings.gd::test_town_lot_colliders_block_buildings_and_keep_doors_clear
-		# asserts that a radius-0.4 probe at every Door_ position is not pushed
-		# by any collider, and the NPC spawns exactly on that door tile.
-		var door_nearby := false
-		for raw_lot in data.get("lots", []):
-			if typeof(raw_lot) != TYPE_DICTIONARY:
-				continue
-			var door := get_node_or_null("Door_" + str((raw_lot as Dictionary).get("id", ""))) as Node3D
-			if door != null and Vector2(
-					cs.position.x - door.global_position.x,
-					cs.position.z - door.global_position.z).length() <= 1.0:
-				door_nearby = true
-				break
-		if not door_nearby:
-			_colliders.append({"type": "circle", "pos": Vector3(cs.position.x, 0.0, cs.position.z), "radius": 0.5})
+		_spawn_npc(npc_id, data, npc_overrides)
+	# Business keepers (business-framework): every keeper whose business
+	# area_id is this area spawns in addition to the area's npcs list, so
+	# adding a business edits no shared file; npcs-list entries win (dedupe).
+	for keeper in _businesses().keepers_for_area(area_id):
+		if _npcs.has(keeper):
+			continue
+		_spawn_npc(keeper, data, npc_overrides)
+
+
+## The Businesses data helper instance (data/businesses folder scan helpers).
+func _businesses() -> RefCounted:
+	if _biz_data == null:
+		_biz_data = _BusinessesScript.new()
+	return _biz_data
+
+
+## Spawn one NPC by id (shared by the npcs list and the business-keeper scan).
+func _spawn_npc(npc_id: String, data: Dictionary, npc_overrides: Dictionary) -> void:
+	var path := "res://data/npc/%s.json" % npc_id
+	if not FileAccess.file_exists(path):
+		return
+	var npc_data := DataLoader.load_dict(path, ["id", "character_sprite"])
+	var cs := CharacterSprite.new()
+	cs.name = "Npc_" + npc_id
+	add_child(cs)
+	cs.setup(str(npc_data.get("character_sprite", npc_id)))
+	var ovr: Dictionary = {}
+	var ov: Variant = npc_overrides.get(npc_id, null)
+	if ov is Dictionary:
+		ovr = ov as Dictionary
+	var ovr_pos: Variant = ovr.get("pos", null)
+	var has_ovr_pos: bool = typeof(ovr_pos) == TYPE_ARRAY and (ovr_pos as Array).size() == 3
+	if has_ovr_pos:
+		cs.position = _arr_vec3(ovr_pos as Array)
+	else:
+		cs.position = _arr_vec3(npc_data.get("spawn", [1.8, 0.0, 1.2]))
+		# Terrain areas (Cedar Town): drop the NPC onto the ground surface.
+		var npc_geo := AreaGeo.for_area(data)
+		if npc_geo.has_terrain():
+			var ngy := npc_geo.ground_y(cs.position.x, cs.position.z)
+			if is_finite(ngy):
+				cs.position.y = ngy
+	var facing: Array = npc_data.get("facing", [-1.0, 0.0])
+	if ovr.has("facing") and typeof(ovr["facing"]) == TYPE_ARRAY and (ovr["facing"] as Array).size() == 2:
+		facing = ovr["facing"] as Array
+	cs.set_facing(Vector2(float(facing[0]), float(facing[1])))
+	cs.play("idle")
+	_npcs[npc_id] = cs
+	# An NPC standing at a lot door (the fish-market porch, e.g. Hana on
+	# Door_L12) must not block the door: no collider when a Door_ marker is
+	# within a metre. This exemption is required, not cosmetic:
+	# tests/test_town_buildings.gd::test_town_lot_colliders_block_buildings_and_keep_doors_clear
+	# asserts that a radius-0.4 probe at every Door_ position is not pushed
+	# by any collider, and the NPC spawns exactly on that door tile.
+	var door_nearby := false
+	for raw_lot in data.get("lots", []):
+		if typeof(raw_lot) != TYPE_DICTIONARY:
+			continue
+		var door := get_node_or_null("Door_" + str((raw_lot as Dictionary).get("id", ""))) as Node3D
+		if door != null and Vector2(
+				cs.position.x - door.global_position.x,
+				cs.position.z - door.global_position.z).length() <= 1.0:
+			door_nearby = true
+			break
+	if not door_nearby:
+		_colliders.append({"type": "circle", "pos": Vector3(cs.position.x, 0.0, cs.position.z), "radius": 0.5})
 
 
 func _build_fishing_visuals() -> void:
