@@ -1,0 +1,33 @@
+{
+ "id": "kitchen-screen-fix",
+ "title": "Fix-up: Cook at home",
+ "size": "M",
+ "worker": "any",
+ "owns": [
+  "game/ui/kitchen_panel.gd",
+  "game/ui/kitchen_panel.tscn",
+  "tests/test_kitchen_screen.gd",
+  "game/scripts/features/meal_hooks.gd",
+  "game/scripts/game.gd"
+ ],
+ "context": [
+  "game/ui/shop_panel.gd",
+  "game/scripts/features/recipes.gd",
+  "game/scripts/features/meal_buffs.gd",
+  "game/scripts/clock.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- `kitchen_panel.gd` uses `FeatureStore.section(\"kitchen\")`, but the real inn call path (`_open_business` / `open(\"inn\")`) stores bought recipes in `section(\"inn\")`. Recipes bought from Fumi never show as Cook rows at home. Share the recipe ownership section with the inn, and add a test that buys through `inn_panel`/`open(\"inn\")`, then cooks through the real kitchen station `open(\"kitchen\")`.\n- The kitchen currently includes Buy rows and `buy_recipe()`, so recipes can be bought at home instead of only cooked. Restrict the kitchen to owned recipes; unknown recipes should not be purchasable there.\n- `meal_hooks.gd` is only attached from `kitchen_panel._ready()`, and restore only happens from `open()`. After a fresh Continue/`Game.apply_state()`, no hook is attached: the saved meal is not re-applied and will not expire on `day_changed` until the kitchen panel is opened. Wire attach/restore from the real game load/start path (or request the owning file via NEEDS), and test restore plus day expiry without opening the kitchen first.\n- `test_restore_after_load` explicitly asserts `\"nothing re-applied before the panel opens\"`, which codifies that lazy behavior against the brief. Also fix `test_scene_loads_and_open_close_contract` cleanup passing `[]` instead of the saved creel fish.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nA plain screen game/ui/kitchen_panel.tscn with open(id), close(), is_open(), usable by mouse and keyboard, fitting 800x600, using the existing UI theme. State lives in FeatureStore.section(...). Cook an owned recipe using creel fish; apply the buff via meal_buffs; it expires when Clock.day_changed fires and is re-applied after loading (meal_hooks.gd does the connecting; no autoload).\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.\nTo remove cooked fish use the public Creel.remove_at(index); never touch Creel._fish.\n\nUI rules (another screen failed review on these):\n- Labels on the light NotebookPanel need theme_type_variation = &\"DarkLabel\".\n- Message labels need autowrap_mode = 3.\n- Set focus_mode = Control.FOCUS_NONE on every button, so the panel's own selection is the only keyboard path, tested through _unhandled_input.\n- Test the 800x600 fit with rows populated and a long message, after layout settles (drive the sort as tests/test_ui_fit.gd does).\n\nA reviewer requires these changes to the partial work (you now own game/scripts/game.gd for the load hook):\n- `kitchen_panel.gd` uses `FeatureStore.section(\"kitchen\")`, but the real inn call path (`_open_business` / `open(\"inn\")`) stores bought recipes in `section(\"inn\")`. Recipes bought from Fumi never show as Cook rows at home. Share the recipe ownership section with the inn, and add a test that buys through `inn_panel`/`open(\"inn\")`, then cooks through the real kitchen station `open(\"kitchen\")`.\n- The kitchen currently includes Buy rows and `buy_recipe()`, so recipes can be bought at home instead of only cooked. Restrict the kitchen to owned recipes; unknown recipes should not be purchasable there.\n- `meal_hooks.gd` is only attached from `kitchen_panel._ready()`, and restore only happens from `open()`. After a fresh Continue/`Game.apply_state()`, no hook is attached: the saved meal is not re-applied and will not expire on `day_changed` until the kitchen panel is opened. Wire attach/restore from the real game load/start path (or request the owning file via NEEDS), and test restore plus day expiry without opening the kitchen first.\n- `test_restore_after_load` explicitly asserts `\"nothing re-applied before the panel opens\"`, which codifies that lazy behavior against the brief. Also fix `test_scene_loads_and_open_close_contract` cleanup passing `[]` instead of the saved creel fish.\nRead game/ui/inn_panel.gd for the recipe ownership section and use that same one.",
+ "checks": [
+  "test:test_kitchen_screen.gd",
+  "exists:game/ui/kitchen_panel.tscn"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "home-stations",
+  "recipes",
+  "meal-buffs",
+  "museum-screen"
+ ],
+ "base_branch": "crew/systems/kitchen-screen"
+}

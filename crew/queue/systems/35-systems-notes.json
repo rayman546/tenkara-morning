@@ -17,7 +17,8 @@
     "loadout-screen-fix",
     "outfit-shop-fix",
     "pet-store-fix",
-    "museum-screen-fix-fix"
+    "museum-screen-fix-fix",
+    "kitchen-screen-fix"
   ],
   "owns": [
     "docs/design/2026-12-27-systems-skeletons.md"
