@@ -1,0 +1,24 @@
+{
+ "id": "shop-preview",
+ "title": "Shop screen keeps the 2x preview and still fits",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "game/ui/shop_panel.gd",
+  "game/ui/shop_panel.tscn",
+  "tests/scenarios/ui_shop.json"
+ ],
+ "context": [
+  "game/ui/shop_panel.gd",
+  "tests/test_art2_ui.gd",
+  "tests/test_ui_fit.gd"
+ ],
+ "brief": "tests/test_art2_ui.gd::test_shop_rows_have_icons_and_preview_is_2x fails: the layout pass shrank PreviewIcon to 160x160, it must stay exactly 2x (256x256). Restore that without changing the test, and keep the shop fitting 800x600: rows stay compact, the long message stays on screen, the fish_market title does not run into the coin count. Make room elsewhere (scroll the catalog or the preview column). Screenshot with tools/gshot (tests/scenarios/ui_shop.json) at 1280x720 and 800x600 and look at both. Do not edit project.godot or the UI theme. Do not write scratch files into the worktree.",
+ "checks": [
+  "test:test_art2_ui.gd",
+  "test:test_ui_fit.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

@@ -1,0 +1,32 @@
+{
+ "id": "carry-gear-fix",
+ "title": "Fix-up: Creels and vests that raise creel size",
+ "size": "M",
+ "worker": "msi",
+ "owns": [
+  "data/items.json",
+  "data/businesses/keeper_outfit.json",
+  "game/scripts/features/carry_gear.gd",
+  "game/scripts/world/creel.gd",
+  "game/ui/outfit_panel.gd",
+  "tests/test_carry_gear.gd"
+ ],
+ "context": [
+  "game/scripts/world/creel.gd",
+  "game/scripts/modifiers.gd",
+  "game/scripts/features/meal_hooks.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- Wire `CarryGear.restore_after_load()` into the actual load path (`Game.apply_state` after `owned_items` is restored, like `MealHooks.restore_after_load()`). Currently it is dead code and gear is only lazily repaired when `Creel.capacity()` runs, so `Modifiers` is missing the bonus immediately after load.\n- Fix `CarryGear.ensure()`: `get_stat(\"carry_capacity\", 0.0) >= creel + vest` counts meal buffs. A cleared node with a +2 carry meal and a single +2 creel/vest skips re-applying gear, breaking stacking after reload. Check the gear source's own presence or reapply unconditionally.\n- Extend the load round-trip test to assert `Modifiers` directly after `apply_state` and cover meal + single gear; the current test only checks through `creel.capacity()` and masks the issue.\n- Remove or use the unused `best_bonus()` helper to avoid dead code.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nDESIGN.md: carry gear (vests, creels) raises limits through the existing carry_capacity modifier, but no such items are sold yet. Add 2 creels and 2 vests to data/items.json (type gear, price, carry bonus field). Owning one applies its bonus through Modifiers as meal_hooks.gd does: best creel plus best vest, stacking with meals, reapplied after load. Rin's outfit panel gets a small section that sells them. Test capacity with and without gear and after a save round-trip.\nPlayer-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.\n\nA reviewer requires these changes to the partial work:\n\nDo not write log or scratch files into the worktree.",
+ "checks": [
+  "test:test_carry_gear.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "gear-five-tiers-fix",
+  "look-outfit",
+  "gear-five-tiers-fix",
+  "shop-preview"
+ ],
+ "base_branch": "crew/systems/carry-gear"
+}

@@ -18,6 +18,7 @@
  "review": true,
  "max_attempts": 3,
  "deps": [
-  "money-sim-fix"
+  "money-sim-fix",
+  "shop-preview"
  ]
 }
