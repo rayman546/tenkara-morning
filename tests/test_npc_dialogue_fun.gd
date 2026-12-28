@@ -130,11 +130,11 @@ func test_offline_replies_answer_from_sheet(t) -> void:
 		t.assert_true(hit, "favorite-fish reply must contain a full personal fact or its fish name, got <%s>" % fav_q)
 	# shopkeeper: rod price, rod for the pond, biggest catch from Journal.
 	var rod_q := _ask("shopkeeper", "How much does a better rod cost?").to_lower()
-	t.assert_true(rod_q.find("200") >= 0 and rod_q.find("3.9m keiryu master rod") >= 0,
-			"rod cost question must name 3.9m Keiryu Master Rod and 200, got <%s>" % rod_q)
+	t.assert_true(rod_q.find("500") >= 0 and rod_q.find("4.5m honryu rod") >= 0,
+			"rod cost question must name 4.5m Honryu Rod and 500, got <%s>" % rod_q)
 	var need_q := _ask("shopkeeper", "What rod do I need for the pond?").to_lower()
-	t.assert_true(need_q.find("keiryu master") >= 0 and need_q.find("golden pond koi") >= 0,
-			"pond rod question must name Keiryu Master and Golden Pond Koi, got <%s>" % need_q)
+	t.assert_true(need_q.find("honryu") >= 0 and need_q.find("golden pond koi") >= 0,
+			"pond rod question must name Honryu and Golden Pond Koi, got <%s>" % need_q)
 	j.clear()
 	var yamame := {"species_id": "fish_yamame_t2", "name": "Yamame Trout", "tier": 2, "length_cm": 31.5}
 	j.record(yamame, "stream")
@@ -195,18 +195,18 @@ func test_sentence_split_keeps_decimals_intact(t) -> void:
 	var cb := func(text: String, _idx: int) -> void:
 		sentences.append(text)
 	npc_client.sentence.connect(cb)
-	# Rod price: decimals inside "3.9m" must never split the sentence.
+	# Rod price: decimals inside "4.5m" must never split the sentence.
 	npc_client.ask("shopkeeper", "How much does a better rod cost?")
 	t.assert_true(not sentences.is_empty(), "shopkeeper rod question must emit at least one sentence")
 	for s in sentences:
-		t.assert_true(not s.begins_with("9m"), "rod reply split inside 3.9: sentence starts with 9m <%s>" % s)
-		t.assert_true(not s.begins_with("3.") or s.length() > 2,
-				"rod reply split into a standalone 3. fragment <%s>" % s)
+		t.assert_true(not s.begins_with("5m"), "rod reply split inside 4.5: sentence starts with 5m <%s>" % s)
+		t.assert_true(not s.begins_with("4.") or s.length() > 2,
+				"rod reply split into a standalone 4. fragment <%s>" % s)
 	var joined := " ".join(sentences)
-	t.assert_true(joined.find("3.9m Keiryu Master Rod") >= 0,
-			"rod sentences must keep 3.9m Keiryu Master Rod intact, got <%s>" % joined)
-	t.assert_true(joined.find("200 coins.") >= 0,
-			"rod sentences must end with the 200 coins price, got <%s>" % joined)
+	t.assert_true(joined.find("4.5m Honryu Rod") >= 0,
+			"rod sentences must keep 4.5m Honryu Rod intact, got <%s>" % joined)
+	t.assert_true(joined.find("500 coins.") >= 0,
+			"rod sentences must end with the 500 coins price, got <%s>" % joined)
 	# Biggest catch from Journal: 31.5 must survive as one token.
 	sentences.clear()
 	j.clear()
