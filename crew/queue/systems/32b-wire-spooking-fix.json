@@ -1,0 +1,31 @@
+{
+ "id": "wire-spooking-fix",
+ "title": "Fix-up: Spooking in fishing",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/angler.gd",
+  "tests/test_wire_spooking.gd",
+  "game/ui/fishing_hud.gd",
+  "game/ui/fishing_hud.tscn"
+ ],
+ "context": [
+  "game/scripts/features/spooking.gd",
+  "game/scripts/angler.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- Pending bite-timer stretch compounds: in `spook_from_motion()` the stretch uses `before_mul/after_mul` on every physics frame while wading/running near the lane. Because wariness is replenished and clamped to 1.0 each frame, `before/after \u2248 1 + dt/11`, so a running `_drift_bite_timer` grows exponentially (~1.1\u00d7 per second, unbounded while you stay in range). Stretch only on a fresh spook (e.g. when the lane's spook multiplier was 1.0 / entry was calm), or apply a one-shot factor, not per frame.\n- HUD doesn't say why when it matters: `NoticePanel` is only visible in `IDLE`, and `cast_to()` clears `last_escape_message`. The spook that lowers the bite chance happens while `DRIFTING`/`CASTING`, where the player sees no reason at all; only the pre-cast IDLE case is tested. Show the spook reason during the fishing states too (or keep a dedicated spook hint on the HUD), and clear `_spook_notice_lane/_spook_notice_text` when `cast_to()`/`reset()` wipes the message so the notice state can't go stale.\n- Load-time clock sanitize is lazy: `spook_state()` only clamps future `updated_s` on read, and `_expire_spook_notice()` returns early after load, so a loaded spook stays frozen until the next cast/move. Sanitize on `apply_state`/load (or in `advance_time`) so it always recovers ~11 s from load.\n- Minor: `angler._physics_process` resolves `get_node(\"Fishing\")` by string and `spook_from_motion` rescans all lanes and re-parses `Reason`/multiplier several times per frame; cache the reference and only call on actual movement/wading, per the no-per-frame-allocation rule. Add a test asserting the scheduled bite wait actually lengthens (not just the timer field), and one for a spook occurring during `CASTING`.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nRunning and wading near a lane spook it (lower bite chance for about 11 s) and the HUD says why.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.\n\nA reviewer requires these changes to the partial work (you now own the fishing HUD files):\n- Pending bite-timer stretch compounds: in `spook_from_motion()` the stretch uses `before_mul/after_mul` on every physics frame while wading/running near the lane. Because wariness is replenished and clamped to 1.0 each frame, `before/after \u2248 1 + dt/11`, so a running `_drift_bite_timer` grows exponentially (~1.1\u00d7 per second, unbounded while you stay in range). Stretch only on a fresh spook (e.g. when the lane's spook multiplier was 1.0 / entry was calm), or apply a one-shot factor, not per frame.\n- HUD doesn't say why when it matters: `NoticePanel` is only visible in `IDLE`, and `cast_to()` clears `last_escape_message`. The spook that lowers the bite chance happens while `DRIFTING`/`CASTING`, where the player sees no reason at all; only the pre-cast IDLE case is tested. Show the spook reason during the fishing states too (or keep a dedicated spook hint on the HUD), and clear `_spook_notice_lane/_spook_notice_text` when `cast_to()`/`reset()` wipes the message so the notice state can't go stale.\n- Load-time clock sanitize is lazy: `spook_state()` only clamps future `updated_s` on read, and `_expire_spook_notice()` returns early after load, so a loaded spook stays frozen until the next cast/move. Sanitize on `apply_state`/load (or in `advance_time`) so it always recovers ~11 s from load.\n- Minor: `angler._physics_process` resolves `get_node(\"Fishing\")` by string and `spook_from_motion` rescans all lanes and re-parses `Reason`/multiplier several times per frame; cache the reference and only call on actual movement/wading, per the no-per-frame-allocation rule. Add a test asserting the scheduled bite wait actually lengthens (not just the timer field), and one for a spook occurring during `CASTING`.\nDo not write log or scratch files into the worktree.",
+ "checks": [
+  "test:test_wire_spooking.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "wire-takes",
+  "spooking",
+  "wire-takes-fix",
+  "wire-takes-fix-fix"
+ ],
+ "base_branch": "crew/systems/wire-spooking"
+}
