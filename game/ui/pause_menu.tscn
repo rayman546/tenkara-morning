@@ -39,6 +39,10 @@ text = "Save Game"
 layout_mode = 2
 text = "Assist: Relaxed Cast"
 
+[node name="AutoStrikeToggle" type="CheckButton" parent="PauseBox/VBox"]
+layout_mode = 2
+text = "Assist: Auto Strike"
+
 [node name="MouseSteerToggle" type="CheckButton" parent="PauseBox/VBox"]
 layout_mode = 2
 tooltip_text = "Off: captured mouse swing (relative). On: absolute cursor position across the screen."
