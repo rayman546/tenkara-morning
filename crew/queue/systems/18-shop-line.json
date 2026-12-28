@@ -1,8 +1,8 @@
 {
  "id": "shop-line",
  "title": "Mio's line shop",
- "size": "S",
- "worker": "any",
+ "size": "M",
+ "worker": "msi",
  "deps": [
   "business-framework",
   "keeper-test-open"
@@ -16,10 +16,11 @@
   "data/npc/shopkeeper.json",
   "data/businesses/shopkeeper.json"
  ],
- "brief": "Keepers (sprites already exist at game/assets/characters/keeper_*): add Mio (keeper_line, character_sprite keeper_line), area town, spawn [36.33, 0.331, -2.18], facing [0,1], persona: fast-talking line seller who ties knots while chatting and hates tangles. Three short plain greetings. Business title 'Mio's Line Shop', sells [\"line\",\"tippet\"]. Test that the business loads, its catalog has only those types and the npc file is valid. Copy only the fields that apply from shopkeeper.json: invent no facts about fish or places.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "brief": "Keepers (sprites already exist at game/assets/characters/keeper_*): add Mio (keeper_line, character_sprite keeper_line), area town, spawn [36.33, 0.331, -2.18], facing [0,1], persona: fast-talking line seller who ties knots while chatting and hates tangles. Three short plain greetings. Business title 'Mio's Line Shop', sells [\"line\",\"tippet\"]. Test that the business loads, its catalog has only those types and the npc file is valid. Copy only the fields that apply from shopkeeper.json: invent no facts about fish or places.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.\nSet \"voice\": \"af_nova\" in data/npc/keeper_line.json (voices must be unique; tests/test_npc_voices.gd).\nIn the test, use the real path: Businesses.for_id(...) plus shop_panel.open_business(...), and FactSheet.load_npc. Do not write log or scratch files into the worktree.",
  "checks": [
   "test:test_shop_line.gd",
-  "exists:data/businesses/keeper_line.json"
+  "exists:data/businesses/keeper_line.json",
+  "test:test_npc_voices.gd"
  ],
  "review": true,
  "max_attempts": 3
