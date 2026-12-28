@@ -1,0 +1,8 @@
+{
+	"id": "museum",
+	"title": "Cedar Town Museum — Dr. Kuroda",
+	"keeper": "keeper_museum",
+	"area_id": "town",
+	"panel": "res://game/ui/museum_panel.tscn",
+	"sells": []
+}
