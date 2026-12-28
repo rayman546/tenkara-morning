@@ -1,26 +1,26 @@
 {
-  "id": "money-sim-fix",
-  "title": "Fix-up: Cooking and tying cannot print money",
-  "size": "S",
-  "worker": "any",
-  "owns": [
-    "game/scripts/features/money_sim.gd",
-    "tests/test_feat_money_sim.gd"
-  ],
-  "context": [
-    "tests/test_sfx.gd"
-  ],
-  "brief": "The reviewer asked for these changes:\n- In `simulate`, donate and sell are skipped entirely when the creel is empty (`actions_run` is 0 for both), so `actions_ok == 0` proves nothing. Attempt both actions every iteration and record failed attempts (`actions_run` for all five actions = iterations, `actions_ok` donate/sell = 0).\n- `loop_catches` is hard-coded to `0` and `no_gain` is computed from `incoming` that can never be non-zero in `report()`. Track fish/catches/incoming instead of asserting constants, and assert the creel never grows from buy/cook/tie/donate/sell.\n- The sell branch manually calls `creel.remove_at(0)` and adds a placeholder price, bypassing the real sale guard/rule. Route selling through a shared helper that refuses an empty creel and counts failed attempts (and use the game's real price/guard where possible).\n- Test the rejected-donation path (a non-donatable fish must not pay and must not disappear), not just successful donation followed by a second fish sale; currently `can_donate == false` skips donation without testing its failure path.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nWrite game/scripts/features/money_sim.gd: pure static functions over a plain `state: Dictionary` passed in by the caller (JSON-safe values only; no autoloads, no scene access). report() -> Dictionary with a simulation showing no loop of buy, cook, tie, donate and sell yields coins without catching fish; the test asserts it. Tests go in tests/test_feat_money_sim.gd, same form as tests/test_sfx.gd.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
-  "checks": [
-    "test:test_feat_money_sim.gd",
-    "exists:game/scripts/features/money_sim.gd"
-  ],
-  "review": true,
-  "max_attempts": 3,
-  "deps": [
-    "recipes",
-    "museum",
-    "fly-tying"
-  ],
-  "base_branch": "crew/systems/money-sim"
+ "id": "money-sim-fix",
+ "title": "Fix-up: Cooking and tying cannot print money",
+ "size": "M",
+ "worker": "msi",
+ "owns": [
+  "game/scripts/features/money_sim.gd",
+  "tests/test_feat_money_sim.gd"
+ ],
+ "context": [
+  "tests/test_sfx.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- In `simulate`, donate and sell are skipped entirely when the creel is empty (`actions_run` is 0 for both), so `actions_ok == 0` proves nothing. Attempt both actions every iteration and record failed attempts (`actions_run` for all five actions = iterations, `actions_ok` donate/sell = 0).\n- `loop_catches` is hard-coded to `0` and `no_gain` is computed from `incoming` that can never be non-zero in `report()`. Track fish/catches/incoming instead of asserting constants, and assert the creel never grows from buy/cook/tie/donate/sell.\n- The sell branch manually calls `creel.remove_at(0)` and adds a placeholder price, bypassing the real sale guard/rule. Route selling through a shared helper that refuses an empty creel and counts failed attempts (and use the game's real price/guard where possible).\n- Test the rejected-donation path (a non-donatable fish must not pay and must not disappear), not just successful donation followed by a second fish sale; currently `can_donate == false` skips donation without testing its failure path.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nWrite game/scripts/features/money_sim.gd: pure static functions over a plain `state: Dictionary` passed in by the caller (JSON-safe values only; no autoloads, no scene access). report() -> Dictionary with a simulation showing no loop of buy, cook, tie, donate and sell yields coins without catching fish; the test asserts it. Tests go in tests/test_feat_money_sim.gd, same form as tests/test_sfx.gd.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+ "checks": [
+  "test:test_feat_money_sim.gd",
+  "exists:game/scripts/features/money_sim.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "recipes",
+  "museum",
+  "fly-tying"
+ ],
+ "base_branch": "crew/systems/money-sim"
 }
