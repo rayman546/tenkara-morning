@@ -25,5 +25,6 @@
   "wire-catch-records",
   "bite-styles",
   "false-takes"
- ]
+ ],
+ "base_branch": "crew/systems/wire-takes"
 }
