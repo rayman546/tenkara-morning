@@ -5,7 +5,8 @@
  "worker": "any",
  "deps": [
   "home-stations",
-  "recipes"
+  "recipes",
+  "keeper-test-open"
  ],
  "owns": [
   "game/ui/inn_panel.gd",

@@ -1,0 +1,30 @@
+{
+ "id": "outfit-shop-fix",
+ "title": "Fix-up: Outfit shop",
+ "size": "M",
+ "worker": "any",
+ "owns": [
+  "game/ui/outfit_panel.gd",
+  "game/ui/outfit_panel.tscn",
+  "tests/test_outfit_shop.gd",
+  "data/businesses/keeper_outfit.json",
+  "data/npc/keeper_outfit.json"
+ ],
+ "context": [
+  "game/ui/shop_panel.gd",
+  "game/scripts/features/outfits.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\nafter review fixes: author needs files it does not own: tests/test_businesses.gd: `test_keeper_spawn_wiring` asserts `keepers_for_area(\"town\") == [\"shopkeeper\"]`; with the requested `area_id: \"town\"` it must become `[\"shopkeeper\", \"keeper_outfit\"]` (order as scanned) \u2014 reviewer/dispatcher owns that update.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nA plain screen game/ui/outfit_panel.tscn with open(id), close(), is_open(), usable by mouse and keyboard, fitting 800x600, using the existing UI theme. State lives in FeatureStore.section(...). Keepers (sprites already exist at game/assets/characters/keeper_*): Rin (keeper_outfit): blunt, stylish, has opinions about your hat; at the outfit shop door (lot L10). Buy outfit pieces.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.\n\nThe test that blocked you (tests/test_businesses.gd) is fixed by another job; do not edit it. The UI rules: labels on NotebookPanel use theme_type_variation &\"DarkLabel\", message labels autowrap_mode 3, buttons focus_mode FOCUS_NONE, 800x600 fit tested with rows populated.",
+ "checks": [
+  "test:test_outfit_shop.gd",
+  "exists:game/ui/outfit_panel.tscn"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "home-stations",
+  "outfits",
+  "keeper-test-open"
+ ],
+ "base_branch": "crew/systems/outfit-shop"
+}

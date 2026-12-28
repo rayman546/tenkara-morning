@@ -4,7 +4,8 @@
  "size": "S",
  "worker": "any",
  "deps": [
-  "business-framework"
+  "business-framework",
+  "keeper-test-open"
  ],
  "owns": [
   "data/businesses/keeper_line.json",
