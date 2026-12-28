@@ -2,7 +2,7 @@
  "id": "spooking",
  "title": "Spooking rules",
  "size": "S",
- "worker": "any",
+ "worker": "msi",
  "deps": [],
  "owns": [
   "game/scripts/features/spooking.gd",

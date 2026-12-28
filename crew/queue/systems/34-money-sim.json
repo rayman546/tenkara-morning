@@ -2,7 +2,7 @@
  "id": "money-sim",
  "title": "Cooking and tying cannot print money",
  "size": "S",
- "worker": "any",
+ "worker": "msi",
  "deps": [
   "recipes",
   "museum",

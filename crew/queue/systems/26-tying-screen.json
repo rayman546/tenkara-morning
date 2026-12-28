@@ -2,7 +2,7 @@
  "id": "tying-screen",
  "title": "Fly tying bench",
  "size": "S",
- "worker": "tomato",
+ "worker": "any",
  "deps": [
   "home-stations",
   "fly-tying"

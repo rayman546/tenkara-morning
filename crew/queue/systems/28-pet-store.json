@@ -2,7 +2,7 @@
  "id": "pet-store",
  "title": "Pet store and follower",
  "size": "M",
- "worker": "tomato",
+ "worker": "any",
  "deps": [
   "home-stations",
   "pets",

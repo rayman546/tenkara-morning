@@ -2,7 +2,7 @@
  "id": "loadout-screen",
  "title": "Tackle box loadouts",
  "size": "M",
- "worker": "tomato",
+ "worker": "any",
  "deps": [
   "home-stations",
   "loadouts"

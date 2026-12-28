@@ -2,7 +2,7 @@
  "id": "kitchen-screen",
  "title": "Cook at home",
  "size": "M",
- "worker": "tomato",
+ "worker": "any",
  "deps": [
   "home-stations",
   "recipes",

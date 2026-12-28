@@ -2,7 +2,7 @@
  "id": "outfit-shop",
  "title": "Outfit shop",
  "size": "M",
- "worker": "tomato",
+ "worker": "any",
  "deps": [
   "home-stations",
   "outfits"

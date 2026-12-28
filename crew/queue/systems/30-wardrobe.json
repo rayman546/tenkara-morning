@@ -2,7 +2,7 @@
  "id": "wardrobe",
  "title": "Wardrobe at home",
  "size": "S",
- "worker": "tomato",
+ "worker": "any",
  "deps": [
   "home-stations",
   "outfits"

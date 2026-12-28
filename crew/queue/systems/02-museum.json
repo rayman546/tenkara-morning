@@ -2,7 +2,7 @@
  "id": "museum",
  "title": "Museum donation rules",
  "size": "S",
- "worker": "any",
+ "worker": "msi",
  "deps": [],
  "owns": [
   "game/scripts/features/museum.gd",

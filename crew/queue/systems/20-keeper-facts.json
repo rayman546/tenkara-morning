@@ -2,7 +2,7 @@
  "id": "keeper-facts",
  "title": "Keepers never invent things",
  "size": "M",
- "worker": "tomato",
+ "worker": "any",
  "deps": [
   "shop-rod",
   "shop-line",
