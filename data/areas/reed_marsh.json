@@ -4498,7 +4498,7 @@
       "pos": [
         -8.0,
         0.55,
-        7.0
+        5.0
       ],
       "scale": 1.0,
       "rot_y": 0.0,
@@ -4786,7 +4786,7 @@
       "pos": [
         -8.268,
         2.009,
-        7.0
+        5.0
       ],
       "color": [
         1.0,
@@ -5010,7 +5010,7 @@
         0.55,
         6.0
       ],
-      "model": "res://game/assets/models/fern_clump.glb",
+      "model": "res://game/assets/models/signpost_w.glb",
       "target_height_m": 2.1,
       "rot_y": -90,
       "target_area": "circumference_pond",

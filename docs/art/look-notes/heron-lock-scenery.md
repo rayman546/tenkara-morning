@@ -16,17 +16,21 @@ appears at a spot not rendered here, it is terrain/apron mesh territory (code), 
 
 ## 2. Scenery over the angler or fished water in mid/fishing frames
 
-**Fixed (data), two parts.**
+**Final state (data):**
 
-- Pass 1: the trail-lantern post stood at the water's edge with its glow blob over open water in
-  the bank fishing view. Prop `(-8, 0.55, 5)` → `(-8, 0.55, 7)` and light `lantern_a`
-  `(-8.268, 2.009, 5)` → `(-8.268, 2.009, 7)` (same delta, ground flat 0.55, light stays within
-  2.5 m of the prop per `tests/test_reed_marsh.gd`).
-- Rev 2: `fern_clump.glb` props between the camera and the angler buried his legs/feet at the
-  south and east spots. Removed six data props: `(7.75, 5.75)`, `(8.25, 5.0)`, `(8.25, 6.0)`,
-  `(9.0, 5.75)` (south) and `(10.75, 5.75)`, `(11.0, 6.5)` (east). After frames confirm:
-  `after/south/reed_marsh_{mid,fishing}.png` and `after/east/reed_marsh_{mid,fishing}.png` show
-  boots and legs clear of clumps; the remaining fern band sits beside, not in front of, the angler.
+- The trail-lantern post sits at its original main position: prop `(-8, 0.55, 5)` and light
+  `lantern_a` `(-8.268, 2.009, 5)`. The earlier pass-1 move to z 7 was rejected after opening the
+  frames: at z 7 the post stands in front of the walking camera as a blurred smear
+  (`shots/heron-fix/bank/reed_marsh_walk.png` vs the rejected rev). Back at z 5 the lantern renders
+  as a fairly large bright orb/halo — on the left in the bank frames (the upright object there is
+  the lantern post itself: top board + hanging glowing orb) and near the bridge in the west frames:
+  a bright glow beside the path, clear of the camera in all six
+  `shots/heron-fix/{bank,west}/reed_marsh_*.png` frames; the glow touching open water in the
+  bank fishing view is accepted as-is.
+- Rev 2's six `fern_clump.glb` removals are kept: `(7.75, 5.75)`, `(8.25, 5.0)`, `(8.25, 6.0)`,
+  `(9.0, 5.75)` (south) and `(10.75, 5.75)`, `(11.0, 6.5)` (east). The bank and west frames
+  confirm the fern band sits beside the angler, boots and legs clear; no clump between camera and
+  angler in any of the six frames.
 
 **Not fixable in data:** the soft blurred corner blobs in the pier fishing frame are the DOF near
 band on the shore grass (look/dof code), not a prop.
@@ -49,15 +53,18 @@ sides w/e/s).
 
 ## 4. Upright object next to the water that reads as a line from above
 
-**Resolved — two objects, both named.**
+**Resolved — signpost kept, lantern at its main spot.**
 
-- The upright line at the water's edge in the bank views is the **trail-lantern post**
-  (`before/bank/reed_marsh_walk.png`, `before/bank/reed_marsh_fishing.png`); moved inland in §2.
-- The **signpost board** `signpost_w.glb` at (-12.5, 6.0) is the other upright object, visible in
-  `before/west/reed_marsh_{walk,mid,fishing}.png`. Per the brief it is swapped for an existing
-  clump: the `signposts` entry keeps its id/targets (required by `tests/test_zone_wiring.gd`) but
-  `model` is now `fern_clump.glb`. `after/west/reed_marsh_walk.png` shows the fern clump in its
-  place; the exit prompt stays because it is driven by `exits`, not the prop.
+- The **west signpost** `signpost_w.glb` at (-12.5, 6.0) is wayfinding, not clutter: the
+  `signposts` entry is back to its main model `signpost_w.glb` (the rev's fern-clump swap is
+  reverted). `shots/heron-fix/west/reed_marsh_{walk,mid,fishing}.png` show the two-armed wooden
+  signpost in the foreground left by the path with the "E travel to Circumference Pond" prompt;
+  the arrow-board signpost is only visible in the west frames — in the bank frames the upright
+  object on the left is the trail-lantern post, not the signpost.
+- The **trail-lantern post** (`trail_lantern.glb`) is back at its main position z 5 (§2): in the
+  west frames it stands right of the angler near the footbridge with its bright glow, signpost
+  foreground left with the prompt; in the bank frames it is the upright object on the left (top
+  board + hanging glowing orb), clear of the walking camera, not a smear.
 
 No flat card prop exists in this area's data (props are only fern/cattail/boulder/flowerbed
 clumps, boulders and the lantern), so no billboard card needed removing.
