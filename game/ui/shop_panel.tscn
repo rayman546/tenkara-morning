@@ -30,15 +30,19 @@ layout_mode = 2
 [node name="TitleLabel" type="Label" parent="ShopBox/VBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"DarkLabel"
+text_overrun_behavior = 3
 text = "Dot's Tackle Shop"
 
 [node name="CoinsLabel" type="Label" parent="ShopBox/VBox/Header"]
 layout_mode = 2
+theme_type_variation = &"DarkLabel"
 text = "Coins: 0"
 
 [node name="CloseButton" type="Button" parent="ShopBox/VBox/Header"]
 layout_mode = 2
-text = "X"
+focus_mode = 0
+text = "X (Esc)"
 
 [node name="Body" type="HBoxContainer" parent="ShopBox/VBox"]
 layout_mode = 2
@@ -57,14 +61,17 @@ layout_mode = 2
 [node name="CreelLabel" type="Label" parent="ShopBox/VBox/Body/LeftCol/SellRow"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"DarkLabel"
 text = "Fish Market (0 fish in creel)"
 
 [node name="SellButton" type="Button" parent="ShopBox/VBox/Body/LeftCol/SellRow"]
 layout_mode = 2
+focus_mode = 0
 text = "Sell All"
 
 [node name="CatalogLabel" type="Label" parent="ShopBox/VBox/Body/LeftCol"]
 layout_mode = 2
+theme_type_variation = &"DarkLabel"
 text = "Gear Counter"
 
 [node name="CatalogScroll" type="ScrollContainer" parent="ShopBox/VBox/Body/LeftCol"]
@@ -114,4 +121,5 @@ autowrap_mode = 3
 
 [node name="MessageLabel" type="Label" parent="ShopBox/VBox"]
 layout_mode = 2
+theme_type_variation = &"DarkLabel"
 autowrap_mode = 3

@@ -33,6 +33,9 @@ var _sells: Array[String] = []
 ## True while the panel shows a business record (open_business / open_mode
 ## routing); legacy open_mode() resets it so "full"/"tackle" stay unfiltered.
 var _in_business := false
+## Scaled-down catalog icons (ui_shop review: a 128 px icon overrode the 72 px
+## row minimum and made every row ~140 px tall, overflowing the 800x600 fit).
+var _row_icons: Dictionary = {}
 
 
 ## The Businesses data helper (data/businesses folder-scan records).
@@ -270,6 +273,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_accept"):
 		activate_selection()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel"):
+		close()
+		get_viewport().set_input_as_handled()
 
 
 func refresh() -> void:
@@ -294,16 +300,34 @@ func refresh() -> void:
 				continue
 			var iid := str(item.get("id", ""))
 			var owned: bool = g.owned_items.has(iid)
-			var btn := Button.new()
-			btn.text = "%s (Tier %d) — %s" % [
+			var row_text := "%s (Tier %d) — %s" % [
 				str(item.get("name", "")),
 				int(item.get("tier", 1)),
 				"Owned" if owned else ("%d coins" % int(item.get("price", 0)))
 			]
+			var btn := Button.new()
+			btn.focus_mode = Control.FOCUS_NONE  # keyboard rides move_up/move_down, not focus
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			btn.expand_icon = false
 			btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			btn.icon = g.get_item_texture(iid)
+			var itex: Texture2D = g.get_item_texture(iid)
+			itex = _compact_icon(itex)
+			btn.icon = itex
+			# Button text does not wrap and clips at the scroll edge on narrow
+			# viewports (prices vanish); an autowrapping Label child placed right
+			# of the icon keeps every row fully readable (ui_shop pass, 800x600).
+			var row_label := Label.new()
+			row_label.text = row_text
+			row_label.theme_type_variation = &"DarkLabel"
+			row_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			row_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+			row_label.offset_left = (itex.get_size().x if itex != null else 0.0) + 34.0
+			row_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			row_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			btn.add_child(row_label)
+			btn.custom_minimum_size = Vector2(0, 72)
+			# With the icon capped at 48 px the 72 px minimum is the real row
+			# height again, so the catalog column stays inside the 800x600 fit.
 			btn.set_meta("item_id", iid)
 			btn.disabled = owned
 			var captured_idx := btn_idx
@@ -343,7 +367,11 @@ func _update_preview() -> void:
 	var tex: Texture2D = g.get_item_texture(iid)
 	_preview_icon.texture = tex
 	if tex != null:
-		_preview_icon.custom_minimum_size = tex.get_size() * 2.0
+		# Cap the preview icon's minimum (a 128 px texture x2 = 256 px alone
+		# blew the PreviewPanel minimum past the 800x600 panel fit).
+		var ts := tex.get_size()
+		var k := minf(160.0 / maxf(ts.x, ts.y), 2.0)
+		_preview_icon.custom_minimum_size = ts * k
 	var owned: bool = g.owned_items.has(iid)
 	_preview_name.text = str(item.get("name", ""))
 	_preview_meta.text = "Tier %d · %s" % [
@@ -416,10 +444,39 @@ func _fit_box() -> void:
 	var pref := _box_full.size if _box_full.size != Vector2.ZERO else Vector2(1080.0, 600.0)
 	var w := minf(pref.x, maxf(320.0, vs.x - 24.0))
 	var h := minf(pref.y, maxf(160.0, vs.y - 24.0))
+	# Narrow windows give the catalog column back its room: the 360 px preview
+	# slab shrank with the window so row text never clips at the scroll edge
+	# (ui_shop screenshot pass, 800x600).
+	if _preview_panel != null:
+		_preview_panel.custom_minimum_size.x = minf(360.0, maxf(220.0, vs.x * 0.32))
 	_panel.offset_left = -w * 0.5
 	_panel.offset_top = -h * 0.5
 	_panel.offset_right = w * 0.5
 	_panel.offset_bottom = h * 0.5
+
+
+## A catalog icon scaled to at most 48 px tall (cached per texture), so the
+## row's 72 px custom minimum is not overridden by a 128 px icon (the 800x600
+## review fix: rows were ~140 px tall and the VBox overflowed the panel).
+func _compact_icon(tex: Texture2D) -> Texture2D:
+	if tex == null:
+		return null
+	var cached: Texture2D = _row_icons.get(tex.get_rid())
+	if cached != null:
+		return cached
+	var sz := tex.get_size()
+	if sz.y <= 48.0:
+		_row_icons[tex.get_rid()] = tex
+		return tex
+	var img := tex.get_image()
+	if img == null:
+		_row_icons[tex.get_rid()] = tex
+		return tex
+	var s := 48.0 / sz.y
+	img.resize(int(round(sz.x * s)), 48)
+	var scaled := ImageTexture.create_from_image(img)
+	_row_icons[tex.get_rid()] = scaled
+	return scaled
 
 
 ## Sell-only height: the compact slab, taller while the creel icons row is
