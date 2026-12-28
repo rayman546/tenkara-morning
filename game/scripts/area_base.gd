@@ -641,24 +641,56 @@ func _broadcast_weather_report() -> void:
 
 
 ## True when the angler stands within WATER_SCOUT_RANGE_M of any water
-## footprint box from the area data ("waters"), data-driven, never hard-coded.
+## footprint in the area data, data-driven, never hard-coded: the "waters"
+## array of boxes, a single "water" footprint box ({pos, size} in metres, the
+## one-water areas like pond), or the "pond_lobes" ellipses (checked as their
+## bounding boxes) — so every fishable area with water bounds works, not just
+## multi-water maps.
 func _near_water() -> bool:
 	if _angler == null:
 		return false
-	var waters: Variant = _area_data_cache.get("waters", null)
-	if not (waters is Array):
-		return false
 	var p := _angler.global_position
-	for raw in waters as Array:
-		if not (raw is Dictionary):
-			continue
-		var w := raw as Dictionary
-		if p.x >= float(w.get("min_x", 0.0)) - WATER_SCOUT_RANGE_M \
-				and p.x <= float(w.get("max_x", 0.0)) + WATER_SCOUT_RANGE_M \
-				and p.z >= float(w.get("min_z", 0.0)) - WATER_SCOUT_RANGE_M \
-				and p.z <= float(w.get("max_z", 0.0)) + WATER_SCOUT_RANGE_M:
-			return true
+	var waters: Variant = _area_data_cache.get("waters", null)
+	if waters is Array:
+		for raw in waters as Array:
+			if not (raw is Dictionary):
+				continue
+			var w := raw as Dictionary
+			if _in_water_rect(p, float(w.get("min_x", 0.0)), float(w.get("max_x", 0.0)), float(w.get("min_z", 0.0)), float(w.get("max_z", 0.0))):
+				return true
+	var single: Variant = _area_data_cache.get("water", null)
+	if single is Dictionary and not (single as Dictionary).is_empty():
+		var box := single as Dictionary
+		var pos: Variant = box.get("pos", null)
+		var size: Variant = box.get("size", null)
+		if pos is Array and size is Array and (pos as Array).size() >= 2 and (size as Array).size() >= 2:
+			var pa := pos as Array
+			var sa := size as Array
+			var cx := float(pa[0])
+			var cz := float(pa[2])
+			if _in_water_rect(p, cx - float(sa[0]) * 0.5, cx + float(sa[0]) * 0.5, cz - float(sa[2]) * 0.5, cz + float(sa[2]) * 0.5):
+				return true
+	var lobes: Variant = _area_data_cache.get("pond_lobes", null)
+	if lobes is Array:
+		for raw in lobes as Array:
+			if not (raw is Dictionary):
+				continue
+			var lobe := raw as Dictionary
+			var lpos: Variant = lobe.get("pos", null)
+			if lpos is Array and (lpos as Array).size() >= 2:
+				var lp := lpos as Array
+				var lx := float(lp[0])
+				var lz := float(lp[2])
+				if _in_water_rect(p, lx - float(lobe.get("rx", 0.0)), lx + float(lobe.get("rx", 0.0)), lz - float(lobe.get("rz", 0.0)), lz + float(lobe.get("rz", 0.0))):
+					return true
 	return false
+
+
+## True when p lies within WATER_SCOUT_RANGE_M of the axis-aligned footprint
+## box [min_x..max_x] x [min_z..max_z] (metres, area-local like the angler).
+func _in_water_rect(p: Vector3, min_x: float, max_x: float, min_z: float, max_z: float) -> bool:
+	return p.x >= min_x - WATER_SCOUT_RANGE_M and p.x <= max_x + WATER_SCOUT_RANGE_M \
+			and p.z >= min_z - WATER_SCOUT_RANGE_M and p.z <= max_z + WATER_SCOUT_RANGE_M
 
 
 ## Wire-insect E action (skeleton, placeholder prose): the last resort of the
@@ -685,6 +717,10 @@ func _try_wire_insects() -> bool:
 		hour = float(clk.get("hour"))
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
+	# Layout (kept deliberately): the live section itself is the state handed to
+	# bug_catching / rock_flipping / fly_tying, so the helpers' state["insects"]
+	# bumps land at section("insects")["insects"][id] — no temporary wrapper,
+	# and Game.save() rides the section as-is.
 	var store: Dictionary = _FeatureStoreScript.section("insects")
 	var found := ""
 	var found_via_net := false
