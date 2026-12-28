@@ -4,8 +4,9 @@
  "size": "M",
  "worker": "any",
  "deps": [
-  "gear-five-tiers",
-  "look-outfit"
+  "gear-five-tiers-fix",
+  "look-outfit",
+  "gear-five-tiers-fix"
  ],
  "owns": [
   "data/items.json",

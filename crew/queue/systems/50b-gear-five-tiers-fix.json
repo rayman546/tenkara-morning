@@ -1,0 +1,23 @@
+{
+ "id": "gear-five-tiers-fix",
+ "title": "Fix-up: Five rod tiers and more lines",
+ "size": "M",
+ "worker": "any",
+ "owns": [
+  "data/items.json",
+  "tests/test_gear_tiers.gd",
+  "tests/test_npc_dialogue_fun.gd"
+ ],
+ "context": [
+  "data/items.json",
+  "data/businesses/keeper_rod.json"
+ ],
+ "brief": "The reviewer asked for these changes:\nagent asked for changes outside its files\nThe agent asked for:\n- tests/test_npc_dialogue_fun.gd: the shopkeeper rod-cost and pond-rod expectations hard-code the old top rod (\"3.9m Keiryu Master Rod\", 200); with tiers 4\u20135 added, `_best_rod` now names the tier-5 rod, so update those expectations to the new ladder top.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nDESIGN.md says five tiers everywhere. data/items.json has 3 rods. Add rods for tiers 4 and 5 with the same fields (length_m, flex, max_fish_tier capped at 5, rising price, description), reusing an existing rod icon path. Add lines so there are five line tiers too, following the existing line records. Test: five rod tiers and five line tiers exist, price rises with tier, and the rod and line shops list the priced ones.\nPlayer-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.\nYou now own tests/test_npc_dialogue_fun.gd: update its hard-coded top rod name and price to the new tier-5 rod. The rest of the work is done; change nothing else.",
+ "checks": [
+  "test:test_gear_tiers.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/systems/gear-five-tiers"
+}
