@@ -30,10 +30,12 @@ layout_mode = 2
 [node name="TitleLabel" type="Label" parent="MuseumBox/VBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"DarkLabel"
 text = "Cedar Town Museum"
 
 [node name="CoinsLabel" type="Label" parent="MuseumBox/VBox/Header"]
 layout_mode = 2
+theme_type_variation = &"DarkLabel"
 text = "Coins: 0"
 
 [node name="CloseButton" type="Button" parent="MuseumBox/VBox/Header"]
@@ -62,6 +64,7 @@ texture_filter = 1
 
 [node name="KeeperName" type="Label" parent="MuseumBox/VBox/Body/KeeperCol"]
 layout_mode = 2
+theme_type_variation = &"DarkLabel"
 horizontal_alignment = 1
 
 [node name="KeeperLineScroll" type="ScrollContainer" parent="MuseumBox/VBox/Body/KeeperCol"]
@@ -71,6 +74,7 @@ horizontal_scroll_mode = 0
 
 [node name="KeeperLine" type="Label" parent="MuseumBox/VBox/Body/KeeperCol/KeeperLineScroll"]
 layout_mode = 2
+theme_type_variation = &"DarkLabel"
 size_flags_horizontal = 3
 autowrap_mode = 3
 
@@ -82,6 +86,7 @@ theme_override_constants/separation = 8
 
 [node name="CreelLabel" type="Label" parent="MuseumBox/VBox/Body/RightCol"]
 layout_mode = 2
+theme_type_variation = &"DarkLabel"
 text = "Creel (0 fish)"
 
 [node name="CreelScroll" type="ScrollContainer" parent="MuseumBox/VBox/Body/RightCol"]
@@ -94,6 +99,7 @@ size_flags_horizontal = 3
 
 [node name="MuseumLabel" type="Label" parent="MuseumBox/VBox/Body/RightCol"]
 layout_mode = 2
+theme_type_variation = &"DarkLabel"
 text = "Donated species (0)"
 
 [node name="MuseumScroll" type="ScrollContainer" parent="MuseumBox/VBox/Body/RightCol"]
@@ -111,5 +117,6 @@ horizontal_scroll_mode = 0
 
 [node name="MessageLabel" type="Label" parent="MuseumBox/VBox/MessageScroll"]
 layout_mode = 2
+theme_type_variation = &"DarkLabel"
 size_flags_horizontal = 3
 autowrap_mode = 3

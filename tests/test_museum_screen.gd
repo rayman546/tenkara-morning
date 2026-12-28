@@ -91,7 +91,6 @@ func _refresh_autowrap_min(node: Node) -> void:
 		_refresh_autowrap_min(c)
 
 
-## Drive the engine's real layout under node (tests/test_ui_fit.gd pattern).
 ## Drive the engine's real layout under node — the full tests/test_ui_fit.gd
 ## _settle sequence, including the window-size nudge that makes the engine
 ## re-resolve anchored control sizes against the refreshed minimums.
@@ -148,6 +147,14 @@ func test_open_close_is_open_and_800x600(t) -> void:
 			var msg := panel.get_node_or_null("MuseumBox/VBox/MessageScroll/MessageLabel") as Label
 			t.assert_true(msg != null and msg.text.contains("Donated"),
 					"the real donation path populates the wrapped message label")
+			# Drive a LONG wrapped message (rejection-style) through the settle so
+			# the fit assertion measures the tallest realistic message, not the
+			# short accepted-donation text.
+			if msg != null:
+				msg.text = ("Already donated a longer river-bell — the keeper keeps a permanent " +
+						"record of every donated specimen and refuses a duplicate or shorter " +
+						"replacement fish, so the donation cannot stand today.")
+				t.assert_true(msg.text.length() > 160, "the fit message is long and must wrap")
 		win.size = Vector2i(800, 600)
 		_settle_layout(panel, Vector2i(800, 600))
 		var vp := win.get_viewport()
@@ -458,7 +465,38 @@ func test_creel_remove_at_bounds(t) -> void:
 	cr.clear()
 
 
-# --- 9. A failed creel removal aborts the donation: no pay, no record ---------
+# --- 9. Every button is FOCUS_NONE: the panel's own selection is the only ------
+# keyboard path, so no button may steal focus from it.
+
+func test_every_button_focus_none(t) -> void:
+	var cr := _autoload("Creel")
+	if cr == null:
+		return
+	cr.clear()
+	var sid := _tier_species(t, 1)
+	if sid == "":
+		return
+	cr.add({"species_id": sid, "length_cm": 12.0})
+	var panel := _fresh_panel()
+	if panel == null:
+		return
+	panel.call("open", "museum_focus")
+	var stack: Array[Node] = [panel]
+	var bad: Array[String] = []
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for ch in n.get_children():
+			if ch is Button:
+				var b := ch as Button
+				if b.focus_mode != Control.FOCUS_NONE:
+					bad.append("%s focus_mode %d" % [b.name, b.focus_mode])
+			stack.push_back(ch)
+	t.assert_true(bad.is_empty(), "every button is FOCUS_NONE (found: %s)" % str(bad))
+	_drop(panel)
+	cr.clear()
+
+
+# --- 10. A failed creel removal aborts the donation: no pay, no record ---------
 # The real Creel can never fail remove_at after the items() bounds check, so the
 # abort branch is exercised with a stub creel (remove_at always false) swapped
 # in under the "Creel" name, then restored.

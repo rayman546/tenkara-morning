@@ -252,6 +252,7 @@ func refresh() -> void:
 			if not sp.is_empty():
 				name = str(sp.get("name", sid))
 		var row := Label.new()
+		row.theme_type_variation = &"DarkLabel"
 		row.text = "%s — best %.1f cm" % [name, cm]
 		_museum_list.add_child(row)
 		if cm > best_cm:
@@ -261,6 +262,7 @@ func refresh() -> void:
 		_museum_label.text = "Donated species (%d)" % by.size()
 		if best_sid != "":
 			var top := Label.new()
+			top.theme_type_variation = &"DarkLabel"
 			top.text = "Biggest: %s — %.1f cm" % [_species_name(g, best_sid), best_cm]
 			_museum_list.add_child(top)
 	_sel = clampi(_sel, 0, maxi(0, _donate_buttons().size() - 1))
