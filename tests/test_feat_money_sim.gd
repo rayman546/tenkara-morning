@@ -57,6 +57,7 @@ func test_loop_with_catches_does_gain(t) -> void:
 	t.assert_true(int(ok.get("sell", 0)) > 0, "sell never succeeded (equal-length fish?)")
 	t.assert_true(int(ok.get("donate", 0)) >= 1, "donate never paid with a fish")
 	t.assert_true(int(rep.get("coin_incoming", 0)) > 0, "no coins with fish in the creel")
+	t.assert_true(not bool(rep.get("no_gain", true)), "no_gain true despite incoming>0")
 	t.assert_eq(int(rep.get("loop_catches", -1)), 0, "loop_catches")
 	t.assert_true(not bool(rep.get("creel_grew", true)), "creel grew from an action")
 	# Wallet is one source: ending == start - spent + incoming.
@@ -107,6 +108,18 @@ func test_sale_price_real_rule(t) -> void:
 	# tier 3 base 60, length 15 of default max 30 -> factor 0.5 -> 30.
 	t.assert_eq(MoneySim.fish_price({"species_id": "fish_nope", "tier": 3, "length_cm": 15.0}), 30,
 			"unknown-species sale price")
+	# Rolled (shadow-water) fish: bluegill tier2 base25, min12 max25, len20.
+	# rolled_max 25, today (12+0.55*13)/25=0.766, mean 12+13/3.5=15.714,
+	# factor 0.766*20/15.714=0.975 -> 25*0.975=24.4 -> 24.
+	t.assert_eq(MoneySim.fish_price({"species_id": "fish_bluegill_t2", "length_cm": 20.0, "rolled": true}), 24,
+			"rolled sale price")
+	# Rolled guard: sell_fish prices the rolled fish and still refuses an empty creel.
+	var st := MoneySim.fresh_state(2000)
+	t.assert_true(not bool(MoneySim.sell_fish(st).get("ok", false)), "rolled sell guard on empty creel")
+	var rst := MoneySim.fresh_state(2000)
+	(rst.get("creel") as Array).append({"species_id": "fish_bluegill_t2", "length_cm": 20.0, "rolled": true})
+	var rs := MoneySim.sell_fish(rst)
+	t.assert_eq(int(rs.get("coins", -1)), 24, "rolled sell coins")
 
 
 func test_empty_creel_actions_refuse(t) -> void:
