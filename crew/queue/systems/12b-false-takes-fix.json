@@ -2,7 +2,7 @@
  "id": "false-takes-fix",
  "title": "Fix-up: False takes and auto-strike",
  "size": "S",
- "worker": "msi",
+ "worker": "any",
  "owns": [
   "game/scripts/features/false_takes.gd",
   "tests/test_feat_false_takes.gd"
