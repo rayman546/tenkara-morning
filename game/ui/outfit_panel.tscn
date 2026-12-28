@@ -30,10 +30,12 @@ layout_mode = 2
 [node name="TitleLabel" type="Label" parent="OutfitBox/VBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"DarkLabel"
 text = "Rin's Outfit Shop"
 
 [node name="CoinsLabel" type="Label" parent="OutfitBox/VBox/Header"]
 layout_mode = 2
+theme_type_variation = &"DarkLabel"
 text = "Coins: 0"
 
 [node name="CloseButton" type="Button" parent="OutfitBox/VBox/Header"]
@@ -43,11 +45,13 @@ text = "X"
 
 [node name="KeeperLine" type="Label" parent="OutfitBox/VBox"]
 layout_mode = 2
+theme_type_variation = &"DarkLabel"
 autowrap_mode = 3
 text = "Rin: \"Fine. Pick something. And yes, I'm looking at your hat.\""
 
 [node name="CatalogLabel" type="Label" parent="OutfitBox/VBox"]
 layout_mode = 2
+theme_type_variation = &"DarkLabel"
 text = "Racks"
 
 [node name="CatalogScroll" type="ScrollContainer" parent="OutfitBox/VBox"]
@@ -60,4 +64,5 @@ size_flags_horizontal = 3
 
 [node name="MessageLabel" type="Label" parent="OutfitBox/VBox"]
 layout_mode = 2
+theme_type_variation = &"DarkLabel"
 autowrap_mode = 3
