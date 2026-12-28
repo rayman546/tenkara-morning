@@ -2,7 +2,8 @@ extends RefCounted
 # False takes & auto strike (skeleton): pure static helpers over plain values
 # the caller owns; JSON-safe values only, no autoloads, no scene access.
 # The caller passes the rng (RandomNumberGenerator) and the bite style dict.
-# Placeholder constants; Topher tunes them in data/tuning.json.
+# Local placeholder constants (not sourced from data/tuning.json yet);
+# Topher tunes them or later sources them from that file.
 
 
 const FALSE_TAKE_DEFAULT_CHANCE := 0.35   # placeholder; Topher tunes
