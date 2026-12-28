@@ -1,5 +1,10 @@
 extends CanvasLayer
 
+# Catch records (skeleton): the catalog reads per-species counts and biggest
+# lengths from the save's feature store (no autoloads, no class_name).
+const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
+const CatchRecords := preload("res://game/scripts/features/catch_records.gd")
+
 @onready var _box: PanelContainer = $NotebookBox
 @onready var _tabs: TabContainer = $NotebookBox/VBox/Tabs
 @onready var _net_decor: TextureRect = $NotebookBox/VBox/Tabs/Gear/GearScroll/VBox/TopRow/NetDecor
@@ -334,7 +339,12 @@ func refresh() -> void:
 			for raw in g.get_species_list():
 				var sp := raw as Dictionary
 				var sid := str(sp.get("id", ""))
-				var caught: bool = j.has_caught(sid)
+				# Catch records (skeleton): a landed fish counts as caught even when
+				# it was abandoned before resolve_catch (idle/reset fish never reach
+				# the journal), so the records count alongside Journal.has_caught.
+				var recs: Dictionary = FeatureStore.section("records")
+				var n_caught := CatchRecords.count(recs, sid)
+				var caught: bool = n_caught > 0 or j.has_caught(sid)
 				var card := VBoxContainer.new()
 				card.name = sid
 				card.custom_minimum_size = Vector2(_catalog_card_width(), 118.0)
@@ -350,8 +360,15 @@ func refresh() -> void:
 				lbl.theme_type_variation = &"DarkLabel"
 				lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				if caught:
-					var rec: Dictionary = j.species_record(sid)
-					lbl.text = "%s (%.1f cm)" % [str(sp.get("name", "Fish")), float(rec.get("length_cm", 0.0))]
+					# Catch records (skeleton): count + biggest per species from
+					# the feature store; journal-only catches (old saves without
+					# records) fall back to the journal's single biggest.
+					if n_caught > 0:
+						lbl.text = "%s ×%d · biggest %.1f cm" % [
+								str(sp.get("name", "Fish")), n_caught, CatchRecords.biggest(recs, sid)]
+					else:
+						var rec: Dictionary = j.species_record(sid)
+						lbl.text = "%s (%.1f cm)" % [str(sp.get("name", "Fish")), float(rec.get("length_cm", 0.0))]
 					# Stock label suffix for the species' own water
 					# (docs/design/2026-12-16-stock-labels.md): nothing
 					# when the water has no label for it (trophies).
