@@ -329,14 +329,18 @@ func _physics_process(delta: float) -> void:
 	var ix := Input.get_axis("move_left", "move_right")
 	var iz := Input.get_axis("move_up", "move_down")
 	var world_dir := resolve_move_dir(Vector2(ix, iz), camera_yaw_rad)
+	if _fishing == null or not is_instance_valid(_fishing):
+		_fishing = get_tree().root.get_node_or_null("Fishing") if get_tree() != null else null
+	# R7 shadow: the angler's own shadow on a lane spooks it while the sun is
+	# out — the gate and falloff live in Fishing, so every frame just asks.
+	if _fishing != null:
+		_fishing.spook_shadow(position)
 	if absf(ix) > 0.01 or absf(iz) > 0.01:
 		is_moving = true
 		var sprint_pressed := Input.is_action_pressed("sprint")
 		# The live fishing state gates the boost: walking during CASTING / DRIFTING / FIGHTING
 		# must not sprint (area_base only disables physics during AIMING).
 		var fishing_state := "IDLE"
-		if _fishing == null or not is_instance_valid(_fishing):
-			_fishing = get_tree().root.get_node_or_null("Fishing") if get_tree() != null else null
 		if _fishing != null:
 			fishing_state = str(_fishing.get_state())
 		is_sprinting = _sprint_boost_applies(sprint_pressed, fishing_state)

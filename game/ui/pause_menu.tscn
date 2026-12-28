@@ -21,6 +21,7 @@ grow_vertical = 2
 
 [node name="VBox" type="VBoxContainer" parent="PauseBox"]
 layout_mode = 2
+theme_override_constants/separation = 0
 
 [node name="TitleLabel" type="Label" parent="PauseBox/VBox"]
 layout_mode = 2
@@ -38,6 +39,10 @@ text = "Save Game"
 [node name="RelaxedCastToggle" type="CheckButton" parent="PauseBox/VBox"]
 layout_mode = 2
 text = "Assist: Relaxed Cast"
+
+[node name="AutoStrikeToggle" type="CheckButton" parent="PauseBox/VBox"]
+layout_mode = 2
+text = "Assist: Auto Strike"
 
 [node name="MouseSteerToggle" type="CheckButton" parent="PauseBox/VBox"]
 layout_mode = 2

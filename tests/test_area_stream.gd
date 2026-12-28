@@ -59,8 +59,18 @@ func test_spring_and_autumn_palettes_differ(t) -> void:
 	t.assert_true(seasons.size() >= 2, "need >= 2 seasons")
 	if seasons.size() < 2:
 		return
-	var sp: Dictionary = seasons[0]
-	var au: Dictionary = seasons[1]
+	var sp: Dictionary = {}
+	var au: Dictionary = {}
+	for raw in seasons:
+		var rec := raw as Dictionary
+		match str(rec.get("id", "")):
+			"spring":
+				sp = rec
+			"autumn":
+				au = rec
+	t.assert_true(not sp.is_empty() and not au.is_empty(), "seasons must carry spring and autumn")
+	if sp.is_empty() or au.is_empty():
+		return
 	t.assert_true(sp.has("foliage_color") and au.has("foliage_color"), "seasons must have foliage_color")
 	t.assert_true(sp.get("sky_color") != au.get("sky_color"), "spring and autumn sky_color must differ")
 	t.assert_true(sp.get("foliage_color") != au.get("foliage_color"), "spring and autumn foliage_color must differ")

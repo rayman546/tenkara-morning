@@ -12,6 +12,17 @@
 			"foliage_color": [0.16, 0.38, 0.22]
 		},
 		{
+			"id": "summer",
+			"name": "Summer",
+			"sky_color": [0.46, 0.62, 0.78],
+			"ambient_color": [0.16, 0.24, 0.44],
+			"sun_color": [1.0, 0.76, 0.46],
+			"fog_color": [0.50, 0.58, 0.64],
+			"fog_density": 0.0015,
+			"bank_color": [0.32, 0.55, 0.22],
+			"foliage_color": [0.13, 0.40, 0.18]
+		},
+		{
 			"id": "autumn",
 			"name": "Autumn",
 			"sky_color": [0.72, 0.56, 0.46],
@@ -21,6 +32,17 @@
 			"fog_density": 0.0022,
 			"bank_color": [0.48, 0.42, 0.24],
 			"foliage_color": [0.68, 0.34, 0.14]
+		},
+		{
+			"id": "winter",
+			"name": "Winter",
+			"sky_color": [0.66, 0.70, 0.76],
+			"ambient_color": [0.18, 0.22, 0.40],
+			"sun_color": [0.92, 0.78, 0.60],
+			"fog_color": [0.68, 0.72, 0.78],
+			"fog_density": 0.0028,
+			"bank_color": [0.52, 0.54, 0.52],
+			"foliage_color": [0.34, 0.38, 0.34]
 		}
 	]
 }

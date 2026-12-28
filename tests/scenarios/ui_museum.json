@@ -1,0 +1,20 @@
+{
+  "scene": "res://game/scenes/town.tscn",
+  "steps": [
+    { "wait": 1.0 },
+    { "eval": "Creel.add({\"species_id\": \"fish_yamame_t2\", \"length_cm\": 36.5})" },
+    { "eval": "Creel.add({\"species_id\": \"fish_amago_t2\", \"length_cm\": 28.2})" },
+    { "eval": "Creel.add({\"species_id\": \"fish_crucian_t1\", \"length_cm\": 19.4})" },
+    { "eval": "Creel.add({\"species_id\": \"fish_char_trophy_t3\", \"length_cm\": 44.0})" },
+    { "eval": "Creel.add({\"species_id\": \"fish_ayu_t1\", \"length_cm\": 21.7})" },
+    { "eval": "Game.set(\"money\", 2450)" },
+    { "eval": "Town.call(\"_open_business\", {\"id\": \"museum\", \"title\": \"Cedar Town Museum — Dr. Kuroda\", \"panel\": \"res://game/ui/museum_panel.tscn\"})" },
+    { "wait": 0.3 },
+    { "eval": "Town.get_node(\"BusinessPanel_museum\")._state().merge({\"by_species\": {\"fish_char_trophy_t3\": {\"best_cm\": 41.2}, \"fish_yamame_t2\": {\"best_cm\": 34.0}, \"fish_carp_t3\": {\"best_cm\": 26.8}, \"fish_ayu_t1\": {\"best_cm\": 22.0}}})" },
+    { "eval": "Town.get_node(\"BusinessPanel_museum\").refresh()" },
+    { "eval": "Town.get_node(\"BusinessPanel_museum/MuseumBox/VBox/MessageScroll/MessageLabel\").set(\"text\", \"Donated Old Cedar Char at 44.0 cm for 120 coins. Dr. Kuroda logs the specimen into the ledger, adjusts the lamp over the display case, and notes that the river otter milestone is now only a few species away — bring a longer one next time and the exhibit will glow.\")" },
+    { "wait": 0.5 },
+    { "shot": "museum" },
+    { "eval": "Game.state_summary()" }
+  ]
+}

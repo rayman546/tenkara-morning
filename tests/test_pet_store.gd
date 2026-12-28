@@ -215,7 +215,7 @@ func test_pet_mouse_selection(t) -> void:
 			ren.pressed.emit()
 	t.assert_eq(str((state.get("pet_names", {}) as Dictionary).get("shiba_inu", "")), "Mochi",
 			"Rename targets the hovered pet")
-	var intro := panel.get_node_or_null("PetBox/VBox/Body/LeftCol/KeeperLine") as Label
+	var intro := panel.get_node_or_null("PetBox/VBox/Body/LeftCol/KeeperLineScroll/KeeperLine") as Label
 	t.assert_true(intro != null and intro.text.find("Corgi") >= 0,
 			"the keeper line introduces the animals by name")
 	panel.call("close")
@@ -379,7 +379,7 @@ func test_pet_pick_feedback(t) -> void:
 	if pick != null:
 		pick.pressed.emit()
 	t.assert_eq(str(state.get("active_pet", "")), "corgi", "the old active pet remains")
-	var msg := panel.get_node_or_null("PetBox/VBox/MessageLabel") as Label
+	var msg := panel.get_node_or_null("PetBox/VBox/MessageScroll/MessageLabel") as Label
 	t.assert_true(msg != null and msg.text.find("none") < 0,
 			"Pick on an unowned pet must not report 'Active pet: none'")
 	panel.free()
@@ -416,7 +416,7 @@ func test_pet_empty_rename(t) -> void:
 	var names: Variant = state.get("pet_names", {})
 	t.assert_true(not (names is Dictionary and (names as Dictionary).has("corgi")),
 			"an empty rename must not store a name override")
-	var msg := panel.get_node_or_null("PetBox/VBox/MessageLabel") as Label
+	var msg := panel.get_node_or_null("PetBox/VBox/MessageScroll/MessageLabel") as Label
 	t.assert_true(msg != null and msg.text.find("Nothing to rename") >= 0,
 			"an empty rename says 'Nothing to rename.'")
 	panel.free()

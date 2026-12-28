@@ -1,0 +1,20 @@
+{
+  "scene": "res://game/ui/loadout_panel.tscn",
+  "steps": [
+    {"wait": 0.5},
+    {"eval": "Game.set(\"money\", 400)"},
+    {"eval": "get_tree().root.get_node(\"LoadoutPanel\").Presets.save_preset(get_tree().root.get_node(\"LoadoutPanel\")._state(), 0, {\"rod_id\": \"rod_bamboo_t1\", \"line_id\": \"line_level_t1\", \"tippet_id\": \"tippet_4x_t1\", \"fly_or_bait_id\": \"fly_kebari_t1\"})"},
+    {"eval": "get_tree().root.get_node(\"LoadoutPanel\").Presets.save_preset(get_tree().root.get_node(\"LoadoutPanel\")._state(), 1, {\"rod_id\": \"rod_carbon_t2\", \"line_id\": \"line_braided_t2\", \"tippet_id\": \"tippet_3x_t2\", \"fly_or_bait_id\": \"fly_caddis_t2\"})"},
+    {"eval": "get_tree().root.get_node(\"LoadoutPanel\").Presets.save_preset(get_tree().root.get_node(\"LoadoutPanel\")._state(), 2, {\"rod_id\": \"rod_master_t3\", \"line_id\": \"line_level_45\", \"tippet_id\": \"tippet_2x_t3\", \"fly_or_bait_id\": \"fly_stonefly_nymph\"})"},
+    {"eval": "LoadoutPanel.open()"},
+    {"eval": "LoadoutPanel._set_msg(\"The old tackle box smells of cedar and river water. Three rigs are packed away: the bamboo for quiet water, the carbon for a longer reach, and the master rod for the day the fish grow wise. Set a fourth slot and the box will hold whatever you carry out that morning - no more counting knots on the bank, no more guessing which fly the mayflies want. Choose one, tie it on, and wade in before the sun clears the ridge.\")"},
+    {"wait": 0.4},
+    {"shot": "01_loadout"},
+    {"eval": "LoadoutPanel.move_selection(1)"},
+    {"wait": 0.2},
+    {"shot": "02_loadout_selected"},
+    {"eval": "LoadoutPanel.all_buttons().size()"},
+    {"eval": "LoadoutPanel.close()"},
+    {"eval": "LoadoutPanel.is_open()"}
+  ]
+}

@@ -115,13 +115,16 @@ func test_seasons_are_data(t) -> void:
 		clk.advance(day_len)
 	t.assert_eq(clk.season_id, "monsoon", "third fake season should be reachable from data")
 
-	# Shipped seasons data: exactly 2 seasons (spring, autumn) with look fields
+	# Shipped seasons data: exactly 4 seasons (spring, summer, autumn, winter)
+	# with look fields.
 	var seasons_dict: Dictionary = DataLoader.load_dict("res://data/seasons.json", ["seasons"])
 	var seasons_arr: Array = seasons_dict.get("seasons", [])
-	t.assert_eq(seasons_arr.size(), 2, "shipped seasons data carries exactly 2 seasons")
-	if seasons_arr.size() == 2:
-		t.assert_eq(str(seasons_arr[0].get("id", "")), "spring", "first shipped season is spring")
-		t.assert_eq(str(seasons_arr[1].get("id", "")), "autumn", "second shipped season is autumn")
+	t.assert_eq(seasons_arr.size(), 4, "shipped seasons data carries exactly 4 seasons")
+	if seasons_arr.size() == 4:
+		var shipped_ids := ["spring", "summer", "autumn", "winter"]
+		for i in range(4):
+			t.assert_eq(str((seasons_arr[i] as Dictionary).get("id", "")), shipped_ids[i],
+					"shipped season %d must be %s" % [i, shipped_ids[i]])
 		var rec: Dictionary = seasons_arr[0]
 		for key in ["sky_color", "ambient_color", "sun_color", "fog_color", "fog_density"]:
 			t.assert_true(rec.has(key), "season record carries the %s look field" % key)
@@ -136,9 +139,9 @@ func test_seasons_are_data(t) -> void:
 	# Living-world pacing: the season rolls once days_per_season days complete
 	t.assert_eq(days_per_season, 14, "Living-world tuning: 14 days per season")
 	clk.advance(day_len * float(days_per_season))
-	t.assert_eq(clk.season_id, "autumn", "season rolls once the first season of days completes")
+	t.assert_eq(clk.season_id, "summer", "season rolls once the first season of days completes")
 	clk.advance(day_len * float(days_per_season))
-	t.assert_eq(clk.season_id, "spring", "the second season wraps back to spring (2 shipped)")
+	t.assert_eq(clk.season_id, "autumn", "the cycle steps through the 4 shipped seasons")
 
 
 func test_area_loads_from_json(t) -> void:
