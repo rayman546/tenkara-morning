@@ -32,6 +32,30 @@ func _load_json(path: String) -> Variant:
 	return JSON.parse_string(f.get_as_text())
 
 
+func _expected_swim_count() -> int:
+	var m: Variant = _load_json("res://art/incoming/swim_gemini_2026-12-16/MAP.json")
+	if not (m is Dictionary):
+		return 0
+	var dict: Dictionary = m as Dictionary
+	var skip_set: Array[String] = []
+	var skip: Variant = dict.get("skip", [])
+	if skip is Array:
+		for s in skip as Array:
+			if s is String:
+				skip_set.append(s)
+	var n := 0
+	var gem: Variant = dict.get("gemini", {})
+	if gem is Dictionary:
+		for f in (gem as Dictionary).keys():
+			if not skip_set.has(f):
+				n += 1
+	var kit: Variant = dict.get("sprite_kit", {})
+	if kit is Dictionary:
+		for f in (kit as Dictionary).keys():
+			if not skip_set.has(f):
+				n += 1
+	return n
+
 func _swim_json_ids() -> Array[String]:
 	var out: Array[String] = []
 	var dir := DirAccess.open(SWIM_DIR)
@@ -79,7 +103,11 @@ func test_api_swim_data_for_every_swim_species(t) -> void:
 	if g == null:
 		return
 	var ids := _swim_json_ids()
-	t.assert_eq(ids.size(), 17, "expected 17 swim json files in game/assets/fish/swim/")
+	var expected_count := _expected_swim_count()
+	t.assert_true(expected_count > 0, "MAP.json must define swim species")
+	if expected_count > 0:
+		t.assert_eq(ids.size(), expected_count,
+				"swim json count must match the MAP.json entries")
 	for sid in ids:
 		t.assert_true(g.has_method("get_species_swim"), "Game.get_species_swim(species_id) is missing")
 		var spec: Variant = _load_json(SWIM_DIR + sid + "_swim.json")
