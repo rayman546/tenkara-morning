@@ -1,0 +1,8 @@
+{
+	"id": "line_shop",
+	"title": "Mio's Line Shop",
+	"keeper": "keeper_line",
+	"area_id": "town",
+	"panel": "shop",
+	"sells": ["line", "tippet"]
+}
