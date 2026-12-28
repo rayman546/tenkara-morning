@@ -1,0 +1,8 @@
+{
+	"id": "inn",
+	"title": "Fumi's Inn",
+	"keeper": "keeper_inn",
+	"area_id": "town",
+	"panel": "res://game/ui/inn_panel.tscn",
+	"sells": ["recipe"]
+}
