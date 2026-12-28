@@ -1,27 +1,28 @@
 {
- "id": "wire-insects",
- "title": "Net and flip rocks at the water",
- "size": "M",
- "worker": "tomato",
- "deps": [
-  "home-stations",
-  "bug-catching",
-  "rock-flipping"
- ],
- "owns": [
-  "game/scripts/area_base.gd",
-  "tests/test_wire_insects.gd"
- ],
- "context": [
-  "game/scripts/area_base.gd",
-  "game/scripts/features/bug_catching.gd",
-  "game/scripts/features/rock_flipping.gd"
- ],
- "brief": "In fishable areas, when nothing else is offering an E action and the angler is near water and not fishing: E swings the bug net or flips a rock (alternate by what is available) and the HUD says what was found. Store in FeatureStore.section('insects'). No new input actions.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
- "checks": [
-  "test:test_wire_insects.gd",
-  "suite"
- ],
- "review": true,
- "max_attempts": 3
+  "id": "wire-insects",
+  "title": "Net and flip rocks at the water",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "home-stations",
+    "bug-catching",
+    "rock-flipping",
+    "bug-catching-fix"
+  ],
+  "owns": [
+    "game/scripts/area_base.gd",
+    "tests/test_wire_insects.gd"
+  ],
+  "context": [
+    "game/scripts/area_base.gd",
+    "game/scripts/features/bug_catching.gd",
+    "game/scripts/features/rock_flipping.gd"
+  ],
+  "brief": "In fishable areas, when nothing else is offering an E action and the angler is near water and not fishing: E swings the bug net or flips a rock (alternate by what is available) and the HUD says what was found. Store in FeatureStore.section('insects'). No new input actions.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+  "checks": [
+    "test:test_wire_insects.gd",
+    "suite"
+  ],
+  "review": true,
+  "max_attempts": 3
 }

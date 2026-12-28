@@ -1,0 +1,23 @@
+{
+ "id": "bug-catching-fix",
+ "title": "Fix-up: Bug net: what flies where and when",
+ "size": "S",
+ "worker": "any",
+ "owns": [
+  "game/scripts/features/bug_catching.gd",
+  "tests/test_feat_bug_catching.gd",
+  "data/bug_spawns.json"
+ ],
+ "context": [
+  "tests/test_sfx.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- Remove the unused `data/bug_spawns.json` placeholder (or actually read it); it is dead data not requested by the brief.\n- Remove the unused `HATCHES_PATH` constant and unused `seen` array in `tests/test_feat_bug_catching.gd`.\n- Add a test asserting the RNG path actually selects among multiple candidates (e.g. multiple seeds/outcomes reach both `bwo` and `midge`) rather than only validating membership.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nWrite game/scripts/features/bug_catching.gd: pure static functions over a plain `state: Dictionary` passed in by the caller (JSON-safe values only; no autoloads, no scene access). Read data/insects.json and data/hatches.json. catch_flying(state, area_id, season_id, hour, rng) -> insect id or '' for insects with method net_drift; inventory counts in state. Tests go in tests/test_feat_bug_catching.gd, same form as tests/test_sfx.gd.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.\n\nReviewer's remaining points, all required:\n- data/bug_spawns.json is an unused placeholder: make bug_catching.gd actually read it (optional per-area spawn weights or extras, documented in a _doc key) and test that.\n- Remove the unused HATCHES_PATH constant and unused `seen` array in tests/test_feat_bug_catching.gd.\n- Add a test showing the rng really chooses among candidates: over several seeds both bwo and midge are reached.",
+ "checks": [
+  "test:test_feat_bug_catching.gd",
+  "exists:game/scripts/features/bug_catching.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/systems/bug-catching"
+}
