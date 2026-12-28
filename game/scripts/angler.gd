@@ -16,6 +16,9 @@ var facing: Vector2 = Vector2(0.0, 1.0)
 var radius: float = 0.4
 var colliders: Array = []
 var geo: AreaGeo = null
+## Cached Fishing autoload reference (resolved once in _physics_process): the
+## spook check must not re-resolve the node by string every frame.
+var _fishing: Node = null
 ## Current camera yaw in radians (set by AreaBase); input and sprite facing are relative to it.
 var camera_yaw_rad: float = 0.0
 ## Held-key latch: the camera yaw captured when a direction key was first pressed, so a key held
@@ -332,8 +335,10 @@ func _physics_process(delta: float) -> void:
 		# The live fishing state gates the boost: walking during CASTING / DRIFTING / FIGHTING
 		# must not sprint (area_base only disables physics during AIMING).
 		var fishing_state := "IDLE"
-		if get_tree() != null and get_tree().root.has_node("Fishing"):
-			fishing_state = str(get_tree().root.get_node("Fishing").get_state())
+		if _fishing == null or not is_instance_valid(_fishing):
+			_fishing = get_tree().root.get_node_or_null("Fishing") if get_tree() != null else null
+		if _fishing != null:
+			fishing_state = str(_fishing.get_state())
 		is_sprinting = _sprint_boost_applies(sprint_pressed, fishing_state)
 		var spd := effective_move_speed(is_sprinting, fishing_state)
 		if get_tree() != null and get_tree().root.has_node("Modifiers"):
@@ -342,9 +347,10 @@ func _physics_process(delta: float) -> void:
 		if not colliders.is_empty():
 			position = resolve_collisions(position, radius, colliders)
 		_update_wading()
-		# R7 spooking: running/wading near a lane lowers its bite chance for ~11 s.
-		if get_tree() != null and get_tree().root.has_node("Fishing"):
-			get_tree().root.get_node("Fishing").spook_from_motion(position, is_sprinting, is_wading)
+		# R7 spooking: running/wading near a lane lowers its bite chance for ~11 s
+		# (motion branch only: never called while standing still).
+		if _fishing != null:
+			_fishing.spook_from_motion(position, is_sprinting, is_wading)
 		set_facing(world_dir)
 		if is_wading:
 			play("wade")
