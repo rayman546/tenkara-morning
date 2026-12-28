@@ -1,0 +1,15 @@
+{
+	"default_style": "sharp_tap",
+	"styles": {
+		"slow_draw": 0.8,
+		"sharp_tap": 1.2,
+		"violent_pull": 0.5,
+		"sip": 2.0
+	},
+	"species": {
+		"fish_iwana_t1": "sharp_tap",
+		"fish_carp_t3": "violent_pull",
+		"fish_minnow_t1": "sip",
+		"fish_koi_trophy_t4": "slow_draw"
+	}
+}
