@@ -236,18 +236,36 @@ func _on_buy_pressed(pet_id: String) -> void:
 	refresh()
 
 
+## Pick the selected pet. Only an owned pet can become active; picking an
+## unowned/locked pet leaves the old active pet in place and the message says
+## so (it must never claim the active pet is gone).
 func _on_pick_pressed() -> void:
 	var pet_id := _selected_pet_id()
 	var active := Pets.set_active(_state(), pet_id)
+	var msg := ""
+	if active != "":
+		msg = "Active pet: %s" % _display_name(_state(), active)
+	elif pet_id == "":
+		msg = "Nothing selected."
+	else:
+		var cur := str(_state().get("active_pet", ""))
+		msg = "%s is not owned — active pet stays %s." % [_display_name(_state(), pet_id),
+				_display_name(_state(), cur) if cur != "" else "none"]
 	if _msg_label != null:
-		_msg_label.text = "Active pet: %s" % (_display_name(_state(), active) if active != "" else "none")
+		_msg_label.text = msg
 	refresh()
 	PetFollower.refresh(get_parent())
 
 
+## Rename the selected pet. An empty field never reaches Pets.rename (it would
+## store an empty override) and reports "Nothing to rename.".
 func _on_rename_pressed() -> void:
 	var pet_id := _selected_pet_id()
 	var name := _rename_field.text.strip_edges() if _rename_field != null else ""
+	if name == "":
+		if _msg_label != null:
+			_msg_label.text = "Nothing to rename."
+		return
 	var got := Pets.rename(_state(), pet_id, name)
 	if _msg_label != null:
 		_msg_label.text = "Renamed to %s." % got if got != "" else "Nothing to rename."

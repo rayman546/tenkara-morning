@@ -265,6 +265,164 @@ func test_pet_museum_unlock(t) -> void:
 	store.call("clear")
 
 
+## 4d) The real business path: keeper npc shop_role -> business record ->
+## AreaBase._open_business instances the pet panel scene and opens it, and the
+## panel title comes from the record (not a bare panel.open call).
+func test_pet_panel_via_area_business_path(t) -> void:
+	var npc := _json(t, "res://data/npc/keeper_pets.json")
+	if npc.is_empty():
+		return
+	var role := str(npc.get("shop_role", ""))
+	t.assert_true(role != "", "keeper npc carries a shop_role")
+	var bs := load(BIZ_SCRIPT) as GDScript
+	var biz: Dictionary = bs.new().call("for_id", role)
+	t.assert_true(not biz.is_empty(), "shop_role resolves to a business record")
+	t.assert_eq(str(biz.get("panel", "")), PANEL_SCENE, "the business panel is the pet panel scene")
+	var area := AreaBase.new()
+	area.area_id = "no_such_pet_fixture_area"  # _ready fails fast (engine error, not a failure)
+	_root().add_child(area)
+	area.call("_open_business", biz)
+	var panel := area.get_node_or_null("BusinessPanel_pet_store") as Node
+	t.assert_true(panel != null, "_open_business instances the pet panel")
+	if panel == null:
+		area.free()
+		return
+	t.assert_true(panel.has_method("open") and panel.has_method("close") and panel.has_method("is_open"),
+			"the pet panel honours the business panel contract")
+	t.assert_true(bool(panel.call("is_open")), "the business path opens the panel")
+	var title := panel.get_node_or_null("PetBox/VBox/Header/TitleLabel") as Label
+	t.assert_true(title != null and title.text == str(biz.get("title", "")),
+			"the panel title comes from the business record")
+	area.call("_close_biz_panels")
+	t.assert_true(not bool(panel.call("is_open")), "the business path closes the panel")
+	area.free()
+
+
+## 4e) Keyboard: move_up/move_down move the selection, ui_accept presses the
+## selected row, ui_cancel closes the panel (the engine's input dispatch path).
+func test_pet_keyboard(t) -> void:
+	var store: RefCounted = load(STORE_SCRIPT).new()
+	store.call("clear")
+	var state: Dictionary = store.call("section", "pets")
+	var game := _autoload("Game")
+	if game != null:
+		game.money = 500
+	var scene := load(PANEL_SCENE) as PackedScene
+	var panel := scene.instantiate()
+	_root().add_child(panel)
+	panel.call("open", "pet_store")
+	var list := panel.get_node_or_null("PetBox/VBox/Body/LeftCol/PetScroll/PetList")
+	t.assert_true(list != null and list.get_child_count() >= 2, "PetList must list several pets")
+	if list == null or list.get_child_count() < 2:
+		panel.free()
+		store.call("clear")
+		return
+	var first := list.get_child(0) as Button
+	var second := list.get_child(1) as Button
+	_dispatch(panel, "move_down")
+	t.assert_true(second.modulate.r > first.modulate.r, "move_down selects the second row")
+	_dispatch(panel, "move_up")
+	t.assert_true(first.modulate.r > second.modulate.r, "move_up selects the first row")
+	_dispatch(panel, "ui_accept")
+	t.assert_true((state.get("pets", []) as Array).has("corgi"), "ui_accept buys the selected row")
+	_dispatch(panel, "ui_cancel")
+	t.assert_true(not bool(panel.call("is_open")), "ui_cancel closes the panel")
+	panel.free()
+	store.call("clear")
+
+
+## Dispatch one action through the panel's _unhandled_input (the engine path).
+func _dispatch(p: Node, action: String) -> void:
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = true
+	p.call("_unhandled_input", ev)
+
+
+## 4f) Pick feedback: choosing an unowned/locked pet while another is active
+## keeps the old active pet and the message says so, never "Active pet: none".
+func test_pet_pick_feedback(t) -> void:
+	var store: RefCounted = load(STORE_SCRIPT).new()
+	store.call("clear")
+	var state: Dictionary = store.call("section", "pets")
+	var game := _autoload("Game")
+	if game != null:
+		game.money = 500
+	var scene := load(PANEL_SCENE) as PackedScene
+	var panel := scene.instantiate()
+	_root().add_child(panel)
+	panel.call("open", "pet_store")
+	var list := panel.get_node_or_null("PetBox/VBox/Body/LeftCol/PetScroll/PetList")
+	var corgi_btn: Button = null
+	var tanuki_btn: Button = null
+	if list != null:
+		for ch in list.get_children():
+			var btn := ch as Button
+			if btn == null:
+				continue
+			if str(btn.get_meta("pet_id", "")) == "corgi":
+				corgi_btn = btn
+			elif str(btn.get_meta("pet_id", "")) == "tanuki":
+				tanuki_btn = btn
+	t.assert_true(corgi_btn != null and tanuki_btn != null, "PetList must list corgi and tanuki")
+	if corgi_btn == null or tanuki_btn == null:
+		panel.free()
+		store.call("clear")
+		return
+	corgi_btn.pressed.emit()
+	var pick := panel.get_node_or_null("PetBox/VBox/Body/RightCol/PickButton") as Button
+	t.assert_true(pick != null, "PickButton must exist")
+	if pick != null:
+		pick.pressed.emit()
+	t.assert_eq(str(state.get("active_pet", "")), "corgi", "corgi is the active pet")
+	tanuki_btn.pressed.emit()  # selects the locked, unowned row
+	if pick != null:
+		pick.pressed.emit()
+	t.assert_eq(str(state.get("active_pet", "")), "corgi", "the old active pet remains")
+	var msg := panel.get_node_or_null("PetBox/VBox/MessageLabel") as Label
+	t.assert_true(msg != null and msg.text.find("none") < 0,
+			"Pick on an unowned pet must not report 'Active pet: none'")
+	panel.free()
+	store.call("clear")
+
+
+## 4g) An empty rename must not store a name override and says "Nothing to rename.".
+func test_pet_empty_rename(t) -> void:
+	var store: RefCounted = load(STORE_SCRIPT).new()
+	store.call("clear")
+	var state: Dictionary = store.call("section", "pets")
+	var game := _autoload("Game")
+	if game != null:
+		game.money = 500
+	var scene := load(PANEL_SCENE) as PackedScene
+	var panel := scene.instantiate()
+	_root().add_child(panel)
+	panel.call("open", "pet_store")
+	var list := panel.get_node_or_null("PetBox/VBox/Body/LeftCol/PetScroll/PetList")
+	var corgi_btn: Button = null
+	if list != null:
+		for ch in list.get_children():
+			var btn := ch as Button
+			if btn != null and str(btn.get_meta("pet_id", "")) == "corgi":
+				corgi_btn = btn
+	if corgi_btn != null:
+		corgi_btn.pressed.emit()
+	var field := panel.get_node_or_null("PetBox/VBox/Body/RightCol/RenameField") as LineEdit
+	var ren := panel.get_node_or_null("PetBox/VBox/Body/RightCol/RenameButton") as Button
+	if field != null:
+		field.text = "   "
+	if ren != null:
+		ren.pressed.emit()
+	var names: Variant = state.get("pet_names", {})
+	t.assert_true(not (names is Dictionary and (names as Dictionary).has("corgi")),
+			"an empty rename must not store a name override")
+	var msg := panel.get_node_or_null("PetBox/VBox/MessageLabel") as Label
+	t.assert_true(msg != null and msg.text.find("Nothing to rename") >= 0,
+			"an empty rename says 'Nothing to rename.'")
+	panel.free()
+	store.call("clear")
+
+
 ## 5) pet_follower.spawn(): a named marker near the angler when a pet is active,
 ## nothing when no pet is active, and step() pulls the marker toward the target.
 func test_pet_follower(t) -> void:
