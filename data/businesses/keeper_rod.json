@@ -1,0 +1,8 @@
+{
+	"id": "rod_shop",
+	"title": "Tetsu's Rod Shop",
+	"keeper": "keeper_rod",
+	"area_id": "town",
+	"panel": "shop",
+	"sells": ["rod"]
+}
