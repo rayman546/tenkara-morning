@@ -1,0 +1,14 @@
+{
+  "pieces": [
+    {"id": "hat_straw_t1", "slot": "hat", "price": 120, "colour": "straw"},
+    {"id": "hat_copper_t2", "slot": "hat", "price": 350, "colour": "copper"},
+    {"id": "hat_fisherman_t3", "slot": "hat", "price": 900, "colour": "faded"},
+    {"id": "vest_linen_t1", "slot": "vest", "price": 210, "colour": "linen"},
+    {"id": "vest_wool_t2", "slot": "vest", "price": 480, "colour": "wool"},
+    {"id": "vest_knit_t3", "slot": "vest", "price": 1100, "colour": "knit"},
+    {"id": "shirt_cotton_t1", "slot": "shirt", "price": 160, "colour": "cotton"},
+    {"id": "shirt_silk_t2", "slot": "shirt", "price": 620, "colour": "silk"},
+    {"id": "pants_coffee_t1", "slot": "pants", "price": 240, "colour": "coffee"},
+    {"id": "pants_river_t2", "slot": "pants", "price": 510, "colour": "river"}
+  ]
+}
