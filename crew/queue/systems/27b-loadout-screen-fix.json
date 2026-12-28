@@ -1,0 +1,28 @@
+{
+  "id": "loadout-screen-fix",
+  "title": "Fix-up: Tackle box loadouts",
+  "size": "M",
+  "worker": "any",
+  "owns": [
+    "game/ui/loadout_panel.gd",
+    "game/ui/loadout_panel.tscn",
+    "tests/test_loadout_screen.gd"
+  ],
+  "context": [
+    "game/ui/shop_panel.gd",
+    "game/scripts/features/loadouts.gd",
+    "game/scripts/game.gd"
+  ],
+  "brief": "The reviewer asked for these changes:\n- `game/ui/loadout_panel.tscn`: `TitleLabel` and `MessageLabel` use the default light `Label` colour (cream `#F5EDD9`) on the light `NotebookPanel` paper (`#D3B898`), while every existing notebook label sets `theme_type_variation = &\"DarkLabel\"`. The title and all save/apply/error feedback are effectively unreadable; set `DarkLabel` on both (or use a dark panel variation).\n- `MessageLabel` has no `autowrap_mode`: long failure/missing-item lines stretch the panel to 675\u2013766 px at 800\u00d7600 instead of wrapping (measured after layout). Set `autowrap_mode = 3` as `shop_panel.tscn` does.\n- Slot buttons and Close keep default `focus_mode`. After a mouse click the clicked Button owns focus, so `ui_accept` can activate that focused button rather than the W/S-highlighted selection. Set `focus_mode = Control.FOCUS_NONE` on the generated slot buttons (and CloseButton) so the panel's selection/handler is the single keyboard path.\n- `tests/test_loadout_screen.gd`: `test_fits_800x600` checks only an empty, immediately-read box and never settles layout, so it misses the overflow above. Drive the engine sort like `tests/test_ui_fit.gd` and assert populated slots, a failure message, and the Close button stay inside 800\u00d7600. Also remove the dead `_slot_button(p, 0)` line in `test_save_current_then_apply_slot`.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nA plain screen game/ui/loadout_panel.tscn with open(id), close(), is_open(), usable by mouse and keyboard, fitting 800x600, using the existing UI theme. State lives in FeatureStore.section(...). Save the current rod, line, tippet and fly into up to 4 slots and apply a slot with Game.equip_item.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.",
+  "checks": [
+    "test:test_loadout_screen.gd",
+    "exists:game/ui/loadout_panel.tscn"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "deps": [
+    "home-stations",
+    "loadouts"
+  ],
+  "base_branch": "crew/systems/loadout-screen"
+}
