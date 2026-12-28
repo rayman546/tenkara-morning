@@ -203,6 +203,9 @@ func refresh() -> void:
 		var btn := Button.new()
 		btn.text = _slot_label(slot, p)
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		# Keyboard path only: a click must not leave a button focused, or
+		# ui_accept would fire that stale button instead of _sel.
+		btn.focus_mode = Control.FOCUS_NONE
 		btn.set_meta("slot", slot)
 		btn.pressed.connect(press_slot.bind(slot))
 		btn.mouse_entered.connect(func() -> void:

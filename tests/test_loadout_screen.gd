@@ -98,7 +98,6 @@ func test_save_current_then_apply_slot(t) -> void:
 	# A fourth slot saves too; slots beyond MAX_PRESETS are refused.
 	_slot_button(p, 3).pressed.emit()
 	t.assert_true(not Presets.get_preset(sec, 3).is_empty(), "slot 3 saves")
-	_slot_button(p, 0)  # sanity: out-of-range press goes through press_slot
 	p.call("press_slot", 4)
 	t.assert_true(Presets.get_preset(sec, 4).is_empty(), "slot 4 is out of range")
 	p.call("close")
@@ -227,21 +226,78 @@ func test_keyboard_navigation(t) -> void:
 
 func test_fits_800x600(t) -> void:
 	# Window sizing follows tests/test_ui_fit.gd: root is the Window; set the
-	# size, then read the viewport's visible rect.
+	# size, then read the viewport's visible rect. Layout settling drives the
+	# engine's real sort (no hand-written geometry), so the populated slot rows,
+	# the failure message and Close are measured as the engine lays them out.
 	var win := _root() as Window
 	var saved_size := win.size
 	win.size = Vector2i(800, 600)
+	var g := _game()
+	if g == null:
+		t.assert_true(false, "Game autoload missing")
+		win.size = saved_size
+		return
+	# Populate before measuring: wide slot rows plus an unowned rod so the
+	# failure line is a real, long message.
+	var sec := FeatureStore.section("unit_fit")
+	var reg := _root().get_node("Registry")
+	var rods: Array = reg.call("items_of_type", "rod")
+	var target := str((rods[0] as Dictionary).get("id", ""))
+	var owned_snapshot: Array = (g.owned_items as Array).duplicate()
+	g.owned_items.erase(target)
+	for slot in Presets.MAX_PRESETS:
+		Presets.save_preset(sec, slot, {
+			"rod_id": target, "line_id": "line_level_t1",
+			"tippet_id": "tippet_4x_t1", "fly_or_bait_id": "fly_kebari_t1",
+		})
 	var p := _make_panel()
 	p.call("open", "unit_fit")
-	var vp := p.get_viewport()
-	var vs := vp.get_visible_rect().size
+	p.call("press_slot", 0)  # refused: long "missing" failure message
+	_settle(p, win)
+	var vp := p.get_viewport().get_visible_rect()
 	var box := p.get_node("LoadoutBox") as Control
 	t.assert_true(box != null, "LoadoutBox present")
-	t.assert_true(box.size.x <= vs.x and box.size.y <= vs.y, "box fits the viewport")
+	t.assert_true(_inside(box.get_global_rect(), vp), "box inside the viewport at 800x600")
 	t.assert_true(box.size.x <= 800.0 and box.size.y <= 600.0, "box stays within 800x600")
-	var gr := box.get_global_rect()
-	t.assert_true(gr.position.x >= 0.0 and gr.position.y >= 0.0
-			and gr.end.x <= vs.x and gr.end.y <= vs.y, "box inside the window")
+	for btn in p.call("all_buttons"):
+		var b := btn as Control
+		t.assert_true(_inside(b.get_global_rect(), vp),
+				"button rect %s inside the viewport at 800x600" % str(b.get_global_rect()))
+	var msg := p.get_node("LoadoutBox/VBox/MessageLabel") as Label
+	t.assert_true(msg.text.begins_with("Cannot apply slot 1: missing %s." % target),
+			"failure message present: %s" % msg.text)
+	t.assert_true(_inside(msg.get_global_rect(), vp), "message label inside the viewport")
 	p.call("close")
 	_drop(p)
+	g.owned_items.assign(owned_snapshot)
+	FeatureStore.clear()
 	win.size = saved_size
+
+
+## Refresh the minimum-size cache of every autowrap Label under node with the
+## engine's own update_minimum_size() (SORT_CHILDREN does not re-measure text).
+func _refresh_autowrap_min(node: Node) -> void:
+	if node is Label and (node as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
+		node.call("update_minimum_size")
+	for c in node.get_children():
+		_refresh_autowrap_min(c)
+
+
+## Drive the engine's real layout at window size (recipe from
+## tests/test_ui_fit.gd): propagate the sort, refresh autowrap minimums, then
+## nudge the window by a pixel and back so anchored sizes re-resolve.
+func _settle(p: CanvasLayer, win: Window) -> void:
+	for _i in range(4):
+		p.propagate_notification(Container.NOTIFICATION_SORT_CHILDREN)
+		_refresh_autowrap_min(p)
+	win.size = win.size + Vector2i(1, 1)
+	win.size = Vector2i(800, 600)
+	p.propagate_notification(Container.NOTIFICATION_SORT_CHILDREN)
+	_refresh_autowrap_min(p)
+	p.propagate_notification(Container.NOTIFICATION_SORT_CHILDREN)
+
+
+## inner fully inside outer.
+func _inside(inner: Rect2, outer: Rect2) -> bool:
+	return inner.position.x >= outer.position.x and inner.position.y >= outer.position.y \
+			and inner.end.x <= outer.end.x and inner.end.y <= outer.end.y

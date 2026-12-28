@@ -30,10 +30,12 @@ layout_mode = 2
 [node name="TitleLabel" type="Label" parent="LoadoutBox/VBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_type_variation = &"DarkLabel"
 text = "Tackle Box"
 
 [node name="CloseButton" type="Button" parent="LoadoutBox/VBox/Header"]
 layout_mode = 2
+focus_mode = 0
 text = "Close"
 
 [node name="SlotList" type="VBoxContainer" parent="LoadoutBox/VBox"]
@@ -43,4 +45,6 @@ theme_override_constants/separation = 6
 
 [node name="MessageLabel" type="Label" parent="LoadoutBox/VBox"]
 layout_mode = 2
+theme_type_variation = &"DarkLabel"
+autowrap_mode = 3
 text = ""
