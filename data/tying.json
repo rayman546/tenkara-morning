@@ -1,0 +1,28 @@
+{
+	"recipes": [
+		{
+			"fly": "fly_kebari_t1",
+			"cost": {"caddis": 1, "midge": 1}
+		},
+		{
+			"fly": "fly_futsuu_kebari",
+			"cost": {"bwo": 1, "midge": 1}
+		},
+		{
+			"fly": "fly_bwo_t1",
+			"cost": {"bwo": 2}
+		},
+		{
+			"fly": "fly_caddis_t2",
+			"cost": {"caddis": 2, "mayfly": 1}
+		},
+		{
+			"fly": "fly_stonefly_nymph",
+			"cost": {"stonefly": 1, "mayfly": 1}
+		},
+		{
+			"fly": "fly_damselfly_t2",
+			"cost": {"damselfly": 1, "mayfly": 1}
+		}
+	]
+}
