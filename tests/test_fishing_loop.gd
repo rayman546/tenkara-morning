@@ -1,5 +1,7 @@
 extends RefCounted
 
+const BiteStyles := preload("res://game/scripts/features/bite_styles.gd")
+
 
 func _autoload(node_name: String) -> Node:
 	var r := (Engine.get_main_loop() as SceneTree).root
@@ -56,7 +58,9 @@ func test_late_strike_misses(t) -> void:
 	if not _cast_to_boulder_pocket(f, t):
 		return
 	f.trigger_rise("fish_iwana_t1", false)
-	f.advance_time(0.75)
+	# Iwana has a 1.2 s species bite window (data/bite_styles.json); a late
+	# strike must advance past the window, read from BiteStyles.window_for.
+	f.advance_time(BiteStyles.window_for("fish_iwana_t1", 0.6) + 0.5)
 	var did_hook: bool = f.strike()
 
 	f.escaped.disconnect(on_esc)
