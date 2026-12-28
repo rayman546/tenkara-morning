@@ -1,32 +1,33 @@
 {
- "id": "systems-notes",
- "title": "Write up the new systems",
- "size": "M",
- "worker": "tomato",
- "deps": [
-  "museum-screen",
-  "inn-screen",
-  "kitchen-screen",
-  "tying-screen",
-  "loadout-screen",
-  "pet-store",
-  "outfit-shop",
-  "wardrobe",
-  "wire-spooking"
- ],
- "owns": [
-  "docs/design/2026-12-27-systems-skeletons.md"
- ],
- "context": [
-  "MASTER.md",
-  "data/npc/shopkeeper.json"
- ],
- "brief": "Plain-language page for Topher: each system built, how to reach it in play, which placeholder names, lines and numbers Topher should edit and in which file, and what is known to be missing. Describe only what the code really does.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses. Read the files in data/businesses and game/scripts/features.",
- "checks": [
-  "words:docs/design/2026-12-27-systems-skeletons.md:200-900",
-  "contains:docs/design/2026-12-27-systems-skeletons.md:Fumi"
- ],
- "review": true,
- "max_attempts": 3,
- "kind": "doc"
+  "id": "systems-notes",
+  "title": "Write up the new systems",
+  "size": "M",
+  "worker": "tomato",
+  "deps": [
+    "museum-screen",
+    "inn-screen",
+    "kitchen-screen",
+    "tying-screen",
+    "loadout-screen",
+    "pet-store",
+    "outfit-shop",
+    "wardrobe",
+    "wire-spooking",
+    "museum-screen-fix"
+  ],
+  "owns": [
+    "docs/design/2026-12-27-systems-skeletons.md"
+  ],
+  "context": [
+    "MASTER.md",
+    "data/npc/shopkeeper.json"
+  ],
+  "brief": "Plain-language page for Topher: each system built, how to reach it in play, which placeholder names, lines and numbers Topher should edit and in which file, and what is known to be missing. Describe only what the code really does.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses. Read the files in data/businesses and game/scripts/features.",
+  "checks": [
+    "words:docs/design/2026-12-27-systems-skeletons.md:200-900",
+    "contains:docs/design/2026-12-27-systems-skeletons.md:Fumi"
+  ],
+  "review": true,
+  "max_attempts": 3,
+  "kind": "doc"
 }

@@ -1,7 +1,7 @@
 {
  "id": "recipes",
  "title": "Recipes and cooking rules",
- "size": "S",
+ "size": "M",
  "worker": "msi",
  "deps": [],
  "owns": [
