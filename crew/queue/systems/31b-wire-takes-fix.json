@@ -1,0 +1,29 @@
+{
+ "id": "wire-takes-fix",
+ "title": "Fix-up: Species bite styles in fishing",
+ "size": "L",
+ "worker": "tomato",
+ "owns": [
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/fishing/bite.gd",
+  "tests/test_wire_takes.gd"
+ ],
+ "context": [
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/fishing/bite.gd",
+  "DESIGN.md"
+ ],
+ "brief": "The reviewer asked for these changes:\nafter review fixes: check failed: out=$(godot --headless --path . -s tests/run_tests.gd 2>&1); echo \"$out\" | grep -qE '^[0-9]+ passed, 0 failed' && ! echo \"$out\" | grep -q 'SCRIPT ERROR'\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nUse bite_styles for the strike window and false_takes for fake-outs; a failed strike always shows why. Auto-strike only when the existing assists dictionary has auto_strike true (default off). Existing bite-window modifiers still apply.\n\nRules: skeleton quality (works once, saves, tested); all names, lines and prices are placeholders. No new autoloads, no class_name (use preload), never touch project.godot. Test first and use the call path the game really uses.\n\nA reviewer requires these changes to the partial work:\n- False takes are only rolled in the `shadows == null` branch of `advance_time`; the real shadowed-water path `_shadow_bite_decision` (used in areas with `fish_shadows: true`, e.g. reed_marsh) calls `trigger_rise` without rolling, so fake-outs never happen there. Roll in both natural-bite branches (or centralize) and add a shadowed-area test.\n- `trigger_rise` treats `BiteStyles.window_for` as a ratio to the default style instead of the style's window in seconds (helper contract: base is fallback only). Sip becomes 1.0s instead of 2.0s and violent_pull 0.25s instead of 0.5s; the test asserts the ratio rather than the module contract. Use the returned style window directly, then apply matched-fly and Modifiers.\n- Auto-strike clamps `auto_strike_delay` to `win * 0.6`, making the helper's random 0.8\u20132.5s delay effectively constant for most windows (dead range). Preserve the delay range or scale/clamp near the window end instead.\n- Minor: `roll_false_take({}, _rng)` bypasses the style dict/per-style `false_take_chance`; pass the style data or document default-only chance. Also `strike()` returns false silently when not `RISING` if \"always shows why\" covers that case.\n\nAfter those edits the FULL suite failed (it is green without your changes: 1026 passed, 0 failed). Run the full suite, read every FAIL and SCRIPT ERROR line, and fix the cause in the code, not by weakening tests.",
+ "checks": [
+  "test:test_wire_takes.gd",
+  "suite"
+ ],
+ "review": true,
+ "max_attempts": 4,
+ "deps": [
+  "wire-catch-records",
+  "bite-styles",
+  "false-takes"
+ ],
+ "base_branch": "crew/systems/wire-takes"
+}
