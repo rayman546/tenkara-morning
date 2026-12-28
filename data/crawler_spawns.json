@@ -1,0 +1,8 @@
+{
+	"crawlers": [
+		{ "insect": "stonefly", "weight": 5.0, "areas": ["stream2"], "seasons": [] },
+		{ "insect": "caddis", "weight": 2.0, "areas": ["stream2"], "seasons": ["autumn"] },
+		{ "insect": "mayfly", "weight": 1.0, "areas": ["stream2"], "seasons": ["autumn"] },
+		{ "insect": "bwo", "weight": 1.0, "areas": [], "seasons": ["spring"] }
+	]
+}
