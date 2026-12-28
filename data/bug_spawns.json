@@ -1,0 +1,4 @@
+{
+	"_note": "Placeholder. bug_catching.gd derives spawns from data/hatches.json + data/insects.json only; this file is reserved for future per-insect spawn weighting and is currently unused.",
+	"weights": {}
+}
