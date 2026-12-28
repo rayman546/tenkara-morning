@@ -33,6 +33,9 @@ var _sells: Array[String] = []
 ## True while the panel shows a business record (open_business / open_mode
 ## routing); legacy open_mode() resets it so "full"/"tackle" stay unfiltered.
 var _in_business := false
+## Scaled-down catalog icons (ui_shop review: a 128 px icon overrode the 72 px
+## row minimum and made every row ~140 px tall, overflowing the 800x600 fit).
+var _row_icons: Dictionary = {}
 
 
 ## The Businesses data helper (data/businesses folder-scan records).
@@ -307,7 +310,9 @@ func refresh() -> void:
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			btn.expand_icon = false
 			btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			btn.icon = g.get_item_texture(iid)
+			var itex: Texture2D = g.get_item_texture(iid)
+			itex = _compact_icon(itex)
+			btn.icon = itex
 			# Button text does not wrap and clips at the scroll edge on narrow
 			# viewports (prices vanish); an autowrapping Label child placed right
 			# of the icon keeps every row fully readable (ui_shop pass, 800x600).
@@ -316,12 +321,13 @@ func refresh() -> void:
 			row_label.theme_type_variation = &"DarkLabel"
 			row_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			row_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-			var itex: Texture2D = btn.icon
 			row_label.offset_left = (itex.get_size().x if itex != null else 0.0) + 34.0
 			row_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			row_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			btn.add_child(row_label)
 			btn.custom_minimum_size = Vector2(0, 72)
+			# With the icon capped at 48 px the 72 px minimum is the real row
+			# height again, so the catalog column stays inside the 800x600 fit.
 			btn.set_meta("item_id", iid)
 			btn.disabled = owned
 			var captured_idx := btn_idx
@@ -361,7 +367,11 @@ func _update_preview() -> void:
 	var tex: Texture2D = g.get_item_texture(iid)
 	_preview_icon.texture = tex
 	if tex != null:
-		_preview_icon.custom_minimum_size = tex.get_size() * 2.0
+		# Cap the preview icon's minimum (a 128 px texture x2 = 256 px alone
+		# blew the PreviewPanel minimum past the 800x600 panel fit).
+		var ts := tex.get_size()
+		var k := minf(160.0 / maxf(ts.x, ts.y), 2.0)
+		_preview_icon.custom_minimum_size = ts * k
 	var owned: bool = g.owned_items.has(iid)
 	_preview_name.text = str(item.get("name", ""))
 	_preview_meta.text = "Tier %d · %s" % [
@@ -443,6 +453,30 @@ func _fit_box() -> void:
 	_panel.offset_top = -h * 0.5
 	_panel.offset_right = w * 0.5
 	_panel.offset_bottom = h * 0.5
+
+
+## A catalog icon scaled to at most 48 px tall (cached per texture), so the
+## row's 72 px custom minimum is not overridden by a 128 px icon (the 800x600
+## review fix: rows were ~140 px tall and the VBox overflowed the panel).
+func _compact_icon(tex: Texture2D) -> Texture2D:
+	if tex == null:
+		return null
+	var cached: Texture2D = _row_icons.get(tex.get_rid())
+	if cached != null:
+		return cached
+	var sz := tex.get_size()
+	if sz.y <= 48.0:
+		_row_icons[tex.get_rid()] = tex
+		return tex
+	var img := tex.get_image()
+	if img == null:
+		_row_icons[tex.get_rid()] = tex
+		return tex
+	var s := 48.0 / sz.y
+	img.resize(int(round(sz.x * s)), 48)
+	var scaled := ImageTexture.create_from_image(img)
+	_row_icons[tex.get_rid()] = scaled
+	return scaled
 
 
 ## Sell-only height: the compact slab, taller while the creel icons row is
