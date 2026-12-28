@@ -1,0 +1,20 @@
+{
+	"tier_coins": {
+		"1": 12,
+		"2": 40,
+		"3": 120,
+		"4": 300
+	},
+	"milestones": [
+		{ "species_count": 3, "pet": "tanuki" },
+		{ "species_count": 6, "pet": "cormorant" },
+		{ "species_count": 10, "pet": "snow_monkey" },
+		{ "species_count": 15, "pet": "giant_salamander" },
+		{ "species_count": 20, "pet": "river_otter" }
+	],
+	"messages": {
+		"accepted": "Donated %s at %.1f cm for %d coins.",
+		"rejected": "Already donated a longer %s."
+	},
+	"unknown_tier": "1"
+}

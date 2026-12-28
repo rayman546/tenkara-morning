@@ -1,0 +1,8 @@
+{
+	"id": "fish_market",
+	"title": "Cedar Town Fish Market — sell your catch",
+	"keeper": "fishmonger",
+	"area_id": "fish_market",
+	"panel": "shop",
+	"sells": []
+}

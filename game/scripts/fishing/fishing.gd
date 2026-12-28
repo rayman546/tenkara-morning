@@ -1,5 +1,12 @@
 extends Node
 
+# Catch records (skeleton): every landed fish is recorded into the save's
+# feature store (no autoloads, no class_name — preload only).
+const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
+const CatchRecords := preload("res://game/scripts/features/catch_records.gd")
+const BiteStyles := preload("res://game/scripts/features/bite_styles.gd")
+const FalseTakes := preload("res://game/scripts/features/false_takes.gd")
+
 signal rise(fish_id: String, lane_id: String)
 signal hooked(fish_id: String)
 signal landed(fish: Dictionary)
@@ -34,6 +41,8 @@ var rod_angle_input: float = 0.0
 var _hook_origin: Vector3 = Vector3.ZERO
 var _last_cast_result: Dictionary = {}
 var _sasoi_times: Array[float] = []
+var _false_take: bool = false
+var _auto_strike_timer: float = -1.0
 var _geo: AreaGeo
 var _geo_key := ""
 # Fish shadows (docs/design/2026-12-22-two-view-camera-fish-shadows.md): active only where the
@@ -121,6 +130,8 @@ func reset() -> void:
 	var band_high := float(t.get("drag_tip_band_high", 0.85))
 	rod_tip_height = (band_low + band_high) * 0.5
 	_reset_rhythm()
+	_false_take = false
+	_auto_strike_timer = -1.0
 	_last_cast_result = {}
 	_sasoi_times.clear()
 	state_changed.emit(state)
@@ -653,6 +664,9 @@ func _shadow_bite_decision(area_id: String) -> void:
 	if not near.is_empty():
 		_shadow_rise_id = int(near["id"])
 		_rolled_length_cm = float(near["length_cm"])
+		# A visible shadow within radius is a committed take (its species and
+		# rolled length are real), so it never false-takes; fake-outs on
+		# shadowed water come from the hidden-fish branch below.
 		trigger_rise(str(near["species_id"]), _is_active_fly_matched(area_id))
 		return
 	var chance := float(t.get("hidden_bite_chance", 0.333))
@@ -661,6 +675,9 @@ func _shadow_bite_decision(area_id: String) -> void:
 		_shadow_rise_id = -1
 		_rolled_length_cm = shadows.roll_length(_species_by_id.get(sp_id, {}))
 		trigger_rise(sp_id, _is_active_fly_matched(area_id))
+		# Hidden fish are unsure takers: fake-out roll on the shadowed-water
+		# natural bite path (same helper as the open-water path in advance_time).
+		_false_take = FalseTakes.roll_false_take(_false_take_style(sp_id), _rng)
 		return
 	_schedule_natural_bite()
 
@@ -829,13 +846,43 @@ func trigger_rise(fish_id: String, matched_fly: bool = false) -> void:
 	var t := _tuning()
 	var base_win: float = float(t.get("strike_window_seconds", 0.6))
 	var mul: float = float(t.get("matched_fly_window_mul", 1.5)) if matched_fly else 1.0
-	var win: float = base_win * mul
+	# Species bite styles (data/bite_styles.json): the style's window in seconds
+	# IS the strike window (base_win is the helper's fallback only), then the
+	# matched-fly window multiplier and existing bite-window modifiers apply.
+	var win: float = BiteStyles.window_for(fish_id, base_win) * mul
+	# Existing bite-window modifiers still apply on top of the style window.
 	if get_tree() != null and get_tree().root.has_node("Modifiers"):
 		win = get_tree().root.get_node("Modifiers").get_stat("bite_window", win)
 	current_fish_id = fish_id
 	bite.start_rise(fish_id, active_lane_id, win)
+	_false_take = false
+	_auto_strike_timer = FalseTakes.auto_strike_delay(_auto_strike_assist_on(), _rng)
+	if _auto_strike_timer >= 0.0:
+		# Keep the helper's random 0.8-2.5 s range where it fits; when the
+		# window is shorter than the delay, clamp the strike near the window
+		# end so the assist still lands inside the bite.
+		_auto_strike_timer = minf(_auto_strike_timer, win * 0.9)
 	_set_state("RISING")
 	rise.emit(fish_id, active_lane_id)
+
+
+## Auto-strike assist on/off from the existing assists dictionary (default off).
+func _auto_strike_assist_on() -> bool:
+	if get_tree() != null and get_tree().root.has_node("Game"):
+		return bool(get_tree().root.get_node("Game").assists.get("auto_strike", false))
+	return false
+
+
+## Style data for the false-take roll. data/bite_styles.json maps styles to
+## window seconds (floats), so there is no per-style false_take_chance yet and
+## the roll uses the default chance constant in false_takes.gd; a dict-valued
+## style entry would carry false_take_chance directly.
+func _false_take_style(fish_id: String) -> Dictionary:
+	var styles: Dictionary = (BiteStyles._load() as Dictionary).get("styles", {})
+	var entry: Variant = styles.get(BiteStyles.style_for(fish_id), null)
+	if typeof(entry) == TYPE_DICTIONARY:
+		return entry as Dictionary
+	return {}
 
 
 func _gear_max_tier() -> int:
@@ -853,8 +900,18 @@ func _gear_max_tier() -> int:
 
 func strike() -> bool:
 	if state != "RISING":
+		# A strike with no rise has a reason too: there is no take to hit.
+		last_escape_message = "No rise to strike — watch the line."
 		return false
 	if bite.try_strike():
+		if _false_take:
+			# Fake-out: the fish only nudged the fly; the strike finds nothing.
+			_false_take = false
+			_set_state("IDLE")
+			_miss_shadow_rise()
+			last_escape_message = "It only nipped at the fly — nothing took."
+			escaped.emit("false_take")
+			return false
 		var sp: Dictionary = _species_by_id.get(current_fish_id, {"id": current_fish_id, "tier": 1})
 		var fish_tier := int(sp.get("tier", 1))
 		_hook_origin = drift.fly_pos
@@ -871,6 +928,8 @@ func strike() -> bool:
 		return true
 	_set_state("IDLE")
 	_miss_shadow_rise()
+	_false_take = false
+	last_escape_message = "Too late — the take is gone."
 	escaped.emit("late")
 	return false
 
@@ -973,6 +1032,12 @@ func complete_net() -> void:
 	current_catch = FishingNet.build_catch(sp, fly_id, active_lane_id, size_ratio)
 	if _rolled_length_cm >= 0.0:
 		current_catch["rolled"] = true
+	# Every landed fish is recorded exactly once, here — the one path kept,
+	# released and reset-to-idle fish all pass through (CatchRecords keeps
+	# per-species counts and biggest lengths, JSON-safe for the save).
+	CatchRecords.record(FeatureStore.section("records"),
+			str(current_catch.get("species_id", "")),
+			float(current_catch.get("length_cm", 0.0)))
 	_set_state("CAUGHT")
 	landed.emit(current_catch)
 	if str(current_catch.get("species_id", "")) == "fish_koi_trophy_t4" and get_tree() != null and get_tree().root.has_node("Game"):
@@ -1058,10 +1123,22 @@ func advance_time(dt: float, rod_input: float = 0.0) -> void:
 				else:
 					var sp_id := _pick_natural_species(area_id)
 					trigger_rise(sp_id, _is_active_fly_matched(area_id))
+					# Fake-out roll on the natural bite path: a false take is a
+					# rise the strike misses (placeholder chance in false_takes.gd).
+					_false_take = FalseTakes.roll_false_take(_false_take_style(sp_id), _rng)
 	elif state == "RISING":
-		if bite.step(dt):
+		# Auto-strike assist: only when Game.assists has auto_strike true; the
+		# delay comes from false_takes.auto_strike_delay (clamped inside the
+		# bite window so the assist actually strikes in time).
+		if _auto_strike_timer >= 0.0:
+			_auto_strike_timer -= dt
+			if _auto_strike_timer <= 0.0:
+				strike()
+		if state == "RISING" and bite.step(dt):
 			_set_state("IDLE")
 			_miss_shadow_rise()
+			_false_take = false
+			last_escape_message = "Too slow — it let go of the fly."
 			escaped.emit("late")
 	elif state == "FIGHTING":
 		step_fight(dt, rod_input)
