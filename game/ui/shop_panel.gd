@@ -270,6 +270,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_accept"):
 		activate_selection()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel"):
+		close()
+		get_viewport().set_input_as_handled()
 
 
 func refresh() -> void:
@@ -294,16 +297,31 @@ func refresh() -> void:
 				continue
 			var iid := str(item.get("id", ""))
 			var owned: bool = g.owned_items.has(iid)
-			var btn := Button.new()
-			btn.text = "%s (Tier %d) — %s" % [
+			var row_text := "%s (Tier %d) — %s" % [
 				str(item.get("name", "")),
 				int(item.get("tier", 1)),
 				"Owned" if owned else ("%d coins" % int(item.get("price", 0)))
 			]
+			var btn := Button.new()
+			btn.focus_mode = Control.FOCUS_NONE  # keyboard rides move_up/move_down, not focus
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			btn.expand_icon = false
 			btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			btn.icon = g.get_item_texture(iid)
+			# Button text does not wrap and clips at the scroll edge on narrow
+			# viewports (prices vanish); an autowrapping Label child placed right
+			# of the icon keeps every row fully readable (ui_shop pass, 800x600).
+			var row_label := Label.new()
+			row_label.text = row_text
+			row_label.theme_type_variation = &"DarkLabel"
+			row_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			row_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+			var itex: Texture2D = btn.icon
+			row_label.offset_left = (itex.get_size().x if itex != null else 0.0) + 34.0
+			row_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			row_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			btn.add_child(row_label)
+			btn.custom_minimum_size = Vector2(0, 72)
 			btn.set_meta("item_id", iid)
 			btn.disabled = owned
 			var captured_idx := btn_idx
@@ -416,6 +434,11 @@ func _fit_box() -> void:
 	var pref := _box_full.size if _box_full.size != Vector2.ZERO else Vector2(1080.0, 600.0)
 	var w := minf(pref.x, maxf(320.0, vs.x - 24.0))
 	var h := minf(pref.y, maxf(160.0, vs.y - 24.0))
+	# Narrow windows give the catalog column back its room: the 360 px preview
+	# slab shrank with the window so row text never clips at the scroll edge
+	# (ui_shop screenshot pass, 800x600).
+	if _preview_panel != null:
+		_preview_panel.custom_minimum_size.x = minf(360.0, maxf(220.0, vs.x * 0.32))
 	_panel.offset_left = -w * 0.5
 	_panel.offset_top = -h * 0.5
 	_panel.offset_right = w * 0.5
