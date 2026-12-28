@@ -1,0 +1,18 @@
+{
+	"pets": [
+		{"id": "corgi", "name": "Corgi", "kind": "dog", "price": 120},
+		{"id": "shiba_inu", "name": "Shiba Inu", "kind": "dog", "price": 150},
+		{"id": "akita", "name": "Akita", "kind": "dog", "price": 200},
+		{"id": "kai_ken", "name": "Kai Ken", "kind": "dog", "price": 300},
+		{"id": "hokkaido", "name": "Hokkaido", "kind": "dog", "price": 400},
+		{"id": "calico", "name": "Calico", "kind": "cat", "price": 100},
+		{"id": "japanese_bobtail", "name": "Japanese Bobtail", "kind": "cat", "price": 130},
+		{"id": "black_cat", "name": "Black Cat", "kind": "cat", "price": 180},
+		{"id": "orange_tabby", "name": "Orange Tabby", "kind": "cat", "price": 100},
+		{"id": "tanuki", "name": "Tanuki", "kind": "wild", "unlock": "museum"},
+		{"id": "cormorant", "name": "Cormorant", "kind": "wild", "unlock": "museum"},
+		{"id": "snow_monkey", "name": "Snow Monkey", "kind": "wild", "unlock": "museum"},
+		{"id": "giant_salamander", "name": "Giant Salamander", "kind": "wild", "unlock": "museum"},
+		{"id": "river_otter", "name": "River Otter", "kind": "wild", "unlock": "museum"}
+	]
+}
