@@ -1,0 +1,41 @@
+{
+  "scene": "res://game/ui/kitchen_panel.tscn",
+  "steps": [
+    {
+      "wait": 0.6
+    },
+    {
+      "eval": "Game.set(\"money\", 520)"
+    },
+    {
+      "eval": "Creel.add({\"species_id\": \"fish_iwana_t1\"})"
+    },
+    {
+      "eval": "Creel.add({\"species_id\": \"fish_ayu_t1\"})"
+    },
+    {
+      "eval": "KitchenPanel.call(\"_state\").set(\"recipes_known\", [\"shioyaki\", \"iwana_kotsuzake\", \"kanroni\", \"onigiri\"])"
+    },
+    {
+      "eval": "KitchenPanel.open()"
+    },
+    {
+      "eval": "KitchenPanel.call(\"_set_msg\", \"The iron pan is still warm from this morning's rice, and the little charcoal pot hisses where the kettle sits. Fumi's note is pinned to the shelf: two fish left in the creel, and the ayu will give the best taste if you grill it slow over low heat until the skin cracks just once.\")"
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "shot": "01_kitchen"
+    },
+    {
+      "eval": "KitchenPanel.get_node(\"KitchenBox/VBox/RecipeScroll\").set(\"scroll_vertical\", 9999.0)"
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "shot": "02_kitchen_scrolled"
+    }
+  ]
+}
