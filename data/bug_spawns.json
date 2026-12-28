@@ -1,4 +1,8 @@
 {
-	"_note": "Placeholder. bug_catching.gd derives spawns from data/hatches.json + data/insects.json only; this file is reserved for future per-insect spawn weighting and is currently unused.",
-	"weights": {}
+	"_doc": "Read by game/scripts/features/bug_catching.gd. Optional per-area net-drift spawn weights: areas.<ecology_id>.<insect_id> = float weight (default 1.0 when the key is missing). Weights bias catch_flying selection; candidates themselves come from data/hatches.json + data/insects.json. Keys use ecology ids (stream, pond), not scene ids like stream2.",
+	"areas": {
+		"stream": {
+			"bwo": 3.0
+		}
+	}
 }

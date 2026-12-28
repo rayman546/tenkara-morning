@@ -4,10 +4,12 @@ extends RefCounted
 # no autoloads, no scene access. Insect methods from data/insects.json, hatch windows
 # from data/hatches.json, same matching the game's Hatch.active path (area_id, season_id,
 # hour inside [start_hour, end_hour]). Only method "net_drift" insects are catchable here.
+# Optional per-area spawn weights from data/bug_spawns.json bias the pick (default 1.0).
 # All names are placeholders.
 
 const INSECTS_PATH := "res://data/insects.json"
 const HATCHES_PATH := "res://data/hatches.json"
+const SPAWNS_PATH := "res://data/bug_spawns.json"
 const AREAS_DIR := "res://data/areas"
 
 const _KEY := "insects"   # state["insects"] -> insect_id -> count (Dictionary[String,int])
@@ -15,6 +17,8 @@ const _KEY := "insects"   # state["insects"] -> insect_id -> count (Dictionary[S
 static var _cached_insects: Dictionary = {}   # id -> method
 static var _cached_hatches: Array = []
 static var _cached_ecology: Dictionary = {}   # area_id -> ecology_id
+static var _cached_spawns: Dictionary = {}    # ecology_id -> insect_id -> weight
+static var _spawns_loaded := false
 
 static func _load_insects() -> Dictionary:
 	if not _cached_insects.is_empty():
@@ -33,6 +37,26 @@ static func _load_hatches() -> Array:
 	if parsed is Dictionary:
 		_cached_hatches = parsed.get("hatches", [])
 	return _cached_hatches
+
+## Optional per-area spawn weights from data/bug_spawns.json (areas.<ecology_id>.<insect_id>).
+## Missing file/keys just mean uniform 1.0 weights; weights only bias selection.
+static func _load_spawns() -> void:
+	if _spawns_loaded: return
+	_spawns_loaded = true
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SPAWNS_PATH)) if FileAccess.file_exists(SPAWNS_PATH) else null
+	if parsed is Dictionary:
+		var areas: Variant = (parsed as Dictionary).get("areas", {})
+		if areas is Dictionary:
+			_cached_spawns = areas
+
+## Spawn weight for one insect in this area (1.0 when unset); normalizes area via ecology_id.
+static func spawn_weight(area_id: String, insect_id: String) -> float:
+	_load_spawns()
+	var eco := ecology_id(area_id)
+	var weights: Variant = _cached_spawns.get(eco, null)
+	if weights is Dictionary and (weights as Dictionary).has(insect_id):
+		return float((weights as Dictionary)[insect_id])
+	return 1.0
 
 ## Normalize an area id to its ecology id the way Hatch.active does (DataLoader.ecology_id),
 ## reading data/areas/<id>.json directly (no autoload). Falls back to the id itself.
@@ -78,12 +102,16 @@ static func net_candidates(area_id: String, season_id: String, hour: float) -> A
 		if is_net_drift(str(iid)): out.append(iid)
 	return out
 
-## Catch one drifting insect: pick uniformly from net candidates, bump state
-## inventory count. Returns the insect id, or "" when nothing nettable is hatching.
+## Catch one drifting insect: pick from net candidates (weighted by data/bug_spawns.json,
+## uniform by default), bump state inventory count. Returns the insect id, or "" when
+## nothing nettable is hatching.
 static func catch_flying(state: Dictionary, area_id: String, season_id: String, hour: float, rng: RandomNumberGenerator) -> String:
 	var cands := net_candidates(area_id, season_id, hour)
 	if cands.is_empty(): return ""
-	var iid := str(cands[rng.randi_range(0, cands.size() - 1)])
+	var weights := PackedFloat32Array()
+	for c in cands:
+		weights.append(spawn_weight(area_id, str(c)))
+	var iid := str(cands[rng.rand_weighted(weights)])
 	var inv: Variant = state.get(_KEY, {})
 	var counts: Dictionary = inv if inv is Dictionary else {}
 	counts[iid] = int(counts.get(iid, 0)) + 1

@@ -4,9 +4,6 @@ extends RefCounted
 
 const Bug := preload("res://game/scripts/features/bug_catching.gd")
 
-const HATCHES_PATH := "res://data/hatches.json"
-
-
 static func _rng(seed: int = 7) -> RandomNumberGenerator:
 	var r := RandomNumberGenerator.new()
 	r.seed = seed
@@ -31,13 +28,31 @@ func test_stonefly_excluded(t) -> void:
 
 func test_catch_counts_in_state(t) -> void:
 	var state: Dictionary = {}
-	var seen: Array = []
 	for i in range(12):
 		var iid := Bug.catch_flying(state, "stream", "spring", 8.0, _rng(i))
-		seen.append(iid)
 		t.assert_true(iid == "bwo" or iid == "midge", "unexpected catch " + iid)
 	var total := Bug.caught_count(state, "bwo") + Bug.caught_count(state, "midge")
 	t.assert_eq(total, 12, "inventory totals")
+
+
+func test_rng_reaches_both_candidates(t) -> void:
+	# Several seeds must reach BOTH net candidates, not just membership of one.
+	var saw_bwo := false
+	var saw_midge := false
+	for i in range(64):
+		var iid := Bug.catch_flying({}, "stream", "spring", 8.0, _rng(i + 1))
+		if iid == "bwo": saw_bwo = true
+		elif iid == "midge": saw_midge = true
+	t.assert_true(saw_bwo, "rng never reached bwo")
+	t.assert_true(saw_midge, "rng never reached midge")
+
+
+func test_spawn_weights_read_from_bug_spawns(t) -> void:
+	# data/bug_spawns.json biases selection: stream bwo weight 3.0, others default 1.0.
+	t.assert_near(Bug.spawn_weight("stream", "bwo"), 3.0, 0.001, "stream bwo weight from file")
+	t.assert_near(Bug.spawn_weight("stream2", "bwo"), 3.0, 0.001, "stream2 normalizes to stream weights")
+	t.assert_near(Bug.spawn_weight("stream", "midge"), 1.0, 0.001, "unset weight defaults to 1.0")
+	t.assert_near(Bug.spawn_weight("pond", "mayfly"), 1.0, 0.001, "pond has no weights yet")
 
 
 func test_other_area_season(t) -> void:
