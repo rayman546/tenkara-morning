@@ -14,6 +14,7 @@ const AREAS_DIR := "res://data/areas"
 const SPECIES_PATH := "res://data/species.json"
 const TROPHY_IDS := ["fish_char_trophy_t3", "fish_koi_trophy_t4"]
 const TIME_KEYS := ["dawn", "morning", "midday", "evening", "night"]
+const SEASON_ORDER := ["spring", "summer", "autumn", "winter"]
 # Existing stock values that must not change (roster doc, "Existing 12" table).
 const STREAM_STOCK_KEEP := {
 	"fish_iwana_t1": 0.65,
@@ -40,8 +41,9 @@ const POND_CAPS := {
 }
 
 # The 20 new species. name/tier/cm/area_id/stock/spring/autumn/time/weather/
-# flies transcribed from the roster doc tables. seasons = ["spring", "autumn"]
-# (both bite arrays positive everywhere), active_hours = [0, 24], trophy =
+# flies transcribed from the roster doc tables. seasons = the seasons with
+# any positive bite weight (winter only for cold-water fish), active_hours =
+# [0, 24], trophy =
 # false, sprite = res://game/assets/fish/<id>.png.
 const NEW_SPECIES := {
 	"fish_oikawa_t1": {
@@ -282,6 +284,20 @@ func _restore_clock_game(eco: Node, clk: Node, g: Node) -> void:
 			eco.call("reset")
 
 
+# Seasons with any positive bite weight, in seasons.json order.
+func _positive_seasons(sp: Dictionary) -> Array:
+	var out: Array = []
+	var season_map: Dictionary = (sp.get("bite", {}) as Dictionary).get("season", {})
+	for s in SEASON_ORDER:
+		var a: Variant = season_map.get(s, null)
+		if a is Array:
+			for v in a:
+				if float(v) > 0.0:
+					out.append(s)
+					break
+	return out
+
+
 func _expected_area_id(sp_id: String) -> String:
 	return "stream2" if str(NEW_SPECIES[sp_id]["area_id"]) == "stream" else "circumference_pond"
 
@@ -331,7 +347,7 @@ func test_data_species_records_exact(t) -> void:
 		var seasons: Variant = sp.get("seasons", null)
 		t.assert_true(seasons is Array, "%s seasons must be an array" % sp_id)
 		if seasons is Array:
-			t.assert_eq((seasons as Array), ["spring", "autumn"],
+			t.assert_eq((seasons as Array), _positive_seasons(sp),
 					"%s seasons = seasons with any bite value > 0" % sp_id)
 		var hours: Variant = sp.get("active_hours", null)
 		t.assert_true(hours is Array and (hours as Array).size() == 2,

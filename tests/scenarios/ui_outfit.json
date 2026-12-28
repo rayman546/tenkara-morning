@@ -1,0 +1,16 @@
+{
+  "scene": "res://game/ui/outfit_panel.tscn",
+  "steps": [
+    {"wait": 0.5},
+    {"eval": "Game.set(\"money\", 400)"},
+    {"eval": "OutfitPanel._state().merge({\"owned_outfits\": [\"hat_straw_t1\", \"vest_linen_t1\"], \"outfits\": {\"hat\": \"hat_straw_t1\"}})"},
+    {"eval": "OutfitPanel.open(\"outfit_shop\")"},
+    {"eval": "OutfitPanel._set_msg(\"Rin taps the counter twice and steps close: the straw hat has seen three floods and still sits straight. Fine. Try the copper one on, and if the brim shades your eyes at noon, that is your problem, not mine. The knit vest waits for the mountain pass, and the silk shirt is for people who never wade. Pick one, keep the change, and mind the rack on your way out - it wobbles.\")"},
+    {"wait": 0.4},
+    {"shot": "01_outfit_top"},
+    {"eval": "OutfitPanel.all_buttons().size()"},
+    {"eval": "OutfitPanel.get_node(\"OutfitBox/VBox/CatalogScroll\").set(\"scroll_vertical\", 9999.0)"},
+    {"wait": 0.3},
+    {"shot": "02_outfit_scrolled"}
+  ]
+}

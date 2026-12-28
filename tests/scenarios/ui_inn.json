@@ -1,0 +1,35 @@
+{
+  "scene": "res://game/ui/inn_panel.tscn",
+  "steps": [
+    {
+      "wait": 0.6
+    },
+    {
+      "eval": "Game.set(\"money\", 520)"
+    },
+    {
+      "eval": "InnPanel.open()"
+    },
+    {
+      "eval": "InnPanel.buy_recipe(\"onigiri\")"
+    },
+    {
+      "eval": "InnPanel.call(\"_set_msg\", \"Fumi grins and slides the menu across the counter: take your time, the kettle is on. Whatever you settle on for tonight, I will have it packed before the dawn bus, because the road over the ridge thaws first in spring and the ferryman doubles his fare after the first rain, so best not to linger once the sky turns grey.\")"
+    },
+    {
+      "wait": 0.4
+    },
+    {
+      "shot": "01_inn"
+    },
+    {
+      "eval": "InnPanel.get_node(\"InnBox/VBox/RecipeScroll\").set(\"scroll_vertical\", 9999.0)"
+    },
+    {
+      "wait": 0.3
+    },
+    {
+      "shot": "02_inn_scrolled"
+    }
+  ]
+}
