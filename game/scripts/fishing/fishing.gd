@@ -1,5 +1,10 @@
 extends Node
 
+# Catch records (skeleton): every landed fish is recorded into the save's
+# feature store (no autoloads, no class_name — preload only).
+const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
+const CatchRecords := preload("res://game/scripts/features/catch_records.gd")
+
 signal rise(fish_id: String, lane_id: String)
 signal hooked(fish_id: String)
 signal landed(fish: Dictionary)
@@ -973,6 +978,12 @@ func complete_net() -> void:
 	current_catch = FishingNet.build_catch(sp, fly_id, active_lane_id, size_ratio)
 	if _rolled_length_cm >= 0.0:
 		current_catch["rolled"] = true
+	# Every landed fish is recorded exactly once, here — the one path kept,
+	# released and reset-to-idle fish all pass through (CatchRecords keeps
+	# per-species counts and biggest lengths, JSON-safe for the save).
+	CatchRecords.record(FeatureStore.section("records"),
+			str(current_catch.get("species_id", "")),
+			float(current_catch.get("length_cm", 0.0)))
 	_set_state("CAUGHT")
 	landed.emit(current_catch)
 	if str(current_catch.get("species_id", "")) == "fish_koi_trophy_t4" and get_tree() != null and get_tree().root.has_node("Game"):
