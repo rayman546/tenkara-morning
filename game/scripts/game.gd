@@ -5,6 +5,9 @@ extends Node
 ## 2026-12-18-gear-equip.md): the notebook, HUD and drawn rod all follow.
 signal loadout_changed()
 
+## Feature store (skeleton): static per-save sections, saved under "features".
+const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
+
 var tuning: Dictionary = {}
 var loadouts: Array[Loadout] = []
 var active_loadout_index: int = 0
@@ -142,6 +145,7 @@ func _begin_travel(scene_path: String) -> void:
 	# Game and must get a fresh world seed instead of the old save's.
 	if prev_path.ends_with("title.tscn") and not _save_applied:
 		_fresh_world_seed()
+		FeatureStore.clear()
 	_save_applied = false
 	if should_autosave_travel(prev_path, scene_path):
 		autosave()
@@ -310,6 +314,7 @@ func serialize_state() -> Dictionary:
 		"journal": journal.duplicate(true),
 		"populations": populations.duplicate(true),
 		"assists": assists.duplicate(true),
+		"features": FeatureStore.to_dict(),
 		"clock": clk_dict,
 		"area_id": current_area_id if current_area_id != "" else "town",
 	}
@@ -330,6 +335,12 @@ func apply_state(d: Dictionary) -> void:
 	var m := d
 	if get_tree().root.has_node("Save"):
 		m = get_tree().root.get_node("Save").migrate(d)
+	# Feature store: restore the save's sections; old saves without the key
+	# start this session cleared.
+	if m.has("features") and typeof(m["features"]) == TYPE_DICTIONARY:
+		FeatureStore.from_dict(m["features"] as Dictionary)
+	else:
+		FeatureStore.clear()
 	var saved_area := str(m.get("area_id", ""))
 	if saved_area != "":
 		current_area_id = saved_area
