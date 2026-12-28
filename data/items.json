@@ -37,6 +37,30 @@
 			"description": "3.9m keiryu master rod built to tame big pond carp and koi."
 		},
 		{
+			"id": "rod_keiryu_t4",
+			"type": "rod",
+			"tier": 4,
+			"name": "4.2m Keiryu Rod",
+			"length_m": 4.2,
+			"flex": 0.25,
+			"max_fish_tier": 5,
+			"price": 340,
+			"icon": "res://game/assets/items/rod_master_t3.png",
+			"description": "Placeholder 4.2m keiryu rod for tier 5 fish."
+		},
+		{
+			"id": "rod_honryu_t5",
+			"type": "rod",
+			"tier": 5,
+			"name": "4.5m Honryu Rod",
+			"length_m": 4.5,
+			"flex": 0.2,
+			"max_fish_tier": 5,
+			"price": 500,
+			"icon": "res://game/assets/items/rod_master_t3.png",
+			"description": "Placeholder 4.5m honryu rod for tier 5 fish."
+		},
+		{
 			"id": "line_level_t1",
 			"type": "line",
 			"tier": 1,
@@ -79,6 +103,39 @@
 			"price": 60,
 			"icon": "res://game/assets/items/line_braided_t2.png",
 			"description": "3.6m tapered furled line with smooth turnover and drag resistance."
+		},
+		{
+			"id": "line_tapered_t3",
+			"type": "line",
+			"tier": 3,
+			"name": "Tapered Furled Line 4.5m",
+			"length_m": 4.5,
+			"drag_resistance": 1.1,
+			"price": 100,
+			"icon": "res://game/assets/items/line_braided_t2.png",
+			"description": "Placeholder 4.5m tapered furled line, tier 3."
+		},
+		{
+			"id": "line_tapered_t4",
+			"type": "line",
+			"tier": 4,
+			"name": "Tapered Furled Line 5.0m",
+			"length_m": 5.0,
+			"drag_resistance": 1.05,
+			"price": 160,
+			"icon": "res://game/assets/items/line_braided_t2.png",
+			"description": "Placeholder 5.0m tapered furled line, tier 4."
+		},
+		{
+			"id": "line_tapered_t5",
+			"type": "line",
+			"tier": 5,
+			"name": "Tapered Furled Line 5.5m",
+			"length_m": 5.5,
+			"drag_resistance": 1.0,
+			"price": 260,
+			"icon": "res://game/assets/items/line_braided_t2.png",
+			"description": "Placeholder 5.5m tapered furled line, tier 5."
 		},
 		{
 			"id": "tippet_4x_t1",
