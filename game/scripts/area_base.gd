@@ -973,6 +973,8 @@ func _open_business(biz: Dictionary) -> void:
 		_biz_panels[biz_id] = inst
 	if inst.has_method("open"):
 		inst.call("open", biz_id)
+	else:
+		push_warning("AreaBase: business panel scene '%s' violates the open(id)/close()/is_open() contract" % panel)
 
 
 ## The B/shop key handler: toggle the shop panel. The nearest NPC's

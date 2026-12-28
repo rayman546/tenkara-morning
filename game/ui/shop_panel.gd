@@ -148,7 +148,11 @@ func open_mode(mode: String = "full") -> void:
 		var area := get_parent()
 		if area != null and area.has_method("_open_business"):
 			area.call("_open_business", biz)
-			return
+		else:
+			# No area to instance the custom panel (bare harness): never fall
+			# through to the legacy path, which would show the wrong catalog.
+			push_warning("ShopPanel: business '%s' needs panel '%s' but no area opener" % [mode, kind])
+		return
 	_in_business = false
 	_sells.clear()
 	_open(mode, mode == "fish_market")
