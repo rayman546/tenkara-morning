@@ -225,18 +225,6 @@ func _build_hatches() -> Array:
 	return out
 
 
-func _priced_tackle(reg: Node) -> Array:
-	var out: Array = []
-	if reg == null:
-		return out
-	for item_type in ["rod", "line", "tippet", "fly"]:
-		for raw in (reg as Node).items_of_type(item_type):
-			var it := raw as Dictionary
-			if int(it.get("price", 0)) > 0:
-				out.append(it)
-	return out
-
-
 # The one base-price rule (Economy.tier_price / docs/design/
 # 2026-12-16-trophy-price.md), reached without needing the Economy node so
 # every caller prices a species exactly the way the market does.
@@ -391,16 +379,20 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 	if stories.has(season_id):
 		facts.append(str(stories[season_id]))
 	if shop_role == "tackle":
-		if get_tree() != null and get_tree().root.has_node("Economy"):
-			var cat: Array = get_tree().root.get_node("Economy").shop_catalog()
-			var price_strs: Array[String] = []
-			for raw in cat:
-				var it := raw as Dictionary
-				price_strs.append("%s costs %d coins" % [str(it.get("name", "")), int(it.get("price", 0))])
-			if not price_strs.is_empty():
-				facts.append("Shop prices: " + "; ".join(price_strs) + ".")
-		facts.append("Gear guide: 3.6m Carbon Tenkara (Tier 2, 120 coins) and 3X Fluorocarbon Tippet (Tier 2, 50 coins) handle Tier 3 fish like Old Cedar Char and Mirror Carp.")
-		facts.append("Best Circumference Pond setup: 3.9m Keiryu Master Rod (Tier 3, 200 coins) and 2X Heavy Tippet (Tier 3, 90 coins) can land Tier 4 fish like Golden Pond Koi.")
+		# Dot is the beginner counter (dot-beginner): the price fact lists HER
+		# stock (the business record's sells + tier caps), never the upgrade
+		# ladders; the specialist shops point the player at the right counter.
+		var price_strs: Array[String] = []
+		for row in _keeper_stock_rows(npc_id):
+			price_strs.append("%s costs %d coins" % [str(row.get("name", "")), int(row.get("price", 0))])
+		if not price_strs.is_empty():
+			facts.append("Shop prices: " + "; ".join(price_strs) + ".")
+		for line in _specialist_gear_facts(npc_id):
+			facts.append(line)
+		# Upgrade names stay in the specialist lines above: the guide/pond lines
+		# name fish and point at the specialists, never at gear Dot dropped.
+		facts.append("Gear guide: tier 2 and 3 fish like Old Cedar Char and Mirror Carp outgrow the starter tackle—the specialist shops stock the rods and tippets that hold them.")
+		facts.append("Best Circumference Pond setup: big pond carp like Golden Pond Koi want tier 3-plus gear—see the specialist shops before you row out.")
 	# Active insects right now in the NPC's own area. Town NPCs stand on
 	# lane-less ground; the per-water "In <area> right now" facts below cover
 	# them, so they never get a lone "Active insects right now: none".
@@ -475,22 +467,29 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 
 	# Facts every "free" question may need, added when they apply to this NPC.
 	if shop_role == "tackle":
-		# Rod ladder for the shopkeeper: insert first so the tier order of this
-		# fact is the first place any rod name appears.
-		if get_tree() != null and get_tree().root.has_node("Registry"):
-			var rod_reg := get_tree().root.get_node("Registry")
-			var rods: Array = rod_reg.items_of_type("rod")
-			rods.sort_custom(func(a: Variant, b: Variant) -> bool:
+		# Rod ladder, derived from the keeper's REAL priced stock (her business
+		# record's sells + tier caps): zero-price starter gear is not shop stock,
+		# so it never appears here. Inserted first so the tier order is the
+		# first place any rod name appears.
+		var ladder_rows: Array[Dictionary] = []
+		for row in _keeper_stock_rows(npc_id):
+			if str(row.get("type", "")) == "rod":
+				ladder_rows.append(row)
+		ladder_rows.sort_custom(func(a: Variant, b: Variant) -> bool:
 				return int((a as Dictionary).get("tier", 0)) < int((b as Dictionary).get("tier", 0))
-			)
-			var rod_strs: Array[String] = []
-			for raw in rods:
-				var rod := raw as Dictionary
-				rod_strs.append("%s (Tier %d, %d coins)" % [
-					str(rod.get("name", "rod")), int(rod.get("tier", 0)), int(rod.get("price", 0))
-				])
-			if not rod_strs.is_empty():
-				facts.insert(0, "Rods on my shelves, weakest to strongest: " + "; ".join(rod_strs) + ".")
+		)
+		var rod_strs: Array[String] = []
+		for raw in ladder_rows:
+			var rod := raw as Dictionary
+			rod_strs.append("%s (Tier %d, %d coins)" % [
+				str(rod.get("name", "rod")), int(rod.get("tier", 0)), int(rod.get("price", 0))
+			])
+		if rod_strs.is_empty():
+			# The honest empty case (Dot): name the free starter without pricing
+			# it as stock, and point upgrades at the specialist lines above.
+			facts.insert(0, "Rods on my shelves, weakest to strongest: none priced—my shelves carry the free starter 3.3m Bamboo Tenkara; every priced rod upgrade lives at the specialist shops.")
+		else:
+			facts.insert(0, "Rods on my shelves, weakest to strongest: " + "; ".join(rod_strs) + ".")
 	# Per-area fishing facts for EVERY NPC (ranger, shopkeeper, fishmonger):
 	# species (with tier/size/season/hours/flies), every casting lane, the
 	# hottest lanes and the trophy fish.
@@ -689,10 +688,12 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 		facts.append("Species landed so far: %d." % landed_species.size())
 		facts.append("Biggest fish landed: %s, %.1f cm." % [best_name, best_cm])
 
-	# shop_items: only the tackle NPC carries the priced catalogue.
+	# shop_items: only the tackle NPC carries the priced catalogue—and for
+	# Dot it is HER stock (business sells + tier caps), so _best_rod and the
+	# offline replies never quote an upgrade she no longer shelves.
 	var shop_items: Array = []
 	if shop_role == "tackle" and get_tree() != null and get_tree().root.has_node("Registry"):
-		for raw in _priced_tackle(get_tree().root.get_node("Registry")):
+		for raw in _keeper_stock_rows(npc_id):
 			var it := raw as Dictionary
 			shop_items.append({
 				"type": str(it.get("type", "")),
@@ -839,6 +840,57 @@ func _pet_shop_facts() -> Array[String]:
 			wild.append(str(p.get("name", str(p.get("id", "")))))
 	if not wild.is_empty():
 		out.append("Museum-unlocked pets are granted by the museum, not sold here: " + ", ".join(wild) + ".")
+	return out
+
+
+## The tier ceilings of an NPC's own business record ({} when there is none
+## or the record carries no "tier_caps"): type -> max tier (dot-beginner: Dot
+## caps rod/line/fly at tier 1; tippet carries no cap).
+func _tier_caps_for(npc_id: String) -> Dictionary:
+	var caps: Variant = (_businesses().for_keeper(npc_id)).get("tier_caps", {})
+	return caps as Dictionary if caps is Dictionary else {}
+
+
+## The NPC's real stock: the priced rows of the business's sells tags, minus
+## anything above the record's tier cap for its type. The same source the shop
+## panel's catalog filter rides, so facts and shelves never disagree.
+func _keeper_stock_rows(npc_id: String) -> Array[Dictionary]:
+	var biz: Dictionary = _businesses().for_keeper(npc_id)
+	var caps := _tier_caps_for(npc_id)
+	var out: Array[Dictionary] = []
+	for tag in _sells_tags(biz):
+		for row in _tag_stock(tag):
+			if caps.has(tag) and int(row.get("tier", 0)) > int(caps[tag]):
+				continue
+			out.append(row)
+	return out
+
+
+## The upgrade shops (dot-beginner): one fact per other business that sells
+## gear, listing its full priced stock from the same rows — the beginner
+## counter points the player at the specialist instead of stocking upgrades.
+func _specialist_gear_facts(npc_id: String) -> Array[String]:
+	var out: Array[String] = []
+	var own_id := str((_businesses().for_keeper(npc_id)).get("id", ""))
+	for biz in _businesses().load_all():
+		if str(biz.get("id", "")) == own_id:
+			continue
+		var parts: Array[String] = []
+		for tag in _sells_tags(biz):
+			if not ["rod", "line", "tippet", "fly"].has(tag):
+				continue
+			var rows := _tag_stock(tag)
+			# Weakest to strongest, the same order the stock ladder reads in
+			# (the registry hands out rows in whatever order it holds them).
+			rows.sort_custom(func(a: Variant, b: Variant) -> bool:
+				return int((a as Dictionary).get("tier", 0)) < int((b as Dictionary).get("tier", 0))
+			)
+			for row in rows:
+				parts.append("%s (Tier %d, %d coins)" % [
+					str(row.get("name", "")), int(row.get("tier", 0)), int(row.get("price", 0))])
+		if parts.is_empty():
+			continue
+		out.append("%s sells: %s." % [str(biz.get("title", "")), "; ".join(parts)])
 	return out
 
 
