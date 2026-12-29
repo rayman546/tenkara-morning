@@ -1,0 +1,46 @@
+{
+ "id": "dot-beginner-fix-fix",
+ "title": "Fix-up: Fix-up: Dot is the beginner counter; only Hana buys fish",
+ "size": "L",
+ "worker": "tomato",
+ "owns": [
+  "data/businesses/shopkeeper.json",
+  "game/ui/shop_panel.gd",
+  "game/ui/shop_panel.tscn",
+  "game/scripts/npc/factsheet.gd",
+  "tests/test_dot_stock.gd",
+  "tests/test_art2_ui.gd",
+  "tests/test_b9_full_loop.gd",
+  "tests/test_businesses.gd",
+  "tests/test_gear_tiers.gd",
+  "tests/test_living_world_economy.gd",
+  "tests/test_shop_fly.gd",
+  "tests/test_shop_line.gd",
+  "tests/test_shop_rod.gd",
+  "tests/test_stations.gd",
+  "tests/test_town_fish_market.gd",
+  "tests/test_town_smoke.gd",
+  "tests/test_ui_fit.gd",
+  "data/npc/shopkeeper.json",
+  "tests/npc/liveliness_suite.json",
+  "tests/npc/truth_suite.json",
+  "tests/test_npc_dialogue_fun.gd",
+  "tests/test_npc_facts_v2.gd"
+ ],
+ "context": [
+  "data/businesses/shopkeeper.json",
+  "game/ui/shop_panel.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\nafter review fixes: author needs files it does not own: tests/test_npc_facts_v2.gd: add to the job's owns and update `test_shopkeeper_facts_name_every_priced_item` to expect Dot's tier-1 + all-tippet stock (6 rows) instead of all 17 priced tackle items \u2014 reviewer-requested change I cannot make until the dispatcher adds the file.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nThe reviewer asked for these changes:\nafter review fixes: changed a file it does not own: data/npc/shopkeeper.json; changed a file it does not own: tests/npc/liveliness_suite.json; changed a file it does not own: tests/npc/truth_suite.json; changed a file it does not own: tests/test_npc_dialogue_fun.gd\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nTwo shop changes. (1) Dot's Tackle Shop sells only tier 1 rod, line and fly, plus all tippet; upgrades are sold by the specialist rod, line and fly shops. Make it data in shopkeeper.json, and keep Dot's NPC facts matching the real stock. (2) Gear shops show a 'Fish Market' header and 'Sell All' button: show those only at Hana's fish market counter. Update older tests only where they assumed the old stock or selling at gear shops.\nDo not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.\nYou now own tests/test_npc_facts_v2.gd: test_shopkeeper_facts_name_every_priced_item should expect Dot's tier-1 plus all-tippet stock. The rest of the work is done.",
+ "checks": [
+  "test:test_dot_stock.gd",
+  "test:test_town_fish_market.gd",
+  "test:test_ui_fit.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "confirm-buy"
+ ],
+ "base_branch": "crew/systems/dot-beginner-fix"
+}

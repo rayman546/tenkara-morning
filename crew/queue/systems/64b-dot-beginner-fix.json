@@ -24,7 +24,8 @@
   "data/npc/shopkeeper.json",
   "tests/npc/liveliness_suite.json",
   "tests/npc/truth_suite.json",
-  "tests/test_npc_dialogue_fun.gd"
+  "tests/test_npc_dialogue_fun.gd",
+  "tests/test_npc_facts_v2.gd"
  ],
  "context": [
   "data/businesses/shopkeeper.json",
