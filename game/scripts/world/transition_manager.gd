@@ -24,6 +24,10 @@ const FADE_IN_S := 0.5
 ## HARD cap on concurrent load_threaded_request() calls. Godot 4.7.2 can
 ## deadlock with more than 2 in flight (#125989) — never raise this.
 const MAX_IN_FLIGHT := 2
+## Safety cap on the readiness hold (frames): a swapped-to scene that never
+## reports transition_ready still lifts the fade, so the screen can never stay
+## black forever (measured stall: the destination's first frame can be ~146 ms).
+const MAX_READY_WAIT_FRAMES := 240
 
 ## True while a fade/swap/fade-in cycle owns the screen; fade_to_area() is a
 ## no-op while it is set (double triggers ignored).
@@ -46,6 +50,13 @@ static var _instance: TransitionManager = null
 var _queue: Array[String] = []
 var _in_flight: Dictionary = {}
 var _loaded: Dictionary = {}
+## Frames polled since the swap while the destination area had not yet reported
+## transition_ready (reset when the fade-in actually starts; capped above).
+var _idle_waits: int = 0
+## The scene node current when the swap fired: change_scene_to_file() is
+## deferred, so the first polls still see the OLD area (whose transition_ready
+## is already true). The hold keeps the black until current_scene differs.
+var _prev_scene: Node = null
 
 
 func _ready() -> void:
@@ -80,6 +91,9 @@ func fade_to_area(exit_data: Dictionary) -> void:
 	_transition_count += 1
 	var scene_path := str(exit_data.get("target_scene", exit_data.get("scene", "")))
 	if scene_path == "" or get_tree() == null or _fade_rect == null:
+		# Travel dies here: drop any walk-off arrival facing the trigger armed so
+	# a later travel cannot inherit a stale one.
+		AreaBase._pending_arrival_facing = Vector2.ZERO
 		is_transitioning = false
 		return
 	_fade_rect.color = Color(0.0, 0.0, 0.0, 0.0)
@@ -95,22 +109,59 @@ func _on_fade_out_done(scene_path: String) -> void:
 	if get_tree() == null:
 		is_transitioning = false
 		return
+	_prev_scene = get_tree().current_scene
 	get_tree().change_scene_to_file(scene_path)
 	get_tree().process_frame.connect(_on_idle_frame, CONNECT_ONE_SHOT)
 
 
-## One idle frame has passed since the swap: fade the overlay back in.
+## One idle frame has passed since the swap: fade back in ONLY once the swapped-
+## to area reports ready (its first _process tick). The destination's _ready and
+## first frame can cost ~440 ms together (measured reed_marsh ->
+## circumference_pond); lifting the fade before that showed the stall as a pop.
+## Non-area scenes (title, interiors without the flag) lift at once; the hold is
+## capped by MAX_READY_WAIT_FRAMES so a stuck scene never keeps the black.
 func _on_idle_frame() -> void:
 	if _fade_rect == null or get_tree() == null:
 		is_transitioning = false
 		return
+	if fade_in_blocked():
+		_idle_waits += 1
+		get_tree().process_frame.connect(_on_idle_frame, CONNECT_ONE_SHOT)
+		return
+	_idle_waits = 0
+	_start_fade_in()
+
+
+## True while the fade-in must stay black: the current scene is an area (carries
+## transition_ready) whose first frame has not run yet, and the safety cap has
+## not expired.
+func fade_in_blocked() -> bool:
+	if _idle_waits >= MAX_READY_WAIT_FRAMES:
+		return false
+	var tree := get_tree()
+	if tree == null:
+		return false
+	var scene: Node = tree.current_scene
+	if scene == null or scene == _prev_scene:
+		# Swap not visible yet (deferred change_scene_to_file): keep the black.
+		return true
+	if not ("transition_ready" in scene):
+		return false
+	return not bool(scene.get("transition_ready"))
+
+
+## Start the fade-in tween (peak black -> clear) and release on its end.
+func _start_fade_in() -> void:
 	var tw_in := create_tween()
 	tw_in.tween_property(_fade_rect, "color:a", 0.0, FADE_IN_S)
 	tw_in.finished.connect(_on_fade_in_done, CONNECT_ONE_SHOT)
 
 
-## Fade-in finished: release the transition guard.
+## Fade-in finished: release the transition guard and drop any arrival facing
+## left behind by a travel that never completed (a failed swap never spawns an
+## area whose _spawn_angler would consume and clear it).
 func _on_fade_in_done() -> void:
+	AreaBase._pending_arrival_facing = Vector2.ZERO
 	is_transitioning = false
 
 
