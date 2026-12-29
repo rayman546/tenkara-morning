@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://game/ui/shop_panel.gd" id="1"]
+[ext_resource type="PackedScene" path="res://game/ui/confirm_dialog.tscn" id="2"]
 
 [node name="ShopPanel" type="CanvasLayer"]
 script = ExtResource("1")
@@ -129,3 +130,5 @@ autowrap_mode = 3
 layout_mode = 2
 theme_type_variation = &"DarkLabel"
 autowrap_mode = 3
+
+[node name="ConfirmDialog" parent="." instance=ExtResource("2")]

@@ -4,5 +4,6 @@
 	"keeper": "shopkeeper",
 	"area_id": "town",
 	"panel": "shop",
-	"sells": ["rod", "line", "tippet", "fly"]
+	"sells": ["rod", "line", "tippet", "fly"],
+	"tier_caps": {"rod": 1, "line": 1, "fly": 1}
 }

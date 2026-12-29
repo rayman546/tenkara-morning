@@ -85,6 +85,15 @@ func _inn_msg(p: CanvasLayer) -> Label:
 	return p.get_node("InnBox/VBox/MessageLabel") as Label
 
 
+## The shared confirm dialog's Buy button (job "confirm-others": every purchase
+## asks first, so a test that buys must confirm the dialog).
+func _confirm_buy(p: CanvasLayer) -> Button:
+	var dlg := p.get_node_or_null("ConfirmDialog") as Control
+	if dlg == null:
+		return null
+	return dlg.get_node_or_null("VBox/Buttons/BuyButton") as Button
+
+
 ## Own a dish through the public Recipes.buy_recipe (local money, no Game):
 ## the kitchen's ownership section is the inn's.
 func _own(dish_id: String) -> void:
@@ -183,6 +192,10 @@ func test_buy_at_inn_then_cook_at_kitchen(t) -> void:
 	var buy_btn := _inn_button(inn, NO_FISH_DISH)
 	t.assert_true(buy_btn != null and not buy_btn.disabled, "unbought dish is buyable at the inn")
 	buy_btn.pressed.emit()
+	var cb := _confirm_buy(inn)
+	t.assert_true(cb != null, "the inn buy must ask through the confirm dialog")
+	if cb != null:
+		cb.pressed.emit()
 	var sec: Dictionary = FeatureStore.section(OWN_SECTION)
 	t.assert_true(Recipes.is_known(sec, NO_FISH_DISH), "the inn buy recorded the dish")
 	t.assert_eq(int(g.get("money")), 400 - int(Recipes.recipe_of(NO_FISH_DISH).get("price", 0)),

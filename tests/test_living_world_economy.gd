@@ -161,9 +161,36 @@ func test_counter_open_hour_completes_the_sale(t) -> void:
 	_shop_counter_case(t, 10.0, "fish_market", false)
 
 
-# Dot's tackle shop (open_mode("full")) ignores Hana's hours: the 9 PM sale works.
-func test_counter_tackle_shop_ignores_market_hours(t) -> void:
-	_shop_counter_case(t, 21.0, "full", false)
+# Gear shops never sell (dot-beginner): Dot's mode (open_mode("full")) hides
+# the Fish Market header + Sell All row, and a direct sell press is a no-op —
+# money and creel stay untouched whatever the hour.
+func test_counter_gear_shops_have_no_sell_row(t) -> void:
+	var eco := _autoload("Economy")
+	var saved := _backup_state()
+	var shop_scene := load(SHOP_SCENE) as PackedScene
+	t.assert_true(shop_scene != null, "shop_panel.tscn must load")
+	if shop_scene == null or eco == null:
+		_restore_state(saved)
+		return
+	var panel := shop_scene.instantiate()
+	(Engine.get_main_loop() as SceneTree).root.add_child(panel)
+	var clk := _autoload("Clock")
+	var g := _autoload("Game")
+	var cr := _autoload("Creel")
+	clk.hour = 10.0  # an OPEN hour: the block must come from the mode, not hours
+	cr.clear()
+	cr.add(_sample_fish())
+	var money_before: int = int(g.money)
+	panel.call("open_mode", "full")
+	var sell_row := panel.get_node_or_null("ShopBox/VBox/Body/LeftCol/SellRow") as CanvasItem
+	t.assert_true(sell_row != null and not sell_row.visible,
+			"Dot's gear shop must hide the Fish Market header / Sell All row")
+	panel.call("_on_sell_pressed")
+	t.assert_eq(int(g.money), money_before, "gear shop: money must not change")
+	t.assert_eq(cr.count(), 1, "gear shop: the creel must keep its fish")
+	panel.get_parent().remove_child(panel)
+	panel.free()
+	_restore_state(saved)
 
 
 # --- NPC TRUTH ------------------------------------------------------------------

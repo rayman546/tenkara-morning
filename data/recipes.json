@@ -3,6 +3,7 @@
 		{
 			"id": "shioyaki",
 			"name": "Shioyaki (salt-grilled)",
+			"description": "Fish split and salt-grilled over the fire, the simplest hot meal on the river.",
 			"price": 140,
 			"species": [
 				"fish_iwana_t1",
@@ -28,6 +29,7 @@
 		{
 			"id": "iwana_kotsuzake",
 			"name": "Iwana Kotsuzake",
+			"description": "Iwana simmered in sweet sake with root vegetables, a warming mountain dish.",
 			"price": 180,
 			"species": ["fish_iwana_t1"],
 			"buff": {"stat": "carry_capacity", "op": "add", "value": 2.0}
@@ -35,6 +37,7 @@
 		{
 			"id": "kanroni",
 			"name": "Kanroni",
+			"description": "A clay-pot stew of mountain vegetables and tofu, thick and comforting.",
 			"price": 200,
 			"species": ["fish_yamame_t2", "fish_amago_t2"],
 			"buff": {"stat": "sell_price", "op": "mul", "value": 1.15}
@@ -42,6 +45,7 @@
 		{
 			"id": "hobayaki",
 			"name": "Hobayaki",
+			"description": "Fish and vegetables seared on a hot iron plate right at the table.",
 			"price": 190,
 			"species": ["fish_amago_t2", "fish_iwana_t1"],
 			"buff": {"stat": "move_speed", "op": "mul", "value": 1.05}
@@ -49,6 +53,7 @@
 		{
 			"id": "ayu_meshi",
 			"name": "Ayu Meshi",
+			"description": "Sweetfish cooked together with rice in one pot, fragrant with river smoke.",
 			"price": 160,
 			"species": ["fish_ayu_t1"],
 			"buff": {"stat": "idle_rate_mul", "op": "mul", "value": 1.2}
@@ -56,6 +61,7 @@
 		{
 			"id": "kawazakana_tempura",
 			"name": "Kawazakana Tempura",
+			"description": "Small river fish battered and fried crisp, bones and all.",
 			"price": 120,
 			"species": [
 				"fish_iwana_t1",
@@ -78,6 +84,7 @@
 		{
 			"id": "sansai_tempura",
 			"name": "Sansai Tempura",
+			"description": "Wild mountain greens dipped in batter and fried golden.",
 			"price": 110,
 			"species": [],
 			"buff": {"stat": "line_length_m", "op": "add", "value": 1.5}
@@ -85,6 +92,7 @@
 		{
 			"id": "onigiri",
 			"name": "Onigiri",
+			"description": "A hand-pressed rice ball, salted and wrapped for the walk upstream.",
 			"price": 60,
 			"species": [],
 			"buff": {"stat": "carry_capacity", "op": "add", "value": 1.0}
@@ -92,6 +100,7 @@
 		{
 			"id": "nametake_miso_soup",
 			"name": "Nametake Miso Soup",
+			"description": "Miso soup with slippery nametake mushrooms, easy on the stomach.",
 			"price": 70,
 			"species": [],
 			"buff": {"stat": "idle_size_cap", "op": "add", "value": 1.0}

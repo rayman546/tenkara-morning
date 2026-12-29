@@ -13,6 +13,9 @@ const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
 const Recipes := preload("res://game/scripts/features/recipes.gd")
 const MealBuffss := preload("res://game/scripts/features/meal_buffs.gd")
 const MealHooks := preload("res://game/scripts/features/meal_hooks.gd")
+## The inn panel script: shared dish-detail wording (description, plain-word
+## effect, fish needed) so both screens phrase a dish the same way.
+const InnPanelScript := preload("res://game/ui/inn_panel.gd")
 
 ## The recipe-ownership section the inn's real path (open("inn")) writes.
 const _OWN_SECTION := "inn"
@@ -22,6 +25,8 @@ const _OWN_SECTION := "inn"
 @onready var _meal_label: Label = $KitchenBox/VBox/Header/MealLabel
 @onready var _recipe_scroll: ScrollContainer = $KitchenBox/VBox/RecipeScroll
 @onready var _recipe_list: VBoxContainer = $KitchenBox/VBox/RecipeScroll/RecipeList
+@onready var _empty_label: Label = $KitchenBox/VBox/EmptyLabel
+@onready var _detail_label: Label = $KitchenBox/VBox/DetailsLabel
 @onready var _msg_label: Label = $KitchenBox/VBox/MessageLabel
 
 ## Keyboard selection index into all_buttons().
@@ -177,6 +182,20 @@ func _update_selection_highlight() -> void:
 	for i in all_buttons().size():
 		var b := all_buttons()[i] as Button
 		b.modulate = Color(1.25, 1.25, 1.05) if i == _sel else Color(0.78, 0.78, 0.78)
+	_update_details()
+
+
+## Details of the hovered/selected dish: description, plain-word effect and
+## the fish it needs (same wording as the inn, via inn_panel.gd's helpers).
+func _update_details() -> void:
+	if _detail_label == null:
+		return
+	var rid := ""
+	var btn := selected_button()
+	if btn != null and btn.has_meta("recipe_id"):
+		rid = str(btn.get_meta("recipe_id"))
+	var row := Recipes.recipe_of(rid) if rid != "" else {}
+	_detail_label.text = InnPanelScript._detail_text(row) if not row.is_empty() else ""
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -211,6 +230,7 @@ func refresh() -> void:
 		ch.queue_free()
 	var creel := _creel()
 	var fish: Array = creel.items() if creel != null else []
+	var owned := 0
 	for raw in Recipes.load_recipes():
 		var row := raw as Dictionary
 		if row.is_empty():
@@ -232,6 +252,9 @@ func refresh() -> void:
 			_update_selection_highlight()
 		)
 		_recipe_list.add_child(btn)
+		owned += 1
+	if _empty_label != null:
+		_empty_label.visible = owned == 0  # nothing owned: point at Fumi, not a blank box
 	_sel = clampi(_sel, 0, maxi(0, all_buttons().size() - 1))
 	_update_selection_highlight()
 

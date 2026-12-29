@@ -374,6 +374,22 @@ func _priced_tackle() -> Array:
 	return out
 
 
+# Dot's real stock: the business record's priced tackle minus anything above
+# the record's tier cap (rod/line/fly capped at tier 1; tippet carries no cap),
+# so the specialist shops keep the upgrade ladders.
+func _dot_stock_rows() -> Array:
+	var biz: Dictionary = DataLoader.load_json("res://data/businesses/shopkeeper.json") as Dictionary
+	var caps: Dictionary = biz.get("tier_caps", {}) as Dictionary
+	var out: Array = []
+	for raw in _priced_tackle():
+		var it := raw as Dictionary
+		var ty := str(it.get("type", ""))
+		if caps.has(ty) and int(it.get("tier", 0)) > int(caps[ty]):
+			continue
+		out.append(it)
+	return out
+
+
 func test_shopkeeper_facts_name_every_priced_item(t) -> void:
 	var fs := _autoload("FactSheet")
 	t.assert_true(fs != null, "FactSheet autoload missing")
@@ -381,9 +397,10 @@ func test_shopkeeper_facts_name_every_priced_item(t) -> void:
 		return
 	var sheet: Dictionary = fs.build("shopkeeper", "free")
 	var joined := _joined(sheet)
-	# Every priced rod/line/tippet/fly from items.json appears with its price.
+	# Every priced item of Dot's real stock (her tier-1 + all-tippet shelves) appears
+	# with its price; the upgrade ladders belong to the specialist shops.
 	var facts: Array = sheet.get("facts", [])
-	for raw in _priced_tackle():
+	for raw in _dot_stock_rows():
 		var it := raw as Dictionary
 		var nm := str(it.get("name", ""))
 		var price := int(it.get("price", 0))
@@ -405,9 +422,9 @@ func test_shopkeeper_facts_name_every_priced_item(t) -> void:
 	# shop_items: {type,name,price,tier} for priced tackle items only.
 	var shop_items: Array = sheet.get("shop_items", [])
 	t.assert_true(shop_items is Array, "shopkeeper sheet must expose shop_items")
-	var expected := _priced_tackle()
+	var expected := _dot_stock_rows()
 	t.assert_eq(shop_items.size(), expected.size(),
-		"shop_items must hold exactly the priced tackle items")
+		"shop_items must hold exactly Dot's tier-1 + all-tippet stock")
 	for raw in expected:
 		var it := raw as Dictionary
 		var found := false

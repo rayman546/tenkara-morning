@@ -45,6 +45,15 @@ func _msg_label(p: CanvasLayer) -> Label:
 	return p.get_node("InnBox/VBox/MessageLabel") as Label
 
 
+## The shared confirm dialog's Buy button (job "confirm-others": every purchase
+## asks first, so a test that buys must confirm the dialog).
+func _confirm_buy(p: CanvasLayer) -> Button:
+	var dlg := p.get_node_or_null("ConfirmDialog") as Control
+	if dlg == null:
+		return null
+	return dlg.get_node_or_null("VBox/Buttons/BuyButton") as Button
+
+
 func _dispatch(p: CanvasLayer, action: String) -> void:
 	var ev := InputEventAction.new()
 	ev.action = action
@@ -84,6 +93,10 @@ func test_buy_costs_coins_and_records_once(t) -> void:
 	var btn := _dish_button(p, DISH)
 	t.assert_true(btn != null and not btn.disabled, "unbought dish is buyable")
 	btn.pressed.emit()
+	var cb := _confirm_buy(p)
+	t.assert_true(cb != null, "the purchase must ask through the confirm dialog")
+	if cb != null:
+		cb.pressed.emit()
 	var sec: Dictionary = FeatureStore.section("unit_buy")
 	t.assert_true(Recipes.is_known(sec, DISH), "buy recorded the dish")
 	t.assert_eq(int(g.get("money")), 400 - int(Recipes.recipe_of(DISH).get("price", 0)),
@@ -113,6 +126,10 @@ func test_buy_refuses_when_poor(t) -> void:
 	t.assert_true(btn != null and btn.disabled, "unaffordable dish is greyed out")
 	btn.set("disabled", false)  # force the press: the buy path must refuse
 	btn.pressed.emit()
+	var cb := _confirm_buy(p)
+	t.assert_true(cb != null, "the refused purchase must still ask through the dialog")
+	if cb != null:
+		cb.pressed.emit()
 	t.assert_true(not Recipes.is_known(FeatureStore.section("unit_poor"), CHEAP_DISH), "poor buy not recorded")
 	t.assert_eq(int(g.get("money")), maxi(0, price - 1), "coins unchanged on a refused buy")
 	t.assert_true(_msg_label(p).text.begins_with("Not enough coins"), "refusal message: %s" % _msg_label(p).text)
@@ -134,6 +151,10 @@ func test_real_button_and_input_events(t) -> void:
 	var first := _dish_button(p, DISH)
 	t.assert_true(first != null, "the dish row for %s exists" % DISH)
 	first.pressed.emit()
+	var cb := _confirm_buy(p)
+	t.assert_true(cb != null, "the first purchase must ask through the dialog")
+	if cb != null:
+		cb.pressed.emit()
 	t.assert_true(Recipes.is_known(FeatureStore.section("unit_ui_path"), DISH),
 			"real button press bought the dish")
 	# Walk the keyboard selection: park one row above %s, then move down onto it.
@@ -153,6 +174,10 @@ func test_real_button_and_input_events(t) -> void:
 	FeatureStore.section("unit_ui_path").erase("recipes_known")
 	g.set("money", 900)
 	_dispatch(p, "ui_accept")
+	var cb2 := _confirm_buy(p)
+	t.assert_true(cb2 != null, "the keyboard purchase must ask through the dialog")
+	if cb2 != null:
+		cb2.pressed.emit()
 	t.assert_true(Recipes.is_known(FeatureStore.section("unit_ui_path"),
 			str((_recipe_list(p).get_child(idx - 1) as Button).get_meta("recipe_id"))),
 			"ui_accept bought the selected dish")
@@ -172,6 +197,9 @@ func test_recipes_persist_across_instances(t) -> void:
 	var p1 := _make_panel()
 	p1.call("open", "unit_persist")
 	_dish_button(p1, DISH).pressed.emit()
+	var cb := _confirm_buy(p1)
+	if cb != null:
+		cb.pressed.emit()
 	p1.call("close")
 	_drop(p1)
 	var p2 := _make_panel()
@@ -225,6 +253,9 @@ func test_fits_800x600(t) -> void:
 	t.assert_true(first != null and first.disabled, "poor rows are populated and greyed")
 	first.set("disabled", false)
 	first.pressed.emit()
+	var cb := _confirm_buy(p)
+	if cb != null:
+		cb.pressed.emit()
 	var msg := _msg_label(p)
 	# A long multi-sentence status line: it must wrap, not run off the window.
 	msg.text = ("Not enough coins for %s. Fumi keeps the pot warm and the recipes "
@@ -284,6 +315,9 @@ func test_business_record_and_save_round_trip(t) -> void:
 	var p := _make_panel()
 	p.call("open", biz_id)
 	_dish_button(p, DISH).pressed.emit()
+	var cb := _confirm_buy(p)
+	if cb != null:
+		cb.pressed.emit()
 	t.assert_true(Recipes.is_known(FeatureStore.section(biz_id), DISH), "the record's section holds the buy")
 	var blob: Dictionary = g.call("serialize_state")
 	p.call("close")

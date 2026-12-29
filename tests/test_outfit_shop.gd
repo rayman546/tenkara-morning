@@ -80,6 +80,15 @@ func _coins_label(panel: CanvasLayer) -> Label:
 	return panel.get_node_or_null("OutfitBox/VBox/Header/CoinsLabel") as Label
 
 
+## The shared confirm dialog's Buy button (job "confirm-others": every purchase
+## asks first, so a test that buys must confirm the dialog).
+func _confirm_buy(panel: CanvasLayer) -> Button:
+	var dlg := panel.get_node_or_null("ConfirmDialog") as Control
+	if dlg == null:
+		return null
+	return dlg.get_node_or_null("VBox/Buttons/BuyButton") as Button
+
+
 # --- 1. The custom-panel contract: open(id)/close()/is_open() --------------
 
 func test_open_close_contract(t) -> void:
@@ -186,6 +195,10 @@ func test_buy_deducts_and_records(t) -> void:
 		_unguard(snap)
 		return
 	btn.pressed.emit()
+	var cb := _confirm_buy(panel)
+	t.assert_true(cb != null, "the purchase must ask through the confirm dialog")
+	if cb != null:
+		cb.pressed.emit()
 	var st: Dictionary = FS.section("outfits")
 	t.assert_eq(int(st.get("money", -1)), 1000 - 120, "price deducted from the store state")
 	t.assert_true((st.get("owned_outfits", []) as Array).has("hat_straw_t1"), "ownership recorded")
@@ -209,6 +222,10 @@ func test_equip_owned_piece(t) -> void:
 	var btn := _button_for(panel, "hat_copper_t2")
 	t.assert_true(btn != null and not btn.disabled, "unowned piece is buyable")
 	btn.pressed.emit()  # buy
+	var cb := _confirm_buy(panel)
+	t.assert_true(cb != null, "the buy must ask through the confirm dialog")
+	if cb != null:
+		cb.pressed.emit()
 	btn = _button_for(panel, "hat_copper_t2")
 	t.assert_true(btn != null and not btn.disabled, "owned piece becomes wearable")
 	btn.pressed.emit()  # wear
@@ -262,6 +279,10 @@ func test_keyboard_selection_activates(t) -> void:
 		return
 	t.assert_true(sel.has_meta("piece_id"), "selection is a piece button")
 	panel.call("activate_selection")
+	var cb := _confirm_buy(panel)
+	t.assert_true(cb != null, "the keyboard purchase must ask through the dialog")
+	if cb != null:
+		cb.pressed.emit()
 	var st: Dictionary = FS.section("outfits")
 	t.assert_eq((st.get("owned_outfits", []) as Array).size(), 1, "keyboard activation bought one piece")
 	_drop(panel)
@@ -278,6 +299,9 @@ func test_state_saves_through_feature_store(t) -> void:
 		return
 	panel.call("open", "outfit_shop")
 	_button_for(panel, "shirt_cotton_t1").pressed.emit()
+	var cb := _confirm_buy(panel)
+	if cb != null:
+		cb.pressed.emit()
 	var blob: Dictionary = FS.to_dict()
 	var sec: Dictionary = blob.get("outfits", {}) as Dictionary
 	t.assert_true((sec.get("owned_outfits", []) as Array).has("shirt_cotton_t1"), "save blob carries the purchase")

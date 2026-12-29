@@ -319,6 +319,18 @@ func refresh_facing_for_camera() -> void:
 			_vest.flip_h = _body.flip_h
 
 
+## Arrival facing after a seamless walk-off travel (smooth-transitions job):
+## face `dir` — the exit's outward direction — on the first visible frame,
+## sprite and trim included, instead of the (0, 1) spawn default that made the
+## angler stare back at the exit he came through. Zero-length dirs are ignored
+## (set_facing() would drop them anyway).
+func arrive_facing(dir: Vector2) -> void:
+	if dir.length_squared() < 0.0001:
+		return
+	facing = dir.normalized()
+	refresh_facing_for_camera()
+
+
 func hand_position() -> Vector3:
 	if _body != null and _body.has_method("hand_position"):
 		return _body.hand_position()

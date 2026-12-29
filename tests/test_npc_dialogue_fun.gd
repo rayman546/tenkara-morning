@@ -128,13 +128,42 @@ func test_offline_replies_answer_from_sheet(t) -> void:
 			if hit:
 				break
 		t.assert_true(hit, "favorite-fish reply must contain a full personal fact or its fish name, got <%s>" % fav_q)
-	# shopkeeper: rod price, rod for the pond, biggest catch from Journal.
+	# shopkeeper: Dot is the beginner counter now (dot-beginner) — her offline
+	# rod answers must no longer quote the 4.5m Honryu / 500 coins she does not
+	# stock; the upgrade names live in her specialist-shop fact lines.
 	var rod_q := _ask("shopkeeper", "How much does a better rod cost?").to_lower()
-	t.assert_true(rod_q.find("500") >= 0 and rod_q.find("4.5m honryu rod") >= 0,
-			"rod cost question must name 4.5m Honryu Rod and 500, got <%s>" % rod_q)
+	t.assert_true(rod_q != "", "rod cost question must still get a reply")
+	t.assert_true(rod_q.find("500") == -1 and rod_q.find("honryu") == -1,
+			"rod cost question must not quote unstocked Honryu/500, got <%s>" % rod_q)
 	var need_q := _ask("shopkeeper", "What rod do I need for the pond?").to_lower()
-	t.assert_true(need_q.find("honryu") >= 0 and need_q.find("golden pond koi") >= 0,
-			"pond rod question must name Honryu and Golden Pond Koi, got <%s>" % need_q)
+	t.assert_true(need_q.find("honryu") == -1,
+			"pond rod question must not name the unstocked Honryu, got <%s>" % need_q)
+	var dot_sheet: Dictionary = fs.build("shopkeeper", "free")
+	var dot_facts := "\n".join(dot_sheet.get("facts", []))
+	t.assert_true(dot_facts.find("Tetsu's Rod Shop sells:") >= 0
+				and dot_facts.find("Mio's Line Shop sells:") >= 0
+				and dot_facts.find("Genji's Fly Shop sells:") >= 0,
+		"Dot's facts must point upgrades at the specialist shops")
+	# Dot's sheet must match her REAL stock (dot-beginner): the priced
+	# "Shop prices" line lists only her tier 1 rod/line/fly plus ALL tippet,
+	# never an upgrade name, and her rod ladder states the empty shelves
+	# honestly instead of quoting a rod she dropped.
+	var price_line := ""
+	var ladder_line := ""
+	for raw in dot_sheet.get("facts", []):
+		var fact_line := str(raw)
+		if fact_line.begins_with("Shop prices:"):
+			price_line = fact_line
+		elif fact_line.begins_with("Rods on my shelves"):
+			ladder_line = fact_line
+	t.assert_true(price_line.find("Level Line 3.6m") >= 0 and price_line.find("3X Fluorocarbon Tippet") >= 0
+				and price_line.find("Futsuu Kebari") >= 0,
+		"Dot's Shop prices fact must list her real tier 1 stock + all tippet, got <%s>" % price_line)
+	t.assert_true(price_line.find("Keiryu") == -1 and price_line.find("Honryu") == -1
+				and price_line.find("Carbon Tenkara") == -1,
+		"Dot's Shop prices fact must not quote upgrades she does not stock, got <%s>" % price_line)
+	t.assert_true(ladder_line.find("none priced") >= 0,
+		"Dot's rod ladder must state her shelves carry no priced rods, got <%s>" % ladder_line)
 	j.clear()
 	var yamame := {"species_id": "fish_yamame_t2", "name": "Yamame Trout", "tier": 2, "length_cm": 31.5}
 	j.record(yamame, "stream")
@@ -195,7 +224,8 @@ func test_sentence_split_keeps_decimals_intact(t) -> void:
 	var cb := func(text: String, _idx: int) -> void:
 		sentences.append(text)
 	npc_client.sentence.connect(cb)
-	# Rod price: decimals inside "4.5m" must never split the sentence.
+	# Rod price: Dot no longer stocks the 4.5m rod (dot-beginner); the reply
+	# must still split cleanly and quote no unstocked top-tier price.
 	npc_client.ask("shopkeeper", "How much does a better rod cost?")
 	t.assert_true(not sentences.is_empty(), "shopkeeper rod question must emit at least one sentence")
 	for s in sentences:
@@ -203,10 +233,8 @@ func test_sentence_split_keeps_decimals_intact(t) -> void:
 		t.assert_true(not s.begins_with("4.") or s.length() > 2,
 				"rod reply split into a standalone 4. fragment <%s>" % s)
 	var joined := " ".join(sentences)
-	t.assert_true(joined.find("4.5m Honryu Rod") >= 0,
-			"rod sentences must keep 4.5m Honryu Rod intact, got <%s>" % joined)
-	t.assert_true(joined.find("500 coins.") >= 0,
-			"rod sentences must end with the 500 coins price, got <%s>" % joined)
+	t.assert_true(joined.find("500 coins.") == -1,
+			"rod sentences must not quote the unstocked 500 coins price, got <%s>" % joined)
 	# Biggest catch from Journal: 31.5 must survive as one token.
 	sentences.clear()
 	j.clear()
