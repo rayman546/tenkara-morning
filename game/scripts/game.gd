@@ -325,6 +325,8 @@ func serialize_state() -> Dictionary:
 		"clock": clk_dict,
 		"area_id": current_area_id if current_area_id != "" else "town",
 	}
+	if get_tree() != null and get_tree().root.has_node("Creel"):
+		state["creel"] = (get_tree().root.get_node("Creel") as Node).call("items")
 	if get_tree() != null and get_tree().root.has_node("Ecology"):
 		state["ecology"] = get_tree().root.get_node("Ecology").to_dict()
 	if get_tree() != null and get_tree().root.has_node("Economy"):
@@ -373,6 +375,14 @@ func apply_state(d: Dictionary) -> void:
 	var mods: Node = get_tree().root.get_node_or_null("Modifiers")
 	if mods != null:
 		CarryGear.restore_after_load(mods, owned_items)
+	# Creel contents: the save is the only source of truth for the net (a save
+	# without the key means the creel was empty when it was written).
+	if get_tree().root.has_node("Creel"):
+		var creel_node := get_tree().root.get_node("Creel")
+		creel_node.call("clear")
+		for raw in m.get("creel", []):
+			if typeof(raw) == TYPE_DICTIONARY:
+				creel_node.call("add", (raw as Dictionary).duplicate(true))
 	loadouts.clear()
 	for raw in m.get("loadouts", []):
 		if typeof(raw) == TYPE_DICTIONARY:
