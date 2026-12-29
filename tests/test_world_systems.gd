@@ -140,7 +140,9 @@ func test_idle_never_trophy(t) -> void:
 	idl.stop()
 
 
-func test_idle_stops_when_creel_full(t) -> void:
+func test_idle_keeps_fishing_when_creel_full(t) -> void:
+	# DESIGN "Creel": a full creel auto-releases with a message and idle keeps
+	# fishing — never a stuck state.
 	var idl := _autoload("Idle")
 	var cr := _autoload("Creel")
 	t.assert_true(idl != null and cr != null, "Idle/Creel autoload missing")
@@ -148,12 +150,13 @@ func test_idle_stops_when_creel_full(t) -> void:
 		return
 	cr.clear()
 	var cap: int = cr.capacity()
-	for i in range(cap - 1):
-		cr.add({"species_id": "fish_iwana_t1", "name": "Iwana Char", "tier": 1, "length_cm": 18.0})
 	idl.start("stream", "boulder_pocket", "keep")
-	idl.tick(600.0)
-	t.assert_true(cr.is_full(), "creel should fill")
-	t.assert_true(not idl.active, "idle must stop when creel is full")
+	idl.tick(3600.0)
+	t.assert_true(cr.is_full(), "idle should fill the creel")
+	t.assert_true(idl.active, "idle must NOT stop when the creel is full")
+	t.assert_eq(cr.count(), cap, "creel stays at capacity")
+	t.assert_true(cr.last_message != "", "full creel auto-releases with a message")
+	idl.stop()
 	cr.clear()
 
 

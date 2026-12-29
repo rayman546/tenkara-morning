@@ -41,6 +41,9 @@ func _ready() -> void:
 	# Volume row (Volume < n >): left/right keys and mouse clicks change the saved
 	# master volume, applied and saved at once through GameSettings.set_volume.
 	_build_volume_row()
+	# One slider row per audio bus (Music/Ambience/Sfx/Voice), saved through
+	# GameSettings.set_bus_volume.
+	_build_bus_slider_rows()
 	var gauge_btn := get_node_or_null("PauseBox/VBox/FightGaugeButton") as Button
 	if gauge_btn != null:
 		gauge_btn.pressed.connect(_on_fight_gauge_pressed)
@@ -112,6 +115,40 @@ func change_volume(delta: int) -> void:
 		lbl.text = str(v)
 
 
+## Builds the per-bus slider rows under the master volume row: two buses per row
+## (Music+Ambience, then Sfx+Voice) so the menu stays inside 800x600 even with the
+## dev buttons. Each slider (0..10, step 1) saves+applies through
+## GameSettings.set_bus_volume.
+func _build_bus_slider_rows() -> void:
+	var vbox := get_node_or_null("PauseBox/VBox") as VBoxContainer
+	if vbox == null:
+		return
+	for i in range(0, GameSettings.BUS_KEYS_ORDER.size(), 2):
+		var row := HBoxContainer.new()
+		row.name = "BusSliderRow%d" % (i / 2 + 1)
+		for j in range(2):
+			var key: String = GameSettings.BUS_KEYS_ORDER[i + j]
+			var bus_name: String = GameSettings.BUS_NAMES[key]
+			var label := Label.new()
+			label.name = bus_name + "Label"
+			label.text = bus_name
+			var slider := HSlider.new()
+			slider.name = bus_name + "Slider"
+			slider.min_value = 0.0
+			slider.max_value = 10.0
+			slider.step = 1.0
+			slider.value = float(GameSettings.bus_volume(key))
+			slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(label)
+			row.add_child(slider)
+			slider.value_changed.connect(_on_bus_slider_changed.bind(key))
+		vbox.add_child(row)
+
+
+func _on_bus_slider_changed(value: float, key: String) -> void:
+	GameSettings.set_bus_volume(key, int(round(value)))
+
+
 ## Left/right adjust the volume row while the menu is open.
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_open:
@@ -163,6 +200,11 @@ func open() -> void:
 	var vol_lbl := get_node_or_null("PauseBox/VBox/VolumeRow/VolumeValueLabel") as Label
 	if vol_lbl != null:
 		vol_lbl.text = str(GameSettings.volume())
+	for key: String in GameSettings.BUS_KEYS_ORDER:
+		var bus_name: String = GameSettings.BUS_NAMES[key]
+		var slider := find_child(bus_name + "Slider", true, false) as HSlider
+		if slider != null:
+			slider.set_value_no_signal(float(GameSettings.bus_volume(key)))
 	if get_tree() != null and get_tree().root.has_node("Clock"):
 		get_tree().root.get_node("Clock").paused = true
 
