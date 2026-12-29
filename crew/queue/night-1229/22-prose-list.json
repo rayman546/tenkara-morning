@@ -3,9 +3,7 @@
  "title": "One list of all placeholder writing",
  "size": "M",
  "worker": "msi",
- "deps": [
-  "late-fishmonger"
- ],
+ "deps": [],
  "owns": [
   "tools/prose.gd",
   "tools/prose.gd.uid",

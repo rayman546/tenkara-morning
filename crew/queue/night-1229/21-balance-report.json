@@ -3,9 +3,7 @@
  "title": "Numbers report: how long to afford everything",
  "size": "M",
  "worker": "msi",
- "deps": [
-  "late-fishmonger"
- ],
+ "deps": [],
  "owns": [
   "tools/balance.gd",
   "tools/balance.gd.uid",

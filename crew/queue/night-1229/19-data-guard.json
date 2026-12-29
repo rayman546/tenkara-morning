@@ -4,7 +4,6 @@
  "size": "M",
  "worker": "msi",
  "deps": [
-  "late-fishmonger",
   "weather-weights-fix",
   "weather-weights-fix"
  ],
