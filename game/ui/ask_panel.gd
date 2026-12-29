@@ -41,7 +41,7 @@ func _ready() -> void:
 	# Shop button: shown by open_for() only for NPCs with a shop_role.
 	_shop_btn = Button.new()
 	_shop_btn.name = "ShopButton"
-	_shop_btn.text = "Open Shop"
+	_shop_btn.text = "Open shop"
 	_shop_btn.visible = false
 	_shop_btn.pressed.connect(open_shop_from_talk)
 	if _ask_box != null:
@@ -63,12 +63,7 @@ func open_for(npc_id: String) -> void:
 		_show_greeting(npc)
 	if _shop_btn != null:
 		_shop_btn.visible = shop_role != ""
-		if shop_role == "fish_market":
-			_shop_btn.text = "Sell Fish"
-		elif shop_role == "tackle":
-			_shop_btn.text = "Buy Tackle"
-		else:
-			_shop_btn.text = "Open Shop"
+		_shop_btn.text = _shop_button_label(shop_role)
 	if _ask_box != null:
 		_ask_box.visible = true
 	# The greeting now lives in ReplyLabel; drop any subtitle left over from a
@@ -176,6 +171,21 @@ func _show_greeting(npc: Dictionary) -> void:
 		_reply_label.text = greeting
 	if tts_enabled and get_tree() != null and get_tree().root.has_node("TtsClient"):
 		get_tree().root.get_node("TtsClient").say_async(greeting, _npc_voice)
+
+
+## Per-kind talk button wording: a museum is not a shop, an inn is not one
+## either; anything else gets the generic "Open shop".
+func _shop_button_label(shop_role: String) -> String:
+	match shop_role:
+		"museum":
+			return "Visit museum"
+		"inn":
+			return "See dishes"
+		"pet_store":
+			return "See pets"
+		"outfit_shop":
+			return "Browse outfits"
+	return "Open shop"
 
 
 func has_shop_button() -> bool:
