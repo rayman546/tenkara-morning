@@ -23,6 +23,10 @@ const EMPTY_HINT := "Press E beside water to net insects or flip rocks."
 
 ## Keyboard selection index into all_buttons().
 var _sel := 0
+## The selection helper (game/ui/panel_nav.gd): controller/keyboard nav.
+var _nav: PanelNav = null
+## The last row scrolled into view (scroll-into-view poll).
+var _scrolled: Button = null
 ## Scene rect of TyingBox (full size); _fit_panel() clamps it to the window.
 var _box_full := Rect2()
 ## Placeholder name lookups (id -> name), built once from the data files.
@@ -34,6 +38,11 @@ func _ready() -> void:
 	var close_btn := get_node_or_null("TyingBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
+	_nav = PanelNav.new()
+	_nav.name = "PanelNav"
+	add_child(_nav)
+	_nav.accepted.connect(_on_nav_accepted)
+	_nav.cancelled.connect(close)
 	if _panel != null:
 		_box_full = Rect2(_panel.offset_left, _panel.offset_top,
 				_panel.offset_right - _panel.offset_left,
@@ -182,8 +191,53 @@ func move_selection(delta: int) -> void:
 		_sel = 0
 		return
 	_sel = clampi(_sel + delta, 0, n - 1)
+	if _nav != null:
+		_nav.select(_sel)
 	_update_selection_highlight()
 	_show_selection_report()
+	_sync_scroll()
+
+
+## ui_accept (PanelNav) does what a click does: tie the selected fly, or report
+## why a greyed row cannot be tied.
+func _on_nav_accepted(index: int) -> void:
+	if not is_open():
+		return
+	var btns := all_buttons()
+	if index < 0 or index >= btns.size():
+		return
+	var b := btns[index] as Button
+	if b == null:
+		return
+	if b.disabled:
+		var fly_id := str(b.get_meta("fly_id", ""))
+		if fly_id != "":
+			_set_msg(_short_report(fly_id))
+		return
+	b.pressed.emit()
+
+
+## Keep the selected row scrolled into view inside the recipe scroll.
+func _sync_scroll() -> void:
+	if _nav == null or _recipe_list == null:
+		return
+	var sel := _nav.selected()
+	if sel == null:
+		return
+	var sc := _recipe_list.get_parent() as ScrollContainer
+	if sc != null:
+		sc.ensure_control_visible(sel)
+
+
+## Scroll-into-view poll: the joypad moves the selection inside PanelNav, which
+## the panel never sees, so watch the selection each frame and scroll to it.
+func _process(_delta: float) -> void:
+	if not is_open() or _nav == null:
+		return
+	var sel := _nav.selected()
+	if sel != null and sel != _scrolled:
+		_scrolled = sel
+		_sync_scroll()
 
 
 func selected_button() -> Button:
@@ -217,9 +271,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("move_down"):
 		move_selection(1)
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_accept"):
-		activate_selection()
 		get_viewport().set_input_as_handled()
 
 
@@ -271,7 +322,9 @@ func refresh() -> void:
 		)
 		_recipe_list.add_child(btn)
 	_sel = clampi(_sel, 0, maxi(0, all_buttons().size() - 1))
-	_update_selection_highlight()
+	if _nav != null:
+		_nav.bind(all_buttons())
+	_sync_scroll()
 
 
 ## Panel stays inside the viewport, centred at its scene size capped to the

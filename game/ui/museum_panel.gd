@@ -34,6 +34,10 @@ const _KeeperNpcPath := "res://data/npc/keeper_museum.json"
 var _section_id := "museum"
 ## Keyboard selection index over the creel fish buttons.
 var _sel := 0
+## The selection helper (game/ui/panel_nav.gd): controller/keyboard nav.
+var _nav: PanelNav = null
+## The last row scrolled into view (scroll-into-view poll).
+var _scrolled: Button = null
 ## The scene rect of MuseumBox (800x600), captured before any fit.
 var _box_full := Rect2()
 
@@ -152,7 +156,44 @@ func move_selection(delta: int) -> void:
 		_sel = 0
 		return
 	_sel = clampi(_sel + delta, 0, n - 1)
-	_update_selection_highlight()
+	if _nav != null:
+		_nav.select(_sel)
+	_sync_scroll()
+
+
+## ui_accept (PanelNav) does what a click does on the selected row.
+func _on_nav_accepted(index: int) -> void:
+	if not is_open():
+		return
+	var btns := _donate_buttons()
+	if index < 0 or index >= btns.size():
+		return
+	var b := btns[index] as Button
+	if b != null and not b.disabled:
+		b.pressed.emit()
+
+
+## Keep the selected row scrolled into view inside the creel scroll.
+func _sync_scroll() -> void:
+	if _nav == null or _creel_list == null:
+		return
+	var sel := _nav.selected()
+	if sel == null:
+		return
+	var sc := _creel_list.get_parent() as ScrollContainer
+	if sc != null:
+		sc.ensure_control_visible(sel)
+
+
+## Scroll-into-view poll: the joypad moves the selection inside PanelNav, which
+## the panel never sees, so watch the selection each frame and scroll to it.
+func _process(_delta: float) -> void:
+	if not is_open() or _nav == null:
+		return
+	var sel := _nav.selected()
+	if sel != null and sel != _scrolled:
+		_scrolled = sel
+		_sync_scroll()
 
 
 func activate_selection() -> void:
@@ -170,15 +211,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("move_down"):
 		move_selection(1)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_accept"):
-		activate_selection()
-		get_viewport().set_input_as_handled()
 
 
 func _ready() -> void:
 	var close_btn := get_node_or_null("MuseumBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
+	_nav = PanelNav.new()
+	_nav.name = "PanelNav"
+	add_child(_nav)
+	_nav.accepted.connect(_on_nav_accepted)
+	_nav.cancelled.connect(close)
 	if _box != null:
 		_box_full = Rect2(_box.offset_left, _box.offset_top,
 				_box.offset_right - _box.offset_left, _box.offset_bottom - _box.offset_top)
@@ -284,7 +327,9 @@ func refresh() -> void:
 			top.text = "Biggest: %s — %.1f cm" % [_species_name(g, best_sid), best_cm]
 			_museum_list.add_child(top)
 	_sel = clampi(_sel, 0, maxi(0, _donate_buttons().size() - 1))
-	_update_selection_highlight()
+	if _nav != null:
+		_nav.bind(_donate_buttons())
+	_sync_scroll()
 	_fit_message.call_deferred()
 
 
