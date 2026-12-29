@@ -9,6 +9,7 @@ extends CanvasLayer
 
 const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
 const Outfits := preload("res://game/scripts/features/outfits.gd")
+const CarryGear := preload("res://game/scripts/features/carry_gear.gd")
 
 @onready var _panel: PanelContainer = $OutfitBox
 @onready var _title_label: Label = $OutfitBox/VBox/Header/TitleLabel
@@ -25,6 +26,8 @@ const _KEEPER_LINE := "Rin: \"Fine. Pick something. And yes, I'm looking at your
 var _biz_id := ""
 ## Keyboard selection index over the catalog buttons (all_buttons()).
 var _sel := 0
+## The carry-gear list built in _ready (one button per gear record).
+var _gear_list: VBoxContainer = null
 
 
 func _ready() -> void:
@@ -33,6 +36,7 @@ func _ready() -> void:
 		close_btn.pressed.connect(close)
 	if get_viewport() != null:
 		get_viewport().size_changed.connect(_fit_box)
+	_build_gear_section()
 	_fit_box()
 
 
@@ -98,11 +102,16 @@ func close() -> void:
 
 
 ## Every catalog button (close button excluded), in list order: the keyboard
-## selection walks this list, same as the shared shop panel.
+## selection walks this list, same as the shared shop panel. The carry-gear
+## section follows the outfit catalog so keyboard/hover order stays stable.
 func all_buttons() -> Array:
 	var out: Array = []
 	if _catalog_list != null:
 		for ch in _catalog_list.get_children():
+			if ch is Button:
+				out.append(ch)
+	if _gear_list != null:
+		for ch in _gear_list.get_children():
 			if ch is Button:
 				out.append(ch)
 	return out
@@ -196,6 +205,90 @@ func refresh() -> void:
 		idx += 1
 	_sel = clampi(_sel, 0, maxi(0, all_buttons().size() - 1))
 	_update_selection_highlight()
+	_refresh_gear(money)
+
+
+## The carry-gear section: one button per gear record from data/items.json.
+## Owned gear is disabled ("Carried"), unowned affordable gear is a Buy button.
+func _build_gear_section() -> void:
+	var vbox := get_node_or_null("OutfitBox/VBox") as VBoxContainer
+	if vbox == null:
+		return
+	_gear_list = VBoxContainer.new()
+	_gear_list.name = "GearList"
+	var msg_idx := maxi(0, vbox.get_child_count() - 1)
+	vbox.add_child(_gear_list)
+	vbox.move_child(_gear_list, msg_idx)
+
+
+func _refresh_gear(money: int) -> void:
+	if _gear_list == null:
+		return
+	for ch in _gear_list.get_children():
+		_gear_list.remove_child(ch)
+		ch.queue_free()
+	var g := get_tree().root.get_node_or_null("Game") if get_tree() != null else null
+	var owned: Array = (g.get("owned_items") as Array) if g != null else []
+	var base_idx := all_buttons().size()
+	var idx := base_idx
+	for raw in CarryGear.gear_items():
+		var d := raw as Dictionary
+		var gid := str(d.get("id", ""))
+		var price := int(d.get("price", 0))
+		var btn := Button.new()
+		btn.text = _gear_button_text(gid, int(d.get("carry_bonus", 0)), owned.has(gid), price)
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.set_meta("gear_id", gid)
+		btn.disabled = owned.has(gid) or money < price
+		var captured := idx
+		btn.mouse_entered.connect(func() -> void:
+			_sel = captured
+			_update_selection_highlight()
+		)
+		btn.pressed.connect(_on_gear_pressed.bind(gid))
+		_gear_list.add_child(btn)
+		idx += 1
+	_sel = clampi(_sel, 0, maxi(0, all_buttons().size() - 1))
+	_update_selection_highlight()
+
+
+## Gear button label: Carried when owned, "Buy (N coins)" otherwise.
+func _gear_button_text(gid: String, bonus: int, owned: bool, price: int) -> String:
+	if owned:
+		return "%s — Carried (+%d cap)" % [gid, bonus]
+	return "%s — Buy (%d coins)" % [gid, price]
+
+
+## One gear press: an unknown id is refused before any charge; a buy charges
+## Game.money, records Game.owned_items, puts the best creel + vest bonus live
+## on Modifiers, then refreshes the section.
+func _on_gear_pressed(gid: String) -> void:
+	var g := get_tree().root.get_node_or_null("Game") if get_tree() != null else null
+	if g == null:
+		_set_msg("Shop unavailable.")
+		return
+	var record: Dictionary = {}
+	for raw in CarryGear.gear_items():
+		if str((raw as Dictionary).get("id", "")) == gid:
+			record = raw as Dictionary
+	if record.is_empty():
+		_set_msg("That isn't sold here.")
+		return
+	var owned: Array = g.get("owned_items") as Array
+	if owned.has(gid):
+		_set_msg("You already carry that.")
+		return
+	var price := int(record.get("price", 0))
+	if int(g.money) < price:
+		_set_msg("Not enough coins.")
+		return
+	g.money = int(g.money) - price
+	owned.append(gid)
+	if get_tree() != null and get_tree().root.has_node("Modifiers"):
+		CarryGear.apply(get_tree().root.get_node("Modifiers"), owned)
+	_set_msg("Bought %s for %d coins." % [gid, price])
+	refresh()
 
 
 ## Button label for one piece: Wearing / Wear / "Buy — N coins".
