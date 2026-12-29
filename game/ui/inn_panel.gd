@@ -17,6 +17,7 @@ const _CONFIRM_SCENE := "res://game/ui/confirm_dialog.tscn"
 @onready var _coins_label: Label = $InnBox/VBox/Header/CoinsLabel
 @onready var _recipe_scroll: ScrollContainer = $InnBox/VBox/RecipeScroll
 @onready var _recipe_list: VBoxContainer = $InnBox/VBox/RecipeScroll/RecipeList
+@onready var _detail_label: Label = $InnBox/VBox/DetailsLabel
 @onready var _msg_label: Label = $InnBox/VBox/MessageLabel
 
 ## FeatureStore section the bought recipes live in (open(id) may rename it).
@@ -28,6 +29,67 @@ var _box_full := Rect2()
 ## The confirm dialog built in _ready() (null in a bare harness that cannot
 ## load the scene: the direct buy path then runs, so no caller gets stuck).
 var _confirm: PanelContainer = null
+
+## Plain-word phrasing of each meal buff stat (shared with kitchen_panel.gd).
+const _EFFECT_WORDS := {
+	"bite_window": "Stays in the bite window longer",
+	"carry_capacity": "Carry more fish home",
+	"sell_price": "Sell the catch for more",
+	"move_speed": "Walk a little faster",
+	"idle_rate_mul": "Bites come faster while idling",
+	"reach_m": "Reach a little farther with the cast",
+	"line_length_m": "Longer line out on the water",
+	"idle_size_cap": "Idle fish can grow bigger",
+}
+
+## Lazy species id -> name map from data/species.json (shared with kitchen).
+static var _species_names: Dictionary = {}
+
+
+## Species display name for an id (falls back to the id itself).
+static func _species_name(species_id: String) -> String:
+	if _species_names.is_empty():
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/species.json")) \
+				if FileAccess.file_exists("res://data/species.json") else null
+		if parsed is Dictionary:
+			for raw in (parsed as Dictionary).get("species", []):
+				if raw is Dictionary:
+					_species_names[str((raw as Dictionary).get("id", ""))] = \
+							str((raw as Dictionary).get("name", ""))
+	return str(_species_names.get(species_id, species_id))
+
+
+## The meal effect of a dish in plain words (shared with kitchen_panel.gd).
+static func _effect_text(row: Dictionary) -> String:
+	var b: Variant = row.get("buff", {})
+	if typeof(b) != TYPE_DICTIONARY:
+		return ""
+	var stat := str((b as Dictionary).get("stat", ""))
+	var op := str((b as Dictionary).get("op", ""))
+	var value := float((b as Dictionary).get("value", 0.0))
+	var words := str(_EFFECT_WORDS.get(stat, stat))
+	if op == "mul":
+		return "%s (x%.2f)" % [words, value]
+	if op == "add":
+		return "%s (+%s)" % [words, str(value)]
+	return words
+
+
+## The fish a dish needs, in plain words (shared with kitchen_panel.gd).
+static func _needs_text(row: Dictionary) -> String:
+	var species: Variant = row.get("species", [])
+	if typeof(species) != TYPE_ARRAY or (species as Array).is_empty():
+		return "Needs no fish."
+	var names: Array[String] = []
+	for sid in (species as Array):
+		names.append(_species_name(str(sid)))
+	return "Needs: %s." % ", ".join(names)
+
+
+## The detail block for a dish row: description, effect, fish needed.
+static func _detail_text(row: Dictionary) -> String:
+	return "%s\nEffect: %s\n%s" % [
+			str(row.get("description", "")), _effect_text(row), _needs_text(row)]
 
 
 func _ready() -> void:
@@ -175,6 +237,20 @@ func _update_selection_highlight() -> void:
 	for i in all_buttons().size():
 		var b := all_buttons()[i] as Button
 		b.modulate = Color(1.25, 1.25, 1.05) if i == _sel else Color(0.78, 0.78, 0.78)
+	_update_details()
+
+
+## Details of the hovered/selected dish: description, plain-word effect and
+## the fish it needs (blank when Close is selected or there is no dish).
+func _update_details() -> void:
+	if _detail_label == null:
+		return
+	var rid := ""
+	var btn := selected_button()
+	if btn != null and btn.has_meta("recipe_id"):
+		rid = str(btn.get_meta("recipe_id"))
+	var row := Recipes.recipe_of(rid) if rid != "" else {}
+	_detail_label.text = _detail_text(row) if not row.is_empty() else ""
 
 
 func _unhandled_input(event: InputEvent) -> void:
