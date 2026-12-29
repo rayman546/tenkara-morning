@@ -1,0 +1,27 @@
+{
+ "id": "catch-news-fix",
+ "title": "Fix-up: Townsfolk mention releases and trophies",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "game/scripts/npc/factsheet.gd",
+  "game/scripts/features/catch_records.gd",
+  "tests/test_catch_news.gd",
+  "game/scripts/fishing/fishing.gd",
+  "game/scripts/world/idle.gd"
+ ],
+ "context": [
+  "game/scripts/npc/factsheet.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\nafter review fixes: author needs files it does not own: game/scripts/fishing/fishing.gd: call CatchRecords.record_release(FeatureStore.section(\"records\"), species_id, length_cm) when a caught fish is released (resolve_catch keep=false and the creel-full auto-release), so the \"Released fish\" fact can appear in live play.; game/scripts/world/idle.gd: call CatchRecords.record_release(...) when an idle fish is auto-released (creel-full / release policy), if released idle fish should count.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nAdd facts from real records: how many fish the player has released, and any trophy landed (species, cm). No fact when there is nothing to say. Never invent.\nPut your tests in tests/test_catch_news.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.\nYou now own fishing.gd and idle.gd: record a release in CatchRecords from both real release paths (keep=false, creel-full auto-release, and idle releases), once each. Add a test that goes through the real release path, not the helper.",
+ "checks": [
+  "test:test_catch_news.gd",
+  "test:test_catch_gossip.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "facts-four-seasons"
+ ],
+ "base_branch": "crew/night-1229/catch-news"
+}
