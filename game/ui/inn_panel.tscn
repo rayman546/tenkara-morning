@@ -51,6 +51,12 @@ size_flags_vertical = 3
 layout_mode = 2
 theme_override_constants/separation = 6
 
+[node name="DetailsLabel" type="Label" parent="InnBox/VBox"]
+layout_mode = 2
+theme_type_variation = &"DarkLabel"
+autowrap_mode = 3
+text = ""
+
 [node name="MessageLabel" type="Label" parent="InnBox/VBox"]
 layout_mode = 2
 theme_type_variation = &"DarkLabel"

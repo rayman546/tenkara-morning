@@ -57,6 +57,19 @@ size_flags_vertical = 3
 layout_mode = 2
 theme_override_constants/separation = 6
 
+[node name="EmptyLabel" type="Label" parent="KitchenBox/VBox"]
+visible = false
+layout_mode = 2
+theme_type_variation = &"DarkLabel"
+autowrap_mode = 3
+text = "No recipes yet. Fumi at the inn sells them."
+
+[node name="DetailsLabel" type="Label" parent="KitchenBox/VBox"]
+layout_mode = 2
+theme_type_variation = &"DarkLabel"
+autowrap_mode = 3
+text = ""
+
 [node name="MessageLabel" type="Label" parent="KitchenBox/VBox"]
 layout_mode = 2
 theme_type_variation = &"DarkLabel"
