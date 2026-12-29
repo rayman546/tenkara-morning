@@ -700,6 +700,26 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 		facts.append("Species landed so far: %d." % landed_species.size())
 		facts.append("Biggest fish landed: %s, %.1f cm." % [best_name, best_cm])
 
+	# Catch news (placeholder prose): how many fish the player has released and
+	# the longest trophy landed (species, cm), from the catch records — never
+	# invented. Nothing when there is nothing to say; existing facts stay.
+	# The trophy fact reports only the single longest trophy species landed
+	# (the brief's "any trophy landed" read as one fact), not every trophy.
+	var released_total := CatchRecords.released_count(recs)
+	if released_total > 0:
+		facts.append("Released fish: %d." % released_total)
+	var trophy_sid := ""
+	var trophy_cm := 0.0
+	for sid in landed_species:
+		var sp: Dictionary = species_map.get(sid, {})
+		if bool(sp.get("trophy", false)):
+			var cm := CatchRecords.biggest(recs, sid)
+			if cm > trophy_cm:
+				trophy_cm = cm
+				trophy_sid = sid
+	if trophy_sid != "":
+		facts.append("Trophy landed: %s, %.1f cm." % [str(names.get(trophy_sid, trophy_sid)), trophy_cm])
+
 	# shop_items: only the tackle NPC carries the priced catalogue—and for
 	# Dot it is HER stock (business sells + tier caps), so _best_rod and the
 	# offline replies never quote an upgrade she no longer shelves.
