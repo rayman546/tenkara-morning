@@ -245,6 +245,15 @@ var _camera_zones: CameraZones = null
 ## Weather visuals (docs/design/2026-12-19-weather-visuals.md): exterior areas
 ## only; null for interiors (weather is outdoors).
 var _weather_fx: Node3D = null
+## Smooth transitions (playtest 2026-12: choppy Heron Reach -> Circumference
+## Pond walk-off): false until this area's first _process tick has run. The
+## TransitionManager keeps the screen black until it flips, so the destination's
+## heavy first frame (~146 ms measured) stays hidden instead of popping through
+## a lifting fade. Read via duck typing ("transition_ready" in scene).
+var transition_ready: bool = false
+## Walk-off arrival facing (see arrival_facing_from_exit): set by the edge
+## guard on the trigger frame, consumed and cleared by _spawn_angler().
+static var _pending_arrival_facing: Vector2 = Vector2.ZERO
 ## Canopy god-ray fan materials + their per-quad base factors (2026-12-23
 ## HD-2D atmosphere research): _refresh_daylight drives "intensity" from
 ## SceneLook.god_ray_intensity(hour), so the fans read exactly 0.0 at night.
@@ -267,6 +276,10 @@ func _enter_tree() -> void:
 	_view_blend_raw = 0.0
 	_view_override = ""
 	_view_engaged = false
+	# Smooth transitions: the TransitionManager holds the black until this flips
+	# (first _process tick of this instance), so the destination's _ready + first
+	# frame never peek through a lifting fade.
+	transition_ready = false
 
 
 ## The occlusion bubble reads the player position from global shader params
@@ -383,6 +396,10 @@ func _process(delta: float) -> void:
 	_update_edge_guard()
 	if _angler == null or _camera == null:
 		return
+	# Smooth transitions: this tick is the area's first full update — release the
+	# TransitionManager's black now (see transition_ready).
+	if not transition_ready:
+		transition_ready = true
 	_update_occlusion_uniform()
 	# Camera yaw zones: the yaw rotates the camera offset below and drives the
 	# angler's input/sprite facing (camera_yaw_rad) this frame.
@@ -520,6 +537,8 @@ func _check_auto_sleep(clk: Node) -> void:
 	_sleep_applied = true
 	Game.current_area_id = "player_house"
 	Game.pending_spawn = Vector3(0.9, 0.0, -0.7)
+	# Non-walk-off travel: drop any stale walk-off arrival facing.
+	_pending_arrival_facing = Vector2.ZERO
 	_apply_sleep(clk)
 	Game.travel_to("res://game/scenes/player_house.tscn")
 
@@ -1399,6 +1418,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				if sp.has("target_spawn") and typeof(sp["target_spawn"]) == TYPE_ARRAY \
 						and (sp["target_spawn"] as Array).size() == 3:
 					Game.pending_spawn = _arr_vec3(sp["target_spawn"])
+				# Non-walk-off travel: drop any stale walk-off arrival facing so
+				# it cannot leak onto the signpost arrival.
+				_pending_arrival_facing = Vector2.ZERO
 				# Seamless edge: the E-at-signpost fallback rides the attached
 				# TransitionManager fade when one exists, else the legacy fade.
 				Game.travel_to_seamless(str(sp.get("target_scene", "res://game/scenes/town.tscn")))
@@ -1409,6 +1431,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			var ts: Variant = door.get("target_spawn", null)
 			if typeof(ts) == TYPE_ARRAY and (ts as Array).size() == 3:
 				Game.pending_spawn = _arr_vec3(ts as Array)
+			# Non-walk-off travel: drop any stale walk-off arrival facing.
+			_pending_arrival_facing = Vector2.ZERO
 			Game.travel_to(str(door.get("target_scene", "")))
 			get_viewport().set_input_as_handled()
 			return
@@ -2170,6 +2194,11 @@ func _update_edge_guard() -> void:
 	var ts: Variant = trigger.get("target_spawn", null)
 	if typeof(ts) == TYPE_ARRAY and (ts as Array).size() == 3:
 		Game.pending_spawn = _arr_vec3(ts as Array)
+	# Carry the exit's outward_dir as the arrival facing on a side channel (Game.
+	# pending_spawn stays the plain Vector3 the edge-guard contract pins): on the
+	# first visible frame the angler faces away from the exit he walked out of
+	# instead of the (0, 1) spawn default.
+	_pending_arrival_facing = arrival_facing_from_exit(trigger)
 	Game.travel_to_seamless(str(trigger.get("target_scene", "")))
 
 
@@ -2202,6 +2231,22 @@ func _preload_exits_near(pos_xz: Vector2, tm: TransitionManager) -> void:
 			continue
 		if exit_box_dist(pos_xz.x, pos_xz.y, exit) <= EDGE_PRELOAD_RANGE_M:
 			tm.preload_scene(str(exit.get("target_scene", "")))
+
+
+## Arrival facing for a walk-off exit: the exit's outward_dir — the direction
+## the angler walked when he left — so he faces AWAY from the exit he came
+## through on the first visible frame. Exits without a well-formed outward_dir
+## fall back to the (0, 1) spawn default (never a zero vector: set_facing()
+## ignores those).
+static func arrival_facing_from_exit(exit: Dictionary) -> Vector2:
+	var facing := Vector2(0.0, 1.0)
+	var od: Variant = exit.get("outward_dir", null)
+	if typeof(od) == TYPE_ARRAY and (od as Array).size() == 2:
+		var od_a := od as Array
+		var v := Vector2(float(od_a[0]), float(od_a[1]))
+		if v.length_squared() > 0.0001:
+			facing = v.normalized()
+	return facing
 
 
 ## Horizontal distance from (x, z) to the exit trigger box (0.0 inside).
@@ -5165,6 +5210,10 @@ func _spawn_angler(data: Dictionary) -> void:
 	# so the freshly assigned local position IS the global position here.
 	_angler.global_position = _angler.position
 	_angler.reset_physics_interpolation()
+	# Arrival facing (walk-off travels): face away from the exit on frame one.
+	if _pending_arrival_facing.length_squared() >= 0.0001:
+		_angler.arrive_facing(_pending_arrival_facing)
+	_pending_arrival_facing = Vector2.ZERO
 	# Pet follower (optional feature script): when it exists, its static
 	# spawn(area_node, angler_node) hooks onto the freshly spawned angler.
 	if FileAccess.file_exists(_PET_FOLLOWER_SCRIPT):

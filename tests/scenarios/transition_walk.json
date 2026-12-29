@@ -1,0 +1,23 @@
+{
+	"scene": "res://game/scenes/reed_marsh.tscn",
+	"steps": [
+		{"wait": 1.0},
+		{"shot": "00_spawn"},
+		{"action": "move_down", "hold": 0.5},
+		{"action": "move_left", "hold": 0.5},
+		{"action": "move_left", "hold": 0.5},
+		{"action": "move_left", "hold": 0.5},
+		{"action": "move_left", "hold": 0.2},
+		{"wait": 0.15},
+		{"shot": "10_fadeout"},
+		{"wait": 0.18},
+		{"shot": "11_peak_black"},
+		{"wait": 0.07},
+		{"shot": "12_first_visible"},
+		{"wait": 0.18},
+		{"shot": "13_fadein_mid"},
+		{"eval": "get_tree().current_scene.get_node('Angler').facing"},
+		{"wait": 0.82},
+		{"shot": "15_settled"}
+	]
+}
