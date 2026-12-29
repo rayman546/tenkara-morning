@@ -61,6 +61,10 @@ static func run(area_id: String, seed_val: int = 1, policy: String = "balanced")
 	var elapsed := 0.0
 
 	var lanes: Array = area.get("lanes", [])
+	if lanes.is_empty():
+		# Lane-less areas (town, interiors): nowhere to fish — return the
+		# verdict instead of indexing lanes[0] out of bounds.
+		return {"finished": false, "seconds": 0.0, "stuck": ["no lanes"]}
 	var trophy_cfg: Dictionary = area.get("trophy", {})
 	var trophy_sp := str(trophy_cfg.get("species_id", "fish_char_trophy_t3"))
 	var trophy_season := str(trophy_cfg.get("season_id", "autumn"))
