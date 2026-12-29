@@ -1,0 +1,24 @@
+{
+ "id": "balance-report-fix",
+ "title": "Fix-up: Numbers report: how long to afford everything",
+ "size": "M",
+ "worker": "msi",
+ "owns": [
+  "tools/balance.gd",
+  "tools/balance.gd.uid",
+  "docs/design/2026-12-29-balance.md",
+  "tests/test_balance_report.gd"
+ ],
+ "context": [
+  "game/scripts/features/money_sim.gd",
+  "data/items.json"
+ ],
+ "brief": "The reviewer asked for these changes:\n- `_items()` skips all priced line, tippet and fly items (6 lines, 2 tippets, 5 flies). Include every positive-priced `items.json` type (as gear or new kinds), add them to the doc table, and assert their presence in `test_items_all_priced`.\n- `_outliers` hard-codes `TIPPET_STRENGTH_CAP := 4` and `wasted_coins: 340 + 500`. Derive the cap from the best priced tippet's `strength_tier` and the wasted coins from rod prices above that cap; compare t3, t4 and t5 all equal, not just t3 vs t5.\n- `_bites_per_day()` silently omits `Fishing._schedule_natural_bite`'s `match_mul` (0.7 when fly matches hatch) and `_lane_bite_spook_mul` while calling itself the real bite timer. Account for them or document the exact unmatched/fresh-lane assumption; ignoring match_mul overstates days-to-afford by up to ~43%.\n- Release income uses flat `price * 0.35`; the real `Economy.release_bounty` is `maxi(2, roundf(sell_price * 0.35))`. Mirror the rounding/floor per fish since most landings are released, and update the doc wording.\n- Tests are too loose for the claims: `test_shadow_water_uses_the_shadow_branch` asserts `marsh < pond * 1.5` (passes even without the hidden-bite discount) and `test_rod_plateau_is_reported` hard-codes 840 while never checking t4. Assert near `hidden_bite_chance` discount and t3==t4==t5 with prices derived from items.\n- Doc consistency: item table shows onigiri best `0.10` while outlier #5 says `0.06`; state the rounding and format both consistently at 2 decimals. Remove the redundant `items[].days` duplicate of `days_best` or use it as the single field.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nA headless tool using the real price, bite and size rules to estimate coins per game day for each water, season and rod tier, and days to afford each priced item (gear, recipes, pets, outfits). Write the table and the five most out-of-line numbers to docs/design/2026-12-29-balance.md. Change no game numbers.\nPut your tests in tests/test_balance_report.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.",
+ "checks": [
+  "test:test_balance_report.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/night-1229/balance-report"
+}
