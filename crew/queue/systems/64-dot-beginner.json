@@ -23,7 +23,11 @@
   "tests/test_stations.gd",
   "tests/test_town_fish_market.gd",
   "tests/test_town_smoke.gd",
-  "tests/test_ui_fit.gd"
+  "tests/test_ui_fit.gd",
+  "data/npc/shopkeeper.json",
+  "tests/npc/liveliness_suite.json",
+  "tests/npc/truth_suite.json",
+  "tests/test_npc_dialogue_fun.gd"
  ],
  "context": [
   "data/businesses/shopkeeper.json",
