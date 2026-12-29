@@ -12,6 +12,9 @@ const FlyTying := preload("res://game/scripts/features/fly_tying.gd")
 ## The bug net's live section (counts at section["insects"][id]; fly_tying rides
 ## the same section for state["flies"]).
 const _SECTION := "insects"
+## Shown in the header when the net holds nothing: how the player gets insects
+## (E is the interact key beside water; rocks hide stoneflies).
+const EMPTY_HINT := "Press E beside water to net insects or flip rocks."
 
 @onready var _panel: PanelContainer = $TyingBox
 @onready var _insects_label: Label = $TyingBox/VBox/InsectsLabel
@@ -99,9 +102,47 @@ func _set_msg(text: String) -> void:
 		_msg_label.update_minimum_size()
 
 
+## The insects a refused recipe still lacks: "Name ×n" per shortfall, joined
+## with " · " (empty when nothing is missing — e.g. a malformed recipe).
+func _missing_text(fly_id: String) -> String:
+	var cost: Dictionary = FlyTying.recipe_of(fly_id).get("cost", {}) as Dictionary
+	var have := _state().get("insects", {}) as Dictionary
+	var parts: Array[String] = []
+	for id in cost.keys():
+		var need := int(cost[id])
+		var held := int(have.get(str(id), 0))
+		if need > held:
+			parts.append("%s ×%d" % [str(_insect_names.get(str(id), str(id))), need - held])
+	return " · ".join(parts)
+
+
+## Status line for a fly row that cannot be tied right now: an owned fly is
+## reported, a short one names what it lacks (plain refusal when nothing is
+## missing, e.g. a malformed recipe).
+func _short_report(fly_id: String) -> String:
+	var name := str(_fly_names.get(fly_id, fly_id))
+	var g := _game()
+	if g != null and (g.get("owned_items") as Array).has(fly_id):
+		return "Already own %s." % name
+	var miss := _missing_text(fly_id)
+	if miss != "":
+		return "Not enough insects for %s — missing %s." % [name, miss]
+	return "Not enough insects for %s." % name
+
+
+## Report the selected row when it is a disabled fly row, so the shortfall is
+## never hidden behind a grey button (reachable via keyboard move / Enter).
+func _show_selection_report() -> void:
+	var b := selected_button()
+	if b != null and b.disabled:
+		var fly_id := str(b.get_meta("fly_id", ""))
+		if fly_id != "":
+			_set_msg(_short_report(fly_id))
+
+
 ## One fly row: tie it through fly_tying over the live section. An owned fly is
-## reported and left alone; a short recipe is refused; a success consumes the
-## insects and adds the fly to Game.owned_items.
+## reported and left alone; a short recipe is refused naming what it lacks; a
+## success consumes the insects and adds the fly to Game.owned_items.
 func tie_fly(fly_id: String) -> void:
 	var g := _game()
 	if g == null:
@@ -113,7 +154,7 @@ func tie_fly(fly_id: String) -> void:
 		return
 	var res := FlyTying.tie(_state(), fly_id)
 	if not bool(res.get("ok", false)):
-		_set_msg("Not enough insects for %s." % name)
+		_set_msg(_short_report(fly_id))  # safety net; selection already shows it
 		return
 	var owned := g.get("owned_items") as Array
 	if not owned.has(fly_id):
@@ -142,6 +183,7 @@ func move_selection(delta: int) -> void:
 		return
 	_sel = clampi(_sel + delta, 0, n - 1)
 	_update_selection_highlight()
+	_show_selection_report()
 
 
 func selected_button() -> Button:
@@ -153,8 +195,12 @@ func selected_button() -> Button:
 
 func activate_selection() -> void:
 	var b := selected_button()
-	if b != null and not b.disabled:
-		b.pressed.emit()
+	if b == null:
+		return
+	if b.disabled:
+		_show_selection_report()  # grey row: report why instead of a silent no-op
+		return
+	b.pressed.emit()
 
 
 func _update_selection_highlight() -> void:
@@ -182,9 +228,12 @@ func _unhandled_input(event: InputEvent) -> void:
 ## insects held in the header.
 func refresh() -> void:
 	var inv := _state().get("insects", {}) as Dictionary
+	var total := 0
+	for id in inv.keys():
+		total += int(inv[id])
 	if _insects_label != null:
-		if inv.is_empty():
-			_insects_label.text = "Insects: none in the net"
+		if total <= 0:
+			_insects_label.text = EMPTY_HINT
 		else:
 			var parts: Array[String] = []
 			for id in inv.keys():
@@ -218,6 +267,7 @@ func refresh() -> void:
 		btn.mouse_entered.connect(func() -> void:
 			_sel = btn.get_index()
 			_update_selection_highlight()
+			_show_selection_report()
 		)
 		_recipe_list.add_child(btn)
 	_sel = clampi(_sel, 0, maxi(0, all_buttons().size() - 1))
