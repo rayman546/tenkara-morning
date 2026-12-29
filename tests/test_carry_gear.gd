@@ -131,10 +131,13 @@ func test_round_trip_restores(t) -> void:
 	var mods := _root().get_node("Modifiers")
 	var id: String = _gear_ids("creel")[0]
 	g.owned_items.assign([id])
-	# A meal buff on the same stat must stack through the reload.
-	var meal := FS.section("meal")
-	meal["name"] = "Smoked trout"
-	meal["mods"] = [{"stat": "carry_capacity", "op": "add", "value": 2.0}]
+	# A meal buff on the same stat must stack through the reload. Write it the
+	# way kitchen_panel does (apply_meal into the store section): that nested
+	# record is the only shape MealBuffss.restore() reads back, so a flat
+	# {"name", "mods"} write here would silently vanish on load.
+	MB.apply_meal(FS.section("meal"),
+			{"name": "Smoked trout", "mods": [{"stat": "carry_capacity", "op": "add", "value": 2.0}]},
+			mods)
 	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state())) as Dictionary
 	var creel := _creel_node()
 	_root().add_child(creel)
