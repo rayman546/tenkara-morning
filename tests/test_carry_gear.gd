@@ -6,6 +6,7 @@ extends RefCounted
 
 const CG := preload("res://game/scripts/features/carry_gear.gd")
 const MB := preload("res://game/scripts/features/meal_buffs.gd")
+const FS := preload("res://game/scripts/features/feature_store.gd")
 const MODS := preload("res://game/scripts/modifiers.gd")
 const CREAM := preload("res://game/scripts/world/creel.gd")
 const PANEL_SCENE := "res://game/ui/outfit_panel.tscn"
@@ -117,7 +118,9 @@ func test_capacity_with_and_without(t) -> void:
 	_unguard(snap)
 
 
-# --- 5. Real save/load path: serialize -> clear -> apply_state -> live creel --
+# --- 5. Real save/load path: serialize -> clear -> apply_state -> live stats --
+# Asserts the Modifiers node directly after apply_state (not only through
+# creel.capacity()) and covers a meal buff stacking with a single owned gear.
 
 func test_round_trip_restores(t) -> void:
 	var snap := _guard()
@@ -125,23 +128,30 @@ func test_round_trip_restores(t) -> void:
 	if g == null:
 		_unguard(snap)
 		return
-	var ids := (_gear_ids("creel") + _gear_ids("vest")) as Array
-	g.owned_items.assign(ids)
-	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state())) as Dictionary
 	var mods := _root().get_node("Modifiers")
+	var id: String = _gear_ids("creel")[0]
+	g.owned_items.assign([id])
+	# A meal buff on the same stat must stack through the reload.
+	var meal := FS.section("meal")
+	meal["name"] = "Smoked trout"
+	meal["mods"] = [{"stat": "carry_capacity", "op": "add", "value": 2.0}]
+	var blob: Dictionary = JSON.parse_string(JSON.stringify(g.serialize_state())) as Dictionary
 	var creel := _creel_node()
 	_root().add_child(creel)
 	var base := int(g.tuning.get("creel_base_capacity", 8))
-	var want := base + int(_best_of(_gear_ids("creel"))) + int(_best_of(_gear_ids("vest")))
+	var want := base + 2.0 + _best_of([id])
 	# First load through the real path: clear the live node, apply_state, read
-	# the live creel (no manual restore call).
+	# Modifiers directly (no manual restore call).
 	mods.clear()
 	g.apply_state(blob)
-	t.assert_eq(creel.call("capacity"), want, "capacity after the first load")
+	t.assert_near(mods.get_stat("carry_capacity", base), want, 0.001, "modifiers live after the first load")
+	t.assert_eq(creel.call("capacity"), int(roundf(want)), "capacity after the first load")
 	# Same-bonus reload after the live node is cleared: the cache must not skip.
 	mods.clear()
 	g.apply_state(blob)
-	t.assert_eq(creel.call("capacity"), want, "capacity after the same-bonus reload")
+	t.assert_near(mods.get_stat("carry_capacity", base), want, 0.001, "modifiers live after the same-bonus reload")
+	t.assert_eq(creel.call("capacity"), int(roundf(want)), "capacity after the same-bonus reload")
+	MB.expire(FS.section("meal"), mods)
 	creel.free()
 	_unguard(snap)
 
