@@ -1,0 +1,19 @@
+{
+ "id": "edge-outfits",
+ "title": "Edge-case tests: outfits",
+ "size": "S",
+ "worker": "msi",
+ "deps": [],
+ "owns": [
+  "tests/test_edge_outfits.gd"
+ ],
+ "context": [
+  "game/scripts/features/outfits.gd"
+ ],
+ "brief": "Write up to six short edge-case tests for game/scripts/features/outfits.gd (empty state, unknown id, repeat action, wrong type in saved state) in tests/test_edge_outfits.gd. Each test must actually prove what its name says. Change no game code and write no other files. If a test exposes a real bug, leave that test out and end your reply with a NEEDS: line describing it.",
+ "checks": [
+  "test:test_edge_outfits.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
