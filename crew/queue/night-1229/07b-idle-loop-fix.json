@@ -1,0 +1,27 @@
+{
+ "id": "idle-loop-fix",
+ "title": "Fix-up: Idle fishing obeys the new rules",
+ "size": "M",
+ "worker": "msi",
+ "owns": [
+  "game/scripts/world/idle.gd",
+  "game/scripts/fishing/fishing.gd",
+  "data/tuning.json",
+  "tests/test_idle_loop.gd",
+  "tests/test_world_systems.gd"
+ ],
+ "context": [
+  "game/scripts/world/idle.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\nagent asked for changes outside its files\nThe agent asked for:\n- tests/test_world_systems.gd: `test_idle_stops_when_creel_full` asserts idle `stop()`s on a full creel, which DESIGN (\"Creel\": full creel auto-releases with a message; never a stuck state) and this job explicitly replace with auto-release-and-continue; the test needs updating to the new rule (I don't own that file).\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nDESIGN.md idle fishing: about 1/3 of the active bite rate, fish up to ~40% of species max size, no trophies, creel limit, never out-earns active play, default keep, stock effect 1/4. Check it against the newer systems (four seasons, catch records, carry gear, meal buffs, loadout fly) and fix what it ignores. Prove by simulation per season that idle never out-earns active play.\nPut your tests in tests/test_idle_loop.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.\nThe work is done except one old test. You now own tests/test_world_systems.gd: test_idle_stops_when_creel_full must expect the DESIGN.md rule instead (full creel auto-releases with a message and idle continues). Change nothing else.",
+ "checks": [
+  "test:test_idle_loop.gd",
+  "test:test_world_systems.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "tier-landing"
+ ],
+ "base_branch": "crew/night-1229/idle-loop"
+}
