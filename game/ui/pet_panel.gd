@@ -5,6 +5,10 @@ const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
 const Museum := preload("res://game/scripts/features/museum.gd")
 const Businesses := preload("res://game/scripts/features/businesses.gd")
 const PetFollower := preload("res://game/scripts/features/pet_follower.gd")
+## The shared confirm dialog (game/ui/confirm_dialog.tscn): every purchase
+## asks first, so a stray click never charges coins. Built in _ready (the
+## scene has no confirm node), so every caller gets the dialog.
+const _CONFIRM_SCENE := "res://game/ui/confirm_dialog.tscn"
 
 @onready var _panel: PanelContainer = $PetBox
 @onready var _title_label: Label = $PetBox/VBox/Header/TitleLabel
@@ -21,6 +25,9 @@ const PetFollower := preload("res://game/scripts/features/pet_follower.gd")
 var _biz: Dictionary = {}
 ## Selected pet button index in _pet_list (keyboard selection).
 var _sel: int = 0
+## The confirm dialog built in _ready() (null in a bare harness that cannot
+## load the scene: the direct buy path then runs, so no caller gets stuck).
+var _confirm: PanelContainer = null
 
 
 func is_open() -> bool:
@@ -47,6 +54,8 @@ func open(biz_id: String = "") -> void:
 func close() -> void:
 	if _panel != null:
 		_panel.visible = false
+	if _confirm != null and _confirm.visible:
+		_confirm.call("cancel")
 
 
 func _npc_of(npc_id: String) -> Dictionary:
@@ -61,6 +70,12 @@ func _ready() -> void:
 	var close_btn := get_node_or_null("PetBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
+	var scene := load(_CONFIRM_SCENE) as PackedScene
+	if scene != null:
+		_confirm = scene.instantiate() as PanelContainer
+		if _confirm != null:
+			_confirm.name = "ConfirmDialog"
+			add_child(_confirm)
 	if _pick_btn != null:
 		_pick_btn.pressed.connect(_on_pick_pressed)
 	if _rename_btn != null:
@@ -204,7 +219,7 @@ func _on_row_pressed(pet_id: String) -> void:
 			_msg_label.text = "Selected %s." % _display_name(_state(), pet_id)
 		refresh()
 		return
-	_on_buy_pressed(pet_id)
+	_request_buy(pet_id)
 
 
 func _row_index(pet_id: String) -> int:
@@ -213,6 +228,24 @@ func _row_index(pet_id: String) -> int:
 		if btn != null and str(btn.get_meta("pet_id", "")) == pet_id:
 			return i
 	return -1
+
+
+## Ask-first purchase (job "confirm-others"): a priced pet asks "Buy <name>
+## for <price> coins?" through the shared confirm dialog and only the confirmed
+## Buy runs _on_buy_pressed. A museum unlock costs nothing, so it is not a
+## purchase and needs no confirm; without a dialog node the direct path runs
+## (never stuck).
+func _request_buy(pet_id: String) -> void:
+	var row := Pets.row_of(pet_id)
+	var price := int(row.get("price", 0))
+	if str(row.get("unlock", "")) != "" or price <= 0:
+		_on_buy_pressed(pet_id)
+		return
+	if _confirm != null and _confirm.has_method("ask"):
+		_confirm.ask("Buy %s for %d coins?" % [_display_name(_state(), pet_id), price],
+				_on_buy_pressed.bind(pet_id))
+		return
+	_on_buy_pressed(pet_id)
 
 
 ## Haru introduces every animal by name: the data names in list order.
