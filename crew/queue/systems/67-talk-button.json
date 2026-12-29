@@ -1,0 +1,21 @@
+{
+ "id": "talk-button",
+ "title": "Talk button names the business",
+ "size": "S",
+ "worker": "beelink",
+ "deps": [],
+ "owns": [
+  "game/ui/ask_panel.gd",
+  "tests/test_talk_button.gd"
+ ],
+ "context": [
+  "game/ui/ask_panel.gd",
+  "data/businesses/keeper_museum.json"
+ ],
+ "brief": "Playtest: talking to Dr. Kuroda shows a button 'Open Shop', but a museum is not a shop. In game/ui/ask_panel.gd the text is set to 'Open Shop' in two places. Use per-kind wording: museum 'Visit museum', inn 'See dishes', pet store 'See pets', outfit shop 'Browse outfits', otherwise 'Open shop'. Test the museum case and a tackle shop case.\nDo not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.",
+ "checks": [
+  "test:test_talk_button.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

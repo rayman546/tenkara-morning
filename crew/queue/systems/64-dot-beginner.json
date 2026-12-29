@@ -1,0 +1,40 @@
+{
+ "id": "dot-beginner",
+ "title": "Dot is the beginner counter; only Hana buys fish",
+ "size": "M",
+ "worker": "msi",
+ "deps": [
+  "confirm-buy"
+ ],
+ "owns": [
+  "data/businesses/shopkeeper.json",
+  "game/ui/shop_panel.gd",
+  "game/ui/shop_panel.tscn",
+  "game/scripts/npc/factsheet.gd",
+  "tests/test_dot_stock.gd",
+  "tests/test_art2_ui.gd",
+  "tests/test_b9_full_loop.gd",
+  "tests/test_businesses.gd",
+  "tests/test_gear_tiers.gd",
+  "tests/test_living_world_economy.gd",
+  "tests/test_shop_fly.gd",
+  "tests/test_shop_line.gd",
+  "tests/test_shop_rod.gd",
+  "tests/test_stations.gd",
+  "tests/test_town_fish_market.gd",
+  "tests/test_town_smoke.gd",
+  "tests/test_ui_fit.gd"
+ ],
+ "context": [
+  "data/businesses/shopkeeper.json",
+  "game/ui/shop_panel.gd"
+ ],
+ "brief": "Two shop changes. (1) Dot's Tackle Shop sells only tier 1 rod, line and fly, plus all tippet; upgrades are sold by the specialist rod, line and fly shops. Make it data in shopkeeper.json, and keep Dot's NPC facts matching the real stock. (2) Gear shops show a 'Fish Market' header and 'Sell All' button: show those only at Hana's fish market counter. Update older tests only where they assumed the old stock or selling at gear shops.\nDo not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.",
+ "checks": [
+  "test:test_dot_stock.gd",
+  "test:test_town_fish_market.gd",
+  "test:test_ui_fit.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

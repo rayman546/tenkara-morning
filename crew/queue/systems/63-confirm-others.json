@@ -1,0 +1,32 @@
+{
+ "id": "confirm-others",
+ "title": "Inn, outfit and pet purchases ask first",
+ "size": "M",
+ "worker": "msi",
+ "deps": [
+  "confirm-buy"
+ ],
+ "owns": [
+  "game/ui/inn_panel.gd",
+  "game/ui/outfit_panel.gd",
+  "game/ui/pet_panel.gd",
+  "tests/test_confirm_others.gd",
+  "tests/test_inn_screen.gd",
+  "tests/test_outfit_shop.gd",
+  "tests/test_pet_store.gd",
+  "tests/test_carry_gear.gd"
+ ],
+ "context": [
+  "game/ui/confirm_dialog.gd",
+  "game/ui/inn_panel.gd"
+ ],
+ "brief": "Use game/ui/confirm_dialog for every purchase in the inn, outfit (pieces and carry gear) and pet panels, as the shop panel does. Equipping or picking something already owned needs no confirm. Nothing is charged until confirmed.\nDo not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.",
+ "checks": [
+  "test:test_confirm_others.gd",
+  "test:test_inn_screen.gd",
+  "test:test_outfit_shop.gd",
+  "test:test_pet_store.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

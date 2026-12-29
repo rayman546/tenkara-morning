@@ -1,0 +1,29 @@
+{
+ "id": "dish-descriptions",
+ "title": "Dishes say what they are and do",
+ "size": "M",
+ "worker": "msi",
+ "deps": [
+  "confirm-others"
+ ],
+ "owns": [
+  "data/recipes.json",
+  "game/ui/inn_panel.gd",
+  "game/ui/inn_panel.tscn",
+  "game/ui/kitchen_panel.gd",
+  "game/ui/kitchen_panel.tscn",
+  "tests/test_dish_descriptions.gd"
+ ],
+ "context": [
+  "data/recipes.json",
+  "game/ui/inn_panel.gd"
+ ],
+ "brief": "Playtest: the inn's dish list has no descriptions. Add a short placeholder 'description' to every recipe (one plain sentence about the dish). In the inn show, for the hovered or selected dish: description, the meal effect in plain words, and the fish it needs. Show the same in the kitchen. Also: the kitchen is a blank box when no recipe is owned; show 'No recipes yet. Fumi at the inn sells them.' Add a test that buys a recipe at the inn and then sees it listed and cookable in the kitchen.\nDo not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.",
+ "checks": [
+  "test:test_dish_descriptions.gd",
+  "test:test_kitchen_screen.gd",
+  "test:test_inn_screen.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

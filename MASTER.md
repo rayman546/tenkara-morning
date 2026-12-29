@@ -20,6 +20,11 @@ plan to be proposed for approval (supersedes the 6-block plan of the same evenin
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-28 evening: Topher playtest (F1 notes 19:06-19:17)
+- Zone transitions: wrong arrival ends (pond->town lands west) and choppy, esp. Heron Reach -> pond. Queued: arrival-points, smooth-transitions.
+- Queued: confirm on every purchase; Dot = beginner counter (tier 1 + tippet); only Hana buys fish; dish descriptions + empty-kitchen hint; tying hint; talk-button wording.
+- Not queued, needs a design talk: equipment screen with the angler model in the middle and visible gear.
+
 ## 2026-12-27 evening (`heron-lock` MERGED, suite 932/0; apron seam parked; orchestrator: Claude)
 - **Merged:** Heron Reach fishing view 45 deg with tilted angler; placeholder ambience for Heron Reach, Stairstep Falls, Cloudstep Pool; midnight moon sun energy down (all areas; Heron 00:00 now within 3% of 21:00); six fern clumps moved out from between camera and angler. Notes: `docs/art/look-notes/heron-lock-*.md`, `night-levels.md`.
 - **Rejected by orchestrator:** swapping the west signpost for a fern; moving the trail lantern 2 m.

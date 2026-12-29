@@ -1,0 +1,28 @@
+{
+ "id": "arrival-points",
+ "title": "Every exit drops you beside the way back",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "data/areas/town.json",
+  "data/areas/circumference_pond.json",
+  "data/areas/reed_marsh.json",
+  "data/areas/stream2.json",
+  "data/areas/cascade_steps.json",
+  "data/areas/terraced_pool.json",
+  "tests/test_arrival_points.gd",
+  "tests/test_area_reachability.gd"
+ ],
+ "context": [
+  "data/areas/town.json",
+  "data/areas/circumference_pond.json"
+ ],
+ "brief": "Playtest: leaving Circumference Pond puts you at the WEST end of town by the player house; it should be the east end. Each data/areas/*.json has 'exits' with target_scene and target_spawn (walk-off) and 'signposts' with their own target_spawn (press E). Rule: arriving in area B from area A must put the player within 3 m of B's exit back to A, on dry walkable ground, inside the area, and NOT inside that exit's trigger box. Known wrong: circumference_pond->town (-54), town->circumference_pond (lands by the Heron Reach exit), stream2->cascade_steps (lands west, exit back is east), reed_marsh->circumference_pond (about 6 m off in z). Fix every exit and signpost so walking and E agree. Write a test that checks this rule for every pair, using real ground/water data for walkability.\nDo not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.",
+ "checks": [
+  "test:test_arrival_points.gd",
+  "test:test_area_reachability.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

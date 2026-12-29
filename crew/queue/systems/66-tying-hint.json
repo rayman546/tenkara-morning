@@ -1,0 +1,21 @@
+{
+ "id": "tying-hint",
+ "title": "Fly tying says where materials come from",
+ "size": "M",
+ "worker": "msi",
+ "deps": [],
+ "owns": [
+  "game/ui/tying_panel.gd",
+  "game/ui/tying_panel.tscn",
+  "tests/test_tying_hint.gd"
+ ],
+ "context": [
+  "game/ui/tying_panel.gd"
+ ],
+ "brief": "Playtest: the tying bench opens but the player has no insects and no idea how to get them. When a fly cannot be tied, show which insects are missing; when the player has none at all show: 'Press E beside water to net insects or flip rocks.' Fits 800x600.\nDo not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.",
+ "checks": [
+  "test:test_tying_hint.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

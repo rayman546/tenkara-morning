@@ -1,0 +1,26 @@
+{
+ "id": "smooth-transitions",
+ "title": "Area transitions without pops or stutter",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [
+  "arrival-points"
+ ],
+ "owns": [
+  "game/scripts/world/transition_manager.gd",
+  "game/scripts/area_base.gd",
+  "game/scripts/angler.gd",
+  "tests/test_transition_smooth.gd",
+  "tests/scenarios/transition_walk.json"
+ ],
+ "context": [
+  "game/scripts/world/transition_manager.gd",
+  "tools/gshot"
+ ],
+ "brief": "Playtest: transitions are choppy, worst going from Heron Reach (reed_marsh) back to Circumference Pond. Find the causes before changing anything: run a tools/gshot scenario that walks through that exit, save frames during and just after the fade, look at them, and log per-frame times around the scene swap (remove the logging afterwards). Suspects to check, not assume: camera easing from a default position after spawn, the angler facing the wrong way or snapping to the ground, a long first frame from scene setup or shader warm-up hidden too briefly by the fade, missing preload of the target scene. Fix what you prove: on the first visible frame the camera and angler are already where they stay, the player faces away from the exit, and the fade only lifts once the area is ready. Report measured frame times before and after.\nDo not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.",
+ "checks": [
+  "test:test_transition_smooth.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

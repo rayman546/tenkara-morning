@@ -1,0 +1,36 @@
+{
+ "id": "confirm-buy",
+ "title": "Shop purchases ask first",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "game/ui/confirm_dialog.gd",
+  "game/ui/confirm_dialog.tscn",
+  "game/ui/shop_panel.gd",
+  "game/ui/shop_panel.tscn",
+  "tests/test_confirm_buy.gd",
+  "tests/test_art2_ui.gd",
+  "tests/test_b9_full_loop.gd",
+  "tests/test_businesses.gd",
+  "tests/test_gear_tiers.gd",
+  "tests/test_living_world_economy.gd",
+  "tests/test_shop_fly.gd",
+  "tests/test_shop_line.gd",
+  "tests/test_shop_rod.gd",
+  "tests/test_stations.gd",
+  "tests/test_town_fish_market.gd",
+  "tests/test_town_smoke.gd",
+  "tests/test_ui_fit.gd"
+ ],
+ "context": [
+  "game/ui/shop_panel.gd"
+ ],
+ "brief": "Playtest: one click bought a rod by accident. Make a small reusable confirm dialog ('Buy <name> for <price> coins?', Buy / Cancel; Esc cancels; mouse and keyboard; fits 800x600; buttons FOCUS_NONE, keys via _unhandled_input) and use it for every purchase in the shop panel. Nothing is charged until confirmed. Keep the existing direct purchase function so callers and tests can use it. Update older tests only where they relied on one-click buying.\nDo not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.",
+ "checks": [
+  "test:test_confirm_buy.gd",
+  "test:test_ui_fit.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
