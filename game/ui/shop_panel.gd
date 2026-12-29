@@ -14,6 +14,9 @@ const _BusinessesScript := preload("res://game/scripts/features/businesses.gd")
 @onready var _preview_name: Label = $ShopBox/VBox/Body/PreviewPanel/PreviewScroll/VBox/PreviewName
 @onready var _preview_meta: Label = $ShopBox/VBox/Body/PreviewPanel/PreviewScroll/VBox/PreviewMeta
 @onready var _preview_desc: Label = $ShopBox/VBox/Body/PreviewPanel/PreviewScroll/VBox/PreviewDesc
+## The shared confirm dialog (game/ui/confirm_dialog.tscn): every purchase
+## asks first, so a stray click never charges coins.
+@onready var _confirm: PanelContainer = get_node_or_null("ConfirmDialog") as PanelContainer
 
 var _sel: int = 0
 ## The scene rect of ShopBox (full tackle-shop size); the sell-only mode
@@ -215,6 +218,8 @@ func _refresh_market_hours() -> void:
 func close() -> void:
 	if _panel != null:
 		_panel.visible = false
+	if _confirm != null and _confirm.visible and _confirm.has_method("cancel"):
+		_confirm.call("cancel")
 
 
 func all_buttons() -> Array:
@@ -335,7 +340,7 @@ func refresh() -> void:
 				_sel = captured_idx
 				_update_selection_highlight()
 			)
-			btn.pressed.connect(func() -> void: _on_buy_pressed(iid))
+			btn.pressed.connect(func() -> void: _request_buy(iid))
 			_catalog_list.add_child(btn)
 			btn_idx += 1
 	_sel = clampi(_sel, 0, maxi(0, all_buttons().size() - 1))
@@ -394,6 +399,28 @@ func _on_sell_pressed() -> void:
 	refresh()
 
 
+## Ask-first purchase (job "confirm-buy"): a catalog click opens the shared
+## confirm dialog ("Buy <name> for <price> coins?"); coins are only charged
+## when the choice is confirmed. Without a dialog node (bare harness) the
+## direct path runs, so no caller can get stuck.
+func _request_buy(item_id: String) -> void:
+	if _confirm != null and _confirm.has_method("ask"):
+		var reg := get_tree().root.get_node_or_null("Registry") if get_tree() != null else null
+		var item_name := item_id
+		var price := 0
+		if reg != null:
+			var item: Dictionary = reg.call("get_item", item_id)
+			if not item.is_empty():
+				item_name = str(item.get("name", item_id))
+				price = int(item.get("price", 0))
+		_confirm.call("ask", "Buy %s for %d coins?" % [item_name, price],
+				_on_buy_pressed.bind(item_id))
+		return
+	_on_buy_pressed(item_id)
+
+
+## Direct purchase (unchanged entry point): callers and tests can buy without
+## the confirm dialog; the catalog rows ride _request_buy() instead.
 func _on_buy_pressed(item_id: String) -> void:
 	if get_tree().root.has_node("Economy"):
 		var res: Dictionary = get_tree().root.get_node("Economy").buy_item(item_id)
