@@ -118,6 +118,10 @@ func test_pet_buy_and_lock(t) -> void:
 	if owned_btn != null:
 		t.assert_true(not owned_btn.disabled, "a pet row stays selectable")
 		owned_btn.pressed.emit()
+		var cb := _confirm_buy(panel)
+		t.assert_true(cb != null, "the pet purchase must ask through the confirm dialog")
+		if cb != null:
+			cb.pressed.emit()
 	t.assert_true((state.get("pets", []) as Array).has("corgi"), "corgi owned after the panel buy")
 	if game != null:
 		t.assert_eq(game.money, 380, "corgi costs 120 coins")
@@ -154,6 +158,9 @@ func test_pet_active_and_rename(t) -> void:
 			corgi_btn = btn
 	if corgi_btn != null:
 		corgi_btn.pressed.emit()
+		var cb := _confirm_buy(panel)
+		if cb != null:
+			cb.pressed.emit()
 	t.assert_true((state.get("pets", []) as Array).has("corgi"), "corgi owned")
 	var pick := panel.get_node_or_null("PetBox/VBox/Body/RightCol/PickButton") as Button
 	t.assert_true(pick != null and not pick.disabled, "PickButton must be usable once a pet is owned")
@@ -202,6 +209,9 @@ func test_pet_mouse_selection(t) -> void:
 	if shiba != null:
 		shiba.emit_signal("mouse_entered")
 		shiba.pressed.emit()
+		var cb := _confirm_buy(panel)
+		if cb != null:
+			cb.pressed.emit()
 		t.assert_true((state.get("pets", []) as Array).has("shiba_inu"), "the hovered row buys on click")
 	var pick := panel.get_node_or_null("PetBox/VBox/Body/RightCol/PickButton") as Button
 	if pick != null:
@@ -324,6 +334,10 @@ func test_pet_keyboard(t) -> void:
 	_dispatch(panel, "move_up")
 	t.assert_true(first.modulate.r > second.modulate.r, "move_up selects the first row")
 	_dispatch(panel, "ui_accept")
+	var cb := _confirm_buy(panel)
+	t.assert_true(cb != null, "the keyboard purchase must ask through the dialog")
+	if cb != null:
+		cb.pressed.emit()
 	t.assert_true((state.get("pets", []) as Array).has("corgi"), "ui_accept buys the selected row")
 	_dispatch(panel, "ui_cancel")
 	t.assert_true(not bool(panel.call("is_open")), "ui_cancel closes the panel")
@@ -337,6 +351,15 @@ func _dispatch(p: Node, action: String) -> void:
 	ev.action = action
 	ev.pressed = true
 	p.call("_unhandled_input", ev)
+
+
+## The shared confirm dialog's Buy button (job "confirm-others": every purchase
+## asks first, so a test that buys must confirm the dialog).
+func _confirm_buy(panel: CanvasLayer) -> Button:
+	var dlg := panel.get_node_or_null("ConfirmDialog") as Control
+	if dlg == null:
+		return null
+	return dlg.get_node_or_null("VBox/Buttons/BuyButton") as Button
 
 
 ## 4f) Pick feedback: choosing an unowned/locked pet while another is active
@@ -370,6 +393,9 @@ func test_pet_pick_feedback(t) -> void:
 		store.call("clear")
 		return
 	corgi_btn.pressed.emit()
+	var cb := _confirm_buy(panel)
+	if cb != null:
+		cb.pressed.emit()
 	var pick := panel.get_node_or_null("PetBox/VBox/Body/RightCol/PickButton") as Button
 	t.assert_true(pick != null, "PickButton must exist")
 	if pick != null:
@@ -407,6 +433,9 @@ func test_pet_empty_rename(t) -> void:
 				corgi_btn = btn
 	if corgi_btn != null:
 		corgi_btn.pressed.emit()
+	var cb := _confirm_buy(panel)
+	if cb != null:
+		cb.pressed.emit()
 	var field := panel.get_node_or_null("PetBox/VBox/Body/RightCol/RenameField") as LineEdit
 	var ren := panel.get_node_or_null("PetBox/VBox/Body/RightCol/RenameButton") as Button
 	if field != null:

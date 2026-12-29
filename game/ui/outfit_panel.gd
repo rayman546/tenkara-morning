@@ -10,6 +10,10 @@ extends CanvasLayer
 const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
 const Outfits := preload("res://game/scripts/features/outfits.gd")
 const CarryGear := preload("res://game/scripts/features/carry_gear.gd")
+## The shared confirm dialog (game/ui/confirm_dialog.tscn): every purchase
+## asks first, so a stray click never charges coins. Built in _ready (the
+## scene has no confirm node), so every caller gets the dialog.
+const _CONFIRM_SCENE := "res://game/ui/confirm_dialog.tscn"
 
 @onready var _panel: PanelContainer = $OutfitBox
 @onready var _title_label: Label = $OutfitBox/VBox/Header/TitleLabel
@@ -28,12 +32,21 @@ var _biz_id := ""
 var _sel := 0
 ## The carry-gear list built in _ready (one button per gear record).
 var _gear_list: VBoxContainer = null
+## The confirm dialog built in _ready() (null in a bare harness that cannot
+## load the scene: the direct buy path then runs, so no caller gets stuck).
+var _confirm: PanelContainer = null
 
 
 func _ready() -> void:
 	var close_btn := get_node_or_null("OutfitBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
+	var scene := load(_CONFIRM_SCENE) as PackedScene
+	if scene != null:
+		_confirm = scene.instantiate() as PanelContainer
+		if _confirm != null:
+			_confirm.name = "ConfirmDialog"
+			add_child(_confirm)
 	if get_viewport() != null:
 		get_viewport().size_changed.connect(_fit_box)
 	_build_gear_section()
@@ -99,6 +112,8 @@ func _biz_title(biz_id: String) -> String:
 func close() -> void:
 	if _panel != null:
 		_panel.visible = false
+	if _confirm != null and _confirm.visible:
+		_confirm.call("cancel")
 
 
 ## Every catalog button (close button excluded), in list order: the keyboard
@@ -200,7 +215,7 @@ func refresh() -> void:
 			_sel = captured_idx
 			_update_selection_highlight()
 		)
-		btn.pressed.connect(_on_piece_pressed.bind(pid))
+		btn.pressed.connect(_request_piece.bind(pid))
 		_catalog_list.add_child(btn)
 		idx += 1
 	_sel = clampi(_sel, 0, maxi(0, all_buttons().size() - 1))
@@ -246,7 +261,7 @@ func _refresh_gear(money: int) -> void:
 			_sel = captured
 			_update_selection_highlight()
 		)
-		btn.pressed.connect(_on_gear_pressed.bind(gid))
+		btn.pressed.connect(_request_gear.bind(gid))
 		_gear_list.add_child(btn)
 		idx += 1
 	_sel = clampi(_sel, 0, maxi(0, all_buttons().size() - 1))
@@ -279,11 +294,53 @@ func _on_gear_pressed(gid: String) -> void:
 	if owned.has(gid):
 		_set_msg("You already carry that.")
 		return
+	_on_gear_buy(gid)
+
+
+## Ask-first purchase (job "confirm-others"): an unowned gear piece asks "Buy
+## <id> for <price> coins?" through the shared confirm dialog and only the
+## confirmed Buy runs the purchase. Already-carried and unknown ids are not
+## purchases, so they are answered directly; without a dialog node the direct
+## path runs (never stuck).
+func _request_gear(gid: String) -> void:
+	var g := get_tree().root.get_node_or_null("Game") if get_tree() != null else null
+	if g == null:
+		_on_gear_pressed(gid)
+		return
+	var owned: Array = g.get("owned_items") as Array
+	var record: Dictionary = {}
+	for raw in CarryGear.gear_items():
+		if str((raw as Dictionary).get("id", "")) == gid:
+			record = raw as Dictionary
+	if owned.has(gid) or record.is_empty():
+		_on_gear_pressed(gid)
+		return
+	if _confirm != null and _confirm.has_method("ask"):
+		_confirm.ask("Buy %s for %d coins?" % [gid, int(record.get("price", 0))], _on_gear_buy.bind(gid))
+		return
+	_on_gear_buy(gid)
+
+
+## The confirmed gear purchase: charges Game.money, records Game.owned_items,
+## puts the best creel + vest bonus live on Modifiers, then refreshes.
+func _on_gear_buy(gid: String) -> void:
+	var g := get_tree().root.get_node_or_null("Game") if get_tree() != null else null
+	if g == null:
+		_set_msg("Shop unavailable.")
+		return
+	var record: Dictionary = {}
+	for raw in CarryGear.gear_items():
+		if str((raw as Dictionary).get("id", "")) == gid:
+			record = raw as Dictionary
+	if record.is_empty():
+		_set_msg("That isn't sold here.")
+		return
 	var price := int(record.get("price", 0))
 	if int(g.money) < price:
 		_set_msg("Not enough coins.")
 		return
 	g.money = int(g.money) - price
+	var owned: Array = g.get("owned_items") as Array
 	owned.append(gid)
 	if get_tree() != null and get_tree().root.has_node("Modifiers"):
 		CarryGear.apply(get_tree().root.get_node("Modifiers"), owned)
@@ -314,7 +371,34 @@ func _on_piece_pressed(pid: String) -> void:
 			_set_msg("Wearing %s." % pid)
 		else:
 			_set_msg("Can't wear that.")
-	elif Outfits.buy(st, pid):
+		refresh()
+		return
+	_on_piece_buy(pid)
+
+
+## Ask-first purchase (job "confirm-others"): an unowned piece asks "Buy <id>
+## for <price> coins?" through the shared confirm dialog and only the confirmed
+## Buy runs the purchase. Wearing an owned piece needs no confirm and is not a
+## purchase; without a dialog node the direct path runs (never stuck).
+func _request_piece(pid: String) -> void:
+	var st := _state()
+	var owned: Array = st.get("owned_outfits", []) if st.get("owned_outfits") is Array else []
+	if owned.has(pid):
+		_on_piece_pressed(pid)
+		return
+	if _confirm != null and _confirm.has_method("ask"):
+		_confirm.ask("Buy %s for %d coins?" % [pid, int(Outfits.piece_of(pid).get("price", 0))],
+				_on_piece_buy.bind(pid))
+		return
+	_on_piece_buy(pid)
+
+
+## The confirmed piece purchase: the price is deducted from the section and
+## mirrored into the Game purse so the HUD agrees, then the list refreshes.
+func _on_piece_buy(pid: String) -> void:
+	var st := _state()
+	_purse()  # the authoritative Game.money wins before the purchase reads it
+	if Outfits.buy(st, pid):
 		_mirror_money(st)
 		_set_msg("Bought %s for %d coins." % [pid, int(Outfits.piece_of(pid).get("price", 0))])
 	else:
