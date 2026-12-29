@@ -1,0 +1,29 @@
+{
+ "id": "nav-outfit-pet-fix",
+ "title": "Fix-up: Controller support: outfit shop and pet store",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "game/ui/outfit_panel.gd",
+  "game/ui/outfit_panel.tscn",
+  "game/ui/pet_panel.gd",
+  "game/ui/pet_panel.tscn",
+  "tests/test_nav_outfit_pet.gd"
+ ],
+ "context": [
+  "game/ui/pet_panel.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- Restore the outfit gear disabled condition to `owned.has(gid) or money < price`; the new `(not owned.has(gid)) and money < price` makes already-carried gear clickable, contradicts the \"Carried\" disabled contract, and changes existing mouse behaviour.\n- Fix `move_selection(delta)` in both panels: any `0 < abs(delta) < n` currently moves only one row instead of `abs(delta)` rows; the outfit jump branches should also land on the intended selectable endpoint rather than wrapping past a disabled last row.\n- Pet panel controller support is incomplete: only `PetList` rows are bound to `PanelNav`, so the FOCUS_NONE `PickButton` and `RenameButton` remain unreachable by keyboard/controller.\n- Tests need to send joypad events for `ui_accept` and `ui_cancel` as well (not only `_key(KEY_ENTER/KEY_ESCAPE)`), and ideally cover the pet panel's Pick/Rename path and pet-list scrolling.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nEvery new screen uses FOCUS_NONE buttons, so a controller (and often the keyboard) cannot use it. DESIGN.md: keyboard, mouse AND gamepad from the start. Use game/ui/panel_nav.gd so ui_up/ui_down move a visible selection (scrolling to keep it in view), ui_accept does what a click does (including the confirm dialog) and ui_cancel closes. Test by sending joypad InputEvents, not only keys. Mouse behaviour unchanged.\nPut your tests in tests/test_nav_outfit_pet.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.",
+ "checks": [
+  "test:test_nav_outfit_pet.gd",
+  "test:test_ui_fit.gd",
+  "test:test_pet_store.gd",
+  "test:test_outfit_shop.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "panel-nav"
+ ],
+ "base_branch": "crew/night-1229/nav-outfit-pet"
+}
