@@ -678,6 +678,10 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 				float(latest_catch.get("length_cm", 0.0))
 			])
 		facts.append("Journal: %d fish logged in total." % total_caught)
+	else:
+		# An empty journal still has to answer "what's your biggest catch?"
+		# honestly — one real line, never an empty or "unknown" one.
+		facts.append("No fish logged yet — the journal starts at zero.")
 
 	# Catch gossip (placeholder prose): how many species the player has landed
 	# and their biggest fish, computed from the catch records — never invented.
@@ -921,6 +925,14 @@ func _keeper_shop_facts(biz: Dictionary) -> Array[String]:
 func _build_keeper_sheet(npc: Dictionary, question_kind: String, biz: Dictionary) -> Dictionary:
 	var area_id := str(npc.get("area_id", "town"))
 	var area_data := DataLoader.load_area(area_id)
+	# Keeper facts are season-free shop data, but the sheet still carries the
+	# season/hour it was asked for, so every NPC reads correctly in all four.
+	var season_id := "spring"
+	var hour := 6.5
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		var clk := get_tree().root.get_node("Clock")
+		season_id = str(clk.season_id)
+		hour = float(clk.hour)
 	var facts: Array[String] = []
 	var title := str(biz.get("title", ""))
 	if title != "":
@@ -943,8 +955,8 @@ func _build_keeper_sheet(npc: Dictionary, question_kind: String, biz: Dictionary
 		"npc": npc,
 		"area_id": area_id,
 		"area_name": str(area_data.get("name", area_id)),
-		"season_id": "spring",
-		"hour": 6.5,
+		"season_id": season_id,
+		"hour": hour,
 		"question_kind": question_kind,
 		"insects": [],
 		"insect_names": [],
