@@ -4,8 +4,7 @@
  "size": "M",
  "worker": "tomato",
  "deps": [
-  "audio-cues",
-  "hitch"
+  "audio-cues"
  ],
  "owns": [
   "game/scripts/audio/sfx.gd",

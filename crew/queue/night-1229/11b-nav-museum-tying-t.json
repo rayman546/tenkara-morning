@@ -4,7 +4,8 @@
  "size": "M",
  "worker": "tomato",
  "deps": [
-  "panel-nav"
+  "panel-nav",
+  "nav-shop-fix-fix"
  ],
  "owns": [
   "game/ui/museum_panel.gd",
@@ -16,7 +17,7 @@
  "context": [
   "game/ui/museum_panel.gd"
  ],
- "brief": "Every new screen uses FOCUS_NONE buttons, so a controller (and often the keyboard) cannot use it. DESIGN.md: keyboard, mouse AND gamepad from the start. Use game/ui/panel_nav.gd so ui_up/ui_down move a visible selection (scrolling to keep it in view), ui_accept does what a click does (including the confirm dialog) and ui_cancel closes. Test by sending joypad InputEvents, not only keys. Mouse behaviour unchanged.\nPut your tests in tests/test_nav_museum_tying.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.\nPartial work is already in the tree (museum_panel.gd, tying_panel.gd, tests/test_nav_museum_tying.gd) from a slower worker that ran out of time. Finish it; fix what fails. Keep the test file name tests/test_nav_museum_tying.gd.",
+ "brief": "Every new screen uses FOCUS_NONE buttons, so a controller (and often the keyboard) cannot use it. DESIGN.md: keyboard, mouse AND gamepad from the start. Use game/ui/panel_nav.gd so ui_up/ui_down move a visible selection (scrolling to keep it in view), ui_accept does what a click does (including the confirm dialog) and ui_cancel closes. Test by sending joypad InputEvents, not only keys. Mouse behaviour unchanged.\nPut your tests in tests/test_nav_museum_tying.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.\nPartial work is already in the tree (museum_panel.gd, tying_panel.gd, tests/test_nav_museum_tying.gd) from a slower worker that ran out of time. Finish it; fix what fails. Keep the test file name tests/test_nav_museum_tying.gd.\nController tests: push exactly one joypad event per step and assert that single press did it. Never retry or re-send a press. If a press is swallowed only in full-suite order, find the cause (state left by an earlier test or screen) and fix it.",
  "checks": [
   "test:test_nav_museum_tying.gd",
   "test:test_ui_fit.gd"

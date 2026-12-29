@@ -4,8 +4,9 @@
  "size": "L",
  "worker": "tomato",
  "deps": [
-  "nav-shop-fix",
-  "nav-shop-fix"
+  "nav-shop-fix-fix",
+  "nav-shop-fix-fix",
+  "nav-shop-fix-fix"
  ],
  "owns": [
   "data/businesses/keeper_night.json",

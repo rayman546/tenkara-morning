@@ -9,7 +9,8 @@
  "owns": [
   "game/scripts/save.gd",
   "game/scripts/game.gd",
-  "tests/test_save_robust.gd"
+  "tests/test_save_robust.gd",
+  "tests/fixtures/old_save_no_features.json"
  ],
  "context": [
   "game/scripts/save.gd"
