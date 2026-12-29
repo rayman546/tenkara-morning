@@ -5,7 +5,8 @@
  "worker": "msi",
  "deps": [
   "late-fishmonger",
-  "weather-weights"
+  "weather-weights-fix",
+  "weather-weights-fix"
  ],
  "owns": [
   "game/scripts/features/data_check.gd",
