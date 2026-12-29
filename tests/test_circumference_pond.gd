@@ -97,8 +97,8 @@ func test_area_json_contract(t) -> void:
 			t.assert_eq(str(sp.get("target_scene", "")), "res://game/scenes/town.tscn",
 				"to_town must target town.tscn")
 			var ts := _arr3(sp.get("target_spawn", null))
-			t.assert_near(ts.distance_to(Vector3(46.0, 0.3, 0.0)), 0.0, 0.001,
-				"to_town target_spawn must be [46.0, 0.3, 0.0] (got %s)" % str(ts))
+			t.assert_near(ts.distance_to(Vector3(54.2, 0.3, -2.8)), 0.0, 0.001,
+				"to_town target_spawn must be [54.2, 0.3, -2.8] (got %s)" % str(ts))
 	t.assert_true(to_town_found, "circumference_pond must have a 'to_town' signpost")
 
 
