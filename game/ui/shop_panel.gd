@@ -5,6 +5,7 @@ const _BusinessesScript := preload("res://game/scripts/features/businesses.gd")
 @onready var _panel: PanelContainer = $ShopBox
 @onready var _coins_label: Label = $ShopBox/VBox/Header/CoinsLabel
 @onready var _creel_label: Label = $ShopBox/VBox/Body/LeftCol/SellRow/CreelLabel
+@onready var _sell_row: HBoxContainer = $ShopBox/VBox/Body/LeftCol/SellRow
 @onready var _sell_btn: Button = $ShopBox/VBox/Body/LeftCol/SellRow/SellButton
 @onready var _catalog_scroll: ScrollContainer = $ShopBox/VBox/Body/LeftCol/CatalogScroll
 @onready var _catalog_list: VBoxContainer = $ShopBox/VBox/Body/LeftCol/CatalogScroll/CatalogList
@@ -36,6 +37,10 @@ var _sells: Array[String] = []
 ## True while the panel shows a business record (open_business / open_mode
 ## routing); legacy open_mode() resets it so "full"/"tackle" stay unfiltered.
 var _in_business := false
+## Per-type tier ceilings from the business record's "tier_caps" (type -> max
+## tier; dot-beginner: Dot caps rod/line/fly at tier 1, tippet carries no cap).
+## Business mode only; the legacy unfiltered path keeps it empty.
+var _tier_caps: Dictionary = {}
 ## Scaled-down catalog icons (ui_shop review: a 128 px icon overrode the 72 px
 ## row minimum and made every row ~140 px tall, overflowing the 800x600 fit).
 var _row_icons: Dictionary = {}
@@ -74,10 +79,15 @@ func open_business(biz_id: String) -> void:
 func _apply_business(biz: Dictionary) -> void:
 	_in_business = true
 	_sells.clear()
+	_tier_caps.clear()
 	var sells_raw: Variant = biz.get("sells", [])
 	if sells_raw is Array:
 		for s in sells_raw as Array:
 			_sells.append(str(s))
+	var caps_raw: Variant = biz.get("tier_caps", {})
+	if caps_raw is Dictionary:
+		for key in (caps_raw as Dictionary).keys():
+			_tier_caps[str(key)] = int((caps_raw as Dictionary)[key])
 	_open(str(biz.get("id", "")), _sells.is_empty())
 	var title := str(biz.get("title", ""))
 	var title_label := get_node_or_null("ShopBox/VBox/Header/TitleLabel") as Label
@@ -161,6 +171,7 @@ func open_mode(mode: String = "full") -> void:
 		return
 	_in_business = false
 	_sells.clear()
+	_tier_caps.clear()
 	_open(mode, mode == "fish_market")
 
 
@@ -185,6 +196,10 @@ func _open(mode: String, sell_only: bool) -> void:
 			_panel.offset_right = _box_full.position.x + _box_full.size.x
 			_panel.offset_bottom = _box_full.position.y + _box_full.size.y
 	_fit_box()
+	# The Fish Market header + Sell All row belong to the sell-only counter
+	# (Hana's fish market); a gear shop and the legacy full post are buy-only.
+	if _sell_row != null:
+		_sell_row.visible = sell_only
 	if _catalog_scroll != null:
 		_catalog_scroll.visible = not sell_only
 	var catalog_label := get_node_or_null("ShopBox/VBox/Body/LeftCol/CatalogLabel") as Label
@@ -224,7 +239,9 @@ func close() -> void:
 
 func all_buttons() -> Array:
 	var out: Array = []
-	if _sell_btn != null:
+	# The sell button only joins keyboard selection while its row is visible
+	# (Hana's counter): a gear shop never offers a hidden Sell All.
+	if _sell_btn != null and (_sell_row == null or _sell_row.visible):
 		out.append(_sell_btn)
 	if _catalog_list != null:
 		for ch in _catalog_list.get_children():
@@ -298,10 +315,20 @@ func refresh() -> void:
 		for ch in _catalog_list.get_children():
 			_catalog_list.remove_child(ch)
 			ch.queue_free()
-		var btn_idx: int = 1 if _sell_btn != null else 0
+		# Catalog rows sit AFTER the sell button in all_buttons() only while the
+		# sell row is actually shown (Hana's counter); a gear shop hides it, so
+		# its rows start at index 0 and hover must not skip a row.
+		var sell_shown := _sell_btn != null and (_sell_row == null or _sell_row.visible)
+		var btn_idx: int = 1 if sell_shown else 0
 		for raw in econ.shop_catalog():
 			var item := raw as Dictionary
-			if _in_business and not _sells.has(str(item.get("type", ""))):
+			var itype := str(item.get("type", ""))
+			if _in_business and not _sells.has(itype):
+				continue
+			# tier_caps: a capped type only stocks items at or below its ceiling
+			# (Dot's tier 1 beginner counter); an uncapped type sells every tier.
+			if _in_business and _tier_caps.has(itype) \
+					and int(item.get("tier", 0)) > int(_tier_caps[itype]):
 				continue
 			var iid := str(item.get("id", ""))
 			var owned: bool = g.owned_items.has(iid)
@@ -387,6 +414,10 @@ func _update_preview() -> void:
 
 
 func _on_sell_pressed() -> void:
+	# Selling exists only at the sell-only counter (Hana's fish market); a
+	# gear shop's hidden Sell All can never be charged, even if called directly.
+	if not _sell_only:
+		return
 	if not _market_open():
 		if _msg_label != null:
 			_msg_label.text = _closed_message()

@@ -25,7 +25,6 @@
 		"What's your biggest catch?"
 	],
 	"personal_facts": [
-		"Dot's shelf favourite is the 3.9m Keiryu Master Rod. She tells every pond angler it will hold a big carp.",
 		"She keeps a tally of everyone's fresh catches on the counter board and never loses count.",
 		"Dot greets every customer by the fish they last caught, even when they tell her they never caught anything."
 	],
@@ -49,6 +48,6 @@
 	"forecast_source": "Dot hears today's and tomorrow's weather forecast from Hana when Hana passes by on her morning walk.",
 	"quest_lines": {
 		"welcome": "Welcome to Dot's tackle shop! Gear up here whenever you're ready for Circumference Pond, and stop by the fish market on the west road to sell your catch.",
-		"upgrade_hint": "A Keiryu Master Rod and 2X Heavy Tippet will hold those Circumference Pond carp."
+		"upgrade_hint": "For the big Circumference Pond carp, the specialist shops by the plaza stock the rods and tippets that hold them."
 	}
 }

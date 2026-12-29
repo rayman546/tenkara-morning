@@ -164,7 +164,8 @@ func test_shop_panel_business_mode(t) -> void:
 	_root().add_child(panel)
 	var title_label := panel.get_node_or_null("ShopBox/VBox/Header/TitleLabel") as Label
 	t.assert_true(title_label != null, "TitleLabel must exist")
-	# Dot: full catalog, filtered to the business's sells types.
+	# Dot: business mode filtered to her sells types AND her tier caps
+	# (dot-beginner: tier 1 rod/line/fly + every tippet — not the full catalog).
 	panel.call("open_business", "tackle")
 	t.assert_eq(str(title_label.text), "Dot's Tackle Shop", "Dot's business title")
 	t.assert_true(bool(panel.call("is_open")), "open_business opens the panel (is_open)")
@@ -173,7 +174,9 @@ func test_shop_panel_business_mode(t) -> void:
 	t.assert_true(reg != null and econ != null, "Registry/Economy autoloads must exist")
 	var list := panel.get_node_or_null("ShopBox/VBox/Body/LeftCol/CatalogScroll/CatalogList")
 	var types: Array = []
-	var biz_sells := _json(t, "res://data/businesses/shopkeeper.json").get("sells", []) as Array
+	var biz_rec := _json(t, "res://data/businesses/shopkeeper.json")
+	var biz_sells := biz_rec.get("sells", []) as Array
+	var biz_caps: Dictionary = biz_rec.get("tier_caps", {}) if biz_rec.get("tier_caps", {}) is Dictionary else {}
 	if list != null and reg != null:
 		for ch in list.get_children():
 			var btn := ch as Button
@@ -184,10 +187,22 @@ func test_shop_panel_business_mode(t) -> void:
 			types.append(itype)
 			t.assert_true((biz_sells as Array).has(itype),
 					"Dot's catalog must only sell her business types (got %s)" % itype)
+			t.assert_true(not biz_caps.has(itype) or int(item.get("tier", 0)) <= int(biz_caps[itype]),
+					"Dot's catalog must respect her tier caps (got %s tier %d)" % [itype, int(item.get("tier", 0))])
 	t.assert_true(not types.is_empty(), "Dot's catalog must not be empty")
+	# The exact expected set: priced catalog rows within her sells + tier caps.
 	var all_catalog: Array = econ.call("shop_catalog") if econ != null else []
-	t.assert_eq(types.size(), all_catalog.size(),
-			"Dot's sells list covers the full legacy catalog (unchanged behaviour)")
+	var expected_dot: int = 0
+	for raw in all_catalog:
+		var item := raw as Dictionary
+		var itype := str(item.get("type", ""))
+		if not (biz_sells as Array).has(itype):
+			continue
+		if biz_caps.has(itype) and int(item.get("tier", 0)) > int(biz_caps[itype]):
+			continue
+		expected_dot += 1
+	t.assert_eq(types.size(), expected_dot,
+			"Dot's catalog is her tier-capped stock, not the full legacy catalog")
 	# Hana: sell-only counter with her title.
 	panel.call("open_business", "fish_market")
 	t.assert_eq(str(title_label.text), "Cedar Town Fish Market — sell your catch", "Hana's business title")
