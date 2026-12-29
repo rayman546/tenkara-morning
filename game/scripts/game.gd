@@ -9,6 +9,8 @@ signal loadout_changed()
 const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
 ## Meal hooks (skeleton): static day-changed expiry + post-load re-apply.
 const MealHooks := preload("res://game/scripts/features/meal_hooks.gd")
+## Carry gear (skeleton): owned creels/vests re-applied after a load.
+const CarryGear := preload("res://game/scripts/features/carry_gear.gd")
 
 var tuning: Dictionary = {}
 var loadouts: Array[Loadout] = []
@@ -366,6 +368,11 @@ func apply_state(d: Dictionary) -> void:
 		owned_items.clear()
 		for oid in m["owned_items"]:
 			owned_items.append(str(oid))
+	# Carry gear: re-apply owned creels/vests now, like MealHooks above (the
+	# Modifiers node starts empty on a load).
+	var mods: Node = get_tree().root.get_node_or_null("Modifiers")
+	if mods != null:
+		CarryGear.restore_after_load(mods, owned_items)
 	loadouts.clear()
 	for raw in m.get("loadouts", []):
 		if typeof(raw) == TYPE_DICTIONARY:

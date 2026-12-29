@@ -264,6 +264,50 @@
 			"description": "Sharp stainless nippers for trimming tippet knots."
 		},
 		{
+			"id": "gear_creel_cedar",
+			"type": "gear",
+			"tier": 2,
+			"slot": "creel",
+			"carry_bonus": 2,
+			"name": "Cedar-Frame Creel",
+			"price": 150,
+			"icon": "res://game/assets/items/gear_creel.png",
+			"description": "Placeholder cedar-frame creel that keeps a few more fish."
+		},
+		{
+			"id": "gear_creel_kaya",
+			"type": "gear",
+			"tier": 3,
+			"slot": "creel",
+			"carry_bonus": 4,
+			"name": "Kaya-Bowl Creel",
+			"price": 400,
+			"icon": "res://game/assets/items/gear_creel.png",
+			"description": "Placeholder deep kaya-bowl creel for big bags."
+		},
+		{
+			"id": "gear_vest_canvas",
+			"type": "gear",
+			"tier": 2,
+			"slot": "vest",
+			"carry_bonus": 2,
+			"name": "Canvas Creel Vest",
+			"price": 180,
+			"icon": "res://game/assets/items/gear_net.png",
+			"description": "Placeholder vest with creel pockets."
+		},
+		{
+			"id": "gear_vest_waxed",
+			"type": "gear",
+			"tier": 3,
+			"slot": "vest",
+			"carry_bonus": 4,
+			"name": "Waxed Canvas Vest",
+			"price": 450,
+			"icon": "res://game/assets/items/gear_net.png",
+			"description": "Placeholder waxed vest with the deepest pockets."
+		},
+		{
 			"id": "insect_bwo_t1",
 			"type": "insect",
 			"tier": 1,

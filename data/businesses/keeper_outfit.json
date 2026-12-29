@@ -4,5 +4,5 @@
 	"keeper": "keeper_outfit",
 	"area_id": "town",
 	"panel": "res://game/ui/outfit_panel.tscn",
-	"sells": ["hat", "vest", "shirt", "pants"]
+	"sells": ["hat", "vest", "shirt", "pants", "gear"]
 }

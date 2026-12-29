@@ -1,0 +1,24 @@
+{
+	"scene": "res://game/scenes/town.tscn",
+	"steps": [
+		{"wait": 2.5},
+		{"eval": "Game.set(\"money\", 1240)"},
+		{"eval": "Town/ShopPanel.open_business(\"tackle\")"},
+		{"eval": "Town/ShopPanel.get_node(\"ShopBox/VBox/MessageLabel\").set(\"text\", \"You've been on the water since dawn and the creel is heavy with yamame. Tetsu nods at your well-worn rod: 'That bamboo has earned its keep - the carbon tier is stiffer, but she still has years left in her.' Coins clink somewhere behind the counter while a customer argues about tippet sizes.\")"},
+		{"wait": 0.6},
+		{"shot": "01_tackle_full"},
+		{"eval": "Town/ShopPanel.open_business(\"rod_shop\")"},
+		{"wait": 0.6},
+		{"shot": "02_rod_shop"},
+		{"eval": "Town/ShopPanel.open_business(\"line_shop\")"},
+		{"wait": 0.6},
+		{"shot": "03_line_shop"},
+		{"eval": "Town/ShopPanel.open_business(\"fly_shop\")"},
+		{"wait": 0.6},
+		{"shot": "04_fly_shop"},
+		{"eval": "Town/ShopPanel.open_business(\"fish_market\")"},
+		{"wait": 0.6},
+		{"shot": "05_fish_market"},
+		{"eval": "Game.state_summary()"}
+	]
+}

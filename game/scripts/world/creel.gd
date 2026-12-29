@@ -1,5 +1,7 @@
 extends Node
 
+const CarryGear := preload("res://game/scripts/features/carry_gear.gd")
+
 var _fish: Array[Dictionary] = []
 var last_message: String = ""
 
@@ -8,6 +10,11 @@ func capacity() -> int:
 	var base_cap := 8.0
 	if get_tree() != null and get_tree().root.has_node("Game"):
 		base_cap = float(get_tree().root.get_node("Game").tuning.get("creel_base_capacity", 8.0))
+		if get_tree().root.has_node("Modifiers"):
+			# Owned creels/vests ride the same carry_capacity stat (best of each
+			# slot); keep the live node in step with the owned list after a load.
+			CarryGear.ensure(get_tree().root.get_node("Modifiers"),
+					(get_tree().root.get_node("Game").get("owned_items") as Array))
 	if get_tree() != null and get_tree().root.has_node("Modifiers"):
 		base_cap = get_tree().root.get_node("Modifiers").get_stat("carry_capacity", base_cap)
 	return maxi(1, int(roundf(base_cap)))
