@@ -30,6 +30,9 @@ const _KEEPER_LINE := "Rin: \"Fine. Pick something. And yes, I'm looking at your
 var _biz_id := ""
 ## Keyboard selection index over the catalog buttons (all_buttons()).
 var _sel := 0
+## The selection helper (game/ui/panel_nav.gd): holds the row list for the
+## ui_up/ui_down joypad path; parented hidden (silent, freed with the panel).
+var _nav: PanelNav = null
 ## The carry-gear list built in _ready (one button per gear record).
 var _gear_list: VBoxContainer = null
 ## The confirm dialog built in _ready() (null in a bare harness that cannot
@@ -38,6 +41,9 @@ var _confirm: PanelContainer = null
 
 
 func _ready() -> void:
+	_nav = PanelNav.new()
+	_nav.visible = false  # silent: the panel drives it; freed with the panel
+	add_child(_nav)
 	var close_btn := get_node_or_null("OutfitBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
@@ -135,17 +141,23 @@ func all_buttons() -> Array:
 func move_selection(delta: int) -> void:
 	var n: int = all_buttons().size()
 	if n == 0:
-		_sel = 0
 		return
-	_sel = clampi(_sel + delta, 0, n - 1)
-	_update_selection_highlight()
+	if delta >= n:
+		_nav.select(n - 1)  # legacy clamp: a jump past the end lands last
+	elif delta <= -n:
+		_nav.select(0)
+	elif delta > 0:
+		_nav.move_down()
+	elif delta < 0:
+		_nav.move_up()
+	elif _nav.selected_index() < 0:
+		_nav.select(0)
+	_sel = _nav.selected_index()
+	_scroll_selection()
 
 
 func selected_button() -> Button:
-	var btns: Array = all_buttons()
-	if btns.is_empty():
-		return null
-	return btns[clampi(_sel, 0, btns.size() - 1)] as Button
+	return _nav.selected()
 
 
 func activate_selection() -> void:
@@ -154,30 +166,41 @@ func activate_selection() -> void:
 		b.pressed.emit()
 
 
+## Keep the selected row in view inside the catalog scroll.
+func _scroll_selection() -> void:
+	var b := selected_button()
+	if b == null or _catalog_list == null or b.get_parent() != _catalog_list:
+		return
+	var scroll := _catalog_list.get_parent() as ScrollContainer
+	if scroll != null:
+		scroll.ensure_control_visible(b)
+
+
+## Controller/keyboard path: PanelNav holds the selection; ui_up/ui_down move
+## it (disabled rows skipped), ui_accept presses the selected row, ui_cancel
+## closes. _sel mirrors the nav index; the nav's own highlight stays the only
+## modulate writer.
 func _unhandled_input(event: InputEvent) -> void:
 	if _panel == null or not _panel.visible:
 		return
-	if event.is_action_pressed("move_up"):
-		move_selection(-1)
+	if _confirm != null and _confirm.visible:
+		return  # the open dialog owns ui_accept / ui_cancel / move
+	if event.is_action_pressed("ui_down") or event.is_action_pressed("move_down"):
+		_nav.move_down()
+		_sel = _nav.selected_index()
+		_scroll_selection()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("move_down"):
-		move_selection(1)
+	elif event.is_action_pressed("ui_up") or event.is_action_pressed("move_up"):
+		_nav.move_up()
+		_sel = _nav.selected_index()
+		_scroll_selection()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_accept"):
 		activate_selection()
 		get_viewport().set_input_as_handled()
-
-
-func _update_selection_highlight() -> void:
-	var btns: Array = all_buttons()
-	for i in btns.size():
-		var b := btns[i] as Button
-		b.modulate = Color(1.25, 1.25, 1.05) if i == _sel else Color(0.78, 0.78, 0.78)
-	var sel_b := selected_button()
-	if sel_b != null and _catalog_list != null and sel_b.get_parent() == _catalog_list:
-		var scroll := _catalog_list.get_parent() as ScrollContainer
-		if scroll != null:
-			scroll.ensure_control_visible(sel_b)
+	elif event.is_action_pressed("ui_cancel"):
+		close()
+		get_viewport().set_input_as_handled()
 
 
 ## Rebuild the catalog from data/outfits.json against the saved state: an
@@ -212,15 +235,17 @@ func refresh() -> void:
 		btn.disabled = is_worn or (not owned.has(pid) and money < price)
 		var captured_idx := idx
 		btn.mouse_entered.connect(func() -> void:
-			_sel = captured_idx
-			_update_selection_highlight()
+			_nav.select(captured_idx)
+			_sel = _nav.selected_index()
+			_scroll_selection()
 		)
 		btn.pressed.connect(_request_piece.bind(pid))
 		_catalog_list.add_child(btn)
 		idx += 1
-	_sel = clampi(_sel, 0, maxi(0, all_buttons().size() - 1))
-	_update_selection_highlight()
 	_refresh_gear(money)
+	_nav.bind(all_buttons())
+	_sel = _nav.selected_index()
+	_scroll_selection()
 
 
 ## The carry-gear section: one button per gear record from data/items.json.
@@ -255,17 +280,16 @@ func _refresh_gear(money: int) -> void:
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.set_meta("gear_id", gid)
-		btn.disabled = owned.has(gid) or money < price
+		btn.disabled = (not owned.has(gid)) and money < price
 		var captured := idx
 		btn.mouse_entered.connect(func() -> void:
-			_sel = captured
-			_update_selection_highlight()
+			_nav.select(captured)
+			_sel = _nav.selected_index()
+			_scroll_selection()
 		)
 		btn.pressed.connect(_request_gear.bind(gid))
 		_gear_list.add_child(btn)
 		idx += 1
-	_sel = clampi(_sel, 0, maxi(0, all_buttons().size() - 1))
-	_update_selection_highlight()
 
 
 ## Gear button label: Carried when owned, "Buy (N coins)" otherwise.
