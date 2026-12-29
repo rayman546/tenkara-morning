@@ -1,8 +1,8 @@
 {
  "id": "dot-beginner",
  "title": "Dot is the beginner counter; only Hana buys fish",
- "size": "M",
- "worker": "msi",
+ "size": "L",
+ "worker": "tomato",
  "deps": [
   "confirm-buy"
  ],

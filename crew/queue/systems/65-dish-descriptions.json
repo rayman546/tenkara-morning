@@ -2,7 +2,7 @@
  "id": "dish-descriptions",
  "title": "Dishes say what they are and do",
  "size": "M",
- "worker": "msi",
+ "worker": "tomato",
  "deps": [
   "confirm-others"
  ],
