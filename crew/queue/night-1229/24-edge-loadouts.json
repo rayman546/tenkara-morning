@@ -2,7 +2,7 @@
  "id": "edge-loadouts",
  "title": "Edge-case tests: loadouts",
  "size": "S",
- "worker": "beelink",
+ "worker": "msi",
  "deps": [],
  "owns": [
   "tests/test_edge_loadouts.gd"
