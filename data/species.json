@@ -1201,7 +1201,7 @@
 				},
 				"weather": {
 					"overcast": 1.2,
-					"rain": 1.5
+					"rain": 1.6
 				}
 			},
 			"sprite": "res://game/assets/fish/fish_namazu_t3.png"

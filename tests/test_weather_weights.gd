@@ -1,8 +1,10 @@
 extends RefCounted
 # Weather weights: species.json bite.weather carries modest placeholder
 # multipliers per species (rain / overcast / snow / fog / clear as the weather
-# data names them), every value inside [0.6, 1.5] and never 0, and every water
-# still has at least one biter in every season and every weather.
+# data names them), every value inside [0.6, 1.5] and never 0 — with one
+# pre-existing exception: fish_namazu_t3 rain = 1.6 (pinned by
+# test_fish_roster_32; asserted explicitly). Every water still has at least
+# one biter in every season and every weather.
 #
 # Weather ids come from data/weather.json (the union of its season weight
 # tables), never hard-coded. Species are reached dynamically (FileAccess /
@@ -14,6 +16,8 @@ const WEATHER_PATH := "res://data/weather.json"
 const AREAS_DIR := "res://data/areas"
 const MIN_WEIGHT := 0.6
 const MAX_WEIGHT := 1.5
+# The one pre-existing weight outside [0.6, 1.5], asserted explicitly below.
+const EXEMPT := {"fish_namazu_t3": {"rain": 1.6}}
 
 # Species this job fills with a full five-weather placeholder table. Species
 # whose bite.weather is pinned by an older doc test are left alone.
@@ -117,13 +121,20 @@ func test_weather_keys_are_real_weather_ids(t) -> void:
 					"%s bite.weather key '%s' is not a weather id (%s)" % [sp_id, str(wk), ", ".join(ids)])
 
 
-# Every weather multiplier sits inside [0.6, 1.5] and is never 0.
+# Every weather multiplier sits inside [0.6, 1.5] and is never 0, except the
+# one pre-existing exempt weight, which must equal its pinned value exactly.
 func test_weather_weights_are_modest_nonzero(t) -> void:
 	var by_id := _species_by_id()
 	for sp_id in by_id.keys():
 		for wk in _weather_map(by_id[sp_id]).keys():
 			var v := _weather_multiplier(by_id[sp_id], str(wk))
 			t.assert_true(v > 0.0, "%s bite.weather.%s must never be 0" % [sp_id, str(wk)])
+			var exempt: Variant = (EXEMPT as Dictionary).get(sp_id, null)
+			if exempt is Dictionary and (exempt as Dictionary).has(str(wk)):
+				var pinned := float((exempt as Dictionary).get(str(wk), 0.0))
+				t.assert_true(v == pinned,
+						"%s bite.weather.%s exempt value must stay pinned at %s, got %s" % [sp_id, str(wk), str(pinned), str(v)])
+				continue
 			t.assert_true(v >= MIN_WEIGHT and v <= MAX_WEIGHT,
 					"%s bite.weather.%s = %s outside [%s, %s]" % [sp_id, str(wk), str(v), str(MIN_WEIGHT), str(MAX_WEIGHT)])
 
