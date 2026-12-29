@@ -2,7 +2,7 @@
  "id": "talk-button",
  "title": "Talk button names the business",
  "size": "S",
- "worker": "beelink",
+ "worker": "msi",
  "deps": [],
  "owns": [
   "game/ui/ask_panel.gd",

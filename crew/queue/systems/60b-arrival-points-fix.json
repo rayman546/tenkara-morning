@@ -1,0 +1,30 @@
+{
+ "id": "arrival-points-fix",
+ "title": "Fix-up: Every exit drops you beside the way back",
+ "size": "L",
+ "worker": "tomato",
+ "owns": [
+  "data/areas/town.json",
+  "data/areas/circumference_pond.json",
+  "data/areas/reed_marsh.json",
+  "data/areas/stream2.json",
+  "data/areas/cascade_steps.json",
+  "data/areas/terraced_pool.json",
+  "tests/test_arrival_points.gd",
+  "tests/test_area_reachability.gd",
+  "tests/test_circumference_pond.gd"
+ ],
+ "context": [
+  "data/areas/town.json",
+  "data/areas/circumference_pond.json"
+ ],
+ "brief": "The reviewer asked for these changes:\nagent asked for changes outside its files\nThe agent asked for:\n- tests/test_circumference_pond.gd: `test_area_json_contract` hard-codes the old buggy pond `to_town` signpost `target_spawn` `[46.0, 0.3, 0.0]` (11 m from town's exit_E); it now fails against the fixed `[54.2, 0.3, -2.8]` \u2014 update that assertion to the new value (I'm not allowed to edit that test).\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nPlaytest: leaving Circumference Pond puts you at the WEST end of town by the player house; it should be the east end. Each data/areas/*.json has 'exits' with target_scene and target_spawn (walk-off) and 'signposts' with their own target_spawn (press E). Rule: arriving in area B from area A must put the player within 3 m of B's exit back to A, on dry walkable ground, inside the area, and NOT inside that exit's trigger box. Known wrong: circumference_pond->town (-54), town->circumference_pond (lands by the Heron Reach exit), stream2->cascade_steps (lands west, exit back is east), reed_marsh->circumference_pond (about 6 m off in z). Fix every exit and signpost so walking and E agree. Write a test that checks this rule for every pair, using real ground/water data for walkability.\nDo not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.\nThe work is done except one old test. You now own tests/test_circumference_pond.gd: test_area_json_contract pins the old pond to_town target_spawn [46.0, 0.3, 0.0]; update it to the new value in the area json. Change nothing else.",
+ "checks": [
+  "test:test_arrival_points.gd",
+  "test:test_area_reachability.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/systems/arrival-points"
+}

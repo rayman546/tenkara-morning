@@ -4,7 +4,7 @@
  "size": "L",
  "worker": "tomato",
  "deps": [
-  "arrival-points"
+  "arrival-points-fix"
  ],
  "owns": [
   "game/scripts/world/transition_manager.gd",
