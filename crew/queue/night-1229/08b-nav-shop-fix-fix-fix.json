@@ -1,0 +1,28 @@
+{
+ "id": "nav-shop-fix-fix-fix",
+ "title": "Fix-up: Fix-up: Fix-up: Controller support: tackle shops and fish market",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "game/ui/shop_panel.gd",
+  "game/ui/shop_panel.tscn",
+  "tests/test_nav_shop.gd",
+  "game/ui/panel_nav.gd",
+  "tests/test_art3_ui.gd"
+ ],
+ "context": [
+  "game/ui/shop_panel.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\nagent asked for changes outside its files\nThe agent asked for:\n- tests/test_art3_ui.gd: `test_title_screen_skip_flag_and_continue_visibility` ends with `title.queue_free()` which the frameless runner never processes, leaking TitleScreen into later tests (its `_unhandled_input` eats the shop's first d-pad press in full-suite order); replace with a synchronous `remove_child()`+`free()` \u2014 the job's tests scrub the leak defensively until this lands.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nThe reviewer asked for these changes:\n- Remove `_push_dpad_landed`: it retries the same d-pad event when selection doesn't move, so it masks a dropped `ui_up` instead of proving one press works. In full-suite order the first `ui_up` genuinely leaves nav at index 2, then the retry jumps to 0.\n- Make each test push exactly one event and assert the single press moves selection; find and fix the suite-order cause (or test isolation issue) that eats the first `ui_up`.\n- Apply the same single-press assertion to `test_selection_survives_rebuild_then_dpad`; the retry currently hides whether a post-rebuild `ui_up` works.\n- Drop the misleading comment claiming the rebuild selection loss only came from the test overriding `owner_panel`; no product fix for the actual rebuild/selection bug was added, so either reproduce it with a failing single-event test and fix `shop_panel.gd`, or document why no product change is needed.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nThe reviewer asked for these changes:\nafter review fixes: check failed: TEST_ONLY=test_nav_shop.gd godot --headless --path . -s tests/run_tests.gd\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nEvery new screen uses FOCUS_NONE buttons, so a controller (and often the keyboard) cannot use it. DESIGN.md: keyboard, mouse AND gamepad from the start. Use game/ui/panel_nav.gd so ui_up/ui_down move a visible selection (scrolling to keep it in view), ui_accept does what a click does (including the confirm dialog) and ui_cancel closes. Test by sending joypad InputEvents, not only keys. Mouse behaviour unchanged.\nPut your tests in tests/test_nav_shop.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.\nThe previous attempt ran out of time while bisecting: pressing ui_up after the list is rebuilt drops or loses the selection in the shop panel (selection index tracking). Reproduce that with a small failing test first, find the cause, then finish.\nReview said: tests/test_nav_shop.gd has a helper _push_dpad_landed that retries a d-pad event, which hides that in full-suite order the first ui_up leaves the selection at index 2. Remove the helper, find why that first press is eaten (game/ui/panel_nav.gd is now yours), and fix it; also prove selection survives a list rebuild with one press.\nController tests: push exactly one joypad event per step and assert that single press did it. Never retry or re-send a press. If a press is swallowed only in full-suite order, find the cause (state left by an earlier test or screen) and fix it.\nThe work is done and green. You now own tests/test_art3_ui.gd: in test_title_screen_skip_flag_and_continue_visibility replace title.queue_free() with a synchronous remove_child()+free() (the frameless runner never processes queue_free, so TitleScreen leaks and eats the next screen's first press). Then remove the defensive scrub from your tests if it is no longer needed. Change nothing else.",
+ "checks": [
+  "test:test_nav_shop.gd",
+  "test:test_ui_fit.gd",
+  "test:test_art2_ui.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "panel-nav"
+ ],
+ "base_branch": "crew/night-1229/nav-shop-fix-fix"
+}

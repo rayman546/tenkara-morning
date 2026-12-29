@@ -5,7 +5,7 @@
  "worker": "tomato",
  "deps": [
   "panel-nav",
-  "nav-shop-fix-fix"
+  "nav-shop-fix-fix-fix"
  ],
  "owns": [
   "game/ui/loadout_panel.gd",

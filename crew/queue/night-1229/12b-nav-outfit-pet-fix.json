@@ -24,7 +24,7 @@
  "max_attempts": 3,
  "deps": [
   "panel-nav",
-  "nav-shop-fix-fix"
+  "nav-shop-fix-fix-fix"
  ],
  "base_branch": "crew/night-1229/nav-outfit-pet"
 }
