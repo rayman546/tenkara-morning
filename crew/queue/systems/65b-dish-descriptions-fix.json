@@ -1,0 +1,29 @@
+{
+ "id": "dish-descriptions-fix",
+ "title": "Fix-up: Dishes say what they are and do",
+ "size": "M",
+ "worker": "msi",
+ "owns": [
+  "data/recipes.json",
+  "game/ui/inn_panel.gd",
+  "game/ui/inn_panel.tscn",
+  "game/ui/kitchen_panel.gd",
+  "game/ui/kitchen_panel.tscn",
+  "tests/test_dish_descriptions.gd",
+  "tests/test_kitchen_screen.gd"
+ ],
+ "context": [
+  "data/recipes.json",
+  "game/ui/inn_panel.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\nagent asked for changes outside its files\nThe agent asked for:\n- tests/test_kitchen_screen.gd: test_buy_at_inn_then_cook_at_kitchen presses the inn Buy button and expects an instant buy, but commit 04e4a7d (confirm-others) made every inn purchase go through ConfirmDialog first; the test must confirm the dialog (as test_inn_screen.gd already does) \u2014 it is red at HEAD and I am not allowed to edit it.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nPlaytest: the inn's dish list has no descriptions. Add a short placeholder 'description' to every recipe (one plain sentence about the dish). In the inn show, for the hovered or selected dish: description, the meal effect in plain words, and the fish it needs. Show the same in the kitchen. Also: the kitchen is a blank box when no recipe is owned; show 'No recipes yet. Fumi at the inn sells them.' Add a test that buys a recipe at the inn and then sees it listed and cookable in the kitchen.\nDo not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Write the failing test first.\nThe work is done except one old test. You now own tests/test_kitchen_screen.gd: test_buy_at_inn_then_cook_at_kitchen must confirm the purchase dialog, the way tests/test_inn_screen.gd does. Change nothing else.",
+ "checks": [
+  "test:test_dish_descriptions.gd",
+  "test:test_kitchen_screen.gd",
+  "test:test_inn_screen.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/systems/dish-descriptions"
+}
