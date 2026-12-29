@@ -8,6 +8,10 @@ const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
 const Recipes := preload("res://game/scripts/features/recipes.gd")
 
 const _SECTION_DEFAULT := "inn_recipes"
+## The shared confirm dialog (game/ui/confirm_dialog.tscn): every purchase
+## asks first, so a stray click never charges coins. Built in _ready (the
+## scene has no confirm node), so every caller gets the dialog.
+const _CONFIRM_SCENE := "res://game/ui/confirm_dialog.tscn"
 
 @onready var _panel: PanelContainer = $InnBox
 @onready var _coins_label: Label = $InnBox/VBox/Header/CoinsLabel
@@ -21,12 +25,21 @@ var _section := _SECTION_DEFAULT
 var _sel := 0
 ## Scene rect of InnBox (full size); _fit_panel() clamps it to the window.
 var _box_full := Rect2()
+## The confirm dialog built in _ready() (null in a bare harness that cannot
+## load the scene: the direct buy path then runs, so no caller gets stuck).
+var _confirm: PanelContainer = null
 
 
 func _ready() -> void:
 	var close_btn := get_node_or_null("InnBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
+	var scene := load(_CONFIRM_SCENE) as PackedScene
+	if scene != null:
+		_confirm = scene.instantiate() as PanelContainer
+		if _confirm != null:
+			_confirm.name = "ConfirmDialog"
+			add_child(_confirm)
 	if _panel != null:
 		_box_full = Rect2(_panel.offset_left, _panel.offset_top,
 				_panel.offset_right - _panel.offset_left,
@@ -58,6 +71,8 @@ func open(id: String = "") -> void:
 func close() -> void:
 	if _panel != null:
 		_panel.visible = false
+	if _confirm != null and _confirm.visible:
+		_confirm.call("cancel")
 
 
 ## The live FeatureStore section for the current id.
@@ -74,6 +89,22 @@ func _game() -> Node:
 func _money() -> int:
 	var g := _game()
 	return int(g.get("money")) if g != null else 0
+
+
+## Ask-first purchase (job "confirm-others"): an unowned dish asks "Buy <name>
+## for <price> coins?" through the shared confirm dialog and only the confirmed
+## Buy runs buy_recipe. A known dish is not a purchase, so its refusal is shown
+## directly; without a dialog node the direct path runs (never stuck).
+func _request_buy(recipe_id: String) -> void:
+	if Recipes.is_known(_state(), recipe_id):
+		buy_recipe(recipe_id)
+		return
+	var row := Recipes.recipe_of(recipe_id)
+	if _confirm != null and _confirm.has_method("ask"):
+		_confirm.ask("Buy %s for %d coins?" % [str(row.get("name", recipe_id)), int(row.get("price", 0))],
+				buy_recipe.bind(recipe_id))
+		return
+	buy_recipe(recipe_id)
 
 
 ## One dish row: buy it for coins through Recipes.buy_recipe, charging the real
@@ -186,7 +217,7 @@ func refresh() -> void:
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.disabled = known or money < price
 		btn.set_meta("recipe_id", rid)
-		btn.pressed.connect(buy_recipe.bind(rid))
+		btn.pressed.connect(_request_buy.bind(rid))
 		btn.mouse_entered.connect(func() -> void:
 			_sel = btn.get_index()
 			_update_selection_highlight()

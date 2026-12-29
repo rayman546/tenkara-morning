@@ -183,6 +183,10 @@ func test_panel_section_sells(t) -> void:
 		_unguard(snap)
 		return
 	btn.pressed.emit()
+	var cb := _confirm_buy(panel)
+	t.assert_true(cb != null, "the gear purchase must ask through the confirm dialog")
+	if cb != null:
+		cb.pressed.emit()
 	t.assert_true((g.get("owned_items") as Array).has(id), "purchase recorded in owned_items")
 	t.assert_near(_root().get_node("Modifiers").get_stat("carry_capacity", 8.0),
 			8.0 + _best_of([id]), 0.001, "bonus live after purchase")
@@ -211,6 +215,10 @@ func test_gear_keyboard_reachable(t) -> void:
 			"gear buttons are in the selection order")
 	panel.call("move_selection", 999)
 	panel.call("activate_selection")
+	var cb := _confirm_buy(panel)
+	t.assert_true(cb != null, "the keyboard purchase must ask through the dialog")
+	if cb != null:
+		cb.pressed.emit()
 	t.assert_true((g.get("owned_items") as Array).has(str((panel.call("selected_button") as Button).get_meta("gear_id", ""))),
 			"keyboard activation bought the selected gear")
 	panel.free()
@@ -257,6 +265,15 @@ func _scan_for_gear(node: Node, id: String) -> Button:
 		if found != null:
 			return found
 	return null
+
+
+## The shared confirm dialog's Buy button (job "confirm-others": every purchase
+## asks first, so a test that buys must confirm the dialog).
+func _confirm_buy(panel: CanvasLayer) -> Button:
+	var dlg := panel.get_node_or_null("ConfirmDialog") as Control
+	if dlg == null:
+		return null
+	return dlg.get_node_or_null("VBox/Buttons/BuyButton") as Button
 
 
 ## Best carry_bonus among the given ids.
