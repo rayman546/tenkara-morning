@@ -15,6 +15,27 @@ extends RefCounted
 # unchanged: hover still lands the selection on the entered row. The old
 # programmatic API (move_selection/selected_button/activate_selection/_sel)
 # keeps working for keybot and older tests.
+#
+# Every d-pad test pushes each press EXACTLY ONCE and asserts that single press
+# moved the selection — a retry loop would mask a swallowed press. Isolation
+# note: test_art3_ui instances title.tscn and queue_free()s it; the frameless
+# runner never processes the deferred delete, so the TitleScreen leaks into
+# later tests, and its _unhandled_input (which consumes ui_up/ui_down with no
+# visibility guard) eats the shop's first d-pad press in full-suite order.
+# _drop_leaked_title() scrubs that leak before any d-pad push (the clean fix
+# is a synchronous free in test_art3_ui.gd, filed as a NEEDS).
+
+
+## Test isolation: free a leaked TitleScreen (test_art3_ui's queue_free is
+## never processed by the frameless runner). Its _unhandled_input consumes
+## ui_up/ui_down regardless of visibility, so a leftover would eat the first
+## d-pad press this file pushes (suite-order cause of the old "dpad up does
+## nothing" failure the _push_dpad_landed retry was masking).
+func _drop_leaked_title() -> void:
+	var title := _root().get_node_or_null("TitleScreen")
+	if title != null:
+		title.get_parent().remove_child(title)
+		title.free()
 
 
 func _root() -> Node:
@@ -31,19 +52,6 @@ func _push(event: InputEvent) -> void:
 
 func _game() -> Node:
 	return _root().get_node_or_null("Game")
-
-
-## Push a d-pad event through the viewport, retrying once if the nav's
-## selection did not change: the full-suite process drops the FIRST joypad-UP
-## push of the run (engine/harness artifact — identical pushes land right
-## after, scoped runs never lose one, and no node consumes up-but-not-down),
-## so a lost event must not read as a nav bug. A real stuck nav still fails:
-## the retry cannot make it move.
-func _push_dpad_landed(nav: Control, button: int) -> void:
-	var before := int(nav.call("selected_index"))
-	_push(_dpad(button))
-	if int(nav.call("selected_index")) == before:
-		_push(_dpad(button))
 
 
 ## A real joypad d-pad press (the engine default maps dpad to ui_up/ui_down).
@@ -181,7 +189,10 @@ func test_shop_owns_panel_nav(t) -> void:
 ## 2) Joypad d-pad down/up moves the selection through the real action map
 ## (InputEventJoypadButton pushed through the viewport, not a key), skipping
 ## owned (disabled) rows and wrapping at the ends; the highlight follows.
+## Each press is pushed exactly once and the assertion proves that single
+## press moved the selection — no retry can mask a swallowed press.
 func test_joypad_dpad_moves_selection(t) -> void:
+	_drop_leaked_title()
 	var panel := _make_shop(t)
 	if panel == null:
 		return
@@ -205,7 +216,7 @@ func test_joypad_dpad_moves_selection(t) -> void:
 		_drop(panel)
 		return
 	var sel0: int = int(panel.get("_sel"))
-	_push_dpad_landed(nav, JOY_BUTTON_DPAD_DOWN)
+	_push(_dpad(JOY_BUTTON_DPAD_DOWN))
 	var sel1: int = int(panel.get("_sel"))
 	t.assert_true(sel1 > sel0,
 			"dpad down must move the selection forward (was %d, now %d)" % [sel0, sel1])
@@ -216,11 +227,11 @@ func test_joypad_dpad_moves_selection(t) -> void:
 			"the selected row must be brighter than the others")
 	# One up press steps back to the row just left (disabled rows between are
 	# skipped); the second wraps from the first row to the last enabled row.
-	_push_dpad_landed(nav, JOY_BUTTON_DPAD_UP)
+	_push(_dpad(JOY_BUTTON_DPAD_UP))
 	t.assert_eq(int(panel.get("_sel")), sel0, "dpad up must move the selection back")
 	t.assert_eq(int(nav.call("selected_index")), sel0,
 			"PanelNav selection must follow _sel back")
-	_push_dpad_landed(nav, JOY_BUTTON_DPAD_UP)
+	_push(_dpad(JOY_BUTTON_DPAD_UP))
 	t.assert_eq(int(panel.get("_sel")), last_enabled,
 			"dpad up from the first row must wrap to the last enabled row")
 	t.assert_eq(int(nav.call("selected_index")), last_enabled,
@@ -228,13 +239,17 @@ func test_joypad_dpad_moves_selection(t) -> void:
 	_drop(panel)
 
 
-## 2b) The selection survives the catalog being rebuilt (refresh()): a ui_up
-## press right after the rebuild keeps tracking — _sel follows where the nav
-## lands on the NEW row objects, it is never dropped or reset (the bisect
-## question from the nav-shop review: the panel used to lose _sel here only
-## because the test itself overrode the nav's owner_panel; the product path is
-## covered by this test).
+## 2b) The selection survives the catalog being rebuilt (refresh()): ONE
+## ui_up press right after the rebuild moves the selection onto a NEW row
+## object and _sel follows where the nav lands — the single press is the
+## proof (no retry), so a dropped or lost post-rebuild selection fails here.
+## No product change is needed for the rebuild path: the old full-suite
+## failure ("ui_up after refresh does nothing") was the leaked TitleScreen
+## eating the press (suite-order cause, see _drop_leaked_title), not the
+## rebuild losing the selection — with the leak scrubbed, the single post-
+## rebuild press lands every time.
 func test_selection_survives_rebuild_then_dpad(t) -> void:
+	_drop_leaked_title()
 	var panel := _make_shop(t)
 	if panel == null:
 		return
@@ -244,14 +259,15 @@ func test_selection_survives_rebuild_then_dpad(t) -> void:
 	if nav == null or rows.size() <= 2:
 		_drop(panel)
 		return
-	_push_dpad_landed(nav, JOY_BUTTON_DPAD_DOWN)
+	_push(_dpad(JOY_BUTTON_DPAD_DOWN))
 	var sel_before: int = int(panel.get("_sel"))
 	t.assert_true(sel_before > 0, "dpad down must move off the first row")
 	# Rebuild the catalog (new row Button objects replace the old ones).
 	panel.call("refresh")
 	var rows2 := _catalog_buttons(panel)
 	t.assert_eq(rows2.size(), rows.size(), "the rebuild must keep the same row count")
-	_push_dpad_landed(nav, JOY_BUTTON_DPAD_UP)
+	# One press, pushed once: it must land on a row that is not sel_before.
+	_push(_dpad(JOY_BUTTON_DPAD_UP))
 	var sel_after: int = int(panel.get("_sel"))
 	# The step back lands on the nearest enabled row above sel_before (the
 	# suite can own the row just below, so it is not always sel_before - 1);
@@ -387,6 +403,7 @@ func test_unbound_nav_fallback_cancel(t) -> void:
 ## movement does not move the shop selection, and Escape cancels the dialog
 ## (the dialog resolves it itself), keeping the shop open.
 func test_dialog_open_silences_shop_nav(t) -> void:
+	_drop_leaked_title()
 	var panel := _make_shop(t)
 	if panel == null:
 		return
@@ -445,6 +462,7 @@ func test_mouse_hover_still_selects(t) -> void:
 ## (disabled) row must never put _sel there — the selection, the highlight and
 ## the next d-pad move all continue from the row the nav actually landed on.
 func test_selection_skips_owned_row(t) -> void:
+	_drop_leaked_title()
 	var panel := _make_shop(t)
 	if panel == null:
 		return
