@@ -1,0 +1,23 @@
+{
+ "id": "soak-fix",
+ "title": "Fix-up: Whole-game soak across areas and seasons",
+ "size": "M",
+ "worker": "msi",
+ "owns": [
+  "tools/soak.gd",
+  "tools/soak.gd.uid",
+  "tests/test_soak.gd",
+  "game/scripts/autoplay.gd"
+ ],
+ "context": [
+  "tests/test_town_smoke.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\nagent asked for changes outside its files\nThe agent asked for:\n- game/scripts/autoplay.gd: `Autoplay.run()` indexes `lanes[0]` blindly (line 71) \u2014 `SCRIPT ERROR: Out of bounds get index '0'` on lane-less areas (`town`, interiors); the soak skips Autoplay there. Guard empty `lanes` (return `{\"finished\": false, \"stuck\": [\"no lanes\"]}` or treat as interior).\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nA headless soak test: for each of the four seasons and each reachable area, load it, advance time through a day, walk through every exit, open and close every business and home station, run the fishing loop's bite/strike/fight logic many times, sleep, save and load. Fail on any SCRIPT ERROR, push_error, stuck state or node/object count that grows without bound. Do NOT fix game code: end your reply with one NEEDS: line per real fault (file and what).\nPut your tests in tests/test_soak.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.\nThe soak work is done and green. You now own game/scripts/autoplay.gd: Autoplay.run() indexes lanes[0] blindly (about line 71) and errors in areas with no lanes; return {\"finished\": false, \"stuck\": [\"no lanes\"]} there, add a test in tests/test_soak.gd, and change nothing else.",
+ "checks": [
+  "test:test_soak.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/night-1229/soak"
+}
