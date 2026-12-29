@@ -14,9 +14,18 @@ const TYING_PATH := "res://data/tying.json"
 const PETS_PATH := "res://data/pets.json"
 const MUSEUM_PATH := "res://data/museum.json"
 const OUTFITS_PATH := "res://data/outfits.json"
+const AREAS_DIR := "res://data/areas"
+const SEASONS_PATH := "res://data/seasons.json"
+const HATCHES_PATH := "res://data/hatches.json"
+const BITE_STYLES_PATH := "res://data/bite_styles.json"
+const SPOOK_PATH := "res://data/spook.json"
+const NPC_DIR := "res://data/npc"
+const CHAR_DIR := "res://data/characters"
 
 const _RECIPE_SELL := "recipe"       # the inn's sells tag (not an item type)
 const _UNLOCKS := {"museum": true}   # pet unlock sources we know about
+const _SPOOK_SOURCES := {"run": true, "wade": true, "shadow": true}  # source ids fishing.gd emits
+const _FLY_CATEGORIES := {"kebari": true, "dry": true, "nymph": true, "subsurface": true, "caddis": true}
 
 
 ## Every broken cross-reference between data/*.json and the caller's state:
@@ -26,7 +35,8 @@ static func problems(state: Dictionary) -> Array[String]:
 	var out: Array[String] = []
 	var items_cfg := _json(ITEMS_PATH)
 	var outfits_cfg := _json(OUTFITS_PATH)
-	var species_ids := _id_set(_json(SPECIES_PATH), "species")
+	var species_cfg := _json(SPECIES_PATH)
+	var species_ids := _id_set(species_cfg, "species")
 	var insect_ids := _id_set(_json(INSECTS_PATH), "insects")
 	var recipes_cfg := _json(RECIPES_PATH)
 	var pets_cfg := _json(PETS_PATH)
@@ -38,7 +48,167 @@ static func problems(state: Dictionary) -> Array[String]:
 	_check_pets(out, _rows(pets_cfg, "pets"), _rows(museum_cfg, "milestones"))
 	_check_museum(out, museum_cfg, _id_set(pets_cfg, "pets"))
 	_check_state(out, state, fly_ids, species_ids, insect_ids, _id_set(pets_cfg, "pets"), _id_set(outfits_cfg, "pieces"), _id_set(recipes_cfg, "recipes"))
+	var area_rows := _area_records()
+	var season_ids := _id_set(_json(SEASONS_PATH), "seasons")
+	var hatch_rows := _rows(_json(HATCHES_PATH), "hatches")
+	var species_rows := _rows(species_cfg, "species")
+	_check_scenes(out, area_rows)
+	_check_seasons(out, area_rows, hatch_rows, species_rows, season_ids)
+	_check_hatch_insects(out, hatch_rows, insect_ids)
+	_check_preferred_flies(out, species_rows, fly_ids, insect_ids)
+	_check_keepers(out, _biz_records())
+	_check_bite_styles(out, _json(BITE_STYLES_PATH), species_ids)
+	_check_spook(out, _json(SPOOK_PATH))
 	return out
+
+
+## Every exit/signpost target_scene must be a scene file that exists.
+static func _check_scenes(out: Array[String], area_rows: Array) -> void:
+	for area in area_rows:
+		if area is not Dictionary:
+			continue
+		var aid := str((area as Dictionary).get("id", ""))
+		for key in ["exits", "signposts"]:
+			for raw in _rows(area as Dictionary, key):
+				if raw is not Dictionary:
+					continue
+				var scene := str((raw as Dictionary).get("target_scene", ""))
+				if scene != "" and not FileAccess.file_exists(scene):
+					out.append("%s %s target_scene %s does not exist" % [aid, key, scene])
+
+
+## Every water ecology stocks species and, in every season, has a hatch and a
+## non-trophy biter (a stocked species with a positive bite weight that season).
+static func _check_seasons(out: Array[String], area_rows: Array, hatch_rows: Array,
+		species_rows: Array, season_ids: Dictionary) -> void:
+	var by_id := _id_map(species_rows)
+	for area in area_rows:
+		if area is not Dictionary:
+			continue
+		var eco := str((area as Dictionary).get("ecology_id", ""))
+		if eco == "":
+			continue
+		var stock: Dictionary = _stock(area as Dictionary)
+		if stock.is_empty():
+			continue
+		for s in season_ids.keys():
+			var hatch := false
+			for h in hatch_rows:
+				if h is Dictionary and str((h as Dictionary).get("area_id", "")) == eco \
+						and str((h as Dictionary).get("season_id", "")) == str(s):
+					hatch = true
+					break
+			if not hatch:
+				out.append("water %s has no hatch in %s" % [eco, str(s)])
+			if not _has_biter(stock, by_id, str(s)):
+				out.append("water %s has no biter in %s" % [eco, str(s)])
+
+
+static func _has_biter(stock: Dictionary, by_id: Dictionary, season: String) -> bool:
+	for k in stock.keys():
+		var sp: Dictionary = by_id.get(str(k), {})
+		if sp.is_empty() or bool(sp.get("trophy", false)):
+			continue
+		var w: Variant = (sp.get("bite", {}) as Dictionary).get("season", {}).get(season, null)
+		if w is Array:
+			for v in w as Array:
+				if float(v) > 0.0:
+					return true
+	return false
+
+
+## Every insect named by a hatch exists in data/insects.json.
+static func _check_hatch_insects(out: Array[String], hatch_rows: Array, insect_ids: Dictionary) -> void:
+	for h in hatch_rows:
+		if h is not Dictionary:
+			continue
+		for ins in ((h as Dictionary).get("insects", []) as Array):
+			if not insect_ids.has(str(ins)):
+				out.append("hatch %s/%s names unknown insect %s" % [
+					str((h as Dictionary).get("area_id", "")), str((h as Dictionary).get("season_id", "")), str(ins)])
+
+
+## Every species preferred fly is a fly item, an insect, or a known fly category.
+static func _check_preferred_flies(out: Array[String], species_rows: Array,
+		fly_ids: Dictionary, insect_ids: Dictionary) -> void:
+	for sp in species_rows:
+		if sp is not Dictionary:
+			continue
+		for pf in ((sp as Dictionary).get("preferred_flies", []) as Array):
+			var name := str(pf)
+			if fly_ids.has(name) or insect_ids.has(name) or _FLY_CATEGORIES.has(name):
+				continue
+			out.append("species %s prefers unknown fly %s" % [str((sp as Dictionary).get("id", "")), name])
+
+
+## Every business keeper resolves to an npc record with a built sprite and a voice.
+static func _check_keepers(out: Array[String], biz_rows: Array) -> void:
+	for biz in biz_rows:
+		if biz is not Dictionary:
+			continue
+		var keeper := str((biz as Dictionary).get("keeper", ""))
+		var npc_path := NPC_DIR.path_join(keeper + ".json")
+		if keeper == "" or not FileAccess.file_exists(npc_path):
+			out.append("business %s keeper %s has no npc record" % [str((biz as Dictionary).get("id", "")), keeper])
+			continue
+		var npc := _json(npc_path)
+		var sprite := str(npc.get("character_sprite", ""))
+		if sprite == "" or not FileAccess.file_exists(CHAR_DIR.path_join(sprite + ".json")):
+			out.append("npc %s sprite %s is missing" % [keeper, sprite])
+		if str(npc.get("voice", "")) == "":
+			out.append("npc %s has no voice" % keeper)
+
+
+## Bite-style species map names real species and the default style exists.
+static func _check_bite_styles(out: Array[String], cfg: Dictionary, species_ids: Dictionary) -> void:
+	var styles: Dictionary = cfg.get("styles", {}) as Dictionary
+	if not styles.has(str(cfg.get("default_style", ""))):
+		out.append("bite style default %s is not in the styles table" % str(cfg.get("default_style", "")))
+	for k in (cfg.get("species", {}) as Dictionary).keys():
+		if not species_ids.has(str(k)):
+			out.append("bite style names unknown species %s" % str(k))
+
+
+## Spook source ids are the ones the game emits.
+static func _check_spook(out: Array[String], cfg: Dictionary) -> void:
+	for k in (cfg.get("sources", {}) as Dictionary).keys():
+		if not _SPOOK_SOURCES.has(str(k)):
+			out.append("spook source %s is not a known source" % str(k))
+
+
+## Area records under data/areas (height grids excluded).
+static func _area_records() -> Array:
+	var out: Array = []
+	var dir := DirAccess.open(AREAS_DIR)
+	if dir == null:
+		return out
+	var fname := dir.get_next()
+	while fname != "":
+		if not dir.current_is_dir() and fname.ends_with(".json") and not fname.ends_with("_height.json"):
+			var rec: Dictionary = _json(AREAS_DIR.path_join(fname))
+			if str(rec.get("id", "")) != "":
+				out.append(rec)
+		fname = dir.get_next()
+	dir.list_dir_end()
+	return out
+
+
+## id -> row map over a rows Array.
+static func _id_map(rows: Array) -> Dictionary:
+	var out := {}
+	for row in rows:
+		if row is Dictionary:
+			out[str((row as Dictionary).get("id", ""))] = row as Dictionary
+	return out
+
+
+## species_stock, falling back to species_caps when absent.
+static func _stock(area: Dictionary) -> Dictionary:
+	var st: Variant = area.get("species_stock", {})
+	if typeof(st) == TYPE_DICTIONARY and not (st as Dictionary).is_empty():
+		return st as Dictionary
+	var caps: Variant = area.get("species_caps", {})
+	return caps if typeof(caps) == TYPE_DICTIONARY else {}
 
 
 ## Each business sells only tags the game can actually sell: an item type
