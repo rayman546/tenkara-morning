@@ -144,6 +144,26 @@ func test_offline_replies_answer_from_sheet(t) -> void:
 				and dot_facts.find("Mio's Line Shop sells:") >= 0
 				and dot_facts.find("Genji's Fly Shop sells:") >= 0,
 		"Dot's facts must point upgrades at the specialist shops")
+	# Dot's sheet must match her REAL stock (dot-beginner): the priced
+	# "Shop prices" line lists only her tier 1 rod/line/fly plus ALL tippet,
+	# never an upgrade name, and her rod ladder states the empty shelves
+	# honestly instead of quoting a rod she dropped.
+	var price_line := ""
+	var ladder_line := ""
+	for raw in dot_sheet.get("facts", []):
+		var fact_line := str(raw)
+		if fact_line.begins_with("Shop prices:"):
+			price_line = fact_line
+		elif fact_line.begins_with("Rods on my shelves"):
+			ladder_line = fact_line
+	t.assert_true(price_line.find("Level Line 3.6m") >= 0 and price_line.find("3X Fluorocarbon Tippet") >= 0
+				and price_line.find("Futsuu Kebari") >= 0,
+		"Dot's Shop prices fact must list her real tier 1 stock + all tippet, got <%s>" % price_line)
+	t.assert_true(price_line.find("Keiryu") == -1 and price_line.find("Honryu") == -1
+				and price_line.find("Carbon Tenkara") == -1,
+		"Dot's Shop prices fact must not quote upgrades she does not stock, got <%s>" % price_line)
+	t.assert_true(ladder_line.find("none priced") >= 0,
+		"Dot's rod ladder must state her shelves carry no priced rods, got <%s>" % ladder_line)
 	j.clear()
 	var yamame := {"species_id": "fish_yamame_t2", "name": "Yamame Trout", "tier": 2, "length_cm": 31.5}
 	j.record(yamame, "stream")

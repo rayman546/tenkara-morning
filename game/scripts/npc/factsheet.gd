@@ -485,9 +485,17 @@ func build(npc_id: String, question_kind: String = "free") -> Dictionary:
 				str(rod.get("name", "rod")), int(rod.get("tier", 0)), int(rod.get("price", 0))
 			])
 		if rod_strs.is_empty():
-			# The honest empty case (Dot): name the free starter without pricing
-			# it as stock, and point upgrades at the specialist lines above.
-			facts.insert(0, "Rods on my shelves, weakest to strongest: none priced—my shelves carry the free starter 3.3m Bamboo Tenkara; every priced rod upgrade lives at the specialist shops.")
+			# The honest empty case (Dot): the free starter is the registry's
+			# zero-priced rod, so its NAME (and the "free" price) are read from
+			# data/items.json via the Registry — never a hard-coded string — and
+			# upgrades point at the specialist lines above.
+			var starter_clause := ""
+			for raw in _registry_items_of_type("rod"):
+				var it := raw as Dictionary
+				if int(it.get("price", 0)) == 0:
+					starter_clause = "my shelves carry the free %s; " % str(it.get("name", "starter rod"))
+					break
+			facts.insert(0, "Rods on my shelves, weakest to strongest: none priced—%severy priced rod upgrade lives at the specialist shops." % starter_clause)
 		else:
 			facts.insert(0, "Rods on my shelves, weakest to strongest: " + "; ".join(rod_strs) + ".")
 	# Per-area fishing facts for EVERY NPC (ranger, shopkeeper, fishmonger):
