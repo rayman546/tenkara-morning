@@ -26,6 +26,15 @@ func _ready() -> void:
 	_amb = AudioStreamPlayer.new(); _amb.volume_db = AMB_DB; add_child(_amb)
 	for i in 6:
 		var p := AudioStreamPlayer.new(); add_child(p); _pool.append(p)
+	# Audio buses: Music/Ambience/Sfx/Voice are created at runtime (no project.godot
+	# edit); route this autoload's players and every player that joins the tree later.
+	GameSettings.ensure_buses()
+	_amb.bus = "Ambience"
+	for p in _pool:
+		p.bus = "Sfx"
+	if get_tree() != null:
+		get_tree().node_added.connect(_on_node_added)
+		_route_players(get_tree().root)
 	var f := get_node_or_null("/root/Fishing")
 	if f != null:
 		f.state_changed.connect(_on_state)
@@ -34,6 +43,32 @@ func _ready() -> void:
 		f.surge_started.connect(func(_id: String) -> void: play("fish_splash", -2.0))
 		f.landed.connect(func(_fish: Dictionary) -> void: play("fish_splash"))
 		f.escaped.connect(func(_r: String) -> void: play("line_snap"))
+
+
+## Routes every AudioStreamPlayer in the subtree that is still on Master: players
+## under an AskPanel are NPC voice (Voice bus), everything else (footsteps, splashes,
+## line hum/creak, coin) is an effect (Sfx bus). Music is reserved for music players.
+func _route_players(node: Node) -> void:
+	if node is AudioStreamPlayer:
+		var p := node as AudioStreamPlayer
+		if p.bus != "Master":
+			return
+		p.bus = "Voice" if _has_ancestor_named(p, "AskPanel") else "Sfx"
+	for c in node.get_children():
+		_route_players(c)
+
+
+func _has_ancestor_named(node: Node, want: String) -> bool:
+	var n := node.get_parent()
+	while n != null:
+		if n.name == want:
+			return true
+		n = n.get_parent()
+	return false
+
+
+func _on_node_added(node: Node) -> void:
+	_route_players(node)
 
 
 func _sound(name: String) -> AudioStream:

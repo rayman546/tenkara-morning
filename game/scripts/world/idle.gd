@@ -1,5 +1,8 @@
 extends Node
 
+const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
+const CatchRecords := preload("res://game/scripts/features/catch_records.gd")
+
 var active: bool = false
 var policy: String = "release"
 var area_id: String = "stream2"
@@ -8,6 +11,11 @@ var lane_id: String = "deep_pool"
 var _accum_s: float = 0.0
 var _species_list: Array[Dictionary] = []
 var _species_by_id: Dictionary = {}
+## Season-aware fishing pool: tier <= 2 non-trophy species with a nonzero
+## bite.season weight for the current Clock season (DESIGN idle: seasons bite).
+var _season_pool: Array[Dictionary] = []
+var _pool_season: String = ""
+var _pool_idx: int = 0
 
 
 func _ready() -> void:
@@ -27,6 +35,7 @@ func start(p_area_id: String, p_lane_id: String, p_policy: String = "keep") -> v
 	lane_id = p_lane_id
 	policy = p_policy if (p_policy == "keep" or p_policy == "release") else "release"
 	_accum_s = 0.0
+	_pool_idx = 0
 	active = true
 
 
@@ -61,42 +70,92 @@ func species_max_cm(species_id: String) -> float:
 	return float(sp.get("max_cm", 30.0))
 
 
+## Mean bite.season weight (early/mid/late average) of a species in a season;
+## 0 when the species has no row for that season or the row is all zeros.
+## No season row at all falls back to the species' seasons list.
+func _season_weight(sp: Dictionary, season: String) -> float:
+	var bite: Variant = sp.get("bite", {})
+	if typeof(bite) != TYPE_DICTIONARY:
+		return 0.0
+	var row: Variant = (bite as Dictionary).get("season", {}).get(season, null)
+	if typeof(row) != TYPE_ARRAY or (row as Array).is_empty():
+		var list: Variant = sp.get("seasons", [])
+		return 1.0 if (typeof(list) == TYPE_ARRAY and (list as Array).has(season)) else 0.0
+	var total := 0.0
+	for v in (row as Array):
+		total += float(v)
+	return total / float((row as Array).size())
+
+
+## Rebuild the season pool when the Clock season changed since last tick.
+func _ensure_pool() -> void:
+	var season := "spring"
+	if get_tree() != null and get_tree().root.has_node("Clock"):
+		season = str(get_tree().root.get_node("Clock").get("season_id"))
+	if season == _pool_season and not _season_pool.is_empty():
+		return
+	_pool_season = season
+	_season_pool.clear()
+	_pool_idx = 0
+	for sp in _species_list:
+		if _season_weight(sp, season) > 0.0:
+			_season_pool.append(sp)
+
+
+## Deterministic round-robin over the season pool (DESIGN idle baseline: the
+## chair cycles the season's species; zero-weight species are absent).
+func _pick_species() -> Dictionary:
+	var sp: Dictionary = _season_pool[_pool_idx % _season_pool.size()]
+	_pool_idx += 1
+	return sp
+
+
 func tick(dt: float) -> Array[Dictionary]:
 	var produced: Array[Dictionary] = []
-	if not active or dt <= 0.0 or _species_list.is_empty():
+	if not active or dt <= 0.0:
+		return produced
+	_ensure_pool()
+	if _season_pool.is_empty():
 		return produced
 	var interval_s := 60.0 / maxf(0.01, effective_rate_per_min())
 	_accum_s += dt
-	var idx := 0
 	while _accum_s >= interval_s and active:
 		_accum_s -= interval_s
-		var sp: Dictionary = _species_list[idx % _species_list.size()]
-		idx += 1
+		var sp: Dictionary = _pick_species()
 		var max_cm := float(sp.get("max_cm", 30.0))
 		var cap_cm := snappedf(max_cm * effective_size_cap(), 0.1)
+		# The chair fishes with the loadout's current fly (DESIGN "Idle").
+		var fly_id := "fly_kebari_t1"
+		if get_tree() != null and get_tree().root.has_node("Game"):
+			fly_id = str(get_tree().root.get_node("Game").active_loadout.fly_or_bait_id)
 		var fish := {
 			"species_id": str(sp.get("id", "fish_iwana_t1")),
 			"name": str(sp.get("name", "Iwana Char")),
 			"tier": int(sp.get("tier", 1)),
 			"length_cm": cap_cm,
 			"trophy": false,
-			"fly_id": "fly_kebari_t1",
+			"fly_id": fly_id,
 			"lane_id": lane_id,
 		}
 		produced.append(fish)
+		# Idle catches land in CatchRecords like any other catch (the notebook
+		# and NPC facts read the same store).
+		CatchRecords.record(FeatureStore.section("records"),
+				str(fish["species_id"]), float(fish["length_cm"]))
 		var eco_mul := 0.25
 		if get_tree() != null and get_tree().root.has_node("Game"):
 			eco_mul = float(get_tree().root.get_node("Game").tuning.get("ecology_idle_stock_mul", 0.25))
 		if policy == "keep" and get_tree() != null and get_tree().root.has_node("Creel"):
 			var cr := get_tree().root.get_node("Creel")
-			if not cr.add(fish):
-				stop()
-				break
-			if get_tree().root.has_node("Ecology"):
-				get_tree().root.get_node("Ecology").keep(area_id, str(fish["species_id"]), eco_mul)
-			if cr.is_full():
-				stop()
-				break
+			if cr.add(fish):
+				if get_tree().root.has_node("Ecology"):
+					get_tree().root.get_node("Ecology").keep(area_id, str(fish["species_id"]), eco_mul)
+			else:
+				# Creel full: auto-release with a message and keep fishing —
+				# never a stuck state (DESIGN "Creel": applies to idle).
+				if get_tree().root.has_node("Ecology"):
+					get_tree().root.get_node("Ecology").release(area_id, str(fish["species_id"]), eco_mul)
+				cr.last_message = "Creel full — released automatically."
 		elif get_tree() != null and get_tree().root.has_node("Ecology"):
 			get_tree().root.get_node("Ecology").release(area_id, str(fish["species_id"]), eco_mul)
 	return produced

@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://game/ui/confirm_dialog.gd" id="1"]
+[ext_resource type="Script" path="res://game/ui/panel_nav.gd" id="2"]
 
 [node name="ConfirmDialog" type="PanelContainer"]
 visible = false
@@ -46,3 +47,7 @@ text = "Buy"
 layout_mode = 2
 focus_mode = 0
 text = "Cancel"
+
+[node name="PanelNav" type="Control" parent="."]
+mouse_filter = 2
+script = ExtResource("2")
