@@ -20,6 +20,9 @@ plan to be proposed for approval (supersedes the 6-block plan of the same evenin
 Read order for any agent: **`MASTER.md`** (this) → **`DESIGN.md`** (what/why/rules) →
 **`AGENTS.md`** (tools, verification, crew contract). Anything older lives frozen in `docs/archive/`.
 
+## 2026-12-29 00:10: overnight run `night-1229` until 08:00 (Topher: systems that need no eyes; Tomato takes most, MSI some, Beelink little)
+Controller support in the new screens, save round-trip and corruption, whole-game soak, frame hitch, audio buses/cues/crossfade, tier landing rule, idle fishing, four-season NPC facts, late fishmonger (placeholder unlock), weather bite weights, data checks, balance report, placeholder-writing list, edge tests.
+
 ## 2026-12-28 evening: Topher playtest (F1 notes 19:06-19:17)
 - Zone transitions: wrong arrival ends (pond->town lands west) and choppy, esp. Heron Reach -> pond. Queued: arrival-points, smooth-transitions.
 - Queued: confirm on every purchase; Dot = beginner counter (tier 1 + tippet); only Hana buys fish; dish descriptions + empty-kitchen hint; tying hint; talk-button wording.

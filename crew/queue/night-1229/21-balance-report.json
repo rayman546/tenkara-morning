@@ -1,0 +1,25 @@
+{
+ "id": "balance-report",
+ "title": "Numbers report: how long to afford everything",
+ "size": "M",
+ "worker": "msi",
+ "deps": [
+  "late-fishmonger"
+ ],
+ "owns": [
+  "tools/balance.gd",
+  "tools/balance.gd.uid",
+  "docs/design/2026-12-29-balance.md",
+  "tests/test_balance_report.gd"
+ ],
+ "context": [
+  "game/scripts/features/money_sim.gd",
+  "data/items.json"
+ ],
+ "brief": "A headless tool using the real price, bite and size rules to estimate coins per game day for each water, season and rod tier, and days to afford each priced item (gear, recipes, pets, outfits). Write the table and the five most out-of-line numbers to docs/design/2026-12-29-balance.md. Change no game numbers.\nPut your tests in tests/test_balance_report.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.",
+ "checks": [
+  "test:test_balance_report.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

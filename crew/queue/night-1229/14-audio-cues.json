@@ -1,0 +1,25 @@
+{
+ "id": "audio-cues",
+ "title": "Important sounds are never dropped, footsteps vary",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "audio-buses"
+ ],
+ "owns": [
+  "game/scripts/audio/sfx.gd",
+  "game/scripts/angler.gd",
+  "tests/test_audio_cues.gd"
+ ],
+ "context": [
+  "game/scripts/audio/sfx.gd",
+  "game/scripts/angler.gd"
+ ],
+ "brief": "Bite, strike and line-strain cues must never be dropped because other effects are playing (reserve players or add priority). Vary footstep pitch and sample so they do not sound mechanical, and use a water variant while wading.\nPut your tests in tests/test_audio_cues.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.",
+ "checks": [
+  "test:test_audio_cues.gd",
+  "test:test_sfx.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

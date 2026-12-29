@@ -1,0 +1,19 @@
+{
+ "id": "edge-records",
+ "title": "Edge-case tests: catch records",
+ "size": "S",
+ "worker": "beelink",
+ "deps": [],
+ "owns": [
+  "tests/test_edge_records.gd"
+ ],
+ "context": [
+  "game/scripts/features/catch_records.gd"
+ ],
+ "brief": "Write up to six short edge-case tests for game/scripts/features/catch_records.gd (empty state, unknown id, repeat action, wrong type in saved state). Change no game code. If a test exposes a real bug, leave that test out and end your reply with a NEEDS: line describing it.\nPut your tests in tests/test_edge_records.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.",
+ "checks": [
+  "test:test_edge_records.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

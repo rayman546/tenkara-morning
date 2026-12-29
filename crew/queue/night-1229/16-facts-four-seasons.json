@@ -1,0 +1,23 @@
+{
+ "id": "facts-four-seasons",
+ "title": "Townsfolk are right in all four seasons",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "game/scripts/npc/factsheet.gd",
+  "tests/npc/build_truth_suite.gd",
+  "tests/npc/truth_suite.json",
+  "tests/npc/liveliness_suite.json",
+  "tests/test_facts_four_seasons.gd"
+ ],
+ "context": [
+  "game/scripts/npc/factsheet.gd"
+ ],
+ "brief": "NPC facts were written for spring and autumn. For every NPC in data/npc and every season, build the fact sheet and check: no empty or 'unknown' answer to the suggested questions, fish/hatch/fly names match the data for that season, winter and summer read correctly. Fix the fact builder and regenerate the truth suite with its builder. Do not start any NPC model.\nPut your tests in tests/test_facts_four_seasons.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.",
+ "checks": [
+  "test:test_facts_four_seasons.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

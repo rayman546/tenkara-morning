@@ -1,0 +1,23 @@
+{
+ "id": "panel-nav",
+ "title": "Controller and keyboard navigation helper",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "game/ui/panel_nav.gd",
+  "game/ui/confirm_dialog.gd",
+  "game/ui/confirm_dialog.tscn",
+  "tests/test_panel_nav.gd"
+ ],
+ "context": [
+  "game/ui/confirm_dialog.gd"
+ ],
+ "brief": "Write a small reusable helper game/ui/panel_nav.gd that gives a list of buttons a highlighted selection driven by the built-in ui_up, ui_down, ui_accept and ui_cancel actions (they include joypad by default; add no input actions). Disabled rows are skipped, selection survives the list being rebuilt. Apply it to game/ui/confirm_dialog so Buy/Cancel work from a controller.\nPut your tests in tests/test_panel_nav.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.",
+ "checks": [
+  "test:test_panel_nav.gd",
+  "test:test_confirm_buy.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

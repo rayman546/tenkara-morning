@@ -1,0 +1,23 @@
+{
+ "id": "save-roundtrip",
+ "title": "Every system survives save and load",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "game/scripts/save.gd",
+  "game/scripts/game.gd",
+  "game/scripts/features/feature_store.gd",
+  "tests/test_save_roundtrip.gd"
+ ],
+ "context": [
+  "game/scripts/save.gd",
+  "game/scripts/game.gd"
+ ],
+ "brief": "One test that puts state into EVERY system (coins, creel, owned gear, equipped, loadouts, recipes, meal, insects, tied flies, pets and names, outfits, museum, catch records, carry gear, spooking, season/day/hour, ecology stock, assists, current area), writes a real save file to a temp XDG_DATA_HOME, resets everything, loads, and compares. Fix every loss you find.\nPut your tests in tests/test_save_roundtrip.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.",
+ "checks": [
+  "test:test_save_roundtrip.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

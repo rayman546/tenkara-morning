@@ -1,0 +1,31 @@
+{
+ "id": "late-fishmonger",
+ "title": "Late-night fishmonger unlock",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [
+  "nav-shop"
+ ],
+ "owns": [
+  "data/businesses/keeper_night.json",
+  "data/npc/keeper_night.json",
+  "data/areas/town.json",
+  "game/scripts/features/night_market.gd",
+  "game/scripts/world/economy.gd",
+  "game/ui/shop_panel.gd",
+  "tests/test_late_fishmonger.gd"
+ ],
+ "context": [
+  "data/businesses/shopkeeper.json",
+  "data/npc/fishmonger.json"
+ ],
+ "brief": "DESIGN.md: a late-night fishmonger unlocks later. Add one as a business in town that buys fish only when Hana is closed, at a lower price, appearing only once unlocked. Placeholder unlock: 6 species donated to the museum (put the number in data). Give a distinct NPC voice (tests/test_npc_voices.gd) and reuse an existing sprite.\nPut your tests in tests/test_late_fishmonger.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.",
+ "checks": [
+  "test:test_late_fishmonger.gd",
+  "test:test_npc_voices.gd",
+  "test:test_town_smoke.gd",
+  "test:test_arrival_points.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

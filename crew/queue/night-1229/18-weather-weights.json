@@ -1,0 +1,21 @@
+{
+ "id": "weather-weights",
+ "title": "Weather changes which fish bite",
+ "size": "M",
+ "worker": "msi",
+ "deps": [],
+ "owns": [
+  "data/species.json",
+  "tests/test_weather_weights.gd"
+ ],
+ "context": [
+  "data/species.json",
+  "data/weather.json"
+ ],
+ "brief": "species.json 'bite' supports per-species weather weights (unlisted = 1.0) and a weather system exists. Add modest placeholder weather weights per species that suit the fish (rain, overcast, snow, fog, clear as the weather data names them), every value between 0.6 and 1.5, never 0. Change nothing else in the file. Test every key is a real weather id and every water still has a biter in every season and weather.\nPut your tests in tests/test_weather_weights.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.",
+ "checks": [
+  "test:test_weather_weights.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

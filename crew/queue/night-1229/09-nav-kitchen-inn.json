@@ -1,0 +1,28 @@
+{
+ "id": "nav-kitchen-inn",
+ "title": "Controller support: inn and kitchen",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "panel-nav"
+ ],
+ "owns": [
+  "game/ui/inn_panel.gd",
+  "game/ui/inn_panel.tscn",
+  "game/ui/kitchen_panel.gd",
+  "game/ui/kitchen_panel.tscn",
+  "tests/test_nav_kitchen_inn.gd"
+ ],
+ "context": [
+  "game/ui/inn_panel.gd"
+ ],
+ "brief": "Every new screen uses FOCUS_NONE buttons, so a controller (and often the keyboard) cannot use it. DESIGN.md: keyboard, mouse AND gamepad from the start. Use game/ui/panel_nav.gd so ui_up/ui_down move a visible selection (scrolling to keep it in view), ui_accept does what a click does (including the confirm dialog) and ui_cancel closes. Test by sending joypad InputEvents, not only keys. Mouse behaviour unchanged.\nPut your tests in tests/test_nav_kitchen_inn.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.",
+ "checks": [
+  "test:test_nav_kitchen_inn.gd",
+  "test:test_ui_fit.gd",
+  "test:test_inn_screen.gd",
+  "test:test_kitchen_screen.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

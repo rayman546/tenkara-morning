@@ -1,0 +1,24 @@
+{
+ "id": "prose-list",
+ "title": "One list of all placeholder writing",
+ "size": "M",
+ "worker": "msi",
+ "deps": [
+  "late-fishmonger"
+ ],
+ "owns": [
+  "tools/prose.gd",
+  "tools/prose.gd.uid",
+  "docs/design/2026-12-29-placeholder-writing.md",
+  "tests/test_prose_list.gd"
+ ],
+ "context": [
+  "data/npc/shopkeeper.json"
+ ],
+ "brief": "Topher rewrites all player-facing writing. Make a headless tool that collects every placeholder string the player can read (NPC names, personas, greetings, dish/item/pet/outfit names and descriptions, hints hard-coded in game/ui) into docs/design/2026-12-29-placeholder-writing.md, each with the file to edit. The test checks every data/npc name and every recipe appears.\nPut your tests in tests/test_prose_list.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.",
+ "checks": [
+  "test:test_prose_list.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

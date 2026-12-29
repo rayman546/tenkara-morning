@@ -1,0 +1,26 @@
+{
+ "id": "audio-buses",
+ "title": "Music, ambience, effects and voice volumes",
+ "size": "L",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "game/scripts/settings.gd",
+  "game/scripts/audio/sfx.gd",
+  "game/scripts/npc/tts_client.gd",
+  "game/ui/pause_menu.gd",
+  "game/ui/pause_menu.tscn",
+  "tests/test_audio_buses.gd"
+ ],
+ "context": [
+  "game/scripts/settings.gd",
+  "game/scripts/audio/sfx.gd"
+ ],
+ "brief": "Only a master volume exists. Create Music, Ambience, SFX and Voice audio buses at runtime (AudioServer, no project.godot edit), route every existing player to one, add a slider for each in the pause menu, persist them. The pause menu must still fit 800x600.\nPut your tests in tests/test_audio_buses.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.",
+ "checks": [
+  "test:test_audio_buses.gd",
+  "test:test_ui_fit.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}

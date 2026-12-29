@@ -1,0 +1,28 @@
+{
+ "id": "audio-crossfade",
+ "title": "Ambience crossfades between areas",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [
+  "audio-cues",
+  "hitch"
+ ],
+ "owns": [
+  "game/scripts/audio/sfx.gd",
+  "game/scripts/area_base.gd",
+  "game/scripts/world/transition_manager.gd",
+  "tests/test_audio_crossfade.gd"
+ ],
+ "context": [
+  "game/scripts/audio/sfx.gd",
+  "game/scripts/world/transition_manager.gd"
+ ],
+ "brief": "Ambience and music cut hard on area changes. Crossfade over about 1 s through the transition, keep a sound that both areas share running without restarting, and never leave two copies playing after several quick travels.\nPut your tests in tests/test_audio_crossfade.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.",
+ "checks": [
+  "test:test_audio_crossfade.gd",
+  "test:test_transition_smooth.gd",
+  "test:test_transition_manager.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
