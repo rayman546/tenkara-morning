@@ -18,6 +18,20 @@ const _KeeperSpritePath := "res://game/assets/characters/keeper_museum/idle.png"
 const _KeeperManifestPath := "res://game/assets/characters/keeper_museum/manifest.json"
 const _KeeperNpcPath := "res://data/npc/keeper_museum.json"
 
+## The museum's PanelNav subclass: every selection change (including the ones
+## bind()/select() cause) is reported to the owner so the panel syncs its _sel
+## and scrolls the creel list to keep the row in view (game/ui/panel_nav.gd
+## owns ui_up/ui_down/ui_accept/ui_cancel, which already carry the joypad
+## d-pad and stick; PanelNav maps joypad A/B at runtime).
+class _MuseumNav extends PanelNav:
+	## The owning museum panel (notified on every selection change).
+	var owner_panel: Node = null
+
+	func _refresh() -> void:
+		super._refresh()
+		if owner_panel != null and is_instance_valid(owner_panel):
+			owner_panel.call("_on_nav_moved")
+
 @onready var _box: PanelContainer = $MuseumBox
 @onready var _title_label: Label = $MuseumBox/VBox/Header/TitleLabel
 @onready var _coins_label: Label = $MuseumBox/VBox/Header/CoinsLabel
@@ -161,16 +175,40 @@ func move_selection(delta: int) -> void:
 	_sync_scroll()
 
 
-## ui_accept (PanelNav) does what a click does on the selected row.
-func _on_nav_accepted(index: int) -> void:
+## ui_accept (PanelNav) does what a click does on the selected row. The press
+## is consumed here (PanelNav deliberately does not consume it): an
+## unconsumed accept would keep travelling to surfaces behind the panel.
+func _on_nav_accepted(_index: int) -> void:
+	var vp := get_viewport()
+	if vp != null:
+		vp.set_input_as_handled()
 	if not is_open():
 		return
-	var btns := _donate_buttons()
-	if index < 0 or index >= btns.size():
+	# Act on the panel's visible selection (_sel), not the nav's row: the nav
+	# and the visible selection must never disagree about what accept does.
+	activate_selection()
+
+
+## PanelNav-driven movement: _sel follows the nav selection (the nav is the
+## source of truth — it skips disabled rows and survives rebuilds), then the
+## highlight and the creel scroll keep up.
+func _on_nav_moved() -> void:
+	if _nav == null:
 		return
-	var b := btns[index] as Button
-	if b != null and not b.disabled:
-		b.pressed.emit()
+	var idx := _nav.selected_index()
+	if idx < 0:
+		return
+	_sel = idx
+	_update_selection_highlight()
+
+
+## ui_cancel: close the museum, consuming the press so it never falls through
+## to the area behind the panel (wardrobe idiom).
+func _on_nav_cancelled() -> void:
+	var vp := get_viewport()
+	if vp != null:
+		vp.set_input_as_handled()
+	close()
 
 
 ## Keep the selected row scrolled into view inside the creel scroll.
@@ -211,17 +249,34 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("move_down"):
 		move_selection(1)
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_accept"):
+		# The panel owns the accept press (consumed here, before PanelNav sees
+		# it): ui_accept does what a click does on the panel's selection.
+		activate_selection()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel"):
+		# Fallback for when PanelNav cannot answer ui_cancel (zero bound rows —
+		# an empty creel leaves the museum with nothing to donate: the nav
+		# returns early before ui_cancel): close the museum anyway (shop idiom)
+		# and consume, so the press never reaches AreaBase's pause action.
+		close()
+		get_viewport().set_input_as_handled()
 
 
 func _ready() -> void:
 	var close_btn := get_node_or_null("MuseumBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
-	_nav = PanelNav.new()
-	_nav.name = "PanelNav"
-	add_child(_nav)
-	_nav.accepted.connect(_on_nav_accepted)
-	_nav.cancelled.connect(close)
+	if _box != null and _nav == null:
+		_nav = _MuseumNav.new()
+		_nav.name = "PanelNav"
+		_nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_nav.owner_panel = self
+		# Under the box: a hidden box silences the nav (is_visible_in_tree),
+		# so a closed panel never swallows joypad/key input (wardrobe idiom).
+		_box.add_child(_nav)
+		_nav.accepted.connect(_on_nav_accepted)
+		_nav.cancelled.connect(_on_nav_cancelled)
 	if _box != null:
 		_box_full = Rect2(_box.offset_left, _box.offset_top,
 				_box.offset_right - _box.offset_left, _box.offset_bottom - _box.offset_top)

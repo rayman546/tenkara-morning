@@ -2,14 +2,20 @@ extends RefCounted
 # Controller-support tests (job nav-museum-tying): game/ui/museum_panel.gd and
 # game/ui/tying_panel.gd must ride game/ui/panel_nav.gd so the built-in ui_up /
 # ui_down actions move a highlighted selection (the joypad d-pad and stick reach
-# them through the engine defaults), ui_accept does what a click does, and
-# ui_cancel closes. Driven by REAL InputEvents through the viewport pipeline:
-# joypad button/motion events for movement, key events for accept/cancel (the
-# project's input map gives ui_accept/ui_cancel no joypad binding, and
-# project.godot is off-limits). Mouse behaviour must stay unchanged.
+# them through the engine defaults; PanelNav maps joypad A/B onto ui_accept /
+# ui_cancel at runtime — project.godot is off-limits), ui_accept does what a
+# click does, and ui_cancel closes. Driven by REAL InputEvents through the
+# viewport pipeline: joypad button events for movement AND accept/cancel (the
+# job asks for real joypad presses, not only keys). Mouse behaviour must stay
+# unchanged.
+#
+# Controller-test rule: every step pushes exactly ONE joypad event and asserts
+# that single press did it — no retry, no re-send.
 #
 # New APIs are reached dynamically / by node lookup so a missing PanelNav FAILS
-# instead of raising a script error (test_confirm_buy pattern).
+# instead of raising a script error (test_confirm_buy pattern). The PanelNav
+# lives under the panel box (MuseumBox/PanelNav, TyingBox/PanelNav): a hidden
+# box silences it, so a closed panel never swallows input.
 
 
 func _root() -> Node:
@@ -41,7 +47,9 @@ func _tier_species(t, tier: int) -> String:
 
 # --- joypad / key events -----------------------------------------------------
 
-## A joypad d-pad button press (11 = up, 12 = down) through the real viewport.
+## A joypad button press through the real viewport. 11 = d-pad up, 12 = d-pad
+## down (ui_up/ui_down via the engine defaults); 0 = A (ui_accept) and 1 = B
+## (ui_cancel) ride PanelNav's runtime InputMap mapping.
 func _joy_button(t, index: int) -> void:
 	var ev := InputEventJoypadButton.new()
 	ev.button_index = index
@@ -49,19 +57,42 @@ func _joy_button(t, index: int) -> void:
 	_vp().push_input(ev)
 
 
-## A joypad stick motion (axis 1 = vertical) through the real viewport.
-func _joy_axis(t, value: float) -> void:
-	var ev := InputEventJoypadMotion.new()
-	ev.axis = 1
-	ev.axis_value = value
-	_vp().push_input(ev)
+func _joy_dpad_down(t) -> void:
+	_joy_button(t, JOY_BUTTON_DPAD_DOWN)
 
 
-func _key(t, keycode: int) -> void:
+func _joy_dpad_up(t) -> void:
+	_joy_button(t, JOY_BUTTON_DPAD_UP)
+
+
+func _joy_a(t) -> void:
+	_joy_button(t, JOY_BUTTON_A)
+
+
+func _joy_b(t) -> void:
+	_joy_button(t, JOY_BUTTON_B)
+
+
+## A raw Esc press through the viewport (ui_cancel / pause ride the defaults).
+func _key_esc(t) -> void:
 	var ev := InputEventKey.new()
-	ev.keycode = keycode
+	ev.physical_keycode = KEY_ESCAPE
+	ev.keycode = KEY_ESCAPE
 	ev.pressed = true
 	_vp().push_input(ev)
+
+
+## Stands in for AreaBase (the panel's area parent): watches cancel/pause so a
+## leaked cancel press is caught (test_nav_wardrobe pattern).
+class _AreaSentinel extends Control:
+	var pauses := 0
+	var cancels := 0
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if event.is_action_pressed("pause"):
+			pauses += 1
+		if event.is_action_pressed("ui_cancel"):
+			cancels += 1
 
 
 # --- panels ------------------------------------------------------------------
@@ -92,8 +123,12 @@ func _drop(panel: CanvasLayer) -> void:
 		panel.free()
 
 
-func _nav(panel: CanvasLayer) -> Control:
-	return panel.get_node_or_null("PanelNav") as Control
+func _nav_museum(panel: CanvasLayer) -> Control:
+	return panel.get_node_or_null("MuseumBox/PanelNav") as Control
+
+
+func _nav_tying(panel: CanvasLayer) -> Control:
+	return panel.get_node_or_null("TyingBox/PanelNav") as Control
 
 
 func _creel_buttons(panel: CanvasLayer) -> Array:
@@ -106,24 +141,40 @@ func _creel_buttons(panel: CanvasLayer) -> Array:
 	return out
 
 
-func _scroll_of(panel: CanvasLayer, path: String) -> ScrollContainer:
-	return panel.get_node_or_null(path) as ScrollContainer
+## The tying bench's buttons in keyboard order (fly rows, then Close) via the
+## panel's own all_buttons().
+func _tying_buttons(panel: CanvasLayer) -> Array:
+	return panel.call("all_buttons") as Array
 
 
-# Layout settle (tests/test_ui_fit.gd pattern) so rects are real before the
-# scroll-into-view assertion.
-func _settle(node: Node) -> void:
+static func _refresh_autowrap_min(node: Node) -> void:
+	if node is Label and (node as Label).autowrap_mode != TextServer.AUTOWRAP_OFF:
+		node.call("update_minimum_size")
+	for c in node.get_children():
+		_refresh_autowrap_min(c)
+
+
+## Force a real layout pass at the given window size so the ScrollContainer
+## has a viewport to scroll (test_nav_wardrobe / test_ui_fit pattern): set the
+## size, propagate sort-children notifications + refresh autowrap minimums +
+## a 1px nudge, then restore the saved size.
+func _settle(p: Node, size: Vector2i) -> void:
+	var win := _root() as Window
+	var s: Vector2i = win.size
+	win.size = size
 	for _i in range(4):
-		node.propagate_notification(Container.NOTIFICATION_SORT_CHILDREN)
-	node.propagate_notification(Container.NOTIFICATION_SORT_CHILDREN)
+		p.propagate_notification(Container.NOTIFICATION_SORT_CHILDREN)
+		_refresh_autowrap_min(p)
+	win.size = size + Vector2i(1, 1)
+	win.size = size
+	p.propagate_notification(Container.NOTIFICATION_SORT_CHILDREN)
+	_refresh_autowrap_min(p)
+	p.propagate_notification(Container.NOTIFICATION_SORT_CHILDREN)
+	win.size = s
 
 
-func _inside(inner: Rect2, outer: Rect2) -> bool:
-	return inner.position.x >= outer.position.x and inner.position.y >= outer.position.y \
-			and inner.end.x <= outer.end.x and inner.end.y <= outer.end.y
-
-
-# 1) Museum: the joypad d-pad moves the selection (PanelNav present, ui_down).
+# 1) Museum: the joypad d-pad moves the selection (PanelNav present under the
+# box, real d-pad presses, one per step).
 func test_museum_joypad_moves_selection(t) -> void:
 	var cr := _autoload("Creel")
 	t.assert_true(cr != null, "Creel autoload must exist")
@@ -138,8 +189,8 @@ func test_museum_joypad_moves_selection(t) -> void:
 	var panel := _fresh_museum(t)
 	if panel == null:
 		return
-	var nav := _nav(panel)
-	t.assert_true(nav != null, "the museum panel must carry a PanelNav child")
+	var nav := _nav_museum(panel)
+	t.assert_true(nav != null, "the museum panel must carry a PanelNav child under MuseumBox")
 	if nav == null:
 		_drop(panel)
 		return
@@ -149,11 +200,12 @@ func test_museum_joypad_moves_selection(t) -> void:
 	if btns.size() != 2:
 		_drop(panel)
 		return
-	_joy_button(t, 12)  # d-pad down -> ui_down
+	_joy_dpad_down(t)  # ONE d-pad down press
 	var sel = nav.call("selected")
-	t.assert_true(sel == btns[1], "joypad d-pad down must move the selection to row 1")
-	_joy_button(t, 11)  # d-pad up -> ui_up
-	t.assert_true(nav.call("selected") == btns[0], "joypad d-pad up must move back to row 0")
+	t.assert_true(sel == btns[1], "one joypad d-pad down must move the selection to row 1")
+	t.assert_eq(int(panel.get("_sel")), 1, "_sel must follow the nav selection")
+	_joy_dpad_up(t)  # ONE d-pad up press
+	t.assert_true(nav.call("selected") == btns[0], "one joypad d-pad up must move back to row 0")
 	panel.call("close")
 	_drop(panel)
 	cr.clear()
@@ -161,6 +213,9 @@ func test_museum_joypad_moves_selection(t) -> void:
 
 
 # 2) Museum: moving keeps the selection scrolled into view (overflow list).
+# Seven real d-pad presses (one per step) reach the last row; the engine's own
+# scroll offset then proves the list scrolled (the global rects only refresh on
+# the next frame — test_nav_wardrobe asserts the offset the same way).
 func test_museum_joypad_scroll_keeps_selection_visible(t) -> void:
 	var cr := _autoload("Creel")
 	if cr == null:
@@ -174,7 +229,7 @@ func test_museum_joypad_scroll_keeps_selection_visible(t) -> void:
 	var panel := _fresh_museum(t)
 	if panel == null:
 		return
-	var nav := _nav(panel)
+	var nav := _nav_museum(panel)
 	t.assert_true(nav != null, "the museum panel must carry a PanelNav child")
 	if nav == null:
 		_drop(panel)
@@ -185,24 +240,26 @@ func test_museum_joypad_scroll_keeps_selection_visible(t) -> void:
 	if btns.size() != 8:
 		_drop(panel)
 		return
-	_settle(panel)
+	_settle(panel, Vector2i(800, 600))
 	for i in range(7):
-		_joy_button(t, 12)  # d-pad down to the last row
+		_joy_dpad_down(t)  # ONE press per step
 	var sel = nav.call("selected")
 	t.assert_true(sel == btns[7], "seven d-pad downs reach the last row")
 	panel.call("_process", 0.016)  # drive the scroll-into-view poll
-	var sc := _scroll_of(panel, "MuseumBox/VBox/Body/RightCol/CreelScroll")
+	var sc := panel.get_node_or_null(
+			"MuseumBox/VBox/Body/RightCol/CreelScroll") as ScrollContainer
 	t.assert_true(sc != null, "CreelScroll must exist")
-	if sc != null and sel != null:
-		t.assert_true((sel as Control).get_global_rect().intersects(sc.get_global_rect()),
-				"the selected row must be scrolled into view inside CreelScroll")
+	if sc != null:
+		t.assert_true(sc.scroll_vertical > 0,
+				"moving to the last row must scroll the creel list (offset %d)" % sc.scroll_vertical)
 	panel.call("close")
 	_drop(panel)
 	cr.clear()
 	_feature_store().call("clear")
 
 
-# 3) Museum: ui_accept does what a click does (donates the selected fish).
+# 3) Museum: ui_accept (a real joypad A press) does what a click does — the
+# selected fish is donated. One press, asserted once.
 func test_museum_joypad_accept_donates(t) -> void:
 	var cr := _autoload("Creel")
 	var g := _autoload("Game")
@@ -218,13 +275,13 @@ func test_museum_joypad_accept_donates(t) -> void:
 	var panel := _fresh_museum(t)
 	if panel == null:
 		return
-	var nav := _nav(panel)
+	var nav := _nav_museum(panel)
 	if nav == null:
 		_drop(panel)
 		return
 	panel.call("open", "museum_joy_accept")
-	_joy_button(t, 12)  # move to the second fish
-	_key(t, KEY_ENTER)  # ui_accept
+	_joy_dpad_down(t)  # move to the second fish (ONE press)
+	_joy_a(t)  # ui_accept via joypad A
 	t.assert_eq(cr.count(), 1, "ui_accept donated the selected fish")
 	var st := _feature_store().call("section", "museum_joy_accept") as Dictionary
 	var by := st.get("by_species", {}) as Dictionary
@@ -236,7 +293,7 @@ func test_museum_joypad_accept_donates(t) -> void:
 	_feature_store().call("clear")
 
 
-# 4) Museum: ui_cancel closes.
+# 4) Museum: ui_cancel (a real joypad B press) closes. One press, asserted once.
 func test_museum_joypad_cancel_closes(t) -> void:
 	var cr := _autoload("Creel")
 	if cr == null:
@@ -249,15 +306,17 @@ func test_museum_joypad_cancel_closes(t) -> void:
 	if panel == null:
 		return
 	panel.call("open", "museum_joy_cancel")
-	_key(t, KEY_ESCAPE)  # ui_cancel
-	t.assert_true(not bool(panel.call("is_open")), "ui_cancel must close the museum panel")
+	_joy_b(t)  # ui_cancel via joypad B
+	t.assert_true(not bool(panel.call("is_open")), "a joypad B press must close the museum panel")
 	panel.call("close")
 	_drop(panel)
 	cr.clear()
 	_feature_store().call("clear")
 
 
-# 5) Tying: the joypad d-pad moves the selection (skipping greyed rows).
+# 5) Tying: the joypad d-pad moves the selection, skipping greyed rows. With
+# insects for the first three recipes, open lands on row 0 (the first enabled
+# row); ONE d-pad down lands on row 1, ONE d-pad up returns to row 0.
 func test_tying_joypad_moves_selection(t) -> void:
 	var g := _autoload("Game")
 	if g == null:
@@ -267,28 +326,31 @@ func test_tying_joypad_moves_selection(t) -> void:
 	if fs == null:
 		return
 	var sec := fs.call("section", "insects") as Dictionary
-	sec["insects"] = {"bwo": 2}
+	sec["insects"] = {"caddis": 1, "midge": 1, "bwo": 3}
 	var panel := _fresh_tying(t)
 	if panel == null:
 		return
-	var nav := _nav(panel)
-	t.assert_true(nav != null, "the tying panel must carry a PanelNav child")
+	var nav := _nav_tying(panel)
+	t.assert_true(nav != null, "the tying panel must carry a PanelNav child under TyingBox")
 	if nav == null:
 		_drop(panel)
 		return
 	panel.call("open", "tying_joy_move")
-	var list := panel.get_node("TyingBox/VBox/RecipeScroll/RecipeList") as VBoxContainer
-	var bwo_btn: Button = null
-	for ch in list.get_children():
-		var b := ch as Button
-		if b != null and str(b.get_meta("fly_id")) == "fly_bwo_t1":
-			bwo_btn = b
-	t.assert_true(bwo_btn != null, "the bwo row exists")
-	if bwo_btn == null:
+	var btns := _tying_buttons(panel)
+	t.assert_eq(btns.size(), 7, "six fly rows plus Close")
+	if btns.size() != 7:
 		_drop(panel)
 		return
-	_joy_button(t, 12)  # d-pad down: skips the two greyed rows onto bwo
-	t.assert_true(nav.call("selected") == bwo_btn, "joypad d-pad down lands on the bwo row")
+	t.assert_eq(int(nav.call("selected_index")), 0,
+			"open must land on the first enabled recipe row")
+	t.assert_eq(int(panel.get("_sel")), 0, "_sel must agree with the nav's landing")
+	_joy_dpad_down(t)  # ONE press
+	t.assert_eq(int(nav.call("selected_index")), 1,
+			"one joypad d-pad down must move to the next enabled row")
+	t.assert_eq(int(panel.get("_sel")), 1, "_sel must follow the nav selection")
+	_joy_dpad_up(t)  # ONE press
+	t.assert_eq(int(nav.call("selected_index")), 0,
+			"one joypad d-pad up must move back to the first enabled row")
 	panel.call("close")
 	_drop(panel)
 	g.get("owned_items").clear()
@@ -297,7 +359,49 @@ func test_tying_joypad_moves_selection(t) -> void:
 	fs.call("clear")
 
 
-# 6) Tying: ui_accept does what a click does (ties the selected fly).
+# 5b) Tying: one d-pad press skips the greyed rows — with only the kebari
+# recipe affordable, open sits on row 0 and ONE d-pad down skips every
+# unaffordable row and lands on Close (the last enabled row). One press each.
+func test_tying_joypad_dpad_skips_greyed_rows(t) -> void:
+	var g := _autoload("Game")
+	if g == null:
+		return
+	var saved: Array = (g.get("owned_items") as Array).duplicate()
+	var fs := _feature_store()
+	if fs == null:
+		return
+	var sec := fs.call("section", "insects") as Dictionary
+	sec["insects"] = {"caddis": 1, "midge": 1}
+	var panel := _fresh_tying(t)
+	if panel == null:
+		return
+	var nav := _nav_tying(panel)
+	if nav == null:
+		_drop(panel)
+		return
+	panel.call("open", "tying_joy_skip")
+	var btns := _tying_buttons(panel)
+	t.assert_true(btns.size() == 7, "six fly rows plus Close")
+	if btns.size() != 7:
+		_drop(panel)
+		return
+	t.assert_eq(int(nav.call("selected_index")), 0,
+			"open must land on the first enabled row (the kebari recipe)")
+	_joy_dpad_down(t)  # ONE press: rows 1-5 are greyed, so it lands on Close
+	t.assert_eq(int(nav.call("selected_index")), btns.size() - 1,
+			"one d-pad down must skip the greyed rows onto Close")
+	panel.call("close")
+	_drop(panel)
+	g.get("owned_items").clear()
+	for id in saved:
+		g.get("owned_items").append(str(id))
+	fs.call("clear")
+
+
+# 6) Tying: ui_accept (a real joypad A press) does what a click does — walk
+# the selection onto the bwo row with ONE asserted press per step, then ONE A
+# press ties it. The first three recipes are affordable, so open sits on row 0
+# and the nav selection and _sel never diverge.
 func test_tying_joypad_accept_ties(t) -> void:
 	var g := _autoload("Game")
 	if g == null:
@@ -307,19 +411,37 @@ func test_tying_joypad_accept_ties(t) -> void:
 	if fs == null:
 		return
 	var sec := fs.call("section", "insects") as Dictionary
-	sec["insects"] = {"bwo": 2}
+	sec["insects"] = {"caddis": 1, "midge": 1, "bwo": 2}
 	var panel := _fresh_tying(t)
 	if panel == null:
 		return
-	if _nav(panel) == null:
+	var nav := _nav_tying(panel)
+	if nav == null:
 		_drop(panel)
 		return
 	panel.call("open", "tying_joy_accept")
-	_joy_button(t, 12)  # onto the bwo row
-	_key(t, KEY_ENTER)  # ui_accept ties it
-	t.assert_true((g.get("owned_items") as Array).has("fly_bwo_t1"), "ui_accept tied the selected fly")
+	var btns := _tying_buttons(panel)
+	var bwo_idx := -1
+	for i in btns.size():
+		var b := btns[i] as Button
+		if b != null and str(b.get_meta("fly_id", "")) == "fly_bwo_t1":
+			bwo_idx = i
+	t.assert_true(bwo_idx >= 0, "the bwo row exists")
+	if bwo_idx < 0:
+		_drop(panel)
+		return
+	t.assert_eq(int(nav.call("selected_index")), 0,
+			"open must land on the first enabled (affordable) fly row")
+	_joy_dpad_down(t)  # ONE press
+	t.assert_eq(int(nav.call("selected_index")), 1, "one d-pad down reaches row 1")
+	_joy_dpad_down(t)  # ONE press
+	t.assert_eq(int(nav.call("selected_index")), bwo_idx, "one d-pad down reaches the bwo row")
+	_joy_a(t)  # ONE A press: ui_accept ties the selected fly
+	t.assert_true((g.get("owned_items") as Array).has("fly_bwo_t1"),
+			"a joypad A press tied the selected fly")
 	var msg := panel.get_node("TyingBox/VBox/MessageLabel") as Label
-	t.assert_true(msg != null and msg.text.begins_with("Tied"), "the tie is reported: %s" % (msg.text if msg != null else ""))
+	t.assert_true(msg != null and msg.text.begins_with("Tied"),
+			"the tie is reported: %s" % (msg.text if msg != null else ""))
 	panel.call("close")
 	_drop(panel)
 	g.get("owned_items").clear()
@@ -328,14 +450,14 @@ func test_tying_joypad_accept_ties(t) -> void:
 	fs.call("clear")
 
 
-# 7) Tying: ui_cancel closes.
+# 7) Tying: ui_cancel (a real joypad B press) closes. One press, asserted once.
 func test_tying_joypad_cancel_closes(t) -> void:
 	var panel := _fresh_tying(t)
 	if panel == null:
 		return
 	panel.call("open", "tying_joy_cancel")
-	_key(t, KEY_ESCAPE)  # ui_cancel
-	t.assert_true(not bool(panel.call("is_open")), "ui_cancel must close the tying panel")
+	_joy_b(t)  # ui_cancel via joypad B
+	t.assert_true(not bool(panel.call("is_open")), "a joypad B press must close the tying panel")
 	panel.call("close")
 	_drop(panel)
 	_feature_store().call("clear")
@@ -389,3 +511,250 @@ func test_mouse_donation_and_tie_unchanged(t) -> void:
 	for id in saved:
 		g.get("owned_items").append(str(id))
 	fs.call("clear")
+
+
+# 9) Museum with an EMPTY creel: PanelNav has zero bound rows and returns
+# early before ui_cancel, so the panel's own ui_cancel fallback must close it
+# — one B press, one Esc press, each consumed (the sentinel never sees them);
+# with the panel closed, Esc is NOT consumed and reaches the area.
+func test_museum_empty_creel_cancel_closes_and_consumed(t) -> void:
+	var cr := _autoload("Creel")
+	if cr == null:
+		return
+	cr.clear()
+	var sentinel := _AreaSentinel.new()
+	_root().add_child(sentinel)
+	var panel := _fresh_museum(t)
+	if panel == null:
+		_root().remove_child(sentinel)
+		sentinel.free()
+		return
+	# under the area-parent stand-in (re-parent: remove from root first)
+	_root().remove_child(panel)
+	sentinel.add_child(panel)
+	panel.call("open", "museum_empty_cancel")
+	_joy_b(t)  # ONE B press
+	t.assert_true(not bool(panel.call("is_open")),
+			"B must close the museum with an empty creel (zero nav rows)")
+	t.assert_eq(sentinel.cancels, 0, "the consumed B press must never reach the ancestor")
+	t.assert_eq(sentinel.pauses, 0, "the B press must never open the area's pause menu")
+	panel.call("open", "museum_empty_cancel_esc")
+	_key_esc(t)  # ONE Esc press
+	t.assert_true(not bool(panel.call("is_open")), "Esc must close the museum with an empty creel")
+	t.assert_eq(sentinel.cancels, 0, "the consumed Esc press must never reach the ancestor")
+	t.assert_eq(sentinel.pauses, 0, "the Esc press must never open the area's pause menu")
+	_key_esc(t)  # control: panel closed — Esc is not consumed
+	t.assert_eq(sentinel.pauses, 1, "with the museum closed, Esc must reach the area")
+	_drop(panel)
+	_root().remove_child(sentinel)
+	sentinel.free()
+	_feature_store().call("clear")
+
+
+# 10) Tying: A after a mouse hover lands on the HOVERED row (hover syncs the
+# nav), not on a stale nav row. Hover row 2 (ONE hover), assert the nav and
+# _sel agree, then ONE A press ties that row.
+func test_tying_accept_after_hover_ties_hovered_row(t) -> void:
+	var g := _autoload("Game")
+	if g == null:
+		return
+	var saved: Array = (g.get("owned_items") as Array).duplicate()
+	var fs := _feature_store()
+	if fs == null:
+		return
+	var sec := fs.call("section", "insects") as Dictionary
+	sec["insects"] = {"caddis": 1, "midge": 1, "bwo": 3}
+	var panel := _fresh_tying(t)
+	if panel == null:
+		return
+	var nav := _nav_tying(panel)
+	if nav == null:
+		_drop(panel)
+		return
+	panel.call("open", "tying_joy_hover")
+	var btns := _tying_buttons(panel)
+	var hover_idx := -1
+	for i in btns.size():
+		var b := btns[i] as Button
+		if b != null and str(b.get_meta("fly_id", "")) == "fly_bwo_t1":
+			hover_idx = i
+	t.assert_true(hover_idx >= 0, "the bwo row exists")
+	if hover_idx < 0:
+		_drop(panel)
+		return
+	(btns[hover_idx] as Button).mouse_entered.emit()  # ONE hover
+	t.assert_eq(int(nav.call("selected_index")), hover_idx,
+			"hovering an enabled row must sync the nav onto it")
+	t.assert_eq(int(panel.get("_sel")), hover_idx, "_sel must agree with the nav after hover")
+	_joy_a(t)  # ONE A press
+	t.assert_true((g.get("owned_items") as Array).has("fly_bwo_t1"),
+			"A after hover ties the HOVERED row, not a stale nav row")
+	panel.call("close")
+	_drop(panel)
+	g.get("owned_items").clear()
+	for id in saved:
+		g.get("owned_items").append(str(id))
+	fs.call("clear")
+
+
+# 11) Tying opened with the first rows UNAFFORDABLE: open keeps the visible
+# selection on row 0 (panel-only when greyed), a keyboard walk onto a greyed
+# row reports the shortfall on A — it must not press a stale nav row (Close)
+# and close. ONE walk, ONE A press.
+func test_tying_accept_after_walk_to_grey_row_reports(t) -> void:
+	var g := _autoload("Game")
+	if g == null:
+		return
+	var saved: Array = (g.get("owned_items") as Array).duplicate()
+	var fs := _feature_store()
+	if fs == null:
+		return
+	var sec := fs.call("section", "insects") as Dictionary
+	sec["insects"] = {"bwo": 1}  # every fly row is short
+	var panel := _fresh_tying(t)
+	if panel == null:
+		return
+	var nav := _nav_tying(panel)
+	if nav == null:
+		_drop(panel)
+		return
+	panel.call("open", "tying_joy_grey")
+	t.assert_eq(int(panel.get("_sel")), 0, "open keeps the visible selection on row 0")
+	panel.call("move_selection", 2)  # keyboard walk onto the greyed bwo row
+	t.assert_eq(int(panel.get("_sel")), 2, "the walk reaches the greyed row")
+	_joy_a(t)  # ONE A press
+	t.assert_true(bool(panel.call("is_open")),
+			"A on a greyed row must report the shortfall, not press a stale nav row")
+	t.assert_true(not (g.get("owned_items") as Array).has("fly_bwo_t1"), "nothing was tied")
+	var msg := panel.get_node("TyingBox/VBox/MessageLabel") as Label
+	t.assert_true(msg != null and msg.text.begins_with("Not enough"),
+			"the shortfall is reported: %s" % (msg.text if msg != null else ""))
+	_drop(panel)
+	g.get("owned_items").clear()
+	for id in saved:
+		g.get("owned_items").append(str(id))
+	fs.call("clear")
+
+
+# 12) Tying: a keyboard walk onto an ENABLED row then A ties THAT row (walk
+# syncs the nav). ONE walk, ONE A press.
+func test_tying_accept_after_walk_to_enabled_row_ties(t) -> void:
+	var g := _autoload("Game")
+	if g == null:
+		return
+	var saved: Array = (g.get("owned_items") as Array).duplicate()
+	var fs := _feature_store()
+	if fs == null:
+		return
+	var sec := fs.call("section", "insects") as Dictionary
+	sec["insects"] = {"caddis": 1, "midge": 1, "bwo": 3}
+	var panel := _fresh_tying(t)
+	if panel == null:
+		return
+	var nav := _nav_tying(panel)
+	if nav == null:
+		_drop(panel)
+		return
+	panel.call("open", "tying_joy_walk")
+	var btns := _tying_buttons(panel)
+	var bwo_idx := -1
+	for i in btns.size():
+		var b := btns[i] as Button
+		if b != null and str(b.get_meta("fly_id", "")) == "fly_bwo_t1":
+			bwo_idx = i
+	if bwo_idx < 0:
+		_drop(panel)
+		return
+	panel.call("move_selection", bwo_idx)  # keyboard walk onto the bwo row
+	t.assert_eq(int(nav.call("selected_index")), bwo_idx, "the walk syncs the nav")
+	_joy_a(t)  # ONE A press
+	t.assert_true((g.get("owned_items") as Array).has("fly_bwo_t1"),
+			"A after the walk ties the walked-to row")
+	panel.call("close")
+	_drop(panel)
+	g.get("owned_items").clear()
+	for id in saved:
+		g.get("owned_items").append(str(id))
+	fs.call("clear")
+
+
+# 13) Tying: moving keeps the recipe row scrolled into view (overflow list).
+# All six fly rows affordable and forced tall; five d-pad presses (one per
+# step) reach the last fly row, then the engine's scroll offset proves the
+# recipe list scrolled; one up press re-engages the scroll from the top.
+func test_tying_joypad_scroll_keeps_selection_visible(t) -> void:
+	var g := _autoload("Game")
+	if g == null:
+		return
+	var saved: Array = (g.get("owned_items") as Array).duplicate()
+	var fs := _feature_store()
+	if fs == null:
+		return
+	var sec := fs.call("section", "insects") as Dictionary
+	sec["insects"] = {"caddis": 2, "midge": 2, "bwo": 3, "mayfly": 2,
+			"stonefly": 2, "damselfly": 2}  # every fly row affordable
+	var panel := _fresh_tying(t)
+	if panel == null:
+		return
+	var nav := _nav_tying(panel)
+	if nav == null:
+		_drop(panel)
+		return
+	panel.call("open", "tying_joy_scroll")
+	var btns := _tying_buttons(panel)
+	t.assert_true(btns.size() == 7, "six fly rows plus Close")
+	if btns.size() != 7:
+		_drop(panel)
+		return
+	for i in range(6):
+		(btns[i] as Button).custom_minimum_size = Vector2(0, 120)  # force overflow
+	_settle(panel, Vector2i(800, 600))
+	var sc := panel.get_node_or_null("TyingBox/VBox/RecipeScroll") as ScrollContainer
+	t.assert_true(sc != null, "RecipeScroll must exist")
+	if sc == null:
+		_drop(panel)
+		return
+	sc.scroll_vertical = 0
+	for i in range(1, 6):
+		_joy_dpad_down(t)  # ONE press per step
+		t.assert_eq(int(nav.call("selected_index")), i, "one d-pad down reaches row %d" % i)
+	panel.call("_process", 0.016)  # drive any scroll-into-view poll
+	t.assert_true(sc.scroll_vertical > 0,
+			"moving to the last fly row must scroll the recipe list (offset %d)" % sc.scroll_vertical)
+	sc.scroll_vertical = 0
+	_joy_dpad_up(t)  # ONE press back onto row 4
+	t.assert_eq(int(nav.call("selected_index")), 4, "one d-pad up steps back")
+	t.assert_true(sc.scroll_vertical > 0,
+			"moving back must keep the selection scrolled into view (offset %d)" % sc.scroll_vertical)
+	panel.call("close")
+	_drop(panel)
+	g.get("owned_items").clear()
+	for id in saved:
+		g.get("owned_items").append(str(id))
+	fs.call("clear")
+
+
+# 14) Tying: a B press closes and is consumed (the sentinel never sees it);
+# with the bench closed, Esc is not consumed and reaches the area.
+func test_tying_cancel_consumed_by_sentinel(t) -> void:
+	var sentinel := _AreaSentinel.new()
+	_root().add_child(sentinel)
+	var panel := _fresh_tying(t)
+	if panel == null:
+		_root().remove_child(sentinel)
+		sentinel.free()
+		return
+	# under the area-parent stand-in (re-parent: remove from root first)
+	_root().remove_child(panel)
+	sentinel.add_child(panel)
+	panel.call("open", "tying_cancel_sentinel")
+	_joy_b(t)  # ONE B press
+	t.assert_true(not bool(panel.call("is_open")), "B must close the tying bench")
+	t.assert_eq(sentinel.cancels, 0, "the consumed B press must never reach the ancestor")
+	t.assert_eq(sentinel.pauses, 0, "the B press must never open the area's pause menu")
+	_key_esc(t)  # control: bench closed — Esc is not consumed
+	t.assert_eq(sentinel.pauses, 1, "with the bench closed, Esc must reach the area")
+	_drop(panel)
+	_root().remove_child(sentinel)
+	sentinel.free()
+	_feature_store().call("clear")
