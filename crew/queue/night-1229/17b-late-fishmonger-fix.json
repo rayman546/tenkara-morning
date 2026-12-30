@@ -1,0 +1,35 @@
+{
+ "id": "late-fishmonger-fix",
+ "title": "Fix-up: Late-night fishmonger unlock",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "data/businesses/keeper_night.json",
+  "data/npc/keeper_night.json",
+  "data/areas/town.json",
+  "game/scripts/features/night_market.gd",
+  "game/scripts/world/economy.gd",
+  "game/ui/shop_panel.gd",
+  "tests/test_late_fishmonger.gd",
+  "tests/npc/truth_suite.json",
+  "tests/npc/build_truth_suite.gd",
+  "tests/test_facts_four_seasons.gd"
+ ],
+ "context": [
+  "data/businesses/shopkeeper.json",
+  "data/npc/fishmonger.json"
+ ],
+ "brief": "The reviewer asked for these changes:\nagent asked for changes outside its files\nThe agent asked for:\n- tests/npc/truth_suite.json: regenerate via tests/npc/build_truth_suite.gd so the suite covers keeper_night (the new 11th NPC breaks the NPC\u00d7season slot math in test_facts_four_seasons.gd; that generator + suite file are outside this job's owns list).\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nDESIGN.md: a late-night fishmonger unlocks later. Add one as a business in town that buys fish only when Hana is closed, at a lower price, appearing only once unlocked. Placeholder unlock: 6 species donated to the museum (put the number in data). Give a distinct NPC voice (tests/test_npc_voices.gd) and reuse an existing sprite.\nPut your tests in tests/test_late_fishmonger.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.\nThe work is done and green except one data file: regenerate tests/npc/truth_suite.json with tests/npc/build_truth_suite.gd so it covers keeper_night. Change nothing else.",
+ "checks": [
+  "test:test_late_fishmonger.gd",
+  "test:test_npc_voices.gd",
+  "test:test_town_smoke.gd",
+  "test:test_arrival_points.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "nav-shop-fix-fix-fix"
+ ],
+ "base_branch": "crew/night-1229/late-fishmonger"
+}
