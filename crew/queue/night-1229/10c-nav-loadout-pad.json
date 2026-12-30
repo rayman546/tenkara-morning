@@ -1,5 +1,5 @@
 {
- "id": "nav-loadout-fix-fix",
+ "id": "nav-loadout-pad",
  "title": "Fix-up: Fix-up: Controller support: loadouts",
  "size": "M",
  "worker": "msi",
@@ -19,8 +19,7 @@
  "review": true,
  "max_attempts": 3,
  "deps": [
-  "panel-nav",
-  "nav-shop-fix-fix-fix",
   "nav-kitchen-inn-fix"
- ]
+ ],
+ "base_branch": "crew/night-1229/nav-loadout-fix"
 }
