@@ -16,6 +16,35 @@ const REQUIRED := [
 	"New Game", "Footsteps nearby", "Already donated a longer %s.",
 	"Try %s if you want steady rises.", "You found a %s.",
 ]
+# Player-readable data the scan used to miss: insect names, area and lane
+# names, and the fallbacks hard-coded in the UI scripts.
+const REQUIRED_DATA := [
+	"Tan Caddis", "Stream Midge", "Blue Damselfly", "Pond Mayfly",
+	"Cedar Brook (upper)", "Riffle Run", "Cedar Town",
+	"Bamboo Tenkara", "Level Line", "4X Tippet", "Sakasa Kebari", "Cedar Brook",
+	"None yet", "free (unlocked)",
+	"Tip too low: line dragging · %s sasoi · %s lift",
+	"Tip too high: fly skating · %s sasoi · %s lift",
+	"Tip just right: dead drift · %s sasoi · %s lift",
+	"E sit & idle fish", "E talk", "E talk · B %s",
+	"Press %s to lock aim", "Right Stick", "Left/Right Arrows", "Cooked.",
+]
+# `.get(key, default)` fallbacks that feed NPC prose/prompt generation or
+# machine verbs — not text the player reads (prose-list-fix review item 4).
+const NOT_FALLBACKS := [
+	"starter rod", "the pond", "a local angler", "these waters", "a meal", "exit to",
+]
+# Dictionary keys, node names and mode strings that sit on prose lines but
+# are not prose (prose-list-fix review item 1).
+const NOT_PROSE := [
+	"name", "length_cm", "tier", "money", "count", "persona", "unlock", "Label",
+	"Game", ",", "screen", "relative", "front", "arc",
+]
+# Dev/bot diagnostics that never reach the player (review item 2).
+const NOT_PLAYER_FACING := [
+	"no SceneTree", "missing autoload", "no lanes", "stuck",
+	"no such pet:", "already own", "bought", "unlocked", "too expensive for",
+]
 
 
 func _script(t) -> Variant:
@@ -114,6 +143,103 @@ func test_doc_lists_names_and_recipes(t) -> void:
 	t.assert_true(text.contains("game/scripts/area_base.gd"), "doc points at area_base.gd")
 	t.assert_true(text.contains("game/scripts/npc/npc_client.gd"), "doc points at npc_client.gd")
 	t.assert_true(text.contains("game/scenes/title.tscn"), "doc points at title.tscn")
+
+
+## The committed doc must equal render(collect()): a stale or hand-edited
+## doc fails here (review item 7).
+func test_doc_equals_rendered_collect(t) -> void:
+	var scr: Variant = _script(t)
+	if scr == null or not FileAccess.file_exists(DOC_PATH):
+		return
+	var rendered: String = (scr as Script).render((scr as Script).collect())
+	var on_disk := FileAccess.get_file_as_string(DOC_PATH)
+	t.assert_eq(on_disk, rendered, "doc on disk equals the tool's rendered output")
+
+
+## Dictionary keys, node names and mode strings on prose lines are not prose
+## and must not be listed (review item 1).
+func test_ui_noise_not_collected(t) -> void:
+	var scr: Variant = _script(t)
+	if scr == null:
+		return
+	var entries: Array = (scr as Script).collect()
+	for bad in NOT_PROSE:
+		for e in entries:
+			t.assert_true(str((e as Dictionary).get("text", "")) != bad,
+					"non-prose literal '%s' is not collected" % bad)
+
+
+## Dev/bot diagnostics (autoplay.gd, pets.gd result codes) never reach the
+## player and are not collected (review item 2).
+func test_diagnostics_not_collected(t) -> void:
+	var scr: Variant = _script(t)
+	if scr == null:
+		return
+	var entries: Array = (scr as Script).collect()
+	for bad in NOT_PLAYER_FACING:
+		for e in entries:
+			t.assert_true(str((e as Dictionary).get("text", "")) != bad,
+					"diagnostic '%s' is not collected" % bad)
+
+
+## Insect names, area/lane names and hard-coded UI fallbacks are collected
+## (review item 3).
+func test_missing_player_text_collected(t) -> void:
+	var scr: Variant = _script(t)
+	if scr == null:
+		return
+	var entries: Array = (scr as Script).collect()
+	for need in REQUIRED_DATA:
+		var found := false
+		for e in entries:
+			if str((e as Dictionary).get("text", "")) == need:
+				found = true
+				break
+		t.assert_true(found, "player-facing text '%s' is collected" % need)
+
+
+## Non-player-facing prompt fallbacks (NPC prose generation, machine verbs)
+## are not collected (review item 4).
+func test_prompt_fallbacks_excluded(t) -> void:
+	var scr: Variant = _script(t)
+	if scr == null:
+		return
+	var entries: Array = (scr as Script).collect()
+	for bad in NOT_FALLBACKS:
+		for e in entries:
+			t.assert_true(str((e as Dictionary).get("text", "")) != bad,
+					"prompt fallback '%s' is not collected" % bad)
+
+
+## The same string in two files is listed once per file, so the writer sees
+## every edit target (review item 4).
+func test_shared_string_lists_every_file(t) -> void:
+	var scr: Variant = _script(t)
+	if scr == null:
+		return
+	var entries: Array = (scr as Script).collect()
+	var files: Array[String] = []
+	for e in entries:
+		var rec := e as Dictionary
+		if str(rec.get("text", "")) == "Coins: %d":
+			var f := str(rec.get("file", ""))
+			if not files.has(f):
+				files.append(f)
+	t.assert_true(files.size() >= 2,
+			"'Coins: %%d' is listed for every file that shows it (got %d)" % [files.size()])
+
+
+## Quotes inside entry text are escaped in the rendered doc so nested quotes
+## never break the markdown line (review item 6).
+func test_rendered_quotes_are_escaped(t) -> void:
+	var scr: Variant = _script(t)
+	if scr == null:
+		return
+	var one: Array[Dictionary] = [{"kind": "ui_prop", "id": "outfit_panel.tscn",
+			"text": "Rin: \"Fine...\"", "file": "res://game/ui/outfit_panel.tscn"}]
+	var rendered: String = (scr as Script).render(one)
+	t.assert_true(rendered.contains("Rin: \\\"Fine...\\\""),
+			"rendered entry escapes inner quotes")
 
 
 ## Outfit ids are not offered as editable prose; the missing display name is.
