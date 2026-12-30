@@ -3,8 +3,10 @@ extends Control
 ## Reusable controller/keyboard navigation helper (job "panel-nav"): give it
 ## the list of buttons of a panel and it keeps a highlighted selection on
 ## them, driven by the built-in ui_up, ui_down, ui_accept and ui_cancel
-## actions — the engine defaults already carry the joypad d-pad and stick,
-## so no custom input actions are added. Disabled rows are skipped when
+## actions — the engine defaults already carry the joypad d-pad and stick, and
+## _init() adds the joypad A/B buttons to ui_accept/ui_cancel at runtime
+## (idempotent; this build maps those actions to keys only). No custom input
+## actions are added. Disabled rows are skipped when
 ## moving, and the selection survives the list being rebuilt (the same
 ## button object wins when it is in the new list, otherwise the kept index
 ## is reused). Highlight is the panel idiom: the selected row is brightened,
@@ -26,6 +28,29 @@ signal cancelled()
 ## The selected-row highlight / dim colours (the confirm dialog's idiom).
 const _BRIGHT := Color(1.25, 1.25, 1.05)
 const _DIM := Color(0.78, 0.78, 0.78)
+
+func _init() -> void:
+	_ensure_joypad_accept_cancel()
+
+
+## Controller accept/cancel bindings: this Godot build's engine defaults map
+## ui_accept/ui_cancel to keyboard keys only (measured via
+## InputMap.action_get_events), so the joypad A/B buttons ride the actions
+## through a runtime mapping added here — idempotent (action_has_event first),
+## so every PanelNav (and therefore every panel that owns one) gets it without
+## editing project.godot.
+static func _ensure_joypad_accept_cancel() -> void:
+	var a := InputEventJoypadButton.new()
+	a.button_index = JOY_BUTTON_A
+	a.pressed = true
+	if not InputMap.action_has_event("ui_accept", a):
+		InputMap.action_add_event("ui_accept", a)
+	var b := InputEventJoypadButton.new()
+	b.button_index = JOY_BUTTON_B
+	b.pressed = true
+	if not InputMap.action_has_event("ui_cancel", b):
+		InputMap.action_add_event("ui_cancel", b)
+
 
 ## The bound rows, in list order.
 var _rows: Array[Button] = []

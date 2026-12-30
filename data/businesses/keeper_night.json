@@ -1,0 +1,10 @@
+{
+	"id": "keeper_night",
+	"title": "Night Market — the late fish counter",
+	"keeper": "keeper_night",
+	"area_id": "town",
+	"panel": "shop",
+	"sells": [],
+	"price_multiplier": 0.75,
+	"unlock": {"museum_species": 6}
+}
