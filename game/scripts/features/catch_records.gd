@@ -5,6 +5,7 @@ extends RefCounted
 # from data/species JSON via callers, nothing is hard-coded here.
 
 const _KEY := "by_species"
+const _REL_KEY := "released"
 
 
 ## Entry for a species inside state (created on first record).
@@ -46,3 +47,25 @@ static func species_caught(state: Dictionary) -> Array:
 		out.append(str(k))
 	out.sort()
 	return out
+
+
+## Log one released fish: bump the species released count, keep the longest
+## length released. Mirrors record() under its own key so catches and releases
+## never share a counter.
+static func record_release(state: Dictionary, species_id: String, length_cm: float) -> void:
+	var by: Dictionary = state.get(_REL_KEY, {})
+	var e: Dictionary = by.get(species_id, {"count": 0, "biggest_cm": 0.0})
+	e["count"] = int(e.get("count", 0)) + 1
+	if float(e.get("biggest_cm", 0.0)) < length_cm:
+		e["biggest_cm"] = length_cm
+	by[species_id] = e
+	state[_REL_KEY] = by
+
+
+## Total fish released across every species (0 if none).
+static func released_count(state: Dictionary) -> int:
+	var by: Dictionary = state.get(_REL_KEY, {})
+	var total := 0
+	for k in by.keys():
+		total += int((by[k] as Dictionary).get("count", 0))
+	return total

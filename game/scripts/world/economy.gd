@@ -139,7 +139,10 @@ func release_bounty(fish: Dictionary) -> int:
 	return maxi(2, int(roundf(float(sell_price(fish)) * 0.35)))
 
 
-func sell_all_creel() -> int:
+## Sells the whole creel at the market price; `price_mult` scales every fish
+## (the night counter passes its data discount, defaults to 1.0 = Hana's
+## price). Each fish still pays at least 1 coin.
+func sell_all_creel(price_mult: float = 1.0) -> int:
 	if not get_tree().root.has_node("Creel") or not get_tree().root.has_node("Game"):
 		return 0
 	var cr := get_tree().root.get_node("Creel")
@@ -147,7 +150,7 @@ func sell_all_creel() -> int:
 	var total := 0
 	for raw in cr.items():
 		var f := raw as Dictionary
-		total += sell_price(f)
+		total += maxi(1, int(roundf(float(sell_price(f)) * price_mult)))
 		sold_today.append(str(f.get("species_id", "")))
 	g.money += total
 	cr.clear()
