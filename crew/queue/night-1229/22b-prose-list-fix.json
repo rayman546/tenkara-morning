@@ -1,0 +1,23 @@
+{
+ "id": "prose-list-fix",
+ "title": "Fix-up: One list of all placeholder writing",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "tools/prose.gd",
+  "tools/prose.gd.uid",
+  "docs/design/2026-12-29-placeholder-writing.md",
+  "tests/test_prose_list.gd"
+ ],
+ "context": [
+  "data/npc/shopkeeper.json"
+ ],
+ "brief": "The reviewer asked for these changes:\n- UI scan misclassifies every quoted literal on a line that merely contains `text =`/`message(...)`, so dictionary keys and node names (`\"name\"`, `\"length_cm\"`, `\"tier\"`, `\"money\"`, `\"count\"`, `\"persona\"`, `\"unlock\"`, `\"Label\"`) are listed as placeholder prose. Extract only the actual assigned/setter string argument and its format arguments.\n- Exclude non-player-facing diagnostics: `autoplay.gd` (`\"no SceneTree\"`, `\"missing autoload\"`, `\"no lanes\"`), `pets.gd` result codes (`\"no such pet:\"`, `\"already own\"`, `\"bought\"`, `\"unlocked\"`, `\"too expensive for\"`), etc. \u2014 these are not strings the player can read.\n- Collect missing player-readable data/strings: `data/insects.json` names (Tan Caddis, Stream Midge, Blue Damselfly, Pond Mayfly), `data/areas/*.json` area/zone names (Riffle Run, etc.), and hard-coded UI fallbacks such as `\"Bamboo Tenkara\"`, `\"Level Line\"`, `\"4X Tippet\"`, `\"Sakasa Kebari\"`, `\"Cedar Brook\"`, `\"None yet\"`, `\"free (unlocked)\"`.\n- `_collect_ui` dedupes `seen` per directory instead of per file, so a string shared by two files in the same dir (e.g. `\"Coins: %d\"` in `museum_panel.gd` and `inn_panel.gd`) only names one file to edit. Dedupe per file or emit every file.\n- `_collect_outfits` hard-codes \"no `name` field\" for every piece without checking; read `name`/`description` when present and only flag the missing field, and collect descriptions as the brief asks.\n- Escape quotes/newlines in rendered entries: `outfit_panel.tscn`'s `\"Rin: \\\"Fine...\\\"\"` currently produces broken nested quotes in the markdown.\n- Test only checks names/recipes/selected strings against a possibly hand-edited doc; assert the doc matches `render(collect())` so stale or fabricated output fails, and cover the miss/noise cases above.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nTopher rewrites all player-facing writing. Make a headless tool that collects every placeholder string the player can read (NPC names, personas, greetings, dish/item/pet/outfit names and descriptions, hints hard-coded in game/ui) into docs/design/2026-12-29-placeholder-writing.md, each with the file to edit. The test checks every data/npc name and every recipe appears.\nPut your tests in tests/test_prose_list.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.\nThe list must be trustworthy for a writer: only strings a player can read, none missing. Make the test assert the committed doc equals the tool's rendered output.",
+ "checks": [
+  "test:test_prose_list.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [],
+ "base_branch": "crew/night-1229/prose-list"
+}
