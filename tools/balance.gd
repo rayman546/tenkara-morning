@@ -11,22 +11,21 @@ extends SceneTree
 # _shadow_bite_decision branch: only the hidden-fish take at hidden_bite_chance is
 # counted (visible shadows are not countable statically) and shadow fish price at the
 # rolled mean length min + span/3.5 (shadows.roll_length's r^2.5 mean), not the 0.55
-# open-water midpoint. bites/day = drift seconds / the real bite timer. Strike rule:
-# false_take_chance removes 35% of rises. Fight rule: rod max_fish_tier x the best
-# tippet strength gates the tier; over-tier landings use a HEURISTIC (_land_prob),
-# NOT the real fight sim. Creel rule: the first
-# creel_base_capacity fish are kept and sold, the rest released at the real
-# release_bounty share (0.35 of sell price).
+# open-water midpoint. bites/day = drift seconds / the real bite timer, with the
+# timer's two muls assumed at their floor (fly unmatched, lane fresh); see
+# _bites_per_day. Strike rule: false_take_chance removes 35% of rises. Fight rule:
+# rod max_fish_tier x the best PRICED tippet strength gates the tier; over-tier
+# landings use a HEURISTIC (_land_prob), NOT the real fight sim. Creel rule: the
+# first creel_base_capacity fish are kept and sold, the rest released at the real
+# release_bounty rule, maxi(2, roundf(sell_price * 0.35)) per fish.
 # Deterministic (no RNG, no autoloads) so the same numbers come back every run.
 
 const MoneySim := preload("res://game/scripts/features/money_sim.gd")
-const Economy := preload("res://game/scripts/world/economy.gd")
 
 const WATERS := ["stream2", "circumference_pond", "cascade_steps", "reed_marsh", "terraced_pool"]
 const SEASONS := ["spring", "summer", "autumn", "winter"]
 const ROD_TIERS := [1, 2, 3, 4, 5]
 const FISH_SHARE := 0.5         # fraction of a game day spent drifting (assumption)
-const TIPPET_STRENGTH_CAP := 4  # best tippet strength_tier in data/items.json (2x t3)
 const FISH_HOURS := [5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0]
 const MID_SEASON_DAY := 7.5     # mid-season bite weight (band centre of a 14-day season)
 const _TUNING := "res://data/tuning.json"
@@ -172,7 +171,12 @@ static func _land_prob(fish_tier: int, rod_tier: int) -> float:
 	return 0.1
 
 
-## Bites per game day from the real bite timer (Fishing._schedule_natural_bite).
+## Bites per game day from the real bite timer (Fishing._schedule_natural_bite):
+## base_wait * match_mul / maxf(0.15, spook_mul). Both muls are taken at their
+## floor and STATED, not hidden: match_mul is 0.7 only when the active fly matches a
+## live hatch (data/hatches.json windows the report does not model) and spook_mul is
+## 1.0 on a fresh lane. So this is the unmatched-fly, unspooked-lane case; a matched
+## fly would raise bites by 1/0.7 and cut days-to-afford by up to ~43%.
 static func _bites_per_day() -> float:
 	var rate := maxf(0.2, float(tuning().get("active_bite_rate_per_min", 1.5)))
 	var base_wait := (60.0 / rate) * 0.12
@@ -188,8 +192,8 @@ static func _row(area_id: String, season_id: String, rod_tier: int) -> Dictionar
 	var capacity := float(maxi(1, int(tuning().get("creel_base_capacity", 8))))
 	var rod := _rod(rod_tier)
 	# Fishing._gear_max_tier is min(rod max_fish_tier, tippet strength_tier); the best
-	# tippet in data/items.json is strength 4, so rods above tier 3 cannot lift the cap.
-	var cap := mini(int(rod.get("max_fish_tier", rod_tier)), TIPPET_STRENGTH_CAP)
+	# PRICED tippet caps the tier, so rods above it cannot lift the cap.
+	var cap := mini(int(rod.get("max_fish_tier", rod_tier)), tippet_cap())
 	# Shadowed water (reed_marsh): the real _shadow_bite_decision only counts the
 	# hidden-fish branch here (visible shadows are not countable statically), so bites
 	# scale by hidden_bite_chance and fish price at the rolled mean length.
@@ -212,8 +216,12 @@ static func _row(area_id: String, season_id: String, rod_tier: int) -> Dictionar
 		if shadowed:
 			fish["rolled"] = true
 		var price := float(fish_price(fish))
+		# Economy.release_bounty: maxi(2, roundf(sell_price * 0.35)) PER fish, so most
+		# landings (released) pay the rounded/floored bounty, not a flat 0.35 share.
+		# Mirrored here (Economy's own method is tree-bound): floor 2 on the mirrored
+		# price, which is the same sell_price the kept fish pays.
 		kept_w += n * price
-		released_w += n * price * 0.35
+		released_w += n * float(maxi(2, int(roundf(price * 0.35))))
 	var keep_frac := minf(1.0, capacity / maxf(0.001, land_total))
 	var coins := kept_w * keep_frac + released_w * (1.0 - keep_frac)
 	return {"area": area_id, "season": season_id, "rod_tier": rod_tier,
@@ -229,15 +237,30 @@ static func _rod(tier: int) -> Dictionary:
 	return {"id": "", "max_fish_tier": tier}
 
 
-## Every priced item: gear, recipes, pets, outfits.
+## The strength tier the gear cap really reaches: the best PRICED tippet in
+## data/items.json (the free 4X tippet is strength 2 and gates nothing).
+static func tippet_cap() -> int:
+	var cap := 0
+	for row in (_load(_ITEMS).get("items", []) as Array):
+		var it := row as Dictionary
+		if str(it.get("type", "")) == "tippet" and int(it.get("price", 0)) > 0:
+			cap = maxi(cap, int(it.get("strength_tier", 0)))
+	return cap
+
+
+## Every priced item: gear, rods, lines, tippets, flies, recipes, pets, outfits.
 static func _items() -> Array:
 	var out: Array = []
 	for row in (_load(_ITEMS).get("items", []) as Array):
 		var it := row as Dictionary
-		if str(it.get("type", "")) == "gear" and int(it.get("price", 0)) > 0:
-			out.append({"id": str(it.get("id", "")), "kind": "gear", "price": int(it.get("price", 0))})
-		if str(it.get("type", "")) == "rod" and int(it.get("price", 0)) > 0:
-			out.append({"id": str(it.get("id", "")), "kind": "rod", "price": int(it.get("price", 0))})
+		var price := int(it.get("price", 0))
+		if price <= 0:
+			continue
+		var ty := str(it.get("type", ""))
+		if ty in ["gear", "rod", "line", "tippet", "fly"]:
+			out.append({"id": str(it.get("id", "")), "kind": ty, "price": price,
+					"strength_tier": int(it.get("strength_tier", 0)),
+					"max_fish_tier": int(it.get("max_fish_tier", 0))})
 	for row in (_load(_RECIPES).get("recipes", []) as Array):
 		var r := row as Dictionary
 		if int(r.get("price", 0)) > 0:
@@ -275,7 +298,6 @@ static func report() -> Dictionary:
 		var it := row as Dictionary
 		var price := float(it.get("price", 0))
 		items.append({"id": str(it.get("id", "")), "kind": str(it.get("kind", "")), "price": int(price),
-				"days": price / maxf(0.01, best),
 				"days_best": price / maxf(0.01, best),
 				"days_ref": price / maxf(0.01, ref),
 				"days_worst": price / maxf(0.01, worst) if worst > 0.0 else -1.0})
@@ -295,19 +317,35 @@ static func _outliers(rows: Array, items: Array) -> Array:
 	var quick := _extreme(items, false, "days_best")
 	picks.append({"label": "slowest item to afford", "value": slow})
 	picks.append({"label": "quickest item to afford", "value": quick})
-	# The main plateau: t3, t4 and t5 pay the same coins everywhere, because the
-	# tippet cap (strength 4) and the deepest stock tier (4) leave tiers 4/5 nothing
-	# to land that tier 3 does not already land, while those rods cost 340 and 500.
+	# The main plateau: t3, t4 and t5 pay the same coins everywhere, because the best
+	# priced tippet's strength tier and the deepest stock tier leave tiers 4/5 nothing
+	# to land that tier 3 does not already land. The wasted coins are the priced rods
+	# above that cap, summed from data/items.json, not a hard-coded pair.
 	var plateau := 0
 	var plateau_rows := 0
 	for area_id in WATERS:
 		for season_id in SEASONS:
 			plateau_rows += 1
-			if float(_row(area_id, season_id, 3).get("coins_per_day", 0.0)) == float(_row(area_id, season_id, 5).get("coins_per_day", 0.0)):
+			var c3 := float(_row(area_id, season_id, 3).get("coins_per_day", 0.0))
+			var c4 := float(_row(area_id, season_id, 4).get("coins_per_day", 0.0))
+			var c5 := float(_row(area_id, season_id, 5).get("coins_per_day", 0.0))
+			if c3 == c4 and c4 == c5:
 				plateau += 1
 	picks.append({"label": "water/season where t3, t4 and t5 all pay the same", "value":
-			{"count": plateau, "of": plateau_rows, "wasted_coins": 340 + 500}})
+			{"count": plateau, "of": plateau_rows, "wasted_coins": _wasted_above_cap()}})
 	return picks
+
+
+## Priced rods whose max_fish_tier is above the best priced tippet's strength tier:
+## they buy no landing tier 3 does not already land.
+static func _wasted_above_cap() -> int:
+	var cap := tippet_cap()
+	var sum := 0
+	for row in (_load(_ITEMS).get("items", []) as Array):
+		var it := row as Dictionary
+		if str(it.get("type", "")) == "rod" and int(it.get("price", 0)) > 0 and int(it.get("max_fish_tier", 0)) > cap:
+			sum += int(it.get("price", 0))
+	return sum
 
 
 static func _extreme(list: Array, high: bool, key: String = "coins_per_day") -> Dictionary:
@@ -353,7 +391,7 @@ func _run() -> void:
 	print("BALANCE items")
 	for raw in (rep.get("items", []) as Array):
 		var it := raw as Dictionary
-		print("%s %s %d best %.1f ref %.1f worst %.1f" % [str(it.get("kind", "")), str(it.get("id", "")),
+		print("%s %s %d best %.2f ref %.2f worst %.2f" % [str(it.get("kind", "")), str(it.get("id", "")),
 				int(it.get("price", 0)), float(it.get("days_best", 0.0)),
 				float(it.get("days_ref", 0.0)), float(it.get("days_worst", 0.0))])
 	for raw in (rep.get("outliers", []) as Array):

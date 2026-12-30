@@ -78,10 +78,11 @@ func test_items_all_priced(t) -> void:
 	for raw in items:
 		var it := raw as Dictionary
 		var kind := str(it.get("kind", ""))
-		t.assert_true(kind in ["gear", "recipe", "pet", "outfit", "rod"], "unknown kind %s" % kind)
+		t.assert_true(kind in ["gear", "recipe", "pet", "outfit", "rod", "line", "tippet", "fly"],
+				"unknown kind %s" % kind)
 		ids[str(it.get("id", ""))] = true
 		t.assert_true(int(it.get("price", -1)) > 0, "item %s priced at <= 0" % str(it.get("id", "")))
-		t.assert_true(float(it.get("days", 0.0)) > 0.0, "item %s has days <= 0" % str(it.get("id", "")))
+		t.assert_true(float(it.get("days_best", 0.0)) > 0.0, "item %s has days_best <= 0" % str(it.get("id", "")))
 		# Cheapest row (most coins) must be the quickest to afford.
 		t.assert_true(float(it.get("days_best", 1e9)) <= float(it.get("days_ref", 0.0)) + 1e-6,
 				"days_best > days_ref for %s" % str(it.get("id", "")))
@@ -94,37 +95,45 @@ func test_items_all_priced(t) -> void:
 		if float((raw as Dictionary).get("days_worst", 0.0)) > 2.0:
 			slow += 1
 	t.assert_true(slow > 0, "no item takes more than 2 days at the poorest water")
-	# Every priced gear / recipe / pet / outfit AND every priced rod is listed (the
-	# rods define the grid, so omitting them would hide the 340/500-coin plateau).
+	# Every priced gear / recipe / pet / outfit / rod AND every priced line, tippet and
+	# fly is listed. The rods define the grid, so omitting them would hide the plateau;
+	# the cheap consumables are the quickest-to-afford numbers the report quotes.
 	t.assert_true(ids.has("gear_creel_kaya"), "kaya creel missing")
 	t.assert_true(ids.has("shioyaki"), "shioyaki recipe missing")
 	t.assert_true(ids.has("akita"), "akita pet missing")
 	t.assert_true(ids.has("hat_fisherman_t3"), "fisherman hat missing")
-	t.assert_true(ids.has("rod_keiryu_t4"), "340-coin keiryu rod missing")
-	t.assert_true(ids.has("rod_honryu_t5"), "500-coin honryu rod missing")
+	t.assert_true(ids.has("rod_keiryu_t4"), "keiryu rod missing")
+	t.assert_true(ids.has("rod_honryu_t5"), "honryu rod missing")
+	t.assert_true(ids.has("line_level_36"), "cheapest priced line missing")
+	t.assert_true(ids.has("line_tapered_t5"), "priciest priced line missing")
+	t.assert_true(ids.has("tippet_3x_t2"), "priced 3X tippet missing")
+	t.assert_true(ids.has("tippet_2x_t3"), "priced 2X tippet missing")
+	t.assert_true(ids.has("fly_bwo_t1"), "priced BWO fly missing")
+	t.assert_true(ids.has("fly_damselfly_t2"), "priced damselfly fly missing")
 
 
 func test_rod_plateau_is_reported(t) -> void:
-	# t3, t4 and t5 pay the same coins in every water/season: the tippet strength cap
-	# (4) and the deepest stock tier (4) leave the top rods nothing extra to land.
+	# t3, t4 and t5 pay the same coins in every water/season: the derived tippet
+	# strength cap and the deepest stock tier leave the top rods nothing extra to land.
 	var rows := Balance.report().get("rows", []) as Array
 	var plateau := 0
 	for area_id in Balance.WATERS:
 		for season_id in Balance.SEASONS:
 			var c3 := _coins(rows, area_id, season_id, 3)
+			var c4 := _coins(rows, area_id, season_id, 4)
 			var c5 := _coins(rows, area_id, season_id, 5)
-			t.assert_true(c3 == c5, "t3 != t5 at %s/%s" % [area_id, season_id])
-			if c3 == c5:
+			t.assert_true(c3 == c4 and c4 == c5, "t3/t4/t5 differ at %s/%s" % [area_id, season_id])
+			if c3 == c4 and c4 == c5:
 				plateau += 1
 	t.assert_eq(plateau, Balance.WATERS.size() * Balance.SEASONS.size(), "plateau rows")
-	var out := Balance.report().get("outliers", []) as Array
+	# The wasted coins are the priced rods above the derived cap, not a hard-coded sum.
+	var want := _wasted_above_cap()
 	var found := false
-	for raw in out:
-		var o := raw as Dictionary
-		var v := o.get("value", {}) as Dictionary
-		if int(v.get("count", 0)) == plateau and int(v.get("wasted_coins", 0)) == 840:
+	for raw in Balance.report().get("outliers", []) as Array:
+		var v := (raw as Dictionary).get("value", {}) as Dictionary
+		if int(v.get("count", 0)) == plateau and int(v.get("wasted_coins", 0)) == want:
 			found = true
-	t.assert_true(found, "plateau outlier missing from the report")
+	t.assert_true(found, "plateau outlier missing from the report (want wasted %d)" % want)
 
 
 func test_trophy_window_is_weighted(t) -> void:
@@ -137,15 +146,16 @@ func test_trophy_window_is_weighted(t) -> void:
 
 
 func test_shadow_water_uses_the_shadow_branch(t) -> void:
-	# reed_marsh is the shadowed water: its bites scale by hidden_bite_chance, so it
-	# must pay less per bite than an open water at the same tier and season.
+	# reed_marsh is the shadowed water: its bites scale by hidden_bite_chance, so the
+	# discount must show up near that number, not merely "cheaper than a pond".
+	var chance := clampf(float(Balance.tuning().get("hidden_bite_chance", 0.0)), 0.0, 1.0)
+	var mb := float(Balance._row("reed_marsh", "spring", 3).get("bites_per_day", 0.0))
+	var pb := float(Balance._row("circumference_pond", "spring", 3).get("bites_per_day", 0.0))
+	t.assert_near(mb / pb, chance, 1e-6, "shadow bites are not hidden_bite_chance x open bites")
 	var rows := Balance.report().get("rows", []) as Array
 	var marsh := _coins(rows, "reed_marsh", "spring", 3)
 	var pond := _coins(rows, "circumference_pond", "spring", 3)
-	t.assert_true(marsh < pond * 1.5, "shadowed water not discounted by hidden_bite_chance")
-	t.assert_true(float(Balance._row("reed_marsh", "spring", 3).get("bites_per_day", 0.0))
-			< float(Balance._row("circumference_pond", "spring", 3).get("bites_per_day", 0.0)),
-			"shadow bites not discounted")
+	t.assert_near(marsh / pond, chance, 0.15, "shadow coins are not near the hidden_bite_chance discount")
 
 
 func _coins(rows: Array, area_id: String, season_id: String, tier: int) -> float:
@@ -178,3 +188,18 @@ func _row_for(rows: Array, key: String, tier: int) -> Dictionary:
 func _price(species_id: String, len_cm: float) -> int:
 	var fish := {"species_id": species_id, "length_cm": len_cm}
 	return Balance.fish_price(fish)
+
+
+## Priced rods whose max_fish_tier is above the best priced tippet's strength tier.
+func _wasted_above_cap() -> int:
+	var cap := 0
+	for raw in Balance._items() as Array:
+		var it := raw as Dictionary
+		if str(it.get("kind", "")) == "tippet":
+			cap = maxi(cap, int(it.get("strength_tier", 0)))
+	var sum := 0
+	for raw in Balance._items() as Array:
+		var it := raw as Dictionary
+		if str(it.get("kind", "")) == "rod" and int(it.get("max_fish_tier", 0)) > cap:
+			sum += int(it.get("price", 0))
+	return sum
