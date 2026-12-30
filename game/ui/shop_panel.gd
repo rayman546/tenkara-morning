@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const _BusinessesScript := preload("res://game/scripts/features/businesses.gd")
+const _NightMarketScript := preload("res://game/scripts/features/night_market.gd")
 
 
 ## The shop's PanelNav subclass: every selection change (including the ones
@@ -119,17 +120,29 @@ func _apply_business(biz: Dictionary) -> void:
 
 ## True when the current mode is Hana's fish-market counter AND the market
 ## is shut at the in-game hour (hours are data; Dot's tackle shop never
-## closes). Economy missing => open, so a bare harness cannot soft-lock.
+## closes). The night counter (business mode of the late-night fishmonger)
+## is open only when unlocked AND Hana is shut; Economy missing => open, so
+## a bare harness cannot soft-lock.
+func _hour_now() -> float:
+	var root := get_tree().root if get_tree() != null else null
+	if root != null and root.has_node("Clock"):
+		return float(root.get_node("Clock").hour)
+	return 6.5
+
+
+func _is_night_mode() -> bool:
+	return _mode == _NightMarketScript.biz_id()
+
+
 func _market_open() -> bool:
+	if _is_night_mode():
+		return _NightMarketScript.is_unlocked() and _NightMarketScript.is_open(_hour_now())
 	if _mode != "fish_market":
 		return true
 	var root := get_tree().root if get_tree() != null else null
 	if root == null or not root.has_node("Economy"):
 		return true
-	var hour := 6.5
-	if root.has_node("Clock"):
-		hour = float(root.get_node("Clock").hour)
-	return bool(root.get_node("Economy").is_market_open(hour))
+	return bool(root.get_node("Economy").is_market_open(_hour_now()))
 
 
 ## The closed-counter line, with the opening hour read from the NPC data
@@ -142,6 +155,15 @@ func _closed_message() -> String:
 	var who := str(econ.fishmonger_name())
 	var open_label := str(econ.call("format_12h", float(econ.market_hours()["open"])))
 	return "The market is closed. %s opens at %s." % [who, open_label]
+
+
+## The night counter's shut line: the museum unlock hint while locked
+## (placeholder prose), the "waits for the day market" line while open.
+func _night_closed_message() -> String:
+	if not _NightMarketScript.is_unlocked():
+		return "The night counter is still shuttered. Donate %d species to the museum to earn its trade." \
+				% _NightMarketScript.unlock_species_count()
+	return "The night counter trades only when the day market is shut."
 
 
 func _ready() -> void:
@@ -249,14 +271,18 @@ func _open(mode: String, sell_only: bool) -> void:
 ## closed message (opening hour straight from the NPC data). Dot's modes
 ## (full/tackle) never close: a reused panel re-enables the sell button and
 ## drops a stale closed line whenever the mode switches away.
+func _closed_line() -> String:
+	return _night_closed_message() if _is_night_mode() else _closed_message()
+
+
 func _refresh_market_hours() -> void:
 	var closed: bool = _sell_only and not _market_open()
 	if _sell_btn != null:
 		_sell_btn.disabled = closed
 	if _msg_label != null:
 		if closed:
-			_msg_label.text = _closed_message()
-		elif _msg_label.text == _closed_message():
+			_msg_label.text = _closed_line()
+		elif _msg_label.text == _closed_message() or _msg_label.text == _night_closed_message():
 			# Reopened (or Dot's mode): drop the stale closed line (a sale or
 			# purchase message stays as-is).
 			_msg_label.text = ""
@@ -516,17 +542,20 @@ func _update_preview() -> void:
 
 
 func _on_sell_pressed() -> void:
-	# Selling exists only at the sell-only counter (Hana's fish market); a
-	# gear shop's hidden Sell All can never be charged, even if called directly.
+	# Selling exists only at the sell-only counter (Hana's fish market);
+	# a gear shop's hidden Sell All can never be charged, even if called
+	# directly.
 	if not _sell_only:
 		return
 	if not _market_open():
 		if _msg_label != null:
-			_msg_label.text = _closed_message()
+			_msg_label.text = _closed_line()
 		refresh()
 		return
 	if get_tree().root.has_node("Economy"):
-		var earned: int = get_tree().root.get_node("Economy").sell_all_creel()
+		# The night counter pays its data discount; Hana's counter pays 1.0.
+		var mult := _NightMarketScript.price_multiplier() if _is_night_mode() else 1.0
+		var earned: int = get_tree().root.get_node("Economy").sell_all_creel(mult)
 		if _msg_label != null:
 			_msg_label.text = "Sold catch for %d coins!" % earned if earned > 0 else "No fish in your creel to sell."
 	refresh()
@@ -574,7 +603,7 @@ var _hours_watch := 0.0
 
 
 func _process(delta: float) -> void:
-	if _panel == null or not _panel.visible or _mode != "fish_market":
+	if _panel == null or not _panel.visible or (_mode != "fish_market" and not _is_night_mode()):
 		return
 	_hours_watch += delta
 	if _hours_watch < 0.5:
