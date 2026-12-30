@@ -1,0 +1,21 @@
+{
+ "id": "prose-test-loose",
+ "title": "Writing-list test must not break when text is added",
+ "size": "M",
+ "worker": "msi",
+ "deps": [],
+ "owns": [
+  "tests/test_prose_list.gd",
+  "docs/design/2026-12-29-placeholder-writing.md"
+ ],
+ "context": [
+  "tests/test_prose_list.gd",
+  "tools/prose.gd"
+ ],
+ "brief": "tests/test_prose_list.gd fails in 2 tests because it requires the committed doc to equal the tool's current output, so any new player text anywhere breaks the whole suite. Remove that exact-equality requirement. Assert against render(collect()) instead for content and escaping, and keep a doc check only that every data/npc name and every recipe name appears in the committed doc. Regenerate the doc with tools/prose.gd. Do not edit tools/prose.gd or any game file. Run the full suite.",
+ "checks": [
+  "test:test_prose_list.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
