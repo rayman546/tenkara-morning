@@ -23,6 +23,9 @@ const _CONFIRM_SCENE := "res://game/ui/confirm_dialog.tscn"
 
 ## The business record this panel was opened with ({} when opened bare).
 var _biz: Dictionary = {}
+## The pet row Pick/Rename target when the nav selection sits on those action
+## buttons themselves: the last row the player pressed or hovered.
+var _pet_idx := 0
 ## The selection helper (game/ui/panel_nav.gd): owns the pet rows and their
 ## highlight; parented hidden (silent, freed with the panel).
 var _nav: PanelNav = null
@@ -82,8 +85,10 @@ func _ready() -> void:
 			add_child(_confirm)
 	if _pick_btn != null:
 		_pick_btn.pressed.connect(_on_pick_pressed)
+		_pick_btn.mouse_entered.connect(_select_nav_row.bind(_pick_btn))
 	if _rename_btn != null:
 		_rename_btn.pressed.connect(_on_rename_pressed)
+		_rename_btn.mouse_entered.connect(_select_nav_row.bind(_rename_btn))
 	if get_viewport() != null:
 		get_viewport().size_changed.connect(_fit_box)
 	_fit_box()
@@ -144,11 +149,35 @@ func refresh() -> void:
 		var captured_idx := _pet_list.get_child_count()
 		btn.mouse_entered.connect(func() -> void:
 			_nav.select(captured_idx)
+			_pet_idx = captured_idx
 			_scroll_selection())
 		btn.pressed.connect(func() -> void: _on_row_pressed(pet_id))
 		_pet_list.add_child(btn)
-	_nav.bind(_pet_list.get_children())
+	_nav.bind(_nav_rows())
 	_scroll_selection()
+
+
+## The nav row list: every pet row followed by Pick and Rename, so the
+## controller can reach the action buttons too (they are FOCUS_NONE like the
+## rows and ride the same ui_up/ui_down/ui_accept path).
+func _nav_rows() -> Array:
+	var out: Array = []
+	for ch in _pet_list.get_children():
+		if ch is Button:
+			out.append(ch)
+	if _pick_btn != null:
+		out.append(_pick_btn)
+	if _rename_btn != null:
+		out.append(_rename_btn)
+	return out
+
+
+## Mouse hover on Pick/Rename moves the nav selection onto that button.
+func _select_nav_row(btn: Button) -> void:
+	var i := _nav_rows().find(btn)
+	if i >= 0:
+		_nav.select(i)
+		_scroll_selection()
 
 
 ## Display name: the caller's override, else the data name.
@@ -163,9 +192,15 @@ func _display_name(state: Dictionary, pet_id: String) -> String:
 
 func _selected_pet_id() -> String:
 	var btn := _nav.selected()
-	if btn == null and _pet_list != null and _pet_list.get_child_count() > 0:
-		btn = _pet_list.get_child(0) as Button
-	return str(btn.get_meta("pet_id", "")) if btn != null else ""
+	if btn != null and _pet_list != null and btn.get_parent() == _pet_list:
+		return str(btn.get_meta("pet_id", ""))
+	# The selection sits on Pick/Rename: act on the last pressed/hovered row.
+	if _pet_list != null and _pet_list.get_child_count() > 0:
+		var i: int = clampi(_pet_idx, 0, _pet_list.get_child_count() - 1)
+		var fb := _pet_list.get_child(i) as Button
+		if fb != null:
+			return str(fb.get_meta("pet_id", ""))
+	return ""
 
 
 ## Keep the selected row in view inside the pet scroll.
@@ -179,10 +214,13 @@ func _scroll_selection() -> void:
 
 
 func move_selection(delta: int) -> void:
-	if delta > 0:
-		_nav.move_down()
-	elif delta < 0:
-		_nav.move_up()
+	if delta != 0:
+		var steps: int = absi(delta)
+		for i in steps:
+			if delta > 0:
+				_nav.move_down()
+			else:
+				_nav.move_up()
 	elif _nav.selected_index() < 0:
 		_nav.select(0)
 	_scroll_selection()
@@ -219,6 +257,7 @@ func _on_row_pressed(pet_id: String) -> void:
 	var idx := _row_index(pet_id)
 	if idx >= 0:
 		_nav.select(idx)
+		_pet_idx = idx
 		_scroll_selection()
 	var row: Dictionary = Pets.row_of(pet_id)
 	var owned: bool = (_state().get("pets", []) as Array).has(pet_id)

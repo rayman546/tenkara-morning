@@ -143,17 +143,42 @@ func move_selection(delta: int) -> void:
 	if n == 0:
 		return
 	if delta >= n:
-		_nav.select(n - 1)  # legacy clamp: a jump past the end lands last
+		var end := _last_selectable()
+		if end >= 0:
+			_nav.select(end)  # a jump past the end lands on the last selectable row
 	elif delta <= -n:
-		_nav.select(0)
-	elif delta > 0:
-		_nav.move_down()
-	elif delta < 0:
-		_nav.move_up()
+		var start := _first_selectable()
+		if start >= 0:
+			_nav.select(start)
+	elif delta != 0:
+		var steps: int = absi(delta)
+		for i in steps:
+			if delta > 0:
+				_nav.move_down()
+			else:
+				_nav.move_up()
 	elif _nav.selected_index() < 0:
 		_nav.select(0)
 	_sel = _nav.selected_index()
 	_scroll_selection()
+
+
+## The index of the last selectable row (-1 when every row is disabled).
+func _last_selectable() -> int:
+	var btns := all_buttons()
+	for i in range(btns.size() - 1, -1, -1):
+		if not (btns[i] as Button).disabled:
+			return i
+	return -1
+
+
+## The index of the first selectable row (-1 when every row is disabled).
+func _first_selectable() -> int:
+	var btns := all_buttons()
+	for i in btns.size():
+		if not (btns[i] as Button).disabled:
+			return i
+	return -1
 
 
 func selected_button() -> Button:
@@ -280,7 +305,7 @@ func _refresh_gear(money: int) -> void:
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.set_meta("gear_id", gid)
-		btn.disabled = (not owned.has(gid)) and money < price
+		btn.disabled = owned.has(gid) or money < price
 		var captured := idx
 		btn.mouse_entered.connect(func() -> void:
 			_nav.select(captured)
