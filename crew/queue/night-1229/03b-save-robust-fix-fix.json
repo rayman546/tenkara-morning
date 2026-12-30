@@ -1,0 +1,31 @@
+{
+ "id": "save-robust-fix-fix",
+ "title": "Fix-up: Fix-up: Broken or old saves do not break the game",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "game/scripts/save.gd",
+  "game/scripts/game.gd",
+  "tests/test_save_robust.gd",
+  "tests/fixtures/old_save_no_features.json",
+  "game/ui/title_screen.gd",
+  "tests/test_interiors.gd",
+  "tests/test_save_roundtrip.gd",
+  "tests/test_save_slot.gd",
+  "tests/test_futon_sleep.gd"
+ ],
+ "context": [
+  "game/scripts/save.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- The SaveNote label is positioned 6 px below Continue with height 28 px, but Quit starts only 12 px below Continue in the 3-button VBox (42 px buttons + 12 px spacing), so the note is drawn over the Quit button text. Place it outside the button stack (e.g. below Quit or above Continue, or shift the VBox) and make sure its text/width fits without overlapping controls.\n- Add a title-flow assertion that the SaveNote rect does not intersect any visible button (and that a normal save/fresh game shows no note); current tests only check label text and mouse_filter, so the overlap passes unnoticed.\n- `_show_save_note()` returns early whenever a label already exists, so `_continue_game()`'s `read()` cannot update/change the note, and any label created there is immediately discarded by `_start_new_game()` before it can be seen. Either update the existing label text or let the title show the note before switching scenes.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nThe reviewer asked for these changes:\nafter review fixes: author needs files it does not own: game/ui/title_screen.gd: in `_continue_game()` (and where Continue visibility is decided), surface `Save.last_load_note` when non-empty as placeholder text (\"Recovered from backup\" / \"Saved game could not be read \u2014 starting fresh\"); `has_save()` now offers Continue when only a valid `.bak` exists, so the note is the only missing piece of \"say so\".; tests/test_interiors.gd: its slot-1 cleanup must also delete `save_1.json.bak` (and `.tmp`) \u2014 `Save.write()` now rotates the last good save to `.bak`, the leftover breaks `test_save_slot.gd::test_pause_save_writes_slot0_title_reads_slot0` in the full suite.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nLoading a truncated, empty, non-JSON, wrong-type or older-version save must never crash or half-apply: keep a .bak of the last good save, fall back to it, otherwise start cleanly and say so. Write saves atomically (temp file then rename). Add fixtures for an old save without the newer 'features' keys.\nPut your tests in tests/test_save_robust.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.\nYou now also own game/ui/title_screen.gd and tests/test_interiors.gd: show Save.last_load_note (placeholder text) on the title flow when non-empty, and have the slot cleanup delete .bak and .tmp too. Change nothing else.\nAlso make every test that writes saves clean up save_*.json, .bak and .tmp (including test_save_roundtrip, test_save_slot and test_futon_sleep) so leftovers cannot break later tests.",
+ "checks": [
+  "test:test_save_robust.gd",
+  "test:test_save_roundtrip.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "save-roundtrip"
+ ],
+ "base_branch": "crew/night-1229/save-robust-fix"
+}
