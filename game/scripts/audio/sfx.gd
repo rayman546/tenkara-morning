@@ -7,13 +7,27 @@ extends Node
 const DIR := "res://game/assets/audio/"
 const AMBIENCE := {"stream2": "amb_stream", "pond": "amb_pond", "town": "amb_pond", "circumference_pond": "amb_pond", "reed_marsh": "amb_pond", "cascade_steps": "amb_stream", "terraced_pool": "amb_stream"}
 const AMB_DB := -12.0
+## Area-bed crossfade length (seconds): the outgoing bed ramps to silence while
+## the incoming bed ramps up, so area changes never cut the ambience hard.
+const AMB_CROSSFADE_S := 1.0
+## Floor the outgoing bed ramps to during a crossfade (effectively silence).
+const AMB_FADE_FLOOR_DB := -80.0
 const STEP_EVERY := 0.42   # seconds between footsteps while walking
 const CUE_PLAYERS := 3     # one reserved voice per important cue: bite / strike / line-strain are never dropped
 
 var muted: bool = false
 var played: Array[String] = []   # names of one-shots played, newest last (tests read this)
 var _amb: AudioStreamPlayer
+## Second ambience voice: only used as the crossfade partner when the bed
+## changes (never stacked with _amb once a crossfade settles).
+var _amb_x: AudioStreamPlayer
 var _amb_name: String = ""
+## Voice carrying the CURRENT bed (null when silent); the voice fading out the
+## PREVIOUS bed (null when no crossfade is running). Quick travels abort the
+## dying voice first, so at most one live + one fading bed ever exist.
+var _amb_live: AudioStreamPlayer = null
+var _amb_dying: AudioStreamPlayer = null
+var _amb_fade: Tween = null
 var _pool: Array[AudioStreamPlayer] = []
 var _cue_pool: Array[AudioStreamPlayer] = []   # reserved for important cues
 var _cue_seq: int = 0                           # monotonic cue start counter (no same-tick ties)
@@ -32,6 +46,7 @@ var last_step_pitch: float = 1.0
 func _ready() -> void:
 	muted = OS.get_cmdline_user_args().size() >= 2 and OS.get_environment("GSHOT_SOUND") != "1"
 	_amb = AudioStreamPlayer.new(); _amb.volume_db = AMB_DB; add_child(_amb)
+	_amb_x = AudioStreamPlayer.new(); _amb_x.volume_db = AMB_DB; add_child(_amb_x)
 	for i in 6:
 		var p := AudioStreamPlayer.new(); add_child(p); _pool.append(p)
 	for i in CUE_PLAYERS:
@@ -40,6 +55,7 @@ func _ready() -> void:
 	# edit); route this autoload's players and every player that joins the tree later.
 	GameSettings.ensure_buses()
 	_amb.bus = "Ambience"
+	_amb_x.bus = "Ambience"
 	for p in _pool:
 		p.bus = "Sfx"
 	for p in _cue_pool:
@@ -149,13 +165,86 @@ func _oldest_cue() -> AudioStreamPlayer:
 	return oldest
 
 
+## Area bed switch: the same bed under two areas keeps running untouched; a
+## different bed crossfades over AMB_CROSSFADE_S (new bed ramps up on the free
+## voice while the old one ramps down, then is stopped). Silence stops at once.
+## A switch mid-crossfade aborts the fading voice first: quick travels never
+## leave two copies of an old bed.
 func set_ambience(area_id: String) -> void:
 	var want: String = AMBIENCE.get(area_id, "")
-	if want == _amb_name: return
-	_amb_name = want
-	_amb.stop()
-	if want == "" or muted: return
-	_amb.stream = _sound(want); _amb.play()   # ambience files loop via their .import (edit/loop_mode=2)
+	if want == _amb_name: return   # shared bed: keep it running, never restart
+	if want == "":
+		_kill_ambience_fade()
+		_amb_name = ""
+		return
+	if muted:
+		_kill_ambience_fade()
+		_amb_name = want
+		return
+	if _amb_dying != null:
+		_abort_ambience_fade()   # drop only the dying voice; the live bed keeps running
+	var bed: AudioStream = _sound(want)
+	if bed == null:
+		_kill_ambience_fade()   # never leave the old bed looping under a new name
+		_amb_name = want
+		return
+	if _amb_live != null and _amb_live.stream != null:
+		# Crossfade: the old voice fades out while the new bed fades in.
+		var old := _amb_live
+		var newp: AudioStreamPlayer = _amb_x if old == _amb else _amb
+		newp.stream = bed; newp.volume_db = AMB_DB - 12.0; newp.pitch_scale = 1.0; newp.play()
+		_amb_dying = old
+		_amb_live = newp
+		_amb_name = want
+		_amb_fade = create_tween()
+		_amb_fade.set_parallel(true)
+		_amb_fade.tween_property(newp, "volume_db", AMB_DB, AMB_CROSSFADE_S)
+		_amb_fade.tween_property(old, "volume_db", AMB_FADE_FLOOR_DB, AMB_CROSSFADE_S)
+		_amb_fade.finished.connect(_finish_ambience_fade.bind(old))
+	else:
+		# Nothing running: start the bed directly on the main voice (loop comes
+		# from the file's .import, edit/loop_mode=2).
+		_amb.stream = bed; _amb.volume_db = AMB_DB; _amb.pitch_scale = 1.0; _amb.play()
+		_amb_live = _amb
+		_amb_dying = null
+		_amb_name = want
+
+
+## Crossfade finished: stop the old voice and hand the tree back to one bed.
+func _finish_ambience_fade(old: AudioStreamPlayer) -> void:
+	if old != null and is_instance_valid(old):
+		old.stop()
+		old.stream = null
+		old.volume_db = AMB_DB
+	if _amb_dying == old:
+		_amb_dying = null
+	_amb_fade = null
+
+
+## Abort an in-progress crossfade WITHOUT touching the live bed: the dying
+## voice and the fade tween are dropped, so the next bed change crossfades
+## from the bed that is still running (rapid travels fade, never hard-cut).
+func _abort_ambience_fade() -> void:
+	if _amb_fade != null:
+		_amb_fade.kill()
+		_amb_fade = null
+	if _amb_dying != null and is_instance_valid(_amb_dying):
+		_amb_dying.stop()
+		_amb_dying.stream = null
+		_amb_dying.volume_db = AMB_DB
+	_amb_dying = null
+
+
+## Silence every ambience voice at once (used by set_ambience(""), the muted
+## path, and a missing bed file).
+func _kill_ambience_fade() -> void:
+	_abort_ambience_fade()
+	for p: AudioStreamPlayer in [_amb, _amb_x]:
+		if p != null:
+			p.stop()
+			p.stream = null
+			p.volume_db = AMB_DB
+	_amb_live = null
 
 
 func _on_state(st: String) -> void:
