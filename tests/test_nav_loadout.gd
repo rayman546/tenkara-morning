@@ -9,16 +9,15 @@ extends RefCounted
 # itself; the shared confirm dialog stays the shop's.
 #
 # Every input here is a real event pushed through the viewport
-# (Viewport.push_input): InputEventJoypadButton for d-pad movement,
-# InputEventKey for ui_accept/ui_cancel (Enter/Escape). Verified against
-# Godot 4.7.2 (bare-project probe): the engine defaults map ui_up/ui_down
-# to d-pad + stick, but ui_accept/ui_cancel are keys ONLY (Enter /
-# KeypadEnter / Space; Escape) with no joypad buttons, and project.godot
-# adds none — so controller accept/cancel need a project.godot mapping
-# (NEEDS filed); until then the controller paths for accept/cancel are
-# exercised through the same actions' key events. Mouse behaviour is
-# unchanged: hover still lands the selection on the entered row, and a
-# click (Button.pressed) still presses the slot.
+# (Viewport.push_input): InputEventJoypadButton for d-pad movement AND for
+# accept/cancel (JOY_BUTTON_A / JOY_BUTTON_B), InputEventKey for the keyboard
+# paths. The engine defaults map ui_up/ui_down to d-pad + stick; ui_accept/
+# ui_cancel are keys only in the engine defaults, but game/ui/panel_nav.gd
+# adds JOY_BUTTON_A/JOY_BUTTON_B to those two actions at runtime in
+# PanelNav._init(), so every panel that owns a PanelNav is joypad-ready with
+# no project.godot change. Mouse behaviour is unchanged: hover still lands
+# the selection on the entered row, and a click (Button.pressed) still
+# presses the slot.
 #
 # Every d-pad test pushes each press EXACTLY ONCE and asserts that single
 # press moved the selection — a retry loop would mask a swallowed press.
@@ -46,18 +45,18 @@ func _game() -> Node:
 	return _root().get_node_or_null("Game")
 
 
-## A real joypad d-pad press (the engine default maps dpad to ui_up/ui_down).
-func _dpad(button_index: int) -> InputEventJoypadButton:
+## A real joypad button press. The engine default maps the d-pad to
+## ui_up/ui_down; PanelNav._init() maps JOY_BUTTON_A to ui_accept and
+## JOY_BUTTON_B to ui_cancel at runtime (game/ui/panel_nav.gd).
+func _pad(button_index: int) -> InputEventJoypadButton:
 	var ev := InputEventJoypadButton.new()
 	ev.button_index = button_index
 	ev.pressed = true
 	return ev
 
 
-## A real key press. Godot 4.7.2 defaults map ui_accept/ui_cancel to keys
-## only (verified: bare-project probe, no joypad buttons on either action),
-## so keys drive accept/cancel here; a project.godot joypad mapping would
-## let these ride JOY_BUTTON_A/JOY_BUTTON_B through the same actions.
+## A real key press: the keyboard path for the same actions (Enter accept,
+## Escape cancel).
 func _key(keycode: Key) -> InputEventKey:
 	var ev := InputEventKey.new()
 	ev.physical_keycode = keycode
@@ -200,7 +199,7 @@ func test_joypad_dpad_moves_selection(t) -> void:
 		return
 	t.assert_eq(int(p.get("_sel")), 0, "open() starts on the first row")
 	# One down press: selection moves forward by exactly one row.
-	_push(_dpad(JOY_BUTTON_DPAD_DOWN))
+	_push(_pad(JOY_BUTTON_DPAD_DOWN))
 	t.assert_eq(int(p.get("_sel")), 1,
 			"one dpad-down press must move the selection forward")
 	t.assert_eq(int(nav.call("selected_index")), 1,
@@ -208,12 +207,12 @@ func test_joypad_dpad_moves_selection(t) -> void:
 	t.assert_true((btns[1] as Button).modulate.r > (btns[0] as Button).modulate.r,
 			"the selected row must be brighter than the others")
 	# One up press: back to the row just left.
-	_push(_dpad(JOY_BUTTON_DPAD_UP))
+	_push(_pad(JOY_BUTTON_DPAD_UP))
 	t.assert_eq(int(p.get("_sel")), 0, "one dpad-up press must move the selection back")
 	t.assert_eq(int(nav.call("selected_index")), 0,
 			"PanelNav selection must follow _sel back")
 	# One up press from the first row: wraps to the last row (Close).
-	_push(_dpad(JOY_BUTTON_DPAD_UP))
+	_push(_pad(JOY_BUTTON_DPAD_UP))
 	t.assert_eq(int(p.get("_sel")), n - 1,
 			"dpad up from the first row must wrap to the last row (Close)")
 	t.assert_eq(int(nav.call("selected_index")), n - 1,
@@ -236,7 +235,7 @@ func test_selection_survives_refresh_then_dpad(t) -> void:
 		_drop(p)
 		FeatureStore.clear()
 		return
-	_push(_dpad(JOY_BUTTON_DPAD_DOWN))
+	_push(_pad(JOY_BUTTON_DPAD_DOWN))
 	var sel_before: int = int(p.get("_sel"))
 	t.assert_true(sel_before > 0, "dpad down must move off the first row")
 	# Rebuild the slot buttons (new Button objects replace the old ones); the
@@ -247,7 +246,7 @@ func test_selection_survives_refresh_then_dpad(t) -> void:
 	var btns2 := _buttons(p)
 	t.assert_eq(btns2.size(), old_rows.size(), "the rebuild must keep the row count")
 	# One press, pushed once: it must step back onto a NEW row object.
-	_push(_dpad(JOY_BUTTON_DPAD_UP))
+	_push(_pad(JOY_BUTTON_DPAD_UP))
 	var sel_after: int = int(p.get("_sel"))
 	t.assert_eq(sel_after, sel_before - 1,
 			"dpad up after the rebuild must step back one row (was %d, now %d)" % [sel_before, sel_after])
@@ -394,7 +393,7 @@ func test_reopen_selects_first_row(t) -> void:
 		FeatureStore.clear()
 		return
 	# Move off the first row (one d-pad press, asserted once).
-	_push(_dpad(JOY_BUTTON_DPAD_DOWN))
+	_push(_pad(JOY_BUTTON_DPAD_DOWN))
 	t.assert_eq(int(p.get("_sel")), 1, "dpad down must move to the second row")
 	p.call("close")
 	p.call("open", "nav_unit_reopen")
@@ -407,4 +406,48 @@ func test_reopen_selects_first_row(t) -> void:
 	t.assert_true((btns[0] as Button).modulate.r > (btns[1] as Button).modulate.r,
 			"the first row must be highlighted after reopen")
 	_drop(p)
+	FeatureStore.clear()
+
+
+## 9) JOY_BUTTON_A (mapped to ui_accept by PanelNav at runtime) does what a
+## click on the selected row does: one press on the empty first slot saves the
+## current gear through the one preset path.
+func test_joypad_a_activates_selection(t) -> void:
+	var p := _make_panel(t)
+	if p == null:
+		return
+	p.call("open", "nav_unit_pad_a")
+	var sec: Dictionary = FeatureStore.section("nav_unit_pad_a")
+	t.assert_true(Presets.get_preset(sec, 0).is_empty(), "slot 0 starts empty")
+	_push(_pad(JOY_BUTTON_A))
+	var saved: Dictionary = Presets.get_preset(sec, 0)
+	t.assert_true(not saved.is_empty(),
+			"one JOY_BUTTON_A press must activate the selected row (save the current gear)")
+	var msg := p.get_node("LoadoutBox/VBox/MessageLabel") as Label
+	t.assert_true(msg != null and msg.text.begins_with("Saved current gear to slot 1."),
+			"the activation must report on the message line (got '%s')" % (msg.text if msg != null else ""))
+	_drop(p)
+	FeatureStore.clear()
+
+
+## 10) JOY_BUTTON_B (mapped to ui_cancel by PanelNav at runtime) closes the
+## panel in one press; the consumed press never reaches the area's pause
+## action (also mapped, but on a different button, so nothing double-fires).
+func test_joypad_b_closes(t) -> void:
+	var sentinel := _AreaSentinel.new()
+	_root().add_child(sentinel)
+	var p := _make_panel(t, sentinel)
+	if p == null:
+		_root().remove_child(sentinel)
+		sentinel.free()
+		return
+	p.call("open", "nav_unit_pad_b")
+	_push(_pad(JOY_BUTTON_B))
+	t.assert_true(not bool(p.call("is_open")),
+			"one JOY_BUTTON_B press must close the panel")
+	t.assert_eq(sentinel.pauses, 0,
+			"the consumed B press must not reach the area's pause action")
+	_drop(p)
+	_root().remove_child(sentinel)
+	sentinel.free()
 	FeatureStore.clear()
