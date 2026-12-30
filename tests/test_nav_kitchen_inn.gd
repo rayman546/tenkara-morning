@@ -8,14 +8,14 @@ extends RefCounted
 # the panel (the inn's close() cancels a visible confirm dialog first).
 #
 # Every input here is a real event pushed through the viewport
-# (Viewport.push_input): joypad InputEventJoypadButton for d-pad movement.
-# Measured on this Godot 4.7.2 build (InputMap.action_get_events): the
-# engine defaults map ui_accept/ui_cancel to keyboard keys ONLY — no joypad
-# button resolves them (ui_up/ui_down do carry dpad + stick). project.godot
-# is not this job's to edit, so the controller accept/cancel logic is
-# exercised with pushed InputEventAction events (the same event stream a
-# mapped joypad button would deliver), and the single-press A/B tests pin
-# the unmapped reality — if a mapping is ever added, they fail loudly.
+# (Viewport.push_input): joypad InputEventJoypadButton for d-pad movement AND
+# for accept/cancel (A/B). Measured on this Godot 4.7.2 build
+# (InputMap.action_get_events): the engine defaults map ui_accept/ui_cancel to
+# keyboard keys ONLY (ui_up/ui_down do carry dpad + stick), and project.godot
+# is not this job's to edit — so game/ui/panel_nav.gd adds A->ui_accept and
+# B->ui_cancel at runtime (idempotent InputMap.action_add_event), and the
+# single-press A/B tests prove a real InputEventJoypadButton accepts/cancels.
+# The pushed InputEventAction tests stay as the action-stream logic cover.
 # Mouse behaviour is unchanged: hover still lands the selection on the
 # entered row. The old programmatic API (move_selection/selected_button/
 # activate_selection/_sel) keeps working for keybot and older tests.
@@ -78,8 +78,8 @@ func _dpad(button_index: int) -> InputEventJoypadButton:
 	return ev
 
 
-## A real key press (ui_accept/ui_cancel resolve from keys in this build —
-## see the A/B tests for the measured joypad mapping).
+## A real key press (ui_accept/ui_cancel resolve from keys here, and from the
+## joypad A/B buttons via PanelNav's runtime mapping — see the A/B tests).
 func _key(keycode: Key) -> InputEventKey:
 	var ev := InputEventKey.new()
 	ev.physical_keycode = keycode
@@ -749,14 +749,13 @@ func test_kitchen_open_lands_on_nav_landing_when_first_row_disabled(t) -> void:
 	_cleanup(p, saved_money, saved_fish)
 
 
-## 16) Reviewer: single-press joypad A/B on the inn. MEASURED on this Godot
-## 4.7.2 build (InputMap.action_get_events): the engine defaults map
-## ui_accept/ui_cancel to keyboard keys only — no joypad button resolves
-## them, and project.godot is not this job's to edit. So one A press must
-## NOT open/confirm a dialog and one B press must NOT close: this pins the
-## unmapped reality; if a mapping is ever added this fails loudly, and the
-## pushed-InputEventAction test below is the joypad path's logic cover.
-func test_inn_joypad_a_b_single_press_not_mapped(t) -> void:
+## 16) Reviewer: single-press joypad A/B on the inn. PanelNav adds A->ui_accept
+## and B->ui_cancel at runtime (game/ui/panel_nav.gd; this build's engine
+## defaults map both actions to keys only), so one real A press does what a
+## click does (the selected dish asks the confirm dialog, nothing charged) and
+## one real B press cancels (the dialog first, then the panel). Each press
+## exactly once, no retries.
+func test_inn_joypad_a_b_single_press(t) -> void:
 	var g := _game()
 	if g == null:
 		t.assert_true(false, "Game autoload missing")
@@ -766,20 +765,29 @@ func test_inn_joypad_a_b_single_press_not_mapped(t) -> void:
 	var p := _make_inn()
 	p.call("open", "unit_nav_inn_joypab")
 	var before := int(g.get("money"))
+	# One A press: ui_accept -> the selected dish row asks the dialog.
 	_push(_dpad(JOY_BUTTON_A))
-	t.assert_true(bool(p.call("is_open")), "a single A press must not close the inn (unmapped)")
 	var dlg := p.get_node_or_null("ConfirmDialog") as Control
-	t.assert_true(dlg == null or not dlg.visible,
-			"a single A press must not open the confirm dialog (ui_accept unmapped)")
-	t.assert_eq(int(g.get("money")), before, "A must not charge anything")
+	t.assert_true(dlg != null and dlg.visible,
+			"a single A press must open the confirm dialog (ui_accept)")
+	if dlg == null:
+		_cleanup(p, saved_money, [])
+		return
+	t.assert_eq(int(g.get("money")), before, "A must not charge before the dialog is confirmed")
+	# One B press: ui_cancel -> the dialog resolves it, the inn stays open.
 	_push(_dpad(JOY_BUTTON_B))
-	t.assert_true(bool(p.call("is_open")), "a single B press must not close the inn (ui_cancel unmapped)")
+	t.assert_true(not dlg.visible, "a single B press must cancel the open dialog (ui_cancel)")
+	t.assert_true(bool(p.call("is_open")), "cancelling the dialog must keep the inn open")
+	# One more B press: ui_cancel -> the inn closes.
+	_push(_dpad(JOY_BUTTON_B))
+	t.assert_true(not bool(p.call("is_open")), "a second B press must close the inn (ui_cancel)")
+	t.assert_eq(int(g.get("money")), before, "no press may charge anything")
 	_cleanup(p, saved_money, [])
 
 
-## 17) Same single-press A/B reality for the kitchen: A must not cook, B must
-## not close.
-func test_kitchen_joypad_a_b_single_press_not_mapped(t) -> void:
+## 17) Same single-press A/B for the kitchen: A cooks the selected dish (no
+## dialog step) and B closes the kitchen. Each press exactly once.
+func test_kitchen_joypad_a_b_single_press(t) -> void:
 	var g := _game()
 	if g == null:
 		t.assert_true(false, "Game autoload missing")
@@ -795,11 +803,11 @@ func test_kitchen_joypad_a_b_single_press_not_mapped(t) -> void:
 	var p := _make_kitchen()
 	p.call("open", "kitchen")
 	_push(_dpad(JOY_BUTTON_A))
-	t.assert_true(not MealBuffss.is_active(FeatureStore.section(MealHooks.SECTION)),
-			"a single A press must not cook (ui_accept unmapped)")
-	t.assert_true(bool(p.call("is_open")), "A must not close the kitchen")
+	t.assert_true(MealBuffss.is_active(FeatureStore.section(MealHooks.SECTION)),
+			"a single A press must cook the selected dish (ui_accept)")
+	t.assert_true(bool(p.call("is_open")), "cooking keeps the kitchen open (like a buy)")
 	_push(_dpad(JOY_BUTTON_B))
-	t.assert_true(bool(p.call("is_open")), "a single B press must not close the kitchen (ui_cancel unmapped)")
+	t.assert_true(not bool(p.call("is_open")), "a single B press must close the kitchen (ui_cancel)")
 	_cleanup(p, saved_money, saved_fish)
 
 
