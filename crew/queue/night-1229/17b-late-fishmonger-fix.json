@@ -2,7 +2,7 @@
  "id": "late-fishmonger-fix",
  "title": "Fix-up: Late-night fishmonger unlock",
  "size": "M",
- "worker": "tomato",
+ "worker": "msi",
  "owns": [
   "data/businesses/keeper_night.json",
   "data/npc/keeper_night.json",
