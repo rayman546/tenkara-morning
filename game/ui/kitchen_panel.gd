@@ -1,6 +1,7 @@
 extends CanvasLayer
-# Kitchen screen (skeleton): open(id)/close()/is_open(), mouse + keyboard,
-# fits an 800x600 window. Recipe ownership is SHARED with the inn: the real inn
+# Kitchen screen (skeleton): open(id)/close()/is_open(), mouse + keyboard +
+# controller (game/ui/panel_nav.gd: ui_up/ui_down/ui_accept/ui_cancel carry
+# the joypad d-pad and stick), fits an 800x600 window. Recipe ownership is SHARED with the inn: the real inn
 # path (_open_business / open("inn")) writes FeatureStore.section("inn"), so
 # dishes bought from Fumi show here as Cook rows whatever id the caller passes.
 # The kitchen cooks only owned recipes and never sells. Cooking takes fish out
@@ -17,6 +18,21 @@ const MealHooks := preload("res://game/scripts/features/meal_hooks.gd")
 ## effect, fish needed) so both screens phrase a dish the same way.
 const InnPanelScript := preload("res://game/ui/inn_panel.gd")
 
+
+## The kitchen's PanelNav subclass: every selection change (including the
+## ones bind()/select() cause) is reported to the owner so the panel syncs
+## its _sel, scrolls the recipe list to keep the row in view and refreshes
+## the dish details (game/ui/panel_nav.gd owns ui_up/ui_down/ui_accept/
+## ui_cancel, which already carry the joypad d-pad and stick).
+class _KitchenNav extends PanelNav:
+	## The owning kitchen panel (notified on every selection change).
+	var owner_panel: Node = null
+
+	func _refresh() -> void:
+		super._refresh()
+		if owner_panel != null and is_instance_valid(owner_panel):
+			owner_panel.call("_on_nav_moved")
+
 ## The recipe-ownership section the inn's real path (open("inn")) writes.
 const _OWN_SECTION := "inn"
 
@@ -31,6 +47,12 @@ const _OWN_SECTION := "inn"
 
 ## Keyboard selection index into all_buttons().
 var _sel := 0
+## The selection helper (game/ui/panel_nav.gd) bound to all_buttons(): owns
+## the ui_up/ui_down/ui_accept/ui_cancel handling (joypad d-pad + stick ride
+## the built-in actions), so a controller can work the whole kitchen.
+## Created in _ready under KitchenBox; _sel stays the programmatic mirror for
+## keybot and the move_selection()/selected_button()/activate_selection() API.
+var _nav: PanelNav = null
 ## Scene rect of KitchenBox (full size); _fit_panel() clamps it to the window.
 var _box_full := Rect2()
 
@@ -39,6 +61,14 @@ func _ready() -> void:
 	var close_btn := get_node_or_null("KitchenBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
+	if _panel != null and _nav == null:
+		_nav = _KitchenNav.new()
+		_nav.name = "PanelNav"
+		_nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_nav.owner_panel = self
+		_panel.add_child(_nav)
+		_nav.accepted.connect(_on_nav_accepted)
+		_nav.cancelled.connect(_on_nav_cancelled)
 	if _panel != null:
 		_box_full = Rect2(_panel.offset_left, _panel.offset_top,
 				_panel.offset_right - _panel.offset_left,
@@ -65,6 +95,10 @@ func open(_id: String = "") -> void:
 	_set_msg("")  # a stale status line must not carry over between opens
 	_fit_panel()
 	refresh()
+	# refresh() -> bind() + _sync_nav_to_sel() land _sel on the nav's actual
+	# landing (the first enabled row), so the initial screen always agrees with
+	# PanelNav — even when the first rows are disabled (a disabled row is never
+	# selectable, and the first controller move starts from the landed row).
 
 
 func close() -> void:
@@ -162,7 +196,54 @@ func move_selection(delta: int) -> void:
 		_sel = 0
 		return
 	_sel = clampi(_sel + delta, 0, n - 1)
+	_sync_nav_to_sel()
 	_update_selection_highlight()
+
+
+## Push _sel into the PanelNav and follow its landing: PanelNav always skips
+## disabled rows, so _sel, the highlight, the details and activate_selection()
+## can never sit on a row the nav is not on (reviewer 2026-12-24: no lenient
+## early-return — visible selection and nav stay consistent everywhere).
+func _sync_nav_to_sel() -> void:
+	if _nav == null:
+		return
+	_nav.select(_sel)
+	var landed := _nav.selected_index()
+	if landed >= 0:
+		_sel = landed
+
+
+## PanelNav-driven movement: _sel follows the nav selection (the nav always
+## lands on an enabled row), then the recipe list scrolls and the details
+## update.
+func _on_nav_moved() -> void:
+	if _nav == null:
+		return
+	var idx := _nav.selected_index()
+	if idx < 0:
+		return
+	_sel = idx
+	_update_selection_highlight()
+
+
+## ui_accept on the kitchen's selection: same as a click (Cook rows cook
+## directly — the kitchen has no confirm dialog). The press is consumed
+## here: PanelNav deliberately does not consume ui_accept/ui_cancel.
+func _on_nav_accepted(_index: int) -> void:
+	var vp := get_viewport()
+	if vp != null:
+		vp.set_input_as_handled()
+	activate_selection()
+
+
+## ui_cancel: close the kitchen. Consumed here so the press never falls
+## through to AreaBase's pause action (Esc also maps to pause, which would
+## open the pause menu behind the kitchen).
+func _on_nav_cancelled() -> void:
+	var vp := get_viewport()
+	if vp != null:
+		vp.set_input_as_handled()
+	close()
 
 
 func selected_button() -> Button:
@@ -179,9 +260,14 @@ func activate_selection() -> void:
 
 
 func _update_selection_highlight() -> void:
-	for i in all_buttons().size():
-		var b := all_buttons()[i] as Button
+	var btns := all_buttons()
+	for i in btns.size():
+		var b := btns[i] as Button
 		b.modulate = Color(1.25, 1.25, 1.05) if i == _sel else Color(0.78, 0.78, 0.78)
+	var sel_b := selected_button()
+	if sel_b != null and _recipe_scroll != null and _recipe_list != null and sel_b.get_parent() == _recipe_list:
+		# The real ScrollContainer scrolls the selected row into view.
+		_recipe_scroll.ensure_control_visible(sel_b)
 	_update_details()
 
 
@@ -249,6 +335,7 @@ func refresh() -> void:
 		btn.set_meta("recipe_id", rid)
 		btn.mouse_entered.connect(func() -> void:
 			_sel = btn.get_index()
+			_sync_nav_to_sel()
 			_update_selection_highlight()
 		)
 		_recipe_list.add_child(btn)
@@ -256,6 +343,9 @@ func refresh() -> void:
 	if _empty_label != null:
 		_empty_label.visible = owned == 0  # nothing owned: point at Fumi, not a blank box
 	_sel = clampi(_sel, 0, maxi(0, all_buttons().size() - 1))
+	if _nav != null:
+		_nav.bind(all_buttons())
+		_sync_nav_to_sel()
 	_update_selection_highlight()
 
 
