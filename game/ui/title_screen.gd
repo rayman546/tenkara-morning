@@ -11,8 +11,13 @@ const SAVE_NOTE_TEXT := {
 	"recovered from backup": "Recovered from backup",
 	"save could not be read, starting fresh": "Saved game could not be read \u2014 starting fresh",
 }
-## Fixed width of the save-note label, centered under the 240 px Continue button.
+## Save-note label metrics: fixed width (same as the 240 px buttons, so it can
+## never stick out sideways), tall enough for the wrapped placeholder copy, and
+## a gap that keeps it clear of the button stack. The note sits ABOVE the stack
+## (inside it, the 12 px VBox separation would put it on top of Quit).
 const SAVE_NOTE_WIDTH := 240.0
+const SAVE_NOTE_HEIGHT := 48.0
+const SAVE_NOTE_GAP := 6.0
 
 @onready var _keyart: TextureRect = $TitleKeyArt
 @onready var _logo: TextureRect = $TitleLogo
@@ -145,45 +150,62 @@ func _focus_step(delta: int) -> void:
 	btns[(idx + delta + btns.size()) % btns.size()].grab_focus()
 
 
-## Place the save note centered under the Continue button. Called from
-## _layout_art() (resize) and deferred after _ready(), because the Buttons
-## VBox has not laid out yet when _show_save_note() first runs.
+## Place the save note centered above the topmost visible button — OUTSIDE the
+## button stack: the VBox separation is only 12 px, so anything stacked below
+## Continue lands on the Quit button. Called from _layout_art() (resize) and
+## deferred after _ready(), because the Buttons VBox has not laid out yet when
+## _show_save_note() first runs.
 func _reposition_save_note() -> void:
 	if _save_note_label == null or not is_instance_valid(_save_note_label):
 		return
-	if _continue_btn == null:
+	var btns := _visible_buttons()
+	if btns.is_empty():
 		return
-	var btn := _continue_btn.get_global_rect()
+	var top_btn: Button = btns[0]
+	for b in btns:
+		if b.get_global_rect().position.y < top_btn.get_global_rect().position.y:
+			top_btn = b
+	var r := top_btn.get_global_rect()
 	var origin := get_global_rect().position
-	_save_note_label.size = Vector2(SAVE_NOTE_WIDTH, 28.0)
+	# Autowrap Labels clamp the first size set to a stale min-size cache (the
+	# text was measured near width 0): set the width, refresh the cache, then
+	# set the final rect — the second assignment is the one that sticks.
+	_save_note_label.size = Vector2(SAVE_NOTE_WIDTH, SAVE_NOTE_HEIGHT)
+	_save_note_label.call("update_minimum_size")
+	_save_note_label.size = Vector2(SAVE_NOTE_WIDTH, SAVE_NOTE_HEIGHT)
 	_save_note_label.position = Vector2(
-			btn.position.x - origin.x + (btn.size.x - SAVE_NOTE_WIDTH) * 0.5,
-			btn.position.y - origin.y + btn.size.y + 6.0)
+			r.position.x - origin.x + (r.size.x - SAVE_NOTE_WIDTH) * 0.5,
+			r.position.y - origin.y - SAVE_NOTE_GAP - SAVE_NOTE_HEIGHT)
 
 
-## Surface Save.last_load_note (placeholder copy) under the Continue button
-## when a read took a recovery path. No-op when the note is empty (normal
-## load or a fresh game), when Continue is hidden, or when a note label is
-## already up. Called where Continue visibility is decided (_ready) and again
-## from _continue_game(), whose read() may set a fresh note.
+## Surface Save.last_load_note (placeholder copy) above the button stack when a
+## read took a recovery path. A normal load or a fresh game (empty note) shows
+## no note. Called from _ready(), where Continue visibility is decided — the
+## note on screen is the one _ready()'s read() set (the slot cannot change
+## before Continue is pressed, so _continue_game() does not re-show it).
+## Re-calling updates an existing label in place (never stacks a second one)
+## and removes it when the note becomes empty.
 func _show_save_note() -> void:
 	if _continue_btn == null or not _continue_btn.visible:
-		return
-	if _save_note_label != null and is_instance_valid(_save_note_label):
 		return
 	var note := ""
 	if get_tree() != null and get_tree().root.has_node("Save"):
 		note = str(get_tree().root.get_node("Save").get("last_load_note"))
 	if note == "":
+		if _save_note_label != null and is_instance_valid(_save_note_label):
+			_save_note_label.queue_free()
+			_save_note_label = null
 		return
-	var label := Label.new()
-	label.name = "SaveNote"
-	label.text = str(SAVE_NOTE_TEXT.get(note, note))
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE # never eat clicks near the buttons
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_color_override("font_color", Color(0.97, 0.95, 0.88, 0.9))
-	add_child(label)
-	_save_note_label = label
+	if _save_note_label == null or not is_instance_valid(_save_note_label):
+		var label := Label.new()
+		label.name = "SaveNote"
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE # never eat clicks near the buttons
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_color_override("font_color", Color(0.97, 0.95, 0.88, 0.9))
+		add_child(label)
+		_save_note_label = label
+	_save_note_label.text = str(SAVE_NOTE_TEXT.get(note, note))
 	_reposition_save_note()
 	call_deferred("_reposition_save_note") # the Buttons VBox lays out after _ready()
 
@@ -192,7 +214,6 @@ func _continue_game() -> void:
 	var target_scene := "res://game/scenes/town.tscn"
 	if get_tree().root.has_node("Save") and get_tree().root.has_node("Game"):
 		var data: Dictionary = get_tree().root.get_node("Save").read(0)
-		_show_save_note() # the read above may have set a recovery note
 		if not data.is_empty():
 			get_tree().root.get_node("Game").apply_state(data)
 			target_scene = get_tree().root.get_node("Game").scene_path_for_area(get_tree().root.get_node("Game").current_area_id)

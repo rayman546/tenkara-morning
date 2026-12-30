@@ -38,6 +38,13 @@ func _cleanup() -> void:
 	if _tmp_dir != "" and DirAccess.dir_exists_absolute(_tmp_dir):
 		_rmdir_recursive(_tmp_dir)
 	_tmp_dir = ""
+	# user:// is resolved once and may not follow the XDG switch, so also wipe
+	# the real slot files: this test's writes must leave no leftovers that
+	# break later tests (test_save_slot, test_interiors).
+	for suffix in ["", ".bak", ".tmp"]:
+		var p := ProjectSettings.globalize_path("user://save_0.json" + suffix)
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
 
 
 ## Recursive delete without DirAccess.remove_recursive (not available here).
@@ -294,16 +301,45 @@ func test_future_version_save_is_rejected(t) -> void:
 	_cleanup()
 
 
+## Instantiate the title screen and add it to the root (null when the scene
+## will not load). Callers remove + free it; _ready() runs Save.read(0) and
+## builds the SaveNote label when a recovery note is set.
+func _make_title(t) -> Control:
+	var scene: PackedScene = load("res://game/scenes/title.tscn")
+	if scene == null:
+		t.assert_true(false, "title.tscn must load")
+		return null
+	var title := scene.instantiate() as Control
+	if title == null:
+		t.assert_true(false, "title.tscn must instantiate")
+		return null
+	_root().add_child(title)
+	return title
+
+
+## Settle the engine's real layout for the title (test_ui_fit pattern): nudge
+## the window size so anchored controls re-resolve synchronously, propagate
+## SORT_CHILDREN so the Buttons VBox really sorts, then re-place the note with
+## the settled rects. Afterwards every rect under the title is real.
+func _settle_title(title: Control) -> void:
+	var win := _root() as Window
+	if win == null:
+		return
+	var saved: Vector2i = win.size
+	win.size = saved + Vector2i(1, 1)
+	win.size = saved
+	title.propagate_notification(Container.NOTIFICATION_SORT_CHILDREN)
+	title.call("_reposition_save_note")
+	title.propagate_notification(Container.NOTIFICATION_SORT_CHILDREN)
+
+
 ## Instantiate the title screen and return its SaveNote label text (or a
 ## marker when the label is missing). The note is what the player sees for
 ## Save.last_load_note; the label must not eat clicks (MOUSE_FILTER_IGNORE).
 func _title_note(t) -> String:
-	var scene: PackedScene = load("res://game/scenes/title.tscn")
-	if scene == null:
-		t.assert_true(false, "title.tscn must load")
-		return "<no scene>"
-	var title := scene.instantiate()
-	_root().add_child(title)
+	var title := _make_title(t)
+	if title == null:
+		return "<no title>"
 	var label := title.find_child("SaveNote", true, false) as Label
 	if label == null:
 		t.assert_true(false, "title must show a SaveNote label when a recovery path was taken")
@@ -348,6 +384,142 @@ func test_title_shows_could_not_be_read_note(t) -> void:
 	t.assert_true(bool(save.call("has_save", 0)), "present (corrupt) main: Continue is offered")
 	t.assert_eq(_title_note(t), "Saved game could not be read \u2014 starting fresh",
 			"title shows the could-not-be-read note")
+	_cleanup()
+
+
+## Title flow: the SaveNote rect must never intersect ANY visible button — the
+## button stack's separation is only 12 px, so a note stacked inside it lands
+## on the next button (text-only checks miss that). Also asserts every
+## measured rect is real (settled layout, not stale zero rects).
+func test_title_save_note_never_overlaps_buttons(t) -> void:
+	var save := _save()
+	if save == null:
+		t.assert_true(false, "Save autoload missing")
+		return
+	_switch_to_temp_user_dir()
+	_wipe_slot()
+	_reset_minimal()
+	_write_raw("<<< truncated garbage, no valid backup anywhere >>>")
+	var title := _make_title(t)
+	if title == null:
+		_cleanup()
+		return
+	_settle_title(title)
+	var label := title.find_child("SaveNote", true, false) as Label
+	t.assert_true(label != null, "corrupt save: the SaveNote label exists")
+	if label != null:
+		var lr := label.get_global_rect()
+		t.assert_true(lr.size.x > 0.0 and lr.size.y > 0.0, "SaveNote has a real settled rect")
+		# The wrapped placeholder copy must actually FIT the fixed rect: no
+		# clipped lines and the rect covers the autowrap text minimum.
+		t.assert_true(label.get_line_count() <= label.get_visible_line_count(),
+				"the wrapped note text fits the label rect (no clipped lines)")
+		t.assert_true(lr.size.y >= label.get_minimum_size().y - 0.5,
+				"the label rect covers the wrapped text minimum height")
+		var btns: Array = title.call("_visible_buttons")
+		t.assert_true(btns.size() >= 2, "title shows at least two buttons to overlap against")
+		for raw in btns:
+			var b := raw as Button
+			var br := b.get_global_rect()
+			t.assert_true(br.size.x > 0.0 and br.size.y > 0.0, "button %s has a settled rect" % b.name)
+			t.assert_true(not lr.intersects(br),
+					"SaveNote rect must not intersect the %s button" % b.name)
+	_root().remove_child(title)
+	title.free()
+	_cleanup()
+
+
+## Title flow: a NORMAL save (valid main, no recovery) shows no note at all —
+## the note is only for recovery/fresh-start paths.
+func test_title_normal_save_shows_no_note(t) -> void:
+	var save := _save()
+	if save == null:
+		t.assert_true(false, "Save autoload missing")
+		return
+	_switch_to_temp_user_dir()
+	_wipe_slot()
+	_reset_minimal()
+	save.call("write", 0, {"money": 11})
+	var title := _make_title(t)
+	if title == null:
+		_cleanup()
+		return
+	t.assert_true(title.find_child("SaveNote", true, false) == null,
+			"normal save: no SaveNote label")
+	var cont := title.get_node_or_null("Buttons/ContinueButton") as Button
+	t.assert_true(cont != null and cont.visible, "normal save: Continue is offered")
+	_root().remove_child(title)
+	title.free()
+	_cleanup()
+
+
+## Title flow: a FRESH game (no save file at all) shows no note and hides
+## Continue.
+func test_title_fresh_game_shows_no_note(t) -> void:
+	var save := _save()
+	if save == null:
+		t.assert_true(false, "Save autoload missing")
+		return
+	_switch_to_temp_user_dir()
+	_wipe_slot()
+	_reset_minimal()
+	var title := _make_title(t)
+	if title == null:
+		_cleanup()
+		return
+	t.assert_true(title.find_child("SaveNote", true, false) == null,
+			"fresh game: no SaveNote label")
+	var cont := title.get_node_or_null("Buttons/ContinueButton") as Button
+	t.assert_true(cont != null and not cont.visible, "fresh game: Continue is hidden")
+	_root().remove_child(title)
+	title.free()
+	_cleanup()
+
+
+## Title flow: re-calling _show_save_note() with a changed note UPDATES the
+## existing SaveNote label in place (never stacks a second one) and removes it
+## when the note becomes empty — the path a re-read of the slot takes.
+func test_title_show_save_note_updates_existing_label(t) -> void:
+	var save := _save()
+	if save == null:
+		t.assert_true(false, "Save autoload missing")
+		return
+	_switch_to_temp_user_dir()
+	_wipe_slot()
+	_reset_minimal()
+	_write_raw("<<< truncated garbage, no valid backup anywhere >>>")
+	var title := _make_title(t)
+	if title == null:
+		_cleanup()
+		return
+	var label := title.find_child("SaveNote", true, false) as Label
+	t.assert_true(label != null, "corrupt save: the SaveNote label exists")
+	if label == null:
+		_root().remove_child(title)
+		title.free()
+		_cleanup()
+		return
+	t.assert_eq(str(label.text), "Saved game could not be read \u2014 starting fresh",
+			"setup: the could-not-be-read note is up")
+	# A re-read that recovers from a backup changes the note: the existing
+	# label is updated, not duplicated.
+	save.set("last_load_note", "recovered from backup")
+	title.call("_show_save_note")
+	var labels := title.find_children("SaveNote", "Label", true, false)
+	t.assert_eq(labels.size(), 1, "the note label is updated in place, never stacked")
+	if labels.size() == 1:
+		t.assert_eq(str((labels[0] as Label).text), "Recovered from backup",
+				"the existing label text updates to the new note")
+	# An empty note removes the label (queued: still in the tree this frame).
+	save.set("last_load_note", "")
+	title.call("_show_save_note")
+	var stale := title.find_child("SaveNote", true, false) as Label
+	t.assert_true(title.get("_save_note_label") == null,
+			"an empty note clears the title's note reference")
+	t.assert_true(stale != null and stale.is_queued_for_deletion(),
+			"an empty note removes the SaveNote label")
+	_root().remove_child(title)
+	title.free()
 	_cleanup()
 
 

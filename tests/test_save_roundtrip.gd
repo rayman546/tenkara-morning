@@ -47,6 +47,13 @@ func _cleanup() -> void:
 	if _tmp_dir != "" and DirAccess.dir_exists_absolute(_tmp_dir):
 		_rmdir_recursive(_tmp_dir)
 	_tmp_dir = ""
+	# user:// may not follow the XDG switch (it is resolved once), so also wipe
+	# the real slot's main/.bak/.tmp: this test's writes must leave no leftovers
+	# that break later tests (test_save_slot, test_interiors).
+	for suffix in ["", ".bak", ".tmp"]:
+		var p := ProjectSettings.globalize_path("user://save_0.json" + suffix)
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
 
 
 ## Recursive delete without DirAccess.remove_recursive (not available here).
