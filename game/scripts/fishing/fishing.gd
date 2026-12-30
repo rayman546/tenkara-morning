@@ -1497,6 +1497,10 @@ func resolve_catch(keep: bool) -> void:
 				if get_tree().root.has_node("Ecology"):
 					get_tree().root.get_node("Ecology").keep(area, sp_id)
 			else:
+				# The auto-released fish counts too, so the "Released fish" fact
+				# can mention it in live play.
+				CatchRecords.record_release(FeatureStore.section("records"), sp_id,
+						float(current_catch.get("length_cm", 0.0)))
 				# The message names Ecology when it took the release (stock moves up);
 				# without the Ecology autoload the old neutral wording stays.
 				var ecology_took_release := get_tree().root.has_node("Ecology")
@@ -1504,6 +1508,10 @@ func resolve_catch(keep: bool) -> void:
 					get_tree().root.get_node("Ecology").release(area, sp_id)
 				cr.last_message = ("Creel full — released. The water will thank you." if ecology_took_release else "Creel full — released automatically.")
 		else:
+			# keep=false (or no Creel): a real release — it counts for the
+			# "Released fish" fact in live play.
+			CatchRecords.record_release(FeatureStore.section("records"), sp_id,
+					float(current_catch.get("length_cm", 0.0)))
 			if get_tree() != null and get_tree().root.has_node("Ecology"):
 				get_tree().root.get_node("Ecology").release(area, sp_id)
 			if get_tree() != null and get_tree().root.has_node("Economy") and get_tree().root.has_node("Game"):

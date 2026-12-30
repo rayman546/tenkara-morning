@@ -91,6 +91,14 @@ func test_every_recipe_has_a_description(t) -> void:
 
 ## The inn shows the selected dish's description, plain-word effect and fish.
 func test_inn_details_for_selected_dish(t) -> void:
+	var g := _game()
+	if g == null:
+		t.assert_true(false, "Game autoload missing")
+		return
+	var saved_money := int(g.get("money"))
+	# With Game.money 0 every row is greyed and the nav lands on Close; fund the
+	# purse so the dish row is enabled and move_selection(idx) really parks there.
+	g.set("money", 9999)
 	var p := _make_inn()
 	p.call("open", "unit_dish_detail")
 	var list := _inn_list(p)
@@ -99,6 +107,7 @@ func test_inn_details_for_selected_dish(t) -> void:
 	if idx < 0:
 		p.call("close")
 		_drop(p)
+		g.set("money", saved_money)
 		FeatureStore.clear()
 		return
 	p.call("move_selection", idx)
@@ -107,6 +116,7 @@ func test_inn_details_for_selected_dish(t) -> void:
 	if label == null:
 		p.call("close")
 		_drop(p)
+		g.set("money", saved_money)
 		FeatureStore.clear()
 		return
 	var row := Recipes.recipe_of(DISH)
@@ -118,6 +128,7 @@ func test_inn_details_for_selected_dish(t) -> void:
 			"details carry the fish the dish needs: %s" % label.text)
 	p.call("close")
 	_drop(p)
+	g.set("money", saved_money)
 	FeatureStore.clear()
 
 
