@@ -214,13 +214,15 @@ func test_gear_keyboard_reachable(t) -> void:
 	t.assert_true(all.size() > 0 and (all[all.size() - 1] as Button).has_meta("gear_id"),
 			"gear buttons are in the selection order")
 	panel.call("move_selection", 999)
+	var gid: String = str((panel.call("selected_button") as Button).get_meta("gear_id", ""))
 	panel.call("activate_selection")
 	var cb := _confirm_buy(panel)
 	t.assert_true(cb != null, "the keyboard purchase must ask through the dialog")
 	if cb != null:
 		cb.pressed.emit()
-	t.assert_true((g.get("owned_items") as Array).has(str((panel.call("selected_button") as Button).get_meta("gear_id", ""))),
-			"keyboard activation bought the selected gear")
+	# The bought row becomes Carried/disabled and PanelNav skips it on rebind, so
+	# only assert the purchase is recorded in owned_items.
+	t.assert_true((g.get("owned_items") as Array).has(gid), "keyboard activation recorded the purchase")
 	panel.free()
 	_unguard(snap)
 
