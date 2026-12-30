@@ -18,8 +18,16 @@ const CarryGear := preload("res://game/scripts/features/carry_gear.gd")
 
 const DEFAULT_OWNED: Array[String] = ["rod_bamboo_t1", "line_level_t1", "tippet_4x_t1", "fly_kebari_t1"]
 
+const BACKUP_SLOTS: Array[int] = [0, 1]
+const BACKUP_SUFFIXES: Array[String] = ["", ".bak", ".tmp"]
+
 var _tmp_dir := ""
 var _old_xdg := ""
+## Backups of the real slot files, taken before the first write of the test
+## and restored in _cleanup(): user:// is resolved once at startup and may not
+## follow the XDG switch, so the suite must put whatever it finds in the real
+## folder back — never erase a player's save.
+var _save_backups: Dictionary = {}
 
 
 func _root() -> Node:
@@ -32,9 +40,12 @@ func _autoload(node_name: String) -> Node:
 
 
 ## Point user:// at a throwaway XDG_DATA_HOME (the brief's temp data dir) so
-## the real save slot is never touched: save files land in the real
-## user://save_0.json, just under the temp root.
+## the real save slot is safe: save files land in the real
+## user://save_0.json, just under the temp root. Backs the real slot files up
+## FIRST: whatever lands in the real folder (if user:// ignores the switch)
+## gets restored by _cleanup().
 func _switch_to_temp_user_dir() -> void:
+	_backup_real_saves()
 	_old_xdg = OS.get_environment("XDG_DATA_HOME")
 	_tmp_dir = OS.get_temp_dir().path_join("tenkara_save_rt_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()])
 	DirAccess.make_dir_recursive_absolute(_tmp_dir)
@@ -47,6 +58,36 @@ func _cleanup() -> void:
 	if _tmp_dir != "" and DirAccess.dir_exists_absolute(_tmp_dir):
 		_rmdir_recursive(_tmp_dir)
 	_tmp_dir = ""
+	# user:// may not follow the XDG switch (it is resolved once), so this
+	# test's leftovers may be sitting in the real folder: restore the files
+	# backed up before the test (deleting leftovers, then rewriting the
+	# backups). A blind delete here would erase a player's real save.
+	_restore_real_saves()
+
+
+## Capture the real slot files before the first write of the test.
+func _backup_real_saves() -> void:
+	_save_backups.clear()
+	for s in BACKUP_SLOTS:
+		for suffix in BACKUP_SUFFIXES:
+			var p := "user://save_%d.json%s" % [s, suffix]
+			if FileAccess.file_exists(p):
+				_save_backups[p] = FileAccess.get_file_as_string(p)
+
+
+## Delete the slot leftovers and put the pre-test files back (the
+## test_save_slot.gd pattern): the suite never erases what it found.
+func _restore_real_saves() -> void:
+	for s in BACKUP_SLOTS:
+		for suffix in BACKUP_SUFFIXES:
+			var p := "user://save_%d.json%s" % [s, suffix]
+			if FileAccess.file_exists(p):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	for p in _save_backups.keys():
+		var f := FileAccess.open(str(p), FileAccess.WRITE)
+		if f != null:
+			f.store_string(str(_save_backups[p]))
+			f.close()
 
 
 ## Recursive delete without DirAccess.remove_recursive (not available here).

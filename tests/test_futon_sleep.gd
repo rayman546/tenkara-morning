@@ -16,6 +16,7 @@ const HOUSE_SCENE := "res://game/scenes/player_house.tscn"
 const HOUSE_AREA_JSON := "res://data/areas/player_house.json"
 const FUTON_MODEL := "ph_futon.glb"
 const SAVE_SLOTS: Array[int] = [0, 1]
+const SAVE_SUFFIXES: Array[String] = ["", ".bak", ".tmp"] # Save.write() rotates .bak; leftovers must not leak
 ## A subclass of the real Save autoload that counts write() calls, so
 ## 'autosaves exactly once' is proven by a counter and not just by the slot
 ## existing (a duplicate overwrite of slot 0 would be invisible otherwise).
@@ -66,24 +67,27 @@ func _futon_pos(t) -> Vector3:
 func _backup_and_clear_saves() -> void:
 	_save_backups.clear()
 	for s in SAVE_SLOTS:
-		var p := "user://save_%d.json" % s
-		if FileAccess.file_exists(p):
-			_save_backups[s] = FileAccess.get_file_as_string(p)
+		for suffix in SAVE_SUFFIXES:
+			var p := "user://save_%d.json%s" % [s, suffix]
+			if FileAccess.file_exists(p):
+				_save_backups[p] = FileAccess.get_file_as_string(p)
 	for s in SAVE_SLOTS:
-		var p := "user://save_%d.json" % s
-		if FileAccess.file_exists(p):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+		for suffix in SAVE_SUFFIXES:
+			var p := "user://save_%d.json%s" % [s, suffix]
+			if FileAccess.file_exists(p):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 
 
 func _restore_saves() -> void:
 	for s in SAVE_SLOTS:
-		var p := "user://save_%d.json" % s
-		if FileAccess.file_exists(p):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
-	for s in _save_backups.keys():
-		var f := FileAccess.open("user://save_%d.json" % int(s), FileAccess.WRITE)
+		for suffix in SAVE_SUFFIXES:
+			var p := "user://save_%d.json%s" % [s, suffix]
+			if FileAccess.file_exists(p):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	for p in _save_backups.keys():
+		var f := FileAccess.open(str(p), FileAccess.WRITE)
 		if f != null:
-			f.store_string(str(_save_backups[s]))
+			f.store_string(str(_save_backups[p]))
 			f.close()
 
 

@@ -263,11 +263,14 @@ func test_save_load_in_room2_and_missing_interior_fallback(t) -> void:
 	g.apply_state(migrated)
 	t.assert_eq(g.current_area_id, "town", "apply_state falls back to town")
 	t.assert_true(g.pending_spawn == null, "the cleared angler_pos leaves pending_spawn null")
-	# Slot 0 untouched, slot 1 cleaned up, Game state restored for later tests.
+	# Slot 0 untouched, slot 1 cleaned up (.bak and .tmp included: write()
+	# rotates the last good save to .bak, and a leftover makes has_save(1)
+	# true for later tests such as test_save_slot.gd), Game state restored.
 	t.assert_eq(FileAccess.file_exists(slot0), had_slot0, "the test never writes save slot 0")
-	var ud := DirAccess.open("user://")
-	if ud != null:
-		ud.remove("save_%d.json" % SAVE_SLOT)
+	for suffix in ["", ".bak", ".tmp"]:
+		var slot1 := "user://save_%d.json%s" % [SAVE_SLOT, suffix]
+		if FileAccess.file_exists(slot1):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(slot1))
 	g.money = old_money
 	g.owned_items = old_owned
 	g.current_area_id = "town"
