@@ -1,0 +1,27 @@
+{
+ "id": "nav-wardrobe-fix",
+ "title": "Fix-up: Controller support: wardrobe",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "game/ui/wardrobe_panel.gd",
+  "game/ui/wardrobe_panel.tscn",
+  "tests/test_nav_wardrobe.gd"
+ ],
+ "context": [
+  "game/ui/wardrobe_panel.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- The scroll test (`test_wardrobe_selection_scrolls_into_view`) bypasses the controller path: it calls `move_selection()` directly, so it never proves that a real `ui_down`/`ui_up` joypad press moves the selection and scrolls the list into view. Add a test that rebuilds/overflows the list, sends a single `JOY_BUTTON_DPAD_DOWN` per step with no retry, and asserts the selected row changes and `scroll_vertical > 0`.\n- The second half of that test calls `move_selection(0)` (no actual selection change), so it does not prove scrolling follows a real move; drive it with a real up/down press or a non-zero move instead.\n- Mouse behaviour is not actually unchanged: `mouse_entered` now calls `_sync_nav_to_sel()`, so hovering a disabled/locked row skips the selection to a different enabled row (and can jump to Close). Either preserve the old hover result or explicitly document/test the new disabled-hover behaviour.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nEvery new screen uses FOCUS_NONE buttons, so a controller (and often the keyboard) cannot use it. DESIGN.md: keyboard, mouse AND gamepad from the start. Use game/ui/panel_nav.gd so ui_up/ui_down move a visible selection (scrolling to keep it in view), ui_accept does what a click does (including the confirm dialog) and ui_cancel closes. Test by sending joypad InputEvents, not only keys. Mouse behaviour unchanged.\nPut your tests in tests/test_nav_wardrobe.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.\nController tests: push exactly one joypad event per step and assert that single press did it. Never retry or re-send a press. If a press is swallowed only in full-suite order, find the cause (state left by an earlier test or screen) and fix it.\nThis job is the wardrobe screen only.\ngame/ui/panel_nav.gd now maps joypad A/B to ui_accept/ui_cancel at runtime: test with real InputEventJoypadButton presses; do not edit project.godot.\nTest scrolling with one real JOY_BUTTON_DPAD_DOWN press per step (no direct move_selection calls). Hovering a disabled row must not move the selection elsewhere: keep the old mouse behaviour.",
+ "checks": [
+  "test:test_nav_wardrobe.gd",
+  "test:test_ui_fit.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "panel-nav",
+  "nav-shop-fix-fix-fix",
+  "nav-kitchen-inn-fix"
+ ],
+ "base_branch": "crew/night-1229/nav-wardrobe"
+}
