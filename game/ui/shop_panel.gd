@@ -2,6 +2,21 @@ extends CanvasLayer
 
 const _BusinessesScript := preload("res://game/scripts/features/businesses.gd")
 
+
+## The shop's PanelNav subclass: every selection change (including the ones
+## bind()/select() cause) is reported to the owner so the panel syncs its
+## _sel, scrolls the catalog to keep the row in view and refreshes the
+## preview (game/ui/panel_nav.gd owns ui_up/ui_down/ui_accept/ui_cancel,
+## which already carry the joypad d-pad and stick).
+class _ShopNav extends PanelNav:
+	## The owning shop panel (notified on every selection change).
+	var owner_panel: Node = null
+
+	func _refresh() -> void:
+		super._refresh()
+		if owner_panel != null and is_instance_valid(owner_panel):
+			owner_panel.call("_on_nav_moved")
+
 @onready var _panel: PanelContainer = $ShopBox
 @onready var _coins_label: Label = $ShopBox/VBox/Header/CoinsLabel
 @onready var _creel_label: Label = $ShopBox/VBox/Body/LeftCol/SellRow/CreelLabel
@@ -44,6 +59,12 @@ var _tier_caps: Dictionary = {}
 ## Scaled-down catalog icons (ui_shop review: a 128 px icon overrode the 72 px
 ## row minimum and made every row ~140 px tall, overflowing the 800x600 fit).
 var _row_icons: Dictionary = {}
+## The selection helper (game/ui/panel_nav.gd) bound to all_buttons(): owns
+## the ui_up/ui_down/ui_accept/ui_cancel handling (joypad d-pad + stick ride
+## the built-in actions), so a controller can work the whole shop. Created in
+## _ready under ShopBox; _sel stays the programmatic mirror for keybot and
+## the move_selection()/selected_button()/activate_selection() API.
+var _nav: PanelNav = null
 
 
 ## The Businesses data helper (data/businesses folder-scan records).
@@ -132,6 +153,17 @@ func _ready() -> void:
 	if _panel != null:
 		_box_full = Rect2(_panel.offset_left, _panel.offset_top,
 				_panel.offset_right - _panel.offset_left, _panel.offset_bottom - _panel.offset_top)
+		if _nav == null:
+			_nav = _ShopNav.new()
+			_nav.name = "PanelNav"
+			_nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_nav.owner_panel = self
+			_panel.add_child(_nav)
+			_nav.accepted.connect(_on_nav_accepted)
+			_nav.cancelled.connect(_on_nav_cancelled)
+	if _confirm != null:
+		_confirm.confirmed.connect(_rebind_nav)
+		_confirm.cancelled.connect(_rebind_nav)
 	if get_viewport() != null:
 		get_viewport().size_changed.connect(_fit_box)
 	_fit_box()
@@ -257,6 +289,7 @@ func _update_selection_highlight() -> void:
 		b.modulate = Color(1.25, 1.25, 1.05) if i == _sel else Color(0.78, 0.78, 0.78)
 	var sel_b := selected_button()
 	if sel_b != null and _catalog_scroll != null and _catalog_list != null and sel_b.get_parent() == _catalog_list:
+		# The real ScrollContainer scrolls the selected row into view.
 		_catalog_scroll.ensure_control_visible(sel_b)
 	_update_preview()
 
@@ -267,6 +300,68 @@ func move_selection(delta: int) -> void:
 		_sel = 0
 		return
 	_sel = clampi(_sel + delta, 0, n - 1)
+	_sync_nav_to_sel()
+	_update_selection_highlight()
+
+
+## Push _sel into the PanelNav. PanelNav is the source of truth when it lands
+## on a row (it skips owned/disabled rows), so _sel follows where it lands;
+## with nothing selectable (index -1, e.g. rows unbound behind the dialog)
+## _sel is left alone.
+func _sync_nav_to_sel() -> void:
+	if _nav == null:
+		return
+	_nav.select(_sel)
+	var landed := _nav.selected_index()
+	if landed >= 0:
+		_sel = landed
+
+
+## PanelNav-driven movement: _sel follows the nav selection (the nav always
+## lands on an enabled row), then the catalog scrolls and the preview updates.
+## A nav with no selection (-1: rows unbound, e.g. while the confirm dialog is
+## open) leaves _sel, the highlight and the preview untouched.
+func _on_nav_moved() -> void:
+	if _nav == null:
+		return
+	var idx := _nav.selected_index()
+	if idx < 0:
+		return
+	_sel = idx
+	_update_selection_highlight()
+
+
+## ui_accept on the shop's selection: same as a click (catalog rows ask the
+## confirm dialog first). The press is consumed here: PanelNav deliberately
+## does not consume ui_accept/ui_cancel, and an unconsumed ui_accept would
+## reach the freshly opened confirm dialog in the same event (resolving it
+## immediately).
+func _on_nav_accepted(_index: int) -> void:
+	var vp := get_viewport()
+	if vp != null:
+		vp.set_input_as_handled()
+	if _confirm != null and _confirm.visible:
+		return
+	activate_selection()
+
+
+## ui_cancel: close the shop (close() cancels a visible confirm dialog first).
+## Consumed here so the press never falls through to AreaBase's pause action
+## (Esc also maps to pause, which would open the pause menu behind the shop).
+func _on_nav_cancelled() -> void:
+	var vp := get_viewport()
+	if vp != null:
+		vp.set_input_as_handled()
+	close()
+
+
+## Re-bind the shop's nav rows (the dialog resolved and the shop is again the
+## only keyboard/controller surface).
+func _rebind_nav() -> void:
+	if _nav == null:
+		return
+	_nav.bind(all_buttons())
+	_sync_nav_to_sel()
 	_update_selection_highlight()
 
 
@@ -286,16 +381,19 @@ func activate_selection() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _panel == null or not _panel.visible:
 		return
+	# ui_up/ui_down/ui_accept/ui_cancel ride the PanelNav child (joypad-ready);
+	# the WASD/stick move_up/move_down aliases keep the clamping API here.
 	if event.is_action_pressed("move_up"):
 		move_selection(-1)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("move_down"):
 		move_selection(1)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_accept"):
-		activate_selection()
-		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
+		# Fallback for when PanelNav cannot answer ui_cancel (zero-button
+		# catalog / unbound rows: it returns early): close the shop anyway
+		# (close() cancels a visible confirm dialog first) and consume, so the
+		# press never reaches AreaBase's pause action.
 		close()
 		get_viewport().set_input_as_handled()
 
@@ -365,12 +463,16 @@ func refresh() -> void:
 			var captured_idx := btn_idx
 			btn.mouse_entered.connect(func() -> void:
 				_sel = captured_idx
+				_sync_nav_to_sel()
 				_update_selection_highlight()
 			)
 			btn.pressed.connect(func() -> void: _request_buy(iid))
 			_catalog_list.add_child(btn)
 			btn_idx += 1
 	_sel = clampi(_sel, 0, maxi(0, all_buttons().size() - 1))
+	if _nav != null:
+		_nav.bind(all_buttons())
+		_sync_nav_to_sel()
 	_update_selection_highlight()
 
 
@@ -446,6 +548,12 @@ func _request_buy(item_id: String) -> void:
 				price = int(item.get("price", 0))
 		_confirm.call("ask", "Buy %s for %d coins?" % [item_name, price],
 				_on_buy_pressed.bind(item_id))
+		# While the dialog waits, the shop's nav goes silent (no rows bound):
+		# the dialog resolves ui_accept/ui_cancel itself, and a stray shop
+		# movement must not move the hidden selection out from under it.
+		# bind([]) reports no selection (-1): _on_nav_moved leaves _sel alone.
+		if _nav != null:
+			_nav.bind([])
 		return
 	_on_buy_pressed(item_id)
 

@@ -153,9 +153,15 @@ func tick(dt: float) -> Array[Dictionary]:
 			else:
 				# Creel full: auto-release with a message and keep fishing —
 				# never a stuck state (DESIGN "Creel": applies to idle).
+				# Released idle fish count for the "Released fish" fact.
+				CatchRecords.record_release(FeatureStore.section("records"),
+						str(fish["species_id"]), float(fish["length_cm"]))
 				if get_tree().root.has_node("Ecology"):
 					get_tree().root.get_node("Ecology").release(area_id, str(fish["species_id"]), eco_mul)
 				cr.last_message = "Creel full — released automatically."
 		elif get_tree() != null and get_tree().root.has_node("Ecology"):
+			# Release policy: the idle fish is released, so it counts too.
+			CatchRecords.record_release(FeatureStore.section("records"),
+					str(fish["species_id"]), float(fish["length_cm"]))
 			get_tree().root.get_node("Ecology").release(area_id, str(fish["species_id"]), eco_mul)
 	return produced

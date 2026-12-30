@@ -71,7 +71,11 @@ func test_title_screen_skip_flag_and_continue_visibility(t) -> void:
 		var has_sv: bool = sv.call("has_save", 0)
 		t.assert_eq(cont_btn.visible, has_sv, "ContinueButton visibility must match Save.has_save(0)")
 
-	title.queue_free()
+	# Synchronous free: the frameless runner never processes queue_free, so a
+	# deferred delete would leak the TitleScreen (its _unhandled_input eats the
+	# next screen's first d-pad press) into later tests.
+	st.root.remove_child(title)
+	title.free()
 
 
 func test_camera_pullback_tunables_applied(t) -> void:
