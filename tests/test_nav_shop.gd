@@ -18,24 +18,10 @@ extends RefCounted
 #
 # Every d-pad test pushes each press EXACTLY ONCE and asserts that single press
 # moved the selection — a retry loop would mask a swallowed press. Isolation
-# note: test_art3_ui instances title.tscn and queue_free()s it; the frameless
-# runner never processes the deferred delete, so the TitleScreen leaks into
-# later tests, and its _unhandled_input (which consumes ui_up/ui_down with no
-# visibility guard) eats the shop's first d-pad press in full-suite order.
-# _drop_leaked_title() scrubs that leak before any d-pad push (the clean fix
-# is a synchronous free in test_art3_ui.gd, filed as a NEEDS).
-
-
-## Test isolation: free a leaked TitleScreen (test_art3_ui's queue_free is
-## never processed by the frameless runner). Its _unhandled_input consumes
-## ui_up/ui_down regardless of visibility, so a leftover would eat the first
-## d-pad press this file pushes (suite-order cause of the old "dpad up does
-## nothing" failure the _push_dpad_landed retry was masking).
-func _drop_leaked_title() -> void:
-	var title := _root().get_node_or_null("TitleScreen")
-	if title != null:
-		title.get_parent().remove_child(title)
-		title.free()
+# note: test_art3_ui instances title.tscn; its TitleScreen is freed
+# synchronously there (remove_child+free — queue_free is never processed by
+# the frameless runner), so it cannot leak into these tests and eat the first
+# d-pad press in full-suite order (the old cause of "dpad up does nothing").
 
 
 func _root() -> Node:
@@ -192,7 +178,6 @@ func test_shop_owns_panel_nav(t) -> void:
 ## Each press is pushed exactly once and the assertion proves that single
 ## press moved the selection — no retry can mask a swallowed press.
 func test_joypad_dpad_moves_selection(t) -> void:
-	_drop_leaked_title()
 	var panel := _make_shop(t)
 	if panel == null:
 		return
@@ -245,11 +230,10 @@ func test_joypad_dpad_moves_selection(t) -> void:
 ## proof (no retry), so a dropped or lost post-rebuild selection fails here.
 ## No product change is needed for the rebuild path: the old full-suite
 ## failure ("ui_up after refresh does nothing") was the leaked TitleScreen
-## eating the press (suite-order cause, see _drop_leaked_title), not the
-## rebuild losing the selection — with the leak scrubbed, the single post-
-## rebuild press lands every time.
+## eating the press (suite-order cause, now fixed by the synchronous free in
+## test_art3_ui.gd), not the rebuild losing the selection — with no leak, the
+## single post-rebuild press lands every time.
 func test_selection_survives_rebuild_then_dpad(t) -> void:
-	_drop_leaked_title()
 	var panel := _make_shop(t)
 	if panel == null:
 		return
@@ -403,7 +387,6 @@ func test_unbound_nav_fallback_cancel(t) -> void:
 ## movement does not move the shop selection, and Escape cancels the dialog
 ## (the dialog resolves it itself), keeping the shop open.
 func test_dialog_open_silences_shop_nav(t) -> void:
-	_drop_leaked_title()
 	var panel := _make_shop(t)
 	if panel == null:
 		return
@@ -462,7 +445,6 @@ func test_mouse_hover_still_selects(t) -> void:
 ## (disabled) row must never put _sel there — the selection, the highlight and
 ## the next d-pad move all continue from the row the nav actually landed on.
 func test_selection_skips_owned_row(t) -> void:
-	_drop_leaked_title()
 	var panel := _make_shop(t)
 	if panel == null:
 		return
