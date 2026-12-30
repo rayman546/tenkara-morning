@@ -1,5 +1,5 @@
 extends SceneTree
-## Builds tests/npc/truth_suite.json from the GAME'S OWN fact sheets: every NPC x season x 12 questions.
+## Builds tests/npc/truth_suite.json from the GAME'S OWN fact sheets: every NPC x every season x every question.
 ## forbidden = every fly, fish, insect, gear, lane and area name in the game that is NOT on that sheet,
 ## so any name the model invents fails. Run:
 ##   godot --headless --path . -s tests/npc/build_truth_suite.gd
@@ -16,11 +16,25 @@ const ALIEN_NAMES := [
 	"tuna", "salmon", "pike", "catfish", "bass", "woolly bugger", "royal wulff",
 	"lighthouse", "waterfall", "ocean", "volcano", "unicorn", "electric eel",
 ]
-const SEASONS := ["spring", "autumn"]
-const NPCS := ["old_ranger", "shopkeeper", "fishmonger"]
+const SEASONS := ["spring", "summer", "autumn", "winter"]
 
 func _initialize() -> void:
 	_run.call_deferred()
+
+## Every NPC record in data/npc, sorted by id — the town grows, the suite follows.
+func _npc_ids() -> Array[String]:
+	var out: Array[String] = []
+	var dir := DirAccess.open("res://data/npc")
+	if dir != null:
+		dir.list_dir_begin()
+		var fname := dir.get_next()
+		while fname != "":
+			if not dir.current_is_dir() and fname.ends_with(".json"):
+				out.append(fname.get_basename())
+			fname = dir.get_next()
+		dir.list_dir_end()
+	out.sort()
+	return out
 
 func _all_names() -> Array[String]:
 	var names: Array[String] = []
@@ -116,7 +130,14 @@ func _must_for(q: String, sheet: Dictionary) -> Array[String]:
 		return out
 	if low == "when is the best time to fish?":
 		if not (sheet.get("hatches", []) as Array).is_empty():
-			return ["spring", "autumn", ":00", "hatch"]
+			# The seasons the sheet's own hatch data covers — never hardcoded.
+			var seasons: Array[String] = []
+			for raw in sheet.get("hatches", []):
+				var s := str((raw as Dictionary).get("season", "")).to_lower()
+				if s != "" and not seasons.has(s): seasons.append(s)
+			seasons.append(":00")
+			seasons.append("hatch")
+			return seasons
 		return []
 	if low == "what's your favorite fish?":
 		var pf: Array = sheet.get("personal_facts", [])
@@ -163,6 +184,12 @@ func _must_for(q: String, sheet: Dictionary) -> Array[String]:
 		var b: Dictionary = sheet.get("biggest_any", {})
 		if not b.is_empty():
 			return [str(b.get("name", "")).to_lower(), str(float(b.get("length_cm", 0.0)))]
+		# Zero-catch sheets still answer honestly: anchor on the "No fish
+		# logged yet" fact town sheets carry. Keeper sheets have no journal
+		# fact at all and stay unconstrained.
+		for raw in sheet.get("facts", []):
+			if str(raw).to_lower().contains("no fish logged"):
+				return ["no fish logged", "journal"]
 		return []
 	return []
 
@@ -171,7 +198,7 @@ func _run() -> void:
 	var fs := root.get_node("FactSheet")
 	var names := _all_names()
 	var cases: Array = []
-	for npc_id in NPCS:
+	for npc_id in _npc_ids():
 		for season in SEASONS:
 			clk.season_id = season
 			clk.hour = 6.5

@@ -1,0 +1,38 @@
+{
+	"id": "keeper_night",
+	"name": "Old Sosuke",
+	"character_sprite": "fishmonger",
+	"area_id": "town",
+	"shop_role": "keeper_night",
+	"voice": "af_river",
+	"spawn": [-26.42, 0.308, -29.1],
+	"facing": [0.0, 1.0],
+	"persona": "the quiet, old night fishmonger who keeps a lamp lit after Hana's market shuts; he buys whatever the evening creel holds, weighs it by lamplight, and pays a little under the day price because the night is slow and the road is long.",
+	"greetings": [
+		"The day market is shut. Set your creel on the lamp-lit counter.",
+		"Night fish keep better in the dark. Let me weigh them.",
+		"Come in from the cold. I buy what the evening caught."
+	],
+	"suggested_questions": [
+		"Why do you pay less than Hana?",
+		"When does this counter open?",
+		"Do night fish weigh different?",
+		"Why the night rate?"
+	],
+	"personal_facts": [
+		"Old Sosuke only trades when the day market is shut; his lamp is the tell.",
+		"He pays the night rate — a little under Hana's scale — because the night road is long.",
+		"Old Sosuke says every fish sold under lamplight weighs half an ounce lighter, and charges for the lie."
+	],
+	"relationships": [
+		"Hana is the day fishmonger; Old Sosuke takes the shut counter after she closes and never undersells her by more than the night rate.",
+		"Dot's tackle shop is a lantern's walk away; Old Sosuke buys his line and hooks from her and pays in fish scale."
+	],
+	"week_events": [
+		"Tonight Old Sosuke is trimming the wick of his lamp.",
+		"Tonight Old Sosuke is rearranging the night crates by size.",
+		"Tonight Old Sosuke is polishing the scale he borrowed from Hana.",
+		"Tonight Old Sosuke is counting the night's copper coins twice.",
+		"Tonight Old Sosuke is sweeping the stall porch before the first customer."
+	]
+}

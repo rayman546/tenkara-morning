@@ -11,6 +11,21 @@ extends CanvasLayer
 const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
 const Outfits := preload("res://game/scripts/features/outfits.gd")
 
+
+## The wardrobe's PanelNav subclass: every selection change (including the
+## ones bind()/select() cause) is reported to the owner so the panel syncs its
+## _sel and scrolls the piece list to keep the row in view (game/ui/panel_nav.gd
+## owns ui_up/ui_down/ui_accept/ui_cancel, which already carry the joypad
+## d-pad and stick).
+class _WardrobeNav extends PanelNav:
+	## The owning wardrobe panel (notified on every selection change).
+	var owner_panel: Node = null
+
+	func _refresh() -> void:
+		super._refresh()
+		if owner_panel != null and is_instance_valid(owner_panel):
+			owner_panel.call("_on_nav_moved")
+
 @onready var _panel: PanelContainer = $WardrobeBox
 @onready var _title_label: Label = $WardrobeBox/VBox/Header/TitleLabel
 @onready var _piece_list: VBoxContainer = $WardrobeBox/VBox/PieceScroll/PieceList
@@ -21,12 +36,27 @@ const _EMPTY_LINE := "Nothing to wear yet. Rin's shop sells clothes."
 
 ## Keyboard selection index over the piece buttons (all_buttons()).
 var _sel := 0
+## The selection helper (game/ui/panel_nav.gd) bound to all_buttons(): owns
+## the ui_up/ui_down/ui_accept/ui_cancel handling (joypad d-pad + stick ride
+## the built-in actions, and PanelNav maps joypad A/B at runtime), so a
+## controller can work the whole wardrobe. Created in _ready under WardrobeBox;
+## _sel stays the programmatic mirror for keybot and the
+## move_selection()/selected_button()/activate_selection() API.
+var _nav: PanelNav = null
 
 
 func _ready() -> void:
 	var close_btn := get_node_or_null("WardrobeBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
+	if _panel != null and _nav == null:
+		_nav = _WardrobeNav.new()
+		_nav.name = "PanelNav"
+		_nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_nav.owner_panel = self
+		_panel.add_child(_nav)
+		_nav.accepted.connect(_on_nav_accepted)
+		_nav.cancelled.connect(_on_nav_cancelled)
 	if get_viewport() != null:
 		get_viewport().size_changed.connect(_fit_box)
 	_fit_box()
@@ -58,13 +88,17 @@ func close() -> void:
 		_panel.visible = false
 
 
-## Every piece button in list order: the keyboard selection walks this list.
+## Every button in keyboard order: the piece rows, then Close. The keyboard
+## selection (and the PanelNav) walks this list.
 func all_buttons() -> Array:
 	var out: Array = []
 	if _piece_list != null:
 		for ch in _piece_list.get_children():
 			if ch is Button:
 				out.append(ch)
+	var close_btn := get_node_or_null("WardrobeBox/VBox/Header/CloseButton") as Button
+	if close_btn != null:
+		out.append(close_btn)
 	return out
 
 
@@ -74,7 +108,54 @@ func move_selection(delta: int) -> void:
 		_sel = 0
 		return
 	_sel = clampi(_sel + delta, 0, n - 1)
+	_sync_nav_to_sel()
 	_update_selection_highlight()
+
+
+## Push _sel into the PanelNav and follow its landing: PanelNav always skips
+## disabled rows (unowned / worn), so _sel, the highlight and
+## activate_selection() can never sit on a row the nav is not on.
+func _sync_nav_to_sel() -> void:
+	if _nav == null:
+		return
+	_nav.select(_sel)
+	var landed := _nav.selected_index()
+	if landed >= 0:
+		_sel = landed
+
+
+## PanelNav-driven movement: _sel follows the nav selection (the nav always
+## lands on an enabled row), then the piece list scrolls to keep it in view.
+## A nav with no selection (-1) leaves _sel and the highlight untouched.
+func _on_nav_moved() -> void:
+	if _nav == null:
+		return
+	var idx := _nav.selected_index()
+	if idx < 0:
+		return
+	_sel = idx
+	_update_selection_highlight()
+
+
+## ui_accept on the wardrobe's selection: same as a click (the piece rows
+## equip directly — the wardrobe never buys, so no confirm dialog). The press
+## is consumed here: PanelNav deliberately does not consume ui_accept/ui_cancel,
+## and an unconsumed ui_accept would keep travelling to other surfaces.
+func _on_nav_accepted(_index: int) -> void:
+	var vp := get_viewport()
+	if vp != null:
+		vp.set_input_as_handled()
+	activate_selection()
+
+
+## ui_cancel: close the wardrobe. Consumed here so the press never falls
+## through to AreaBase's pause action (Esc also maps to pause, which would
+## open the pause menu behind the wardrobe).
+func _on_nav_cancelled() -> void:
+	var vp := get_viewport()
+	if vp != null:
+		vp.set_input_as_handled()
+	close()
 
 
 func selected_button() -> Button:
@@ -134,13 +215,22 @@ func refresh() -> void:
 		btn.disabled = is_worn or not is_owned
 		var captured_idx := idx
 		btn.mouse_entered.connect(func() -> void:
+			# Old mouse behaviour: hovering lands the selection on the entered
+			# row — even a locked/worn row keeps the highlight where the mouse
+			# is (the nav must NOT skip it to another enabled row).
 			_sel = captured_idx
 			_update_selection_highlight()
+			if not btn.disabled:
+				# Enabled rows: keep PanelNav in sync (select() cannot skip here).
+				_sync_nav_to_sel()
 		)
 		btn.pressed.connect(_on_piece_pressed.bind(pid))
 		_piece_list.add_child(btn)
 		idx += 1
 	_sel = clampi(_sel, 0, maxi(0, all_buttons().size() - 1))
+	if _nav != null:
+		_nav.bind(all_buttons())
+		_sync_nav_to_sel()
 	_update_selection_highlight()
 	if owned.is_empty():
 		_set_msg(_EMPTY_LINE)

@@ -157,19 +157,36 @@ func test_real_button_and_input_events(t) -> void:
 		cb.pressed.emit()
 	t.assert_true(Recipes.is_known(FeatureStore.section("unit_ui_path"), DISH),
 			"real button press bought the dish")
-	# Walk the keyboard selection: park one row above %s, then move down onto it.
+	# Walk the keyboard selection around the just-bought (now disabled) row:
+	# nav-consistent movement never parks on a disabled row, so move_down from
+	# the row above lands on the next ENABLED row (Nametake Miso Soup), move_up
+	# snaps back over the disabled row onto the same row, and ui_accept buys it.
 	var idx := 0
 	for i in _recipe_list(p).get_child_count():
 		if str((_recipe_list(p).get_child(i) as Button).get_meta("recipe_id")) == DISH:
 			idx = i
 			break
-	var above := _recipe_list(p).get_child(idx - 1) as Button
+	var expect_idx := -1
+	for i in range(idx + 1, _recipe_list(p).get_child_count()):
+		var below := _recipe_list(p).get_child(i) as Button
+		if below != null and not below.disabled:
+			expect_idx = i
+			break
+	t.assert_true(expect_idx >= 0, "there must be an enabled row below the bought dish")
+	if expect_idx < 0:
+		p.call("close")
+		_drop(p)
+		g.set("money", saved_money)
+		FeatureStore.clear()
+		return
+	var expect_btn := _recipe_list(p).get_child(expect_idx) as Button
 	p.call("move_selection", idx - 1)
 	_dispatch(p, "move_down")
-	t.assert_eq((p.call("selected_button") as Button).text, _dish_button(p, DISH).text,
-			"move_down selected the dish below %s" % above.text)
+	t.assert_eq((p.call("selected_button") as Button).text, expect_btn.text,
+			"move_down must skip the disabled bought row onto the next enabled row")
 	_dispatch(p, "move_up")
-	t.assert_eq((p.call("selected_button") as Button).text, above.text, "move_up returned")
+	t.assert_eq((p.call("selected_button") as Button).text, expect_btn.text,
+			"move_up must not park on the disabled bought row")
 	# ui_accept buys the selected dish: unbuy it through the store first.
 	FeatureStore.section("unit_ui_path").erase("recipes_known")
 	g.set("money", 900)
@@ -179,7 +196,7 @@ func test_real_button_and_input_events(t) -> void:
 	if cb2 != null:
 		cb2.pressed.emit()
 	t.assert_true(Recipes.is_known(FeatureStore.section("unit_ui_path"),
-			str((_recipe_list(p).get_child(idx - 1) as Button).get_meta("recipe_id"))),
+			str(expect_btn.get_meta("recipe_id"))),
 			"ui_accept bought the selected dish")
 	p.call("close")
 	_drop(p)

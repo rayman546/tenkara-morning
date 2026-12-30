@@ -1,0 +1,14 @@
+{
+	"version": 2,
+	"world_seed": 12345,
+	"money": 320,
+	"owned_items": ["rod_bamboo_t1", "line_level_t1", "tippet_4x_t1", "fly_kebari_t1"],
+	"loadouts": [
+		{"rod_id": "rod_bamboo_t1", "line_id": "line_level_t1", "tippet_id": "tippet_4x_t1", "fly_or_bait_id": "fly_kebari_t1"}
+	],
+	"active_loadout_index": 0,
+	"journal": {},
+	"populations": {},
+	"clock": {"hour": 7.0, "day": 2, "season_index": 0, "season_id": "spring"},
+	"area_id": "town"
+}
