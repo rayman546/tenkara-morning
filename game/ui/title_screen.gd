@@ -5,6 +5,20 @@ const LOGO_SIZE := Vector2(429.0, 116.0)
 const LOGO_ROD_TIP := Vector2(66.0, 0.0)
 const LOGO_FLY_POS := Vector2(362.0, 56.0)
 
+## Placeholder player-facing copy for Save.last_load_note (final text is
+## Topher's; the machine-readable reasons live in game/scripts/save.gd).
+const SAVE_NOTE_TEXT := {
+	"recovered from backup": "Recovered from backup",
+	"save could not be read, starting fresh": "Saved game could not be read \u2014 starting fresh",
+}
+## Save-note label metrics: fixed width (same as the 240 px buttons, so it can
+## never stick out sideways), tall enough for the wrapped placeholder copy, and
+## a gap that keeps it clear of the button stack. The note sits ABOVE the stack
+## (inside it, the 12 px VBox separation would put it on top of Quit).
+const SAVE_NOTE_WIDTH := 240.0
+const SAVE_NOTE_HEIGHT := 48.0
+const SAVE_NOTE_GAP := 6.0
+
 @onready var _keyart: TextureRect = $TitleKeyArt
 @onready var _logo: TextureRect = $TitleLogo
 @onready var _line_overlay: Control = $TitleLogo/LogoLineOverlay
@@ -14,6 +28,12 @@ const LOGO_FLY_POS := Vector2(362.0, 56.0)
 
 var _logo_scale: int = 2
 var _sway_t: float = 0.0
+var _save_note_label: Label = null
+## The save state _ready() read (empty until then). Continue reuses it instead
+## of reading again: the slot cannot change while the title is up, and a second
+## read() would set a last_load_note that _show_save_note() never shows before
+## the scene switch.
+var _ready_data: Dictionary = {}
 
 
 static func should_skip_title(env_val: String, args: PackedStringArray) -> bool:
@@ -31,6 +51,10 @@ func _ready() -> void:
 	if _continue_btn != null:
 		var has_sv := false
 		if get_tree() != null and get_tree().root.has_node("Save"):
+			# read() fills last_load_note (has_save() alone does not), so the
+			# placeholder below can say which recovery path was taken. The
+			# loaded state is kept for Continue (see _ready_data).
+			_ready_data = get_tree().root.get_node("Save").call("read", 0)
 			has_sv = bool(get_tree().root.get_node("Save").call("has_save", 0))
 		_continue_btn.visible = has_sv
 		_continue_btn.pressed.connect(_continue_game)
@@ -41,6 +65,8 @@ func _ready() -> void:
 		_continue_btn.grab_focus()
 	elif _new_btn != null:
 		_new_btn.grab_focus()
+
+	_show_save_note()
 
 	if _line_overlay != null:
 		_line_overlay.draw.connect(_draw_logo_line)
@@ -67,6 +93,7 @@ func _layout_art() -> void:
 		_logo.position = Vector2(floorf((vp.x - lg_sz.x) * 0.5), floorf(vp.y * 0.06))
 	if _line_overlay != null:
 		_line_overlay.queue_redraw()
+	_reposition_save_note()
 
 
 func _process(delta: float) -> void:
@@ -129,13 +156,74 @@ func _focus_step(delta: int) -> void:
 	btns[(idx + delta + btns.size()) % btns.size()].grab_focus()
 
 
+## Place the save note centered above the topmost visible button — OUTSIDE the
+## button stack: the VBox separation is only 12 px, so anything stacked below
+## Continue lands on the Quit button. Called from _layout_art() (resize) and
+## deferred after _ready(), because the Buttons VBox has not laid out yet when
+## _show_save_note() first runs.
+func _reposition_save_note() -> void:
+	if _save_note_label == null or not is_instance_valid(_save_note_label):
+		return
+	var btns := _visible_buttons()
+	if btns.is_empty():
+		return
+	var top_btn: Button = btns[0]
+	for b in btns:
+		if b.get_global_rect().position.y < top_btn.get_global_rect().position.y:
+			top_btn = b
+	var r := top_btn.get_global_rect()
+	var origin := get_global_rect().position
+	# Autowrap Labels clamp the first size set to a stale min-size cache (the
+	# text was measured near width 0): set the width, refresh the cache, then
+	# set the final rect — the second assignment is the one that sticks.
+	_save_note_label.size = Vector2(SAVE_NOTE_WIDTH, SAVE_NOTE_HEIGHT)
+	_save_note_label.call("update_minimum_size")
+	_save_note_label.size = Vector2(SAVE_NOTE_WIDTH, SAVE_NOTE_HEIGHT)
+	_save_note_label.position = Vector2(
+			r.position.x - origin.x + (r.size.x - SAVE_NOTE_WIDTH) * 0.5,
+			r.position.y - origin.y - SAVE_NOTE_GAP - SAVE_NOTE_HEIGHT)
+
+
+## Surface Save.last_load_note (placeholder copy) above the button stack when a
+## read took a recovery path. A normal load or a fresh game (empty note) shows
+## no note. Called from _ready(), where Continue visibility is decided — the
+## note on screen is the one _ready()'s read() set (the slot cannot change
+## before Continue is pressed, so _continue_game() does not re-show it).
+## Re-calling updates an existing label in place (never stacks a second one)
+## and removes it when the note becomes empty.
+func _show_save_note() -> void:
+	if _continue_btn == null or not _continue_btn.visible:
+		return
+	var note := ""
+	if get_tree() != null and get_tree().root.has_node("Save"):
+		note = str(get_tree().root.get_node("Save").get("last_load_note"))
+	if note == "":
+		if _save_note_label != null and is_instance_valid(_save_note_label):
+			_save_note_label.queue_free()
+			_save_note_label = null
+		return
+	if _save_note_label == null or not is_instance_valid(_save_note_label):
+		var label := Label.new()
+		label.name = "SaveNote"
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE # never eat clicks near the buttons
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_color_override("font_color", Color(0.97, 0.95, 0.88, 0.9))
+		add_child(label)
+		_save_note_label = label
+	_save_note_label.text = str(SAVE_NOTE_TEXT.get(note, note))
+	_reposition_save_note()
+	call_deferred("_reposition_save_note") # the Buttons VBox lays out after _ready()
+
+
 func _continue_game() -> void:
 	var target_scene := "res://game/scenes/town.tscn"
-	if get_tree().root.has_node("Save") and get_tree().root.has_node("Game"):
-		var data: Dictionary = get_tree().root.get_node("Save").read(0)
-		if not data.is_empty():
-			get_tree().root.get_node("Game").apply_state(data)
-			target_scene = get_tree().root.get_node("Game").scene_path_for_area(get_tree().root.get_node("Game").current_area_id)
+	# Reuse the state _ready() read and whose recovery note _show_save_note()
+	# already surfaced: a second read() here would only set a fresh
+	# last_load_note that nothing shows before the scene switch.
+	if not _ready_data.is_empty() and get_tree().root.has_node("Game"):
+		get_tree().root.get_node("Game").apply_state(_ready_data)
+		target_scene = get_tree().root.get_node("Game").scene_path_for_area(get_tree().root.get_node("Game").current_area_id)
 	_start_new_game(target_scene)
 
 

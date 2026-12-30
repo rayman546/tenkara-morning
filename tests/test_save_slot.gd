@@ -1,10 +1,13 @@
 extends RefCounted
 # Save-slot contract: pause-menu Save must land in the slot the title Continue
 # reads (slot 0), and area travel must autosave. Tests run against real
-# user:// save files: back up save_0/save_1, remove them, restore at the end.
+# user:// save files: back up save_0/save_1 (main + .bak + .tmp — Save.write()
+# rotates the last good save to .bak, and a leftover .bak makes has_save() true
+# for later tests), remove them, restore at the end.
 
 
 const SLOTS: Array[int] = [0, 1]
+const SUFFIXES: Array[String] = ["", ".bak", ".tmp"]
 
 
 var _backups: Dictionary = {}
@@ -26,25 +29,27 @@ func _slot_path(slot: int) -> String:
 func _backup_and_clear() -> void:
 	_backups.clear()
 	for s in SLOTS:
-		var p := _slot_path(s)
-		if FileAccess.file_exists(p):
-			_backups[s] = FileAccess.get_file_as_string(p)
+		for suffix in SUFFIXES:
+			var p := _slot_path(s) + suffix
+			if FileAccess.file_exists(p):
+				_backups[p] = FileAccess.get_file_as_string(p)
 	_remove_slots()
 
 
 func _remove_slots() -> void:
 	for s in SLOTS:
-		var p := _slot_path(s)
-		if FileAccess.file_exists(p):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+		for suffix in SUFFIXES:
+			var p := _slot_path(s) + suffix
+			if FileAccess.file_exists(p):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 
 
 func _restore_slots() -> void:
 	_remove_slots()
-	for s in _backups.keys():
-		var f := FileAccess.open(_slot_path(int(s)), FileAccess.WRITE)
+	for p in _backups.keys():
+		var f := FileAccess.open(str(p), FileAccess.WRITE)
 		if f != null:
-			f.store_string(str(_backups[s]))
+			f.store_string(str(_backups[p]))
 			f.close()
 
 

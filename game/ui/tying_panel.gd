@@ -21,19 +21,74 @@ const EMPTY_HINT := "Press E beside water to net insects or flip rocks."
 @onready var _recipe_list: VBoxContainer = $TyingBox/VBox/RecipeScroll/RecipeList
 @onready var _msg_label: Label = $TyingBox/VBox/MessageLabel
 
-## Keyboard selection index into all_buttons().
+## The selection index into all_buttons() — the ONE selection model: _sel IS
+## the nav's selection (they are never out of step), the highlight follows it
+## and accept acts on it. A selection may rest on a greyed (unaffordable) row:
+## landing reports what the row lacks, so keyboard and controller both reach a
+## short recipe and see its shortfall.
 var _sel := 0
+## The selection helper (game/ui/panel_nav.gd): controller/keyboard nav.
+var _nav: PanelNav = null
+## True while refresh() rebinds the nav: _on_nav_moved() must not clobber the
+## landing that bind() + the reconciliation select() are about to settle, nor
+## the tie/donation message refresh() must keep.
+var _rebinding := false
 ## Scene rect of TyingBox (full size); _fit_panel() clamps it to the window.
 var _box_full := Rect2()
 ## Placeholder name lookups (id -> name), built once from the data files.
 var _insect_names := {}
 var _fly_names := {}
 
+## The tying bench's PanelNav subclass: every selection change (including the
+## ones bind()/select() cause) is reported to the owner so the panel syncs its
+## _sel and scrolls the recipe list to keep the row in view (game/ui/panel_nav.gd
+## owns ui_up/ui_down/ui_accept/ui_cancel, which already carry the joypad
+## d-pad and stick; PanelNav maps joypad A/B at runtime).
+class _TyingNav extends PanelNav:
+	## The owning tying panel (notified on every selection change).
+	var owner_panel: Node = null
+
+	func _refresh() -> void:
+		super._refresh()
+		if owner_panel != null and is_instance_valid(owner_panel):
+			owner_panel.call("_on_nav_moved")
+
+	## One selection model: the bench lets the selection rest on a greyed
+	## (unaffordable) row, so the nav must NOT skip disabled rows — select()
+	## lands on the requested row and _step() moves one row at a time. The
+	## controller therefore starts from the highlighted row and can walk onto
+	## a short recipe (landing reports its shortfall).
+	func select(index: int) -> void:
+		if _rows.is_empty():
+			_index = -1
+			return
+		_set_index(wrapi(index, 0, _rows.size()))
+
+	func _step(dir: int) -> void:
+		if _rows.is_empty():
+			return
+		if _index < 0:
+			select(0)
+			return
+		_set_index(wrapi(_index + dir, 0, _rows.size()))
+
 
 func _ready() -> void:
 	var close_btn := get_node_or_null("TyingBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
+	if _panel != null and _nav == null:
+		_nav = _TyingNav.new()
+		_nav.name = "PanelNav"
+		_nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_nav.owner_panel = self
+		# Under the box: a hidden box silences the nav (is_visible_in_tree),
+		# so a closed bench never swallows joypad/key input (wardrobe idiom).
+		_panel.add_child(_nav)
+		# ui_accept is NOT taken from the nav: the panel's own _unhandled_input
+		# resolves it for keyboard and joypad A alike (one place, no
+		# delivery-order bookkeeping). ui_cancel stays on the nav.
+		_nav.cancelled.connect(_on_nav_cancelled)
 	if _panel != null:
 		_box_full = Rect2(_panel.offset_left, _panel.offset_top,
 				_panel.offset_right - _panel.offset_left,
@@ -130,16 +185,6 @@ func _short_report(fly_id: String) -> String:
 	return "Not enough insects for %s." % name
 
 
-## Report the selected row when it is a disabled fly row, so the shortfall is
-## never hidden behind a grey button (reachable via keyboard move / Enter).
-func _show_selection_report() -> void:
-	var b := selected_button()
-	if b != null and b.disabled:
-		var fly_id := str(b.get_meta("fly_id", ""))
-		if fly_id != "":
-			_set_msg(_short_report(fly_id))
-
-
 ## One fly row: tie it through fly_tying over the live section. An owned fly is
 ## reported and left alone; a short recipe is refused naming what it lacks; a
 ## success consumes the insects and adds the fly to Game.owned_items.
@@ -154,7 +199,7 @@ func tie_fly(fly_id: String) -> void:
 		return
 	var res := FlyTying.tie(_state(), fly_id)
 	if not bool(res.get("ok", false)):
-		_set_msg(_short_report(fly_id))  # safety net; selection already shows it
+		_set_msg(_short_report(fly_id))  # safety net; the row is enabled, so a refusal here is unexpected
 		return
 	var owned := g.get("owned_items") as Array
 	if not owned.has(fly_id):
@@ -176,14 +221,89 @@ func all_buttons() -> Array:
 	return out
 
 
+## Keyboard walk: _sel steps one row at a time and may rest on a greyed row —
+## a short recipe must be reachable so the status line can name what it lacks.
+## The step goes through the nav (the one selection): _on_nav_moved syncs
+## _sel, the highlight, the scroll and the landing report.
 func move_selection(delta: int) -> void:
 	var n: int = all_buttons().size()
 	if n == 0:
 		_sel = 0
 		return
-	_sel = clampi(_sel + delta, 0, n - 1)
+	var target := clampi(_sel + delta, 0, n - 1)
+	if _nav != null:
+		_nav.select(target)
+		return
+	_sel = target
 	_update_selection_highlight()
-	_show_selection_report()
+	_sync_scroll()
+	_report_selection()
+
+
+## Push _sel into the nav and follow its landing (the hover path): with the
+## no-skip override the landing is _sel's own row, so the two stay in step.
+func _sync_nav_to_sel() -> void:
+	if _nav == null:
+		return
+	_nav.select(_sel)
+	var landed := _nav.selected_index()
+	if landed >= 0:
+		_sel = landed
+
+
+## Status line for the selected row: a greyed fly row names what it lacks (the
+## playtest fix — the shortfall is reachable by keyboard/controller selection),
+## any other landing clears the line so a stale report does not linger.
+func _report_selection() -> void:
+	var b := selected_button()
+	if b == null:
+		return
+	var fly_id := str(b.get_meta("fly_id", ""))
+	if fly_id != "" and not FlyTying.can_tie(_state(), fly_id):
+		_set_msg(_short_report(fly_id))
+	else:
+		_set_msg("")
+
+
+## Every selection landing (keyboard walk, joypad d-pad, hover — they all ride
+## the nav): _sel follows the nav (the one selection), the highlight and the
+## recipe scroll keep up, and the landing reports the row — a greyed fly row
+## names what it lacks. Suppressed while refresh() rebinds, so the tie/donation
+## message just written is never clobbered.
+func _on_nav_moved() -> void:
+	if _rebinding or _nav == null:
+		return
+	var idx := _nav.selected_index()
+	if idx < 0:
+		return
+	_sel = idx
+	_update_selection_highlight()
+	_sync_scroll()
+	_report_selection()
+
+
+## ui_cancel: close the bench, consuming the press so it never falls through
+## to the area behind the panel (wardrobe idiom).
+func _on_nav_cancelled() -> void:
+	var vp := get_viewport()
+	if vp != null:
+		vp.set_input_as_handled()
+	close()
+
+
+## Keep the SELECTED row (_sel — the visible selection) scrolled into view
+## inside the recipe scroll. Only the fly rows live in the scroll (Close sits
+## in the header): scrolling to Close would fail its ancestor check, so those
+## rows are skipped.
+func _sync_scroll() -> void:
+	if _recipe_list == null:
+		return
+	var sel := selected_button()
+	if sel == null or sel.get_parent() != _recipe_list:
+		return
+	var sc := _recipe_list.get_parent() as ScrollContainer
+	if sc != null:
+		sc.ensure_control_visible(sel)
 
 
 func selected_button() -> Button:
@@ -194,11 +314,16 @@ func selected_button() -> Button:
 
 
 func activate_selection() -> void:
+	# One selection model: accept acts on the visible selection (_sel). A greyed
+	# fly row cannot be pressed (disabled), so accept reports what it lacks
+	# instead — the same shortfall the status line shows when the row is walked
+	# onto. Any other row does what a click does.
 	var b := selected_button()
 	if b == null:
 		return
-	if b.disabled:
-		_show_selection_report()  # grey row: report why instead of a silent no-op
+	var fly_id := str(b.get_meta("fly_id", ""))
+	if fly_id != "" and not FlyTying.can_tie(_state(), fly_id):
+		_set_msg(_short_report(fly_id))
 		return
 	b.pressed.emit()
 
@@ -219,7 +344,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		move_selection(1)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_accept"):
+		# The ONE place accept resolves — for keyboard Enter and joypad A alike
+		# (both ride ui_accept; the nav's accepted signal is not connected): do
+		# what a click does on the selected row and consume, so the press never
+		# travels to surfaces behind the panel.
+		var vp := get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
 		activate_selection()
+	elif event.is_action_pressed("ui_cancel"):
+		# Fallback for when PanelNav cannot answer ui_cancel (zero bound rows —
+		# it returns early before ui_cancel): close the bench anyway (shop
+		# idiom) and consume, so the press never reaches AreaBase's pause.
+		close()
 		get_viewport().set_input_as_handled()
 
 
@@ -266,12 +403,26 @@ func refresh() -> void:
 		btn.pressed.connect(tie_fly.bind(fly_id))
 		btn.mouse_entered.connect(func() -> void:
 			_sel = btn.get_index()
+			# One selection model: the hover rides the same nav selection —
+			# _sync_nav_to_sel lands the nav on the hovered row (greyed rows
+			# included) and _on_nav_moved keeps _sel, the highlight and the
+			# scroll in step, reporting the row's shortfall.
+			_sync_nav_to_sel()
 			_update_selection_highlight()
-			_show_selection_report()
 		)
 		_recipe_list.add_child(btn)
 	_sel = clampi(_sel, 0, maxi(0, all_buttons().size() - 1))
-	_update_selection_highlight()
+	if _nav != null:
+		_rebinding = true
+		_nav.bind(all_buttons())
+		# One selection model: reconcile the nav onto _sel (the highlight and
+		# what accept acts on) — bind() keeps the last row across rebuilds,
+		# open() resets to row 0. Suppressed, so the tie/donation message
+		# refresh() must keep survives the rebind.
+		_nav.select(_sel)
+		_rebinding = false
+		_update_selection_highlight()
+	_sync_scroll()
 
 
 ## Panel stays inside the viewport, centred at its scene size capped to the

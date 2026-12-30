@@ -23,8 +23,12 @@ const _CONFIRM_SCENE := "res://game/ui/confirm_dialog.tscn"
 
 ## The business record this panel was opened with ({} when opened bare).
 var _biz: Dictionary = {}
-## Selected pet button index in _pet_list (keyboard selection).
-var _sel: int = 0
+## The pet row Pick/Rename target when the nav selection sits on those action
+## buttons themselves: the last row the player pressed or hovered.
+var _pet_idx := 0
+## The selection helper (game/ui/panel_nav.gd): owns the pet rows and their
+## highlight; parented hidden (silent, freed with the panel).
+var _nav: PanelNav = null
 ## The confirm dialog built in _ready() (null in a bare harness that cannot
 ## load the scene: the direct buy path then runs, so no caller gets stuck).
 var _confirm: PanelContainer = null
@@ -67,6 +71,9 @@ func _npc_of(npc_id: String) -> Dictionary:
 
 
 func _ready() -> void:
+	_nav = PanelNav.new()
+	_nav.visible = false  # silent: the panel drives it; freed with the panel
+	add_child(_nav)
 	var close_btn := get_node_or_null("PetBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
@@ -78,8 +85,10 @@ func _ready() -> void:
 			add_child(_confirm)
 	if _pick_btn != null:
 		_pick_btn.pressed.connect(_on_pick_pressed)
+		_pick_btn.mouse_entered.connect(_select_nav_row.bind(_pick_btn))
 	if _rename_btn != null:
 		_rename_btn.pressed.connect(_on_rename_pressed)
+		_rename_btn.mouse_entered.connect(_select_nav_row.bind(_rename_btn))
 	if get_viewport() != null:
 		get_viewport().size_changed.connect(_fit_box)
 	_fit_box()
@@ -139,12 +148,36 @@ func refresh() -> void:
 		btn.set_meta("pet_id", pet_id)
 		var captured_idx := _pet_list.get_child_count()
 		btn.mouse_entered.connect(func() -> void:
-			_sel = captured_idx
-			_update_highlight())
+			_nav.select(captured_idx)
+			_pet_idx = captured_idx
+			_scroll_selection())
 		btn.pressed.connect(func() -> void: _on_row_pressed(pet_id))
 		_pet_list.add_child(btn)
-	_sel = clampi(_sel, 0, maxi(0, _pet_list.get_child_count() - 1))
-	_update_highlight()
+	_nav.bind(_nav_rows())
+	_scroll_selection()
+
+
+## The nav row list: every pet row followed by Pick and Rename, so the
+## controller can reach the action buttons too (they are FOCUS_NONE like the
+## rows and ride the same ui_up/ui_down/ui_accept path).
+func _nav_rows() -> Array:
+	var out: Array = []
+	for ch in _pet_list.get_children():
+		if ch is Button:
+			out.append(ch)
+	if _pick_btn != null:
+		out.append(_pick_btn)
+	if _rename_btn != null:
+		out.append(_rename_btn)
+	return out
+
+
+## Mouse hover on Pick/Rename moves the nav selection onto that button.
+func _select_nav_row(btn: Button) -> void:
+	var i := _nav_rows().find(btn)
+	if i >= 0:
+		_nav.select(i)
+		_scroll_selection()
 
 
 ## Display name: the caller's override, else the data name.
@@ -158,42 +191,57 @@ func _display_name(state: Dictionary, pet_id: String) -> String:
 
 
 func _selected_pet_id() -> String:
-	if _pet_list == null or _pet_list.get_child_count() == 0:
-		return ""
-	var btn := _pet_list.get_child(clampi(_sel, 0, _pet_list.get_child_count() - 1)) as Button
-	return str(btn.get_meta("pet_id", "")) if btn != null else ""
+	var btn := _nav.selected()
+	if btn != null and _pet_list != null and btn.get_parent() == _pet_list:
+		return str(btn.get_meta("pet_id", ""))
+	# The selection sits on Pick/Rename: act on the last pressed/hovered row.
+	if _pet_list != null and _pet_list.get_child_count() > 0:
+		var i: int = clampi(_pet_idx, 0, _pet_list.get_child_count() - 1)
+		var fb := _pet_list.get_child(i) as Button
+		if fb != null:
+			return str(fb.get_meta("pet_id", ""))
+	return ""
 
 
-## Keyboard/mouse selection highlight (brighter = selected).
-func _update_highlight() -> void:
-	for i in _pet_list.get_child_count():
-		var btn := _pet_list.get_child(i) as Button
-		if btn != null:
-			btn.modulate = Color(1.25, 1.25, 1.05) if i == _sel else Color(0.78, 0.78, 0.78)
+## Keep the selected row in view inside the pet scroll.
+func _scroll_selection() -> void:
+	var b := _nav.selected()
+	if b == null or _pet_list == null or b.get_parent() != _pet_list:
+		return
+	var scroll := _pet_list.get_parent() as ScrollContainer
+	if scroll != null:
+		scroll.ensure_control_visible(b)
 
 
 func move_selection(delta: int) -> void:
-	var n: int = _pet_list.get_child_count()
-	_sel = clampi(_sel + delta, 0, maxi(0, n - 1))
-	_update_highlight()
+	if delta != 0:
+		var steps: int = absi(delta)
+		for i in steps:
+			if delta > 0:
+				_nav.move_down()
+			else:
+				_nav.move_up()
+	elif _nav.selected_index() < 0:
+		_nav.select(0)
+	_scroll_selection()
 
 
 func activate_selection() -> void:
-	if _pet_list.get_child_count() == 0:
-		return
-	var btn := _pet_list.get_child(clampi(_sel, 0, _pet_list.get_child_count() - 1)) as Button
-	if btn != null and not btn.disabled:
-		btn.pressed.emit()
+	var b := _nav.selected()
+	if b != null and not b.disabled:
+		b.pressed.emit()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _panel == null or not _panel.visible:
 		return
-	if event.is_action_pressed("move_up"):
-		move_selection(-1)
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("move_down"):
+	if _confirm != null and _confirm.visible:
+		return  # the open dialog owns ui_accept / ui_cancel / move
+	if event.is_action_pressed("ui_down") or event.is_action_pressed("move_down"):
 		move_selection(1)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_up") or event.is_action_pressed("move_up"):
+		move_selection(-1)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_accept"):
 		activate_selection()
@@ -208,8 +256,9 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_row_pressed(pet_id: String) -> void:
 	var idx := _row_index(pet_id)
 	if idx >= 0:
-		_sel = idx
-		_update_highlight()
+		_nav.select(idx)
+		_pet_idx = idx
+		_scroll_selection()
 	var row: Dictionary = Pets.row_of(pet_id)
 	var owned: bool = (_state().get("pets", []) as Array).has(pet_id)
 	var locked: bool = str(row.get("unlock", "")) != "" \

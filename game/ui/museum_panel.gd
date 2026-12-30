@@ -18,6 +18,20 @@ const _KeeperSpritePath := "res://game/assets/characters/keeper_museum/idle.png"
 const _KeeperManifestPath := "res://game/assets/characters/keeper_museum/manifest.json"
 const _KeeperNpcPath := "res://data/npc/keeper_museum.json"
 
+## The museum's PanelNav subclass: every selection change (including the ones
+## bind()/select() cause) is reported to the owner so the panel syncs its _sel
+## and scrolls the creel list to keep the row in view (game/ui/panel_nav.gd
+## owns ui_up/ui_down/ui_accept/ui_cancel, which already carry the joypad
+## d-pad and stick; PanelNav maps joypad A/B at runtime).
+class _MuseumNav extends PanelNav:
+	## The owning museum panel (notified on every selection change).
+	var owner_panel: Node = null
+
+	func _refresh() -> void:
+		super._refresh()
+		if owner_panel != null and is_instance_valid(owner_panel):
+			owner_panel.call("_on_nav_moved")
+
 @onready var _box: PanelContainer = $MuseumBox
 @onready var _title_label: Label = $MuseumBox/VBox/Header/TitleLabel
 @onready var _coins_label: Label = $MuseumBox/VBox/Header/CoinsLabel
@@ -34,6 +48,8 @@ const _KeeperNpcPath := "res://data/npc/keeper_museum.json"
 var _section_id := "museum"
 ## Keyboard selection index over the creel fish buttons.
 var _sel := 0
+## The selection helper (game/ui/panel_nav.gd): controller/keyboard nav.
+var _nav: PanelNav = null
 ## The scene rect of MuseumBox (800x600), captured before any fit.
 var _box_full := Rect2()
 
@@ -152,7 +168,57 @@ func move_selection(delta: int) -> void:
 		_sel = 0
 		return
 	_sel = clampi(_sel + delta, 0, n - 1)
+	if _nav != null:
+		_nav.select(_sel)
+	_sync_scroll()
+
+
+## ui_accept (PanelNav) does what a click does on the selected row. The press
+## is consumed here (PanelNav deliberately does not consume it): an
+## unconsumed accept would keep travelling to surfaces behind the panel.
+func _on_nav_accepted(_index: int) -> void:
+	var vp := get_viewport()
+	if vp != null:
+		vp.set_input_as_handled()
+	if not is_open():
+		return
+	# Act on the panel's visible selection (_sel), not the nav's row: the nav
+	# and the visible selection must never disagree about what accept does.
+	activate_selection()
+
+
+## PanelNav-driven movement: _sel follows the nav selection (the nav is the
+## source of truth — it skips disabled rows and survives rebuilds), then the
+## highlight and the creel scroll keep up.
+func _on_nav_moved() -> void:
+	if _nav == null:
+		return
+	var idx := _nav.selected_index()
+	if idx < 0:
+		return
+	_sel = idx
 	_update_selection_highlight()
+
+
+## ui_cancel: close the museum, consuming the press so it never falls through
+## to the area behind the panel (wardrobe idiom).
+func _on_nav_cancelled() -> void:
+	var vp := get_viewport()
+	if vp != null:
+		vp.set_input_as_handled()
+	close()
+
+
+## Keep the selected row scrolled into view inside the creel scroll.
+func _sync_scroll() -> void:
+	if _nav == null or _creel_list == null:
+		return
+	var sel := _nav.selected()
+	if sel == null:
+		return
+	var sc := _creel_list.get_parent() as ScrollContainer
+	if sc != null:
+		sc.ensure_control_visible(sel)
 
 
 func activate_selection() -> void:
@@ -170,8 +236,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("move_down"):
 		move_selection(1)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_accept"):
-		activate_selection()
+	elif event.is_action_pressed("ui_cancel"):
+		# Fallback for when PanelNav cannot answer ui_cancel (zero bound rows —
+		# an empty creel leaves the museum with nothing to donate: the nav
+		# returns early before ui_cancel): close the museum anyway (shop idiom)
+		# and consume, so the press never reaches AreaBase's pause action.
+		close()
 		get_viewport().set_input_as_handled()
 
 
@@ -179,6 +249,16 @@ func _ready() -> void:
 	var close_btn := get_node_or_null("MuseumBox/VBox/Header/CloseButton") as Button
 	if close_btn != null:
 		close_btn.pressed.connect(close)
+	if _box != null and _nav == null:
+		_nav = _MuseumNav.new()
+		_nav.name = "PanelNav"
+		_nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_nav.owner_panel = self
+		# Under the box: a hidden box silences the nav (is_visible_in_tree),
+		# so a closed panel never swallows joypad/key input (wardrobe idiom).
+		_box.add_child(_nav)
+		_nav.accepted.connect(_on_nav_accepted)
+		_nav.cancelled.connect(_on_nav_cancelled)
 	if _box != null:
 		_box_full = Rect2(_box.offset_left, _box.offset_top,
 				_box.offset_right - _box.offset_left, _box.offset_bottom - _box.offset_top)
@@ -284,7 +364,9 @@ func refresh() -> void:
 			top.text = "Biggest: %s — %.1f cm" % [_species_name(g, best_sid), best_cm]
 			_museum_list.add_child(top)
 	_sel = clampi(_sel, 0, maxi(0, _donate_buttons().size() - 1))
-	_update_selection_highlight()
+	if _nav != null:
+		_nav.bind(_donate_buttons())
+	_sync_scroll()
 	_fit_message.call_deferred()
 
 
