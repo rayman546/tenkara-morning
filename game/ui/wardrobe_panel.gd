@@ -215,9 +215,14 @@ func refresh() -> void:
 		btn.disabled = is_worn or not is_owned
 		var captured_idx := idx
 		btn.mouse_entered.connect(func() -> void:
+			# Old mouse behaviour: hovering lands the selection on the entered
+			# row — even a locked/worn row keeps the highlight where the mouse
+			# is (the nav must NOT skip it to another enabled row).
 			_sel = captured_idx
-			_sync_nav_to_sel()
 			_update_selection_highlight()
+			if not btn.disabled:
+				# Enabled rows: keep PanelNav in sync (select() cannot skip here).
+				_sync_nav_to_sel()
 		)
 		btn.pressed.connect(_on_piece_pressed.bind(pid))
 		_piece_list.add_child(btn)

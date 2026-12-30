@@ -386,7 +386,9 @@ func test_wardrobe_cancel_closes(t) -> void:
 
 
 ## 7) Mouse behaviour is unchanged: hovering a row lands the selection on it
-## (and keeps the nav in sync).
+## (and keeps the nav in sync), and hovering a DISABLED (locked) row keeps the
+## selection on that row — the old mouse behaviour: the selection never skips
+## to another enabled row because of a hover.
 func test_wardrobe_mouse_hover_still_selects(t) -> void:
 	var snap := _snap()
 	var panel := _make_panel(t, [P_COPPER, P_VEST])
@@ -412,18 +414,27 @@ func test_wardrobe_mouse_hover_still_selects(t) -> void:
 		var nav := _nav_of(panel)
 		if nav != null:
 			t.assert_eq(int(nav.call("selected_index")), idx, "hover must keep the nav in sync")
+	# Old mouse behaviour preserved: hovering a disabled (locked) row lands the
+	# selection on THAT row — it must not skip to another enabled row (and must
+	# not jump to Close).
+	var locked := 0
+	t.assert_true((rows[locked] as Button).disabled, "row 0 must be disabled (unowned)")
+	(rows[locked] as Button).mouse_entered.emit()
+	t.assert_eq(int(panel.get("_sel")), locked,
+			"hovering a locked row must keep the selection on it (old mouse behaviour)")
 	_drop(panel)
 	_restore(snap)
 
 
-## 8) Selecting a row below the fold moves the selection + highlight to it
-## AND the real ScrollContainer actually scrolls: the rows are made tall
-## enough to overflow, layout is settled, and after the panel's own move the
-## scroll offset is > 0 (a d-pad move to the last row scrolls it in too).
-## The offset assertion is the proof — if ensure_control_visible were removed
-## from the panel, scroll_vertical would stay 0 and this fails. (A call-count
-## spy is not possible: GDScript cannot override the native
-## ensure_control_visible — the engine dispatches the native method.)
+## 8) Real joypad d-pad presses scroll the overflowing piece list into view:
+## the rows are forced tall enough to overflow and the last piece row is made
+## wearable, then each step is ONE real JOY_BUTTON_DPAD_DOWN press (no retry):
+## every single press must move the selection, and once the selection is below
+## the fold the ScrollContainer must have actually scrolled (offset > 0). The
+## second half resets the offset and drives ONE real d-pad UP press (a real
+## move, not a no-op move_selection(0)) — the scroll must engage again.
+## (A call-count spy on ensure_control_visible is not possible: GDScript
+## cannot override the native method — the engine dispatches it.)
 func test_wardrobe_selection_scrolls_into_view(t) -> void:
 	var snap := _snap()
 	var panel := _make_panel(t, [P_COPPER, P_VEST, P_SHIRT])
@@ -448,24 +459,36 @@ func test_wardrobe_selection_scrolls_into_view(t) -> void:
 	(rows[8] as Button).disabled = false
 	_settle(panel, Vector2i(800, 600))
 	scroll.scroll_vertical = 0
-	# The panel's move path must scroll the selected row into view.
-	panel.call("move_selection", 8 - int(panel.get("_sel")))
-	var sel: int = int(panel.get("_sel"))
-	t.assert_eq(sel, 8, "selection must reach the last (off-screen) piece row")
-	t.assert_eq(int(nav.call("selected_index")), sel, "PanelNav must be the source of truth")
-	t.assert_true(scroll.is_ancestor_of(rows[sel]),
-			"the selected row must live inside the wardrobe's piece scroll")
-	t.assert_true((rows[sel] as Button).modulate.r > 1.0,
+	# Step down with ONE real press per step until the selection reaches the
+	# off-screen row: each press must have moved it (no retry, no re-send).
+	var prev: int = int(panel.get("_sel"))
+	t.assert_true(prev != 8, "open must not already sit on the off-screen row")
+	var presses := 0
+	while int(panel.get("_sel")) < 8 and presses < 6:
+		_push(_dpad(JOY_BUTTON_DPAD_DOWN))
+		presses += 1
+		var cur := int(panel.get("_sel"))
+		t.assert_true(cur != prev, "d-pad press %d must move the selection" % presses)
+		prev = cur
+	t.assert_eq(int(panel.get("_sel")), 8,
+			"real d-pad presses (one per step) must reach the last piece row")
+	t.assert_eq(int(nav.call("selected_index")), 8,
+			"PanelNav must be the source of truth after the presses")
+	t.assert_true((rows[8] as Button).modulate.r > 1.0,
 			"the off-screen selected row must be highlighted")
 	t.assert_true(scroll.scroll_vertical > 0,
-			"the piece scroll must actually scroll to the selected row (offset %d)" % scroll.scroll_vertical)
-	# Re-run the panel's own move path from a zero offset: the scroll must
-	# engage again (if ensure_control_visible were removed from the panel's
-	# highlight path, this stays 0).
+			"real d-pad presses must scroll the list into view (offset %d)" % scroll.scroll_vertical)
+	# Second half: from a zero offset, ONE real d-pad UP press (a real move
+	# back to the nearest enabled row above, index 6 (shirt)) must scroll again — if
+	# ensure_control_visible were removed from the panel's highlight path, this
+	# stays 0.
 	scroll.scroll_vertical = 0
-	panel.call("move_selection", 0)
+	_push(_dpad(JOY_BUTTON_DPAD_UP))
+	var sel_up: int = int(panel.get("_sel"))
+	t.assert_eq(sel_up, 6,
+		"a real d-pad up press must step back to the nearest enabled row above")
 	t.assert_true(scroll.scroll_vertical > 0,
-			"the panel's move path must scroll the selected row into view again (offset %d)" % scroll.scroll_vertical)
+			"the scroll must re-engage after a real press (offset %d)" % scroll.scroll_vertical)
 	_drop(panel)
 	_restore(snap)
 
