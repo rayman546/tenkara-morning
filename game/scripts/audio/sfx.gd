@@ -8,7 +8,7 @@ const DIR := "res://game/assets/audio/"
 const AMBIENCE := {"stream2": "amb_stream", "pond": "amb_pond", "town": "amb_pond", "circumference_pond": "amb_pond", "reed_marsh": "amb_pond", "cascade_steps": "amb_stream", "terraced_pool": "amb_stream"}
 const AMB_DB := -12.0
 const STEP_EVERY := 0.42   # seconds between footsteps while walking
-const CUE_PLAYERS := 2     # reserved voices: bite / strike / line-strain are never dropped
+const CUE_PLAYERS := 3     # one reserved voice per important cue: bite / strike / line-strain are never dropped
 
 var muted: bool = false
 var played: Array[String] = []   # names of one-shots played, newest last (tests read this)
@@ -16,7 +16,8 @@ var _amb: AudioStreamPlayer
 var _amb_name: String = ""
 var _pool: Array[AudioStreamPlayer] = []
 var _cue_pool: Array[AudioStreamPlayer] = []   # reserved for important cues
-var _cue_start_ms: Dictionary = {}             # cue player -> Time.get_ticks_msec() at last start
+var _cue_seq: int = 0                           # monotonic cue start counter (no same-tick ties)
+var _cue_start_seq: Dictionary = {}             # cue player -> start sequence number
 var _cache: Dictionary = {}
 var _last_state: String = ""
 var _last_money: int = -1
@@ -133,16 +134,17 @@ func _play_stream(s: AudioStream, db: float, pitch: float, reserved: bool = fals
 func _start(p: AudioStreamPlayer, s: AudioStream, db: float, pitch: float) -> void:
 	p.stream = s; p.volume_db = db; p.pitch_scale = pitch; p.play()
 	if p in _cue_pool:
-		_cue_start_ms[p] = Time.get_ticks_msec()
+		_cue_seq += 1
+		_cue_start_seq[p] = _cue_seq
 
 
 func _oldest_cue() -> AudioStreamPlayer:
 	var oldest: AudioStreamPlayer = _cue_pool[0]
-	var best: int = int(_cue_start_ms.get(oldest, 0))
+	var best: int = int(_cue_start_seq.get(oldest, -1))
 	for p in _cue_pool:
-		var ms: int = int(_cue_start_ms.get(p, 0))
-		if ms < best:
-			best = ms
+		var seq: int = int(_cue_start_seq.get(p, -1))
+		if seq < best:
+			best = seq
 			oldest = p
 	return oldest
 
