@@ -50,8 +50,6 @@ var _section_id := "museum"
 var _sel := 0
 ## The selection helper (game/ui/panel_nav.gd): controller/keyboard nav.
 var _nav: PanelNav = null
-## The last row scrolled into view (scroll-into-view poll).
-var _scrolled: Button = null
 ## The scene rect of MuseumBox (800x600), captured before any fit.
 var _box_full := Rect2()
 
@@ -223,17 +221,6 @@ func _sync_scroll() -> void:
 		sc.ensure_control_visible(sel)
 
 
-## Scroll-into-view poll: the joypad moves the selection inside PanelNav, which
-## the panel never sees, so watch the selection each frame and scroll to it.
-func _process(_delta: float) -> void:
-	if not is_open() or _nav == null:
-		return
-	var sel := _nav.selected()
-	if sel != null and sel != _scrolled:
-		_scrolled = sel
-		_sync_scroll()
-
-
 func activate_selection() -> void:
 	var b := _selected_button()
 	if b != null and not b.disabled:
@@ -248,11 +235,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("move_down"):
 		move_selection(1)
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_accept"):
-		# The panel owns the accept press (consumed here, before PanelNav sees
-		# it): ui_accept does what a click does on the panel's selection.
-		activate_selection()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_cancel"):
 		# Fallback for when PanelNav cannot answer ui_cancel (zero bound rows —

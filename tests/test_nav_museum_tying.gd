@@ -245,7 +245,6 @@ func test_museum_joypad_scroll_keeps_selection_visible(t) -> void:
 		_joy_dpad_down(t)  # ONE press per step
 	var sel = nav.call("selected")
 	t.assert_true(sel == btns[7], "seven d-pad downs reach the last row")
-	panel.call("_process", 0.016)  # drive the scroll-into-view poll
 	var sc := panel.get_node_or_null(
 			"MuseumBox/VBox/Body/RightCol/CreelScroll") as ScrollContainer
 	t.assert_true(sc != null, "CreelScroll must exist")
@@ -390,6 +389,107 @@ func test_tying_joypad_dpad_skips_greyed_rows(t) -> void:
 	_joy_dpad_down(t)  # ONE press: rows 1-5 are greyed, so it lands on Close
 	t.assert_eq(int(nav.call("selected_index")), btns.size() - 1,
 			"one d-pad down must skip the greyed rows onto Close")
+	panel.call("close")
+	_drop(panel)
+	g.get("owned_items").clear()
+	for id in saved:
+		g.get("owned_items").append(str(id))
+	fs.call("clear")
+
+
+# 5c) Tying: ONE joypad press with only a LATER recipe affordable — open must
+# not skip it. Only fly_bwo_t1 (row 2) is affordable, so open lands on the
+# bwo row itself: the visible selection (_sel, the highlight) and the nav
+# agree on it — no greyed row 0 left highlighted with the nav elsewhere. ONE
+# d-pad down then skips the remaining greyed rows onto Close, _sel agreeing.
+func test_tying_open_lands_on_later_affordable_recipe(t) -> void:
+	var g := _autoload("Game")
+	if g == null:
+		return
+	var saved: Array = (g.get("owned_items") as Array).duplicate()
+	var fs := _feature_store()
+	if fs == null:
+		return
+	var sec := fs.call("section", "insects") as Dictionary
+	sec["insects"] = {"bwo": 2}  # only fly_bwo_t1 (row 2) is affordable
+	var panel := _fresh_tying(t)
+	if panel == null:
+		return
+	var nav := _nav_tying(panel)
+	if nav == null:
+		_drop(panel)
+		return
+	panel.call("open", "tying_joy_later")
+	var btns := _tying_buttons(panel)
+	var bwo_idx := -1
+	for i in btns.size():
+		var b := btns[i] as Button
+		if b != null and str(b.get_meta("fly_id", "")) == "fly_bwo_t1":
+			bwo_idx = i
+	t.assert_true(bwo_idx >= 0, "the bwo row exists")
+	if bwo_idx < 0:
+		_drop(panel)
+		return
+	t.assert_eq(int(nav.call("selected_index")), bwo_idx,
+			"open must land on the affordable (later) recipe row, not skip it")
+	t.assert_eq(int(panel.get("_sel")), bwo_idx,
+			"the visible selection must agree with the nav landing")
+	t.assert_true(nav.call("selected") == btns[bwo_idx],
+			"the nav must sit on the affordable bwo row")
+	_joy_dpad_down(t)  # ONE press: rows 3-5 are greyed, so it lands on Close
+	t.assert_eq(int(nav.call("selected_index")), btns.size() - 1,
+			"one d-pad down skips the remaining greyed rows onto Close")
+	t.assert_eq(int(panel.get("_sel")), btns.size() - 1,
+			"_sel must follow the nav movement")
+	panel.call("close")
+	_drop(panel)
+	g.get("owned_items").clear()
+	for id in saved:
+		g.get("owned_items").append(str(id))
+	fs.call("clear")
+
+
+# 5d) Tying: ONE joypad press skips greyed rows onto a LATER ENABLED fly row.
+# Rows 0 and 3 are affordable (caddis 2 + midge 1 + mayfly 1), rows 1-2 and
+# 4-5 are greyed: open lands on row 0, ONE d-pad down skips rows 1-2 onto the
+# caddis row with _sel and the nav equal.
+func test_tying_dpad_skips_greyed_rows_onto_enabled_fly(t) -> void:
+	var g := _autoload("Game")
+	if g == null:
+		return
+	var saved: Array = (g.get("owned_items") as Array).duplicate()
+	var fs := _feature_store()
+	if fs == null:
+		return
+	var sec := fs.call("section", "insects") as Dictionary
+	sec["insects"] = {"caddis": 2, "midge": 1, "mayfly": 1}
+	var panel := _fresh_tying(t)
+	if panel == null:
+		return
+	var nav := _nav_tying(panel)
+	if nav == null:
+		_drop(panel)
+		return
+	panel.call("open", "tying_joy_skip_fly")
+	var btns := _tying_buttons(panel)
+	var caddis_idx := -1
+	for i in btns.size():
+		var b := btns[i] as Button
+		if b != null and str(b.get_meta("fly_id", "")) == "fly_caddis_t2":
+			caddis_idx = i
+	t.assert_true(caddis_idx >= 0, "the caddis row exists")
+	if caddis_idx < 0:
+		_drop(panel)
+		return
+	t.assert_eq(int(nav.call("selected_index")), 0,
+			"open lands on the first enabled row (the kebari recipe)")
+	_joy_dpad_down(t)  # ONE press: rows 1-2 are greyed, so it lands on the caddis fly
+	t.assert_eq(int(nav.call("selected_index")), caddis_idx,
+			"one d-pad down must skip the greyed rows onto the enabled fly")
+	t.assert_eq(int(panel.get("_sel")), caddis_idx,
+			"the visible selection must equal the nav landing")
+	t.assert_true(nav.call("selected") == btns[caddis_idx],
+			"the nav must sit on the enabled fly row")
 	panel.call("close")
 	_drop(panel)
 	g.get("owned_items").clear()
@@ -597,11 +697,11 @@ func test_tying_accept_after_hover_ties_hovered_row(t) -> void:
 	fs.call("clear")
 
 
-# 11) Tying opened with the first rows UNAFFORDABLE: open keeps the visible
-# selection on row 0 (panel-only when greyed), a keyboard walk onto a greyed
-# row reports the shortfall on A — it must not press a stale nav row (Close)
-# and close. ONE walk, ONE A press.
-func test_tying_accept_after_walk_to_grey_row_reports(t) -> void:
+# 11) Tying opened with EVERY fly row unaffordable: one selection model — the
+# walk never rests the visible selection on a greyed row. The only enabled row
+# is Close, so the walk lands there, nav and _sel agree, and A does what a
+# click on it does (close). ONE walk, ONE A press.
+func test_tying_walk_lands_on_only_enabled_row(t) -> void:
 	var g := _autoload("Game")
 	if g == null:
 		return
@@ -610,7 +710,7 @@ func test_tying_accept_after_walk_to_grey_row_reports(t) -> void:
 	if fs == null:
 		return
 	var sec := fs.call("section", "insects") as Dictionary
-	sec["insects"] = {"bwo": 1}  # every fly row is short
+	sec["insects"] = {"bwo": 1}  # every fly row is short (bwo_t1 needs 2)
 	var panel := _fresh_tying(t)
 	if panel == null:
 		return
@@ -619,16 +719,20 @@ func test_tying_accept_after_walk_to_grey_row_reports(t) -> void:
 		_drop(panel)
 		return
 	panel.call("open", "tying_joy_grey")
-	t.assert_eq(int(panel.get("_sel")), 0, "open keeps the visible selection on row 0")
-	panel.call("move_selection", 2)  # keyboard walk onto the greyed bwo row
-	t.assert_eq(int(panel.get("_sel")), 2, "the walk reaches the greyed row")
+	var btns := _tying_buttons(panel)
+	t.assert_eq(int(nav.call("selected_index")), btns.size() - 1,
+			"open lands on the only enabled row (Close)")
+	t.assert_eq(int(panel.get("_sel")), btns.size() - 1,
+			"the visible selection agrees with the nav landing")
+	panel.call("move_selection", 2)  # keyboard walk: stays on the enabled row
+	t.assert_eq(int(panel.get("_sel")), btns.size() - 1,
+			"the walk keeps the visible selection on the enabled row")
+	t.assert_eq(int(nav.call("selected_index")), btns.size() - 1,
+			"the nav never sits on a greyed row")
 	_joy_a(t)  # ONE A press
-	t.assert_true(bool(panel.call("is_open")),
-			"A on a greyed row must report the shortfall, not press a stale nav row")
+	t.assert_true(not bool(panel.call("is_open")),
+			"A does what a click on the walked-to row does (Close closes)")
 	t.assert_true(not (g.get("owned_items") as Array).has("fly_bwo_t1"), "nothing was tied")
-	var msg := panel.get_node("TyingBox/VBox/MessageLabel") as Label
-	t.assert_true(msg != null and msg.text.begins_with("Not enough"),
-			"the shortfall is reported: %s" % (msg.text if msg != null else ""))
 	_drop(panel)
 	g.get("owned_items").clear()
 	for id in saved:
@@ -718,7 +822,6 @@ func test_tying_joypad_scroll_keeps_selection_visible(t) -> void:
 	for i in range(1, 6):
 		_joy_dpad_down(t)  # ONE press per step
 		t.assert_eq(int(nav.call("selected_index")), i, "one d-pad down reaches row %d" % i)
-	panel.call("_process", 0.016)  # drive any scroll-into-view poll
 	t.assert_true(sc.scroll_vertical > 0,
 			"moving to the last fly row must scroll the recipe list (offset %d)" % sc.scroll_vertical)
 	sc.scroll_vertical = 0
