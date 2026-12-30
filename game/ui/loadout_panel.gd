@@ -1,14 +1,37 @@
 extends CanvasLayer
 # Tackle Box loadout screen (skeleton): open(id)/close()/is_open(), mouse +
-# keyboard, fits an 800x600 window. Preset state lives in
+# keyboard + gamepad, fits an 800x600 window. Preset state lives in
 # FeatureStore.section(<id>) and goes through the static helpers in
 # features/loadouts.gd; applying a slot rides the one equip path,
 # Game.equip_item(). Placeholder item ids only; no new autoloads.
+#
+# Controller support (job "nav-loadout"): selection rides the reusable
+# game/ui/panel_nav.gd helper (PanelNav) bound to all_buttons() — the
+# built-in ui_up/ui_down actions already carry the joypad d-pad and stick,
+# so no custom input actions are added: ui_up/ui_down move the visible
+# selection (kept in view), ui_accept does what a click does (a slot press
+# saves/applies; on Close it closes) and ui_cancel closes. Mouse behaviour
+# is unchanged: hover still lands the selection, a click still presses.
 
 const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
 const Presets := preload("res://game/scripts/features/loadouts.gd")
 
 const _SECTION_DEFAULT := "loadouts_presets"
+
+
+## The loadout's PanelNav subclass: every selection change (including the
+## ones bind()/select() cause) is reported to the owner so the panel syncs
+## its _sel, keeps the selected row in view and refreshes the highlight
+## (game/ui/panel_nav.gd owns ui_up/ui_down/ui_accept/ui_cancel, which
+## already carry the joypad d-pad and stick).
+class _LoadoutNav extends PanelNav:
+	## The owning loadout panel (notified on every selection change).
+	var owner_panel: Node = null
+
+	func _refresh() -> void:
+		super._refresh()
+		if owner_panel != null and is_instance_valid(owner_panel):
+			owner_panel.call("_on_nav_moved")
 
 @onready var _panel: PanelContainer = $LoadoutBox
 @onready var _slot_list: VBoxContainer = $LoadoutBox/VBox/SlotList
@@ -20,6 +43,12 @@ var _section := _SECTION_DEFAULT
 var _sel := 0
 ## Scene rect of LoadoutBox (full size); _fit_panel() clamps it to the window.
 var _box_full := Rect2()
+## The selection helper (game/ui/panel_nav.gd) bound to all_buttons(): owns
+## the ui_up/ui_down/ui_accept/ui_cancel handling (joypad-ready), so a
+## controller can work the whole panel. Created in _ready under LoadoutBox;
+## _sel stays the programmatic mirror for keybot and the
+## move_selection()/selected_button()/activate_selection() API.
+var _nav: PanelNav = null
 
 
 func _ready() -> void:
@@ -30,6 +59,12 @@ func _ready() -> void:
 		_box_full = Rect2(_panel.offset_left, _panel.offset_top,
 				_panel.offset_right - _panel.offset_left,
 				_panel.offset_bottom - _panel.offset_top)
+		if _nav == null:
+			_nav = _LoadoutNav.new()
+			_nav.name = "PanelNav"
+			_nav.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_nav.owner_panel = self
+			_panel.add_child(_nav)
 	if get_viewport() != null:
 		get_viewport().size_changed.connect(_fit_panel)
 	_fit_panel()
@@ -53,6 +88,13 @@ func open(id: String = "") -> void:
 	_set_msg("")  # a stale status line must not carry over between opens
 	_fit_panel()
 	refresh()
+	if _nav != null:
+		# A fresh open always starts on the first row: bind() reuses the
+		# kept index of the previous open (and _on_nav_moved syncs _sel to
+		# it), so the selection must be reset explicitly here.
+		_nav.select(0)
+		_sync_nav_to_sel()
+		_update_selection_highlight()
 
 
 func close() -> void:
@@ -154,7 +196,49 @@ func move_selection(delta: int) -> void:
 		_sel = 0
 		return
 	_sel = clampi(_sel + delta, 0, n - 1)
+	_sync_nav_to_sel()
 	_update_selection_highlight()
+
+
+## Push _sel into the PanelNav. PanelNav is the source of truth when it lands
+## on a row (it skips disabled rows), so _sel follows where it lands; with
+## nothing selectable (index -1) _sel is left alone.
+func _sync_nav_to_sel() -> void:
+	if _nav == null:
+		return
+	_nav.select(_sel)
+	var landed := _nav.selected_index()
+	if landed >= 0:
+		_sel = landed
+
+
+## PanelNav-driven movement: _sel follows the nav selection (the nav always
+## lands on an enabled row), then the selection is kept in view.
+func _on_nav_moved() -> void:
+	if _nav == null:
+		return
+	var idx := _nav.selected_index()
+	if idx < 0:
+		return
+	_sel = idx
+	_update_selection_highlight()
+	_scroll_selected_into_view()
+
+
+## Keep the selected row in view. The loadout's rows always fit the fitted
+## panel (4 slots + Close), so there is no ScrollContainer to scroll today;
+## the guarded call rides along for when the scene gains one (the shop's
+## catalog is the worked example).
+func _scroll_selected_into_view() -> void:
+	var b := selected_button()
+	if b == null:
+		return
+	var p := b.get_parent()
+	while p != null:
+		if p is ScrollContainer:
+			(p as ScrollContainer).ensure_control_visible(b)
+			return
+		p = p.get_parent()
 
 
 func selected_button() -> Button:
@@ -179,6 +263,12 @@ func _update_selection_highlight() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _panel == null or not _panel.visible:
 		return
+	# ui_up/ui_down/ui_accept/ui_cancel ride the PanelNav child
+	# (joypad-ready); the WASD/stick move_up/move_down aliases keep the
+	# clamping API here. PanelNav deliberately does not consume
+	# ui_accept/ui_cancel, so this handler resolves them (and consumes, so a
+	# stray press never reaches AreaBase's pause action — Esc also maps to
+	# pause, which would open the pause menu behind the panel).
 	if event.is_action_pressed("move_up"):
 		move_selection(-1)
 		get_viewport().set_input_as_handled()
@@ -187,6 +277,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("ui_accept"):
 		activate_selection()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel"):
+		# Fallback for when PanelNav cannot answer ui_cancel (unbound rows:
+		# it returns early): close the panel anyway and consume.
+		close()
 		get_viewport().set_input_as_handled()
 
 
@@ -210,10 +305,14 @@ func refresh() -> void:
 		btn.pressed.connect(press_slot.bind(slot))
 		btn.mouse_entered.connect(func() -> void:
 			_sel = btn.get_index()
+			_sync_nav_to_sel()
 			_update_selection_highlight()
 		)
 		_slot_list.add_child(btn)
 	_sel = clampi(_sel, 0, maxi(0, all_buttons().size() - 1))
+	if _nav != null:
+		_nav.bind(all_buttons())
+		_sync_nav_to_sel()
 	_update_selection_highlight()
 
 
