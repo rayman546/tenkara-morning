@@ -294,6 +294,63 @@ func test_future_version_save_is_rejected(t) -> void:
 	_cleanup()
 
 
+## Instantiate the title screen and return its SaveNote label text (or a
+## marker when the label is missing). The note is what the player sees for
+## Save.last_load_note; the label must not eat clicks (MOUSE_FILTER_IGNORE).
+func _title_note(t) -> String:
+	var scene: PackedScene = load("res://game/scenes/title.tscn")
+	if scene == null:
+		t.assert_true(false, "title.tscn must load")
+		return "<no scene>"
+	var title := scene.instantiate()
+	_root().add_child(title)
+	var label := title.find_child("SaveNote", true, false) as Label
+	if label == null:
+		t.assert_true(false, "title must show a SaveNote label when a recovery path was taken")
+	else:
+		t.assert_eq(int(label.mouse_filter), int(Control.MOUSE_FILTER_IGNORE),
+				"the save note must not intercept clicks around the buttons")
+	var text := str(label.text) if label != null else "<no SaveNote label>"
+	_root().remove_child(title)
+	title.free()
+	return text
+
+
+## Title flow: a slot whose main file is gone but whose .bak is valid still
+## offers Continue, and the title says the save was recovered from backup.
+func test_title_shows_recovered_from_backup_note(t) -> void:
+	var save := _save()
+	if save == null:
+		t.assert_true(false, "Save autoload missing")
+		return
+	_switch_to_temp_user_dir()
+	_wipe_slot()
+	_reset_minimal()
+	save.call("write", 0, {"money": 11})
+	save.call("write", 0, {"money": 22})
+	DirAccess.remove_absolute(_slot_file()) # main vanishes, .bak stays
+	t.assert_true(bool(save.call("has_save", 0)), "valid .bak only: Continue is offered")
+	t.assert_eq(_title_note(t), "Recovered from backup", "title shows the recovered-from-backup note")
+	_cleanup()
+
+
+## Title flow: a corrupt save with no usable backup starts fresh, and the
+## title says so instead of silently dropping the player's progress.
+func test_title_shows_could_not_be_read_note(t) -> void:
+	var save := _save()
+	if save == null:
+		t.assert_true(false, "Save autoload missing")
+		return
+	_switch_to_temp_user_dir()
+	_wipe_slot()
+	_reset_minimal()
+	_write_raw("<<< truncated garbage, no valid backup anywhere >>>")
+	t.assert_true(bool(save.call("has_save", 0)), "present (corrupt) main: Continue is offered")
+	t.assert_eq(_title_note(t), "Saved game could not be read \u2014 starting fresh",
+			"title shows the could-not-be-read note")
+	_cleanup()
+
+
 ## Older-version save without the newer 'features' key (fixture): migrates to
 ## the current version, applies cleanly with an empty feature store, and does
 ## not crash anywhere in apply_state.

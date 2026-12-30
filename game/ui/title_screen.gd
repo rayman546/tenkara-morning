@@ -5,6 +5,15 @@ const LOGO_SIZE := Vector2(429.0, 116.0)
 const LOGO_ROD_TIP := Vector2(66.0, 0.0)
 const LOGO_FLY_POS := Vector2(362.0, 56.0)
 
+## Placeholder player-facing copy for Save.last_load_note (final text is
+## Topher's; the machine-readable reasons live in game/scripts/save.gd).
+const SAVE_NOTE_TEXT := {
+	"recovered from backup": "Recovered from backup",
+	"save could not be read, starting fresh": "Saved game could not be read \u2014 starting fresh",
+}
+## Fixed width of the save-note label, centered under the 240 px Continue button.
+const SAVE_NOTE_WIDTH := 240.0
+
 @onready var _keyart: TextureRect = $TitleKeyArt
 @onready var _logo: TextureRect = $TitleLogo
 @onready var _line_overlay: Control = $TitleLogo/LogoLineOverlay
@@ -14,6 +23,7 @@ const LOGO_FLY_POS := Vector2(362.0, 56.0)
 
 var _logo_scale: int = 2
 var _sway_t: float = 0.0
+var _save_note_label: Label = null
 
 
 static func should_skip_title(env_val: String, args: PackedStringArray) -> bool:
@@ -31,6 +41,9 @@ func _ready() -> void:
 	if _continue_btn != null:
 		var has_sv := false
 		if get_tree() != null and get_tree().root.has_node("Save"):
+			# read() fills last_load_note (has_save() alone does not), so the
+			# placeholder below can say which recovery path was taken.
+			get_tree().root.get_node("Save").call("read", 0)
 			has_sv = bool(get_tree().root.get_node("Save").call("has_save", 0))
 		_continue_btn.visible = has_sv
 		_continue_btn.pressed.connect(_continue_game)
@@ -41,6 +54,8 @@ func _ready() -> void:
 		_continue_btn.grab_focus()
 	elif _new_btn != null:
 		_new_btn.grab_focus()
+
+	_show_save_note()
 
 	if _line_overlay != null:
 		_line_overlay.draw.connect(_draw_logo_line)
@@ -67,6 +82,7 @@ func _layout_art() -> void:
 		_logo.position = Vector2(floorf((vp.x - lg_sz.x) * 0.5), floorf(vp.y * 0.06))
 	if _line_overlay != null:
 		_line_overlay.queue_redraw()
+	_reposition_save_note()
 
 
 func _process(delta: float) -> void:
@@ -129,10 +145,54 @@ func _focus_step(delta: int) -> void:
 	btns[(idx + delta + btns.size()) % btns.size()].grab_focus()
 
 
+## Place the save note centered under the Continue button. Called from
+## _layout_art() (resize) and deferred after _ready(), because the Buttons
+## VBox has not laid out yet when _show_save_note() first runs.
+func _reposition_save_note() -> void:
+	if _save_note_label == null or not is_instance_valid(_save_note_label):
+		return
+	if _continue_btn == null:
+		return
+	var btn := _continue_btn.get_global_rect()
+	var origin := get_global_rect().position
+	_save_note_label.size = Vector2(SAVE_NOTE_WIDTH, 28.0)
+	_save_note_label.position = Vector2(
+			btn.position.x - origin.x + (btn.size.x - SAVE_NOTE_WIDTH) * 0.5,
+			btn.position.y - origin.y + btn.size.y + 6.0)
+
+
+## Surface Save.last_load_note (placeholder copy) under the Continue button
+## when a read took a recovery path. No-op when the note is empty (normal
+## load or a fresh game), when Continue is hidden, or when a note label is
+## already up. Called where Continue visibility is decided (_ready) and again
+## from _continue_game(), whose read() may set a fresh note.
+func _show_save_note() -> void:
+	if _continue_btn == null or not _continue_btn.visible:
+		return
+	if _save_note_label != null and is_instance_valid(_save_note_label):
+		return
+	var note := ""
+	if get_tree() != null and get_tree().root.has_node("Save"):
+		note = str(get_tree().root.get_node("Save").get("last_load_note"))
+	if note == "":
+		return
+	var label := Label.new()
+	label.name = "SaveNote"
+	label.text = str(SAVE_NOTE_TEXT.get(note, note))
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE # never eat clicks near the buttons
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_color_override("font_color", Color(0.97, 0.95, 0.88, 0.9))
+	add_child(label)
+	_save_note_label = label
+	_reposition_save_note()
+	call_deferred("_reposition_save_note") # the Buttons VBox lays out after _ready()
+
+
 func _continue_game() -> void:
 	var target_scene := "res://game/scenes/town.tscn"
 	if get_tree().root.has_node("Save") and get_tree().root.has_node("Game"):
 		var data: Dictionary = get_tree().root.get_node("Save").read(0)
+		_show_save_note() # the read above may have set a recovery note
 		if not data.is_empty():
 			get_tree().root.get_node("Game").apply_state(data)
 			target_scene = get_tree().root.get_node("Game").scene_path_for_area(get_tree().root.get_node("Game").current_area_id)
