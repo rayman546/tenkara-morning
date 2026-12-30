@@ -1,0 +1,27 @@
+{
+ "id": "tying-selection-tests",
+ "title": "Fly tying: two older tests fail after the controller selection change",
+ "size": "M",
+ "worker": "tomato",
+ "deps": [],
+ "owns": [
+  "game/ui/tying_panel.gd",
+  "tests/test_tying_hint.gd",
+  "tests/test_tying_screen.gd",
+  "tests/test_nav_museum_tying.gd"
+ ],
+ "context": [
+  "game/ui/tying_panel.gd",
+  "tests/test_tying_hint.gd",
+  "tests/test_tying_screen.gd"
+ ],
+ "brief": "The full suite fails two tests after the controller-navigation change to game/ui/tying_panel.gd: test_tying_hint.gd::test_short_row_shortfall_via_real_selection and test_tying_screen.gd::test_real_button_and_input_events. They describe behaviour a player relies on: selecting a recipe you cannot afford (keyboard or controller) must show what you are short of, and keyboard input must tie the highlighted recipe. Reproduce first, find the cause, and fix tying_panel.gd so both pass while keeping one selection model (what is highlighted is what accept acts on). Change a test expectation only if it asserts something a player would not notice, and say why. All tests in test_nav_museum_tying.gd and test_ui_fit.gd must stay green. Run the full suite.",
+ "checks": [
+  "test:test_tying_hint.gd",
+  "test:test_tying_screen.gd",
+  "test:test_nav_museum_tying.gd",
+  "test:test_ui_fit.gd"
+ ],
+ "review": true,
+ "max_attempts": 3
+}
