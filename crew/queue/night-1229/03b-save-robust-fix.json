@@ -1,0 +1,28 @@
+{
+ "id": "save-robust-fix",
+ "title": "Fix-up: Broken or old saves do not break the game",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "game/scripts/save.gd",
+  "game/scripts/game.gd",
+  "tests/test_save_robust.gd",
+  "tests/fixtures/old_save_no_features.json",
+  "game/ui/title_screen.gd",
+  "tests/test_interiors.gd"
+ ],
+ "context": [
+  "game/scripts/save.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\nafter review fixes: author needs files it does not own: game/ui/title_screen.gd: in `_continue_game()` (and where Continue visibility is decided), surface `Save.last_load_note` when non-empty as placeholder text (\"Recovered from backup\" / \"Saved game could not be read \u2014 starting fresh\"); `has_save()` now offers Continue when only a valid `.bak` exists, so the note is the only missing piece of \"say so\".; tests/test_interiors.gd: its slot-1 cleanup must also delete `save_1.json.bak` (and `.tmp`) \u2014 `Save.write()` now rotates the last good save to `.bak`, the leftover breaks `test_save_slot.gd::test_pause_save_writes_slot0_title_reads_slot0` in the full suite.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nLoading a truncated, empty, non-JSON, wrong-type or older-version save must never crash or half-apply: keep a .bak of the last good save, fall back to it, otherwise start cleanly and say so. Write saves atomically (temp file then rename). Add fixtures for an old save without the newer 'features' keys.\nPut your tests in tests/test_save_robust.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.\nYou now also own game/ui/title_screen.gd and tests/test_interiors.gd: show Save.last_load_note (placeholder text) on the title flow when non-empty, and have the slot cleanup delete .bak and .tmp too. Change nothing else.",
+ "checks": [
+  "test:test_save_robust.gd",
+  "test:test_save_roundtrip.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "save-roundtrip"
+ ],
+ "base_branch": "crew/night-1229/save-robust"
+}
