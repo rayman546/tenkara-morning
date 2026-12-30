@@ -1,0 +1,26 @@
+{
+ "id": "audio-cues-fix",
+ "title": "Fix-up: Important sounds are never dropped, footsteps vary",
+ "size": "M",
+ "worker": "tomato",
+ "owns": [
+  "game/scripts/audio/sfx.gd",
+  "game/scripts/angler.gd",
+  "tests/test_audio_cues.gd"
+ ],
+ "context": [
+  "game/scripts/audio/sfx.gd",
+  "game/scripts/angler.gd"
+ ],
+ "brief": "The reviewer asked for these changes:\n- `test_bite_strike_strain_never_dropped_when_pool_full` calls `_stop_all(sfx)` after `_fill()`, which stops `_pool` too; the normal voices are empty during every cue assertion. Stop only `_cue_pool` between emits and assert the normal pool remains saturated.\n- `CUE_PLAYERS = 2` plus steal-oldest can stop an earlier important cue when bite, strike, and line-strain overlap, contradicting \u201cnever dropped\u201d. Reserve one cue voice per important cue (3) or only steal non-cue voices, and update the stealing test accordingly.\n- `_oldest_cue()` orders only by millisecond timestamps; two cues started in the same tick tie and can steal the newer voice. Use a monotonic start sequence for ordering.\n\nStrike any point the orchestrator overrules before running.\n\nThe original brief:\nBite, strike and line-strain cues must never be dropped because other effects are playing (reserve players or add priority). Vary footstep pitch and sample so they do not sound mechanical, and use a water variant while wading.\nPut your tests in tests/test_audio_cues.gd and write the failing test first. Player-facing text is placeholder. Do not edit project.godot or the UI theme. Do not write log or scratch files into the worktree. Run the full suite before finishing; if an older test you do not own fails because of your change, end with a NEEDS: line naming it.\nGive each important cue (bite, strike, line strain) its own reserved voice so none can cut off another, and order voices by a monotonic counter, not milliseconds.",
+ "checks": [
+  "test:test_audio_cues.gd",
+  "test:test_sfx.gd"
+ ],
+ "review": true,
+ "max_attempts": 3,
+ "deps": [
+  "audio-buses"
+ ],
+ "base_branch": "crew/night-1229/audio-cues"
+}
