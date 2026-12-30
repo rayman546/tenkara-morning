@@ -29,6 +29,11 @@ const SAVE_NOTE_GAP := 6.0
 var _logo_scale: int = 2
 var _sway_t: float = 0.0
 var _save_note_label: Label = null
+## The save state _ready() read (empty until then). Continue reuses it instead
+## of reading again: the slot cannot change while the title is up, and a second
+## read() would set a last_load_note that _show_save_note() never shows before
+## the scene switch.
+var _ready_data: Dictionary = {}
 
 
 static func should_skip_title(env_val: String, args: PackedStringArray) -> bool:
@@ -47,8 +52,9 @@ func _ready() -> void:
 		var has_sv := false
 		if get_tree() != null and get_tree().root.has_node("Save"):
 			# read() fills last_load_note (has_save() alone does not), so the
-			# placeholder below can say which recovery path was taken.
-			get_tree().root.get_node("Save").call("read", 0)
+			# placeholder below can say which recovery path was taken. The
+			# loaded state is kept for Continue (see _ready_data).
+			_ready_data = get_tree().root.get_node("Save").call("read", 0)
 			has_sv = bool(get_tree().root.get_node("Save").call("has_save", 0))
 		_continue_btn.visible = has_sv
 		_continue_btn.pressed.connect(_continue_game)
@@ -212,11 +218,12 @@ func _show_save_note() -> void:
 
 func _continue_game() -> void:
 	var target_scene := "res://game/scenes/town.tscn"
-	if get_tree().root.has_node("Save") and get_tree().root.has_node("Game"):
-		var data: Dictionary = get_tree().root.get_node("Save").read(0)
-		if not data.is_empty():
-			get_tree().root.get_node("Game").apply_state(data)
-			target_scene = get_tree().root.get_node("Game").scene_path_for_area(get_tree().root.get_node("Game").current_area_id)
+	# Reuse the state _ready() read and whose recovery note _show_save_note()
+	# already surfaced: a second read() here would only set a fresh
+	# last_load_note that nothing shows before the scene switch.
+	if not _ready_data.is_empty() and get_tree().root.has_node("Game"):
+		get_tree().root.get_node("Game").apply_state(_ready_data)
+		target_scene = get_tree().root.get_node("Game").scene_path_for_area(get_tree().root.get_node("Game").current_area_id)
 	_start_new_game(target_scene)
 
 

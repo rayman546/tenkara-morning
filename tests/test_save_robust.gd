@@ -11,8 +11,16 @@ extends RefCounted
 
 const FeatureStore := preload("res://game/scripts/features/feature_store.gd")
 
+const BACKUP_SLOTS: Array[int] = [0, 1]
+const BACKUP_SUFFIXES: Array[String] = ["", ".bak", ".tmp"]
+
 var _tmp_dir := ""
 var _old_xdg := ""
+## Backups of the real slot files, taken before the first wipe of each test
+## and restored in _cleanup(): user:// is resolved once at startup and may not
+## follow the XDG switch, so the suite must put whatever it finds in the real
+## folder back — never erase a player's save.
+var _save_backups: Dictionary = {}
 
 
 func _root() -> Node:
@@ -25,7 +33,10 @@ func _autoload(node_name: String) -> Node:
 
 
 ## Point user:// at a throwaway XDG_DATA_HOME so the real save slot is safe.
+## Backs the real slot files up FIRST: whatever lands in the real folder (if
+## user:// ignores the switch) gets restored by _cleanup().
 func _switch_to_temp_user_dir() -> void:
+	_backup_real_saves()
 	_old_xdg = OS.get_environment("XDG_DATA_HOME")
 	_tmp_dir = OS.get_temp_dir().path_join("tenkara_save_rb_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()])
 	DirAccess.make_dir_recursive_absolute(_tmp_dir)
@@ -38,13 +49,36 @@ func _cleanup() -> void:
 	if _tmp_dir != "" and DirAccess.dir_exists_absolute(_tmp_dir):
 		_rmdir_recursive(_tmp_dir)
 	_tmp_dir = ""
-	# user:// is resolved once and may not follow the XDG switch, so also wipe
-	# the real slot files: this test's writes must leave no leftovers that
-	# break later tests (test_save_slot, test_interiors).
-	for suffix in ["", ".bak", ".tmp"]:
-		var p := ProjectSettings.globalize_path("user://save_0.json" + suffix)
-		if FileAccess.file_exists(p):
-			DirAccess.remove_absolute(p)
+	# user:// is resolved once and may not follow the XDG switch, so this
+	# test's leftovers may be sitting in the real folder: restore the files
+	# backed up before the test (deleting leftovers, then rewriting the
+	# backups). A blind delete here would erase a player's real save.
+	_restore_real_saves()
+
+
+## Capture the real slot files before the first wipe of the test.
+func _backup_real_saves() -> void:
+	_save_backups.clear()
+	for s in BACKUP_SLOTS:
+		for suffix in BACKUP_SUFFIXES:
+			var p := "user://save_%d.json%s" % [s, suffix]
+			if FileAccess.file_exists(p):
+				_save_backups[p] = FileAccess.get_file_as_string(p)
+
+
+## Delete the slot leftovers and put the pre-test files back (the
+## test_save_slot.gd pattern): the suite never erases what it found.
+func _restore_real_saves() -> void:
+	for s in BACKUP_SLOTS:
+		for suffix in BACKUP_SUFFIXES:
+			var p := "user://save_%d.json%s" % [s, suffix]
+			if FileAccess.file_exists(p):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+	for p in _save_backups.keys():
+		var f := FileAccess.open(str(p), FileAccess.WRITE)
+		if f != null:
+			f.store_string(str(_save_backups[p]))
+			f.close()
 
 
 ## Recursive delete without DirAccess.remove_recursive (not available here).
@@ -521,6 +555,24 @@ func test_title_show_save_note_updates_existing_label(t) -> void:
 	_root().remove_child(title)
 	title.free()
 	_cleanup()
+
+
+## Regression for the old cleanup bug: a sentinel file sitting in the real
+## user:// slot when the test runs must survive the whole switch -> wipe ->
+## cleanup cycle (backed up before the first wipe, restored in _cleanup).
+## The machine's own state is stashed first and put back at the end, so this
+## test never touches a real save either.
+func test_real_save_sentinel_survives_cleanup(t) -> void:
+	_backup_real_saves()
+	var stash := _save_backups.duplicate()
+	var sentinel := "{\"sentinel\": \"a real save must survive the suite\"}"
+	_write_raw(sentinel)
+	_switch_to_temp_user_dir() # backs the sentinel up before anything is wiped
+	_wipe_slot()
+	_cleanup() # restores XDG, removes the temp dir, restores the backups
+	t.assert_eq(_read_raw(), sentinel, "the sentinel in the real user:// slot survives cleanup")
+	_save_backups = stash
+	_restore_real_saves() # put the machine's own state back, whatever it was
 
 
 ## Older-version save without the newer 'features' key (fixture): migrates to
